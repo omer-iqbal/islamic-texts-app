@@ -60,7 +60,7 @@ import arabic  # noqa: E402
 import common  # noqa: E402
 
 SCRIPT = "01_text_import.py"
-VERSION = "1.0"
+VERSION = "1.1"
 
 KFGQPC_DB = Path("tarteel/qpc-hafs-word-by-word.db")
 TANZIL_XML = Path("tanzil/quran-uthmani.xml")
@@ -491,6 +491,7 @@ CREATE TABLE word (
 );
 CREATE INDEX word_ayah ON word(surah, ayah, position);
 CREATE INDEX word_norm ON word(text_norm);
+CREATE INDEX ayah_page ON ayah(page);  -- verse page: ayahs, then translations, by page
 """
 
 
