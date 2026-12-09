@@ -302,6 +302,22 @@ def tanzil_words(text: str) -> list[TWord]:
     return words
 
 
+def group_to_kfgqpc(tw: list[TWord], kw: list[KWord]) -> list[TWord] | None:
+    """KFGQPC keeps some two-part words as one word record with a space
+    inside (e.g. 37:130:3). Join the matching Tanzil pieces so both sides
+    have the same word boundaries. Returns None if the piece counts do not
+    add up, leaving the ayah to the letter-based alignment."""
+    sizes = [arabic.strip_pause_marks(k.text).strip().count(" ") + 1 for k in kw]
+    if sum(sizes) != len(tw):
+        return None
+    out, i = [], 0
+    for n in sizes:
+        part = tw[i:i + n]
+        out.append(TWord(" ".join(p.text for p in part), "".join(p.marks for p in part)))
+        i += n
+    return out
+
+
 @dataclass
 class Diff:
     category: str
@@ -327,8 +343,12 @@ def compare(tanzil: dict[Key, dict], kwords: dict[Key, list[KWord]], keys: list[
     for key in keys:
         if key not in tanzil or key not in kwords:
             continue
-        tw = tanzil_words(tanzil[key]["text"])
         kw = kwords[key][:-1]  # drop the ayah-number glyph
+        tw = tanzil_words(tanzil[key]["text"])
+        grouped = group_to_kfgqpc(tw, kw)
+        if grouped is not None and len(grouped) != len(tw):
+            stats["KFGQPC words containing a space"] += len(tw) - len(grouped)
+        tw = grouped if grouped is not None else tw
         t_rasm = [arabic.rasm(w.text) for w in tw]
         k_rasm = [arabic.rasm(w.text) for w in kw]
 

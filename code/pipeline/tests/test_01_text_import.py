@@ -104,6 +104,16 @@ class TanzilWords(unittest.TestCase):
         self.assertEqual([w.text for w in words], [a + chr(0x06DC), b])
 
 
+    def test_kfgqpc_word_with_a_space_takes_two_tanzil_pieces(self):
+        a, b, c = chr(0x0627), chr(0x0628), chr(0x062A)
+        tw = text_import.tanzil_words(f"{a} {b} {c}")
+        kw = [text_import.KWord(1, 37, 130, 1, "37:130:1", a),
+              text_import.KWord(2, 37, 130, 2, "37:130:2", f"{b} {c}")]
+        grouped = text_import.group_to_kfgqpc(tw, kw)
+        self.assertEqual([w.text for w in grouped], [a, f"{b} {c}"])
+        self.assertIsNone(text_import.group_to_kfgqpc(tw[:2], kw))
+
+
 class ChecksFail(unittest.TestCase):
     def test_sajda_overline_far_from_a_sajda_is_an_error(self):
         meta = text_import.load_metadata(common.SAMPLES_DIR / text_import.METADATA_XML)
