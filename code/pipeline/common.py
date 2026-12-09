@@ -18,6 +18,20 @@ OVERRIDES_DIR = PROJECT_ROOT / "data" / "overrides"
 SAMPLE_BUILD_DIR = PROJECT_ROOT / "tmp" / "sample-build"
 
 
+def load_script(filename: str):
+    """Import a numbered pipeline script (e.g. 01_text_import.py), whose name
+    is not a valid module name, to reuse its functions."""
+    import importlib.util
+    name = "pipeline_" + Path(filename).stem
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / filename)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module  # dataclasses need the module registered
+    spec.loader.exec_module(module)
+    return module
+
+
 def utf8_console() -> None:
     """Windows consoles default to cp1252. Output is ASCII by design, but
     never crash if a path or name contains other characters."""

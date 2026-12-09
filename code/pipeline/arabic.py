@@ -71,6 +71,45 @@ def rasm(s: str) -> str:
     return "".join(out).replace("\u0671", "\u0627").replace("\u0649", "\u064A")
 
 
+# --------------------------------------------------------------------------
+# Buckwalter transliteration (Quranic Arabic Corpus, extended scheme)
+# --------------------------------------------------------------------------
+# Letters are standard Buckwalter. The marks after them are QAC's extensions
+# for Quranic signs; rasm() drops all marks, so the numbering check (02)
+# relies only on the letters.
+
+BUCKWALTER = {
+    # letters
+    "'": 0x0621, ">": 0x0623, "&": 0x0624, "<": 0x0625, "}": 0x0626, "A": 0x0627,
+    "b": 0x0628, "p": 0x0629, "t": 0x062A, "v": 0x062B, "j": 0x062C, "H": 0x062D,
+    "x": 0x062E, "d": 0x062F, "*": 0x0630, "r": 0x0631, "z": 0x0632, "s": 0x0633,
+    "$": 0x0634, "S": 0x0635, "D": 0x0636, "T": 0x0637, "Z": 0x0638, "E": 0x0639,
+    "g": 0x063A, "f": 0x0641, "q": 0x0642, "k": 0x0643, "l": 0x0644, "m": 0x0645,
+    "n": 0x0646, "h": 0x0647, "w": 0x0648, "Y": 0x0649, "y": 0x064A, "{": 0x0671,
+    # tatweel, vowels and Quranic marks
+    "_": 0x0640, "F": 0x064B, "N": 0x064C, "K": 0x064D, "a": 0x064E, "u": 0x064F,
+    "i": 0x0650, "~": 0x0651, "o": 0x0652, "^": 0x0653, "#": 0x0654, "`": 0x0670,
+    ":": 0x06DC, "@": 0x06DF, '"': 0x06E0, "[": 0x06E2, ";": 0x06E3, ",": 0x06E5,
+    ".": 0x06E6, "!": 0x06E8, "-": 0x06EA, "+": 0x06EB, "%": 0x06EC, "]": 0x06ED,
+}
+
+
+def from_buckwalter(s: str) -> tuple[str, set[str]]:
+    """Arabic text for a Buckwalter string, plus any characters not in the
+    table (left out of the result, so callers can report them)."""
+    out, unknown = [], set()
+    for c in s:
+        if c == " ":  # one QAC word holds a space (37:130:3), as KFGQPC's does
+            out.append(c)
+            continue
+        cp = BUCKWALTER.get(c)
+        if cp is None:
+            unknown.add(c)
+        else:
+            out.append(chr(cp))
+    return "".join(out), unknown
+
+
 def match_form(s: str) -> str:
     """Search / matching form (plan: 'no diacritics, unified alifs').
     Same as rasm(); a separate name so callers say what they mean and the
