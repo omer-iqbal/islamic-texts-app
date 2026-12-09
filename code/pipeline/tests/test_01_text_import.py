@@ -114,6 +114,45 @@ class TanzilWords(unittest.TestCase):
         self.assertIsNone(text_import.group_to_kfgqpc(tw[:2], kw))
 
 
+class Review(unittest.TestCase):
+    def write(self, text: str) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        p = Path(tmp.name) / "text_review.csv"
+        p.write_text("category,kfgqpc_key,decision,note,reviewed_on\n" + text, encoding="utf-8")
+        return p
+
+    def diff(self, category: str, key: str):
+        return text_import.Diff(category, key, "1", "", "", "")
+
+    def test_exact_and_wildcard_entries(self):
+        res = text_import.Result()
+        review = text_import.load_review(self.write(
+            "marks differ,1:1:1,keep_kfgqpc,,\npause marks differ,*,keep_kfgqpc,,\n"), res)
+        diffs = [self.diff("marks differ", "1:1:1"), self.diff("marks differ", "1:1:2"),
+                 self.diff("pause marks differ", "9:9:9")]
+        self.assertEqual(text_import.apply_review(diffs, review), [])
+        self.assertEqual([d.decision for d in diffs], ["keep_kfgqpc", "", "keep_kfgqpc"])
+        self.assertEqual(res.errors, [])
+
+    def test_stale_entry_is_warned(self):
+        review = text_import.load_review(self.write("marks differ,2:2:2,keep_kfgqpc,,\n"), text_import.Result())
+        warnings = text_import.apply_review([self.diff("marks differ", "1:1:1")], review)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("2:2:2", warnings[0])
+
+    def test_unknown_decision_is_an_error(self):
+        res = text_import.Result()
+        text_import.load_review(self.write("marks differ,1:1:1,use_tanzil,,\n"), res)
+        self.assertEqual(len(res.errors), 1)
+
+    def test_project_review_file_is_valid(self):
+        res = text_import.Result()
+        review = text_import.load_review(common.OVERRIDES_DIR / text_import.REVIEW_FILE, res)
+        self.assertEqual(res.errors, [])
+        self.assertIn(("pause marks differ", "*"), review)
+
+
 class ChecksFail(unittest.TestCase):
     def test_sajda_overline_far_from_a_sajda_is_an_error(self):
         meta = text_import.load_metadata(common.SAMPLES_DIR / text_import.METADATA_XML)

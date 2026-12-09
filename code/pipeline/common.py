@@ -13,6 +13,7 @@ RAW_DIR = PROJECT_ROOT / "data" / "raw"
 SAMPLES_DIR = PROJECT_ROOT / "data" / "samples"
 CONTENT_DB = PROJECT_ROOT / "output" / "content" / "content.sqlite"
 REPORTS_DIR = PROJECT_ROOT / "output" / "reports"
+OVERRIDES_DIR = PROJECT_ROOT / "data" / "overrides"
 # Runs against data/samples/ write here, never over the real build.
 SAMPLE_BUILD_DIR = PROJECT_ROOT / "tmp" / "sample-build"
 

@@ -28,6 +28,13 @@ Reports
     output/reports/01_text_differences.csv  every difference with both words,
                                             for review (UTF-8, opens in Excel)
 
+Review decisions
+    data/overrides/text_review.csv lists reviewed differences (category,
+    kfgqpc_key, decision, note, reviewed_on); key "*" covers a whole
+    category. Decisions change only the report (open vs decided), never the
+    stored text. An exact entry that no longer matches any difference is
+    reported as a warning: a source may have changed under the decision.
+
 Console output is counts, keys and code points only, never source text.
 
 Usage (from the project root)
@@ -326,6 +333,44 @@ class Diff:
     tanzil: str
     kfgqpc: str
     signature: str      # code points only
+    decision: str = ""  # from data/overrides/text_review.csv; "" = open
+
+
+# --------------------------------------------------------------------------
+# Review decisions (data/overrides/text_review.csv)
+# --------------------------------------------------------------------------
+
+REVIEW_FILE = "text_review.csv"
+REVIEW_DECISIONS = {"keep_kfgqpc"}
+
+
+def load_review(path: Path, res: Result) -> dict[tuple[str, str], str]:
+    """(category, key) -> decision. key "*" covers the whole category."""
+    if not path.exists():
+        return {}
+    review = {}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        for n, row in enumerate(csv.DictReader(f), start=2):
+            decision = (row.get("decision") or "").strip()
+            if decision not in REVIEW_DECISIONS:
+                res.errors.append(f"{path.name} line {n}: unknown decision '{decision}'")
+                continue
+            review[(row["category"].strip(), row["kfgqpc_key"].strip())] = decision
+    return review
+
+
+def apply_review(diffs: list[Diff], review: dict[tuple[str, str], str]) -> list[str]:
+    """Fill in decisions. Returns warnings for exact entries that no longer
+    match any difference (a source may have changed under the decision)."""
+    used = set()
+    for d in diffs:
+        for k in ((d.category, d.key), (d.category, "*")):
+            if k in review:
+                d.decision = review[k]
+                used.add(k)
+                break
+    return [f"review entry no longer matches any difference: {cat} {key}"
+            for cat, key in sorted(review) if key != "*" and (cat, key) not in used]
 
 
 def mark_signature(a: str, b: str) -> str:
@@ -493,17 +538,19 @@ def write_db(db: Path, meta: Metadata, tanzil: dict[Key, dict], kwords: dict[Key
 
 
 def write_reports(reports: Path, res: Result, stats: Counter, diffs: list[Diff],
-                  rule_counts: dict[str, int], sources: list[Path], root: Path, partial: bool) -> None:
+                  rule_counts: dict[str, int], sources: list[Path], root: Path, partial: bool,
+                  warnings: list[str]) -> None:
     reports.mkdir(parents=True, exist_ok=True)
     with (reports / "01_text_differences.csv").open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(["category", "kfgqpc_key", "tanzil_word", "tanzil", "kfgqpc", "signature", "decision"])
         for d in diffs:
-            w.writerow([d.category, d.key, d.tanzil_index, d.tanzil, d.kfgqpc, d.signature, ""])
+            w.writerow([d.category, d.key, d.tanzil_index, d.tanzil, d.kfgqpc, d.signature, d.decision])
 
-    by_sig: dict[tuple[str, str], list[str]] = defaultdict(list)
+    by_sig: dict[tuple[str, str], list[Diff]] = defaultdict(list)
     for d in diffs:
-        by_sig[(d.category, d.signature)].append(d.key)
+        by_sig[(d.category, d.signature)].append(d)
+    open_count = sum(1 for d in diffs if not d.decision)
 
     lines = [
         "# 01 Quran text import",
@@ -524,6 +571,12 @@ def write_reports(reports: Path, res: Result, stats: Counter, diffs: list[Diff],
         "",
         *[f"- FAILED: {e}" for e in res.errors],
         *[f"- passed: {c}" for c in res.checks],
+        *[f"- WARNING: {w}" for w in warnings],
+        "",
+        "## Review status",
+        "",
+        f"{len(diffs) - open_count:,} of {len(diffs):,} differences have a decision in "
+        f"`data/overrides/{REVIEW_FILE}`; **{open_count:,} open**.",
         "",
         "## KFGQPC vs Tanzil, word by word",
         "",
@@ -539,14 +592,18 @@ def write_reports(reports: Path, res: Result, stats: Counter, diffs: list[Diff],
         "",
         "## Differences by pattern",
         "",
-        "T = Tanzil, K = KFGQPC, after the rules above. Up to 15 keys per pattern.",
+        "T = Tanzil, K = KFGQPC, after the rules above. Up to 15 keys per pattern, open ones first.",
         "",
-        "| Category | Pattern (code points) | Count | Keys |",
-        "| --- | --- | ---: | --- |",
+        "| Category | Pattern (code points) | Count | Open | Keys |",
+        "| --- | --- | ---: | ---: | --- |",
     ]
-    for (cat, sig), ks in sorted(by_sig.items(), key=lambda kv: (kv[0][0], -len(kv[1]), kv[0][1])):
+    for (cat, sig), ds in sorted(by_sig.items(),
+                                 key=lambda kv: (-sum(1 for d in kv[1] if not d.decision), kv[0][0],
+                                                 -len(kv[1]), kv[0][1])):
+        ks = [d.key for d in sorted(ds, key=lambda d: bool(d.decision))]
+        n_open = sum(1 for d in ds if not d.decision)
         more = f" (+{len(ks) - 15} more)" if len(ks) > 15 else ""
-        lines.append(f"| {cat} | `{sig}` | {len(ks)} | {', '.join(ks[:15])}{more} |")
+        lines.append(f"| {cat} | `{sig}` | {len(ks)} | {n_open} | {', '.join(ks[:15])}{more} |")
     (reports / "01_text_import.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
@@ -554,7 +611,8 @@ def write_reports(reports: Path, res: Result, stats: Counter, diffs: list[Diff],
 # Main
 # --------------------------------------------------------------------------
 
-def run(raw: Path, db: Path, reports: Path, partial: bool) -> int:
+def run(raw: Path, db: Path, reports: Path, partial: bool,
+        review_file: Path = common.OVERRIDES_DIR / REVIEW_FILE) -> int:
     sources = [raw / KFGQPC_DB, raw / TANZIL_XML, raw / METADATA_XML]
     for s in sources:
         if not s.exists():
@@ -578,20 +636,27 @@ def run(raw: Path, db: Path, reports: Path, partial: bool) -> int:
 
     rule_counts: dict[str, int] = {}
     stats, diffs = compare(tanzil, kwords, keys, rule_counts)
-    write_reports(reports, res, stats, diffs, rule_counts, sources, raw, partial)
+    stale = apply_review(diffs, load_review(review_file, res))
+    # A sample run sees only some surahs, so entries for the rest are not stale.
+    warnings = [] if partial else stale
+    write_reports(reports, res, stats, diffs, rule_counts, sources, raw, partial, warnings)
 
     print(f"{SCRIPT} v{VERSION} ({'samples' if partial else 'raw'})")
     for c in res.checks:
         print(f"  ok   {c}")
     for e in res.errors:
         print(f"  FAIL {e}")
+    for w in warnings:
+        print(f"  WARN {w}")
+    open_count = sum(1 for d in diffs if not d.decision)
+    print(f"  review: {len(diffs) - open_count} of {len(diffs)} differences decided, {open_count} open")
     print("  comparison: " + ", ".join(f"{k}={v}" for k, v in sorted(stats.items())))
     print("  rules: " + ", ".join(f"{k}={v}" for k, v in sorted(rule_counts.items())))
-    sig = Counter((d.category, d.signature) for d in diffs)
+    sig = Counter((d.category, d.signature) for d in diffs if not d.decision)
     for (cat, s), n in sig.most_common(12):
-        print(f"    {n:5d}  {cat}: {s}")
+        print(f"    {n:5d}  open  {cat}: {s}")
     if len(sig) > 12:
-        print(f"    ... {len(sig) - 12} more patterns in the report")
+        print(f"    ... {len(sig) - 12} more open patterns in the report")
 
     if res.errors:
         print(f"Database NOT written: {len(res.errors)} check(s) failed. Report: {reports / '01_text_import.md'}")
