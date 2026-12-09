@@ -15,6 +15,7 @@ layout; "QUL" (Quranic Universal Library, by Tarteel) is the website the
 | Tanzil text | `data/raw/tanzil/quran-uthmani.xml` | Independent text used to cross-check the KFGQPC text | 01, 02 |
 | Tanzil metadata | `data/raw/tanzil/quran-data.xml` | Surahs and their names, pages, juz, quarters, rukus, sajdas | 01 |
 | QAC | `data/raw/quranic-corpus-morphology-0.4.txt` | Quranic Arabic Corpus: roots, lemmas and grammar for every word, in Buckwalter transliteration | 02, 03 |
+| QAC documentation | `data/raw/corpus.quran.com/*.html` | QAC's Buckwalter, part-of-speech and feature pages (saved 2026-12-10); `qac_docs.py` parses them into `data/reference/qac_documented.json`, the only source of those tables | 02, 03 |
 | Translations | `data/raw/tanzil/en.*.xml`, `data/raw/tanzil/ur.*.xml` | Tanzil translation files | 08 |
 | Lane | `data/raw/Perseus/Lane/*.xml` | Lane's *Arabic-English Lexicon*, TEI XML, one file per letter | 05 |
 | Salmone | `data/raw/Perseus/Salmone/salmone.xml` | Salmone's Arabic-English dictionary, TEI XML (not in the plan yet) | none yet |
