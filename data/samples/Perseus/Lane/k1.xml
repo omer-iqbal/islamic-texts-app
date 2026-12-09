@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI.2>
+   <teiHeader type="text" status="new">
+      <fileDesc>
+         <titleStmt>
+            <title>An Arabic-English Lexicon</title>
+            <title>
+               <foreign lang="ar">ك</foreign>
+            </title>
+            <author>Edward William Lane</author>
+            <funder n="org:USDeptEd">The U.S. Department of Education</funder>
+            <funder n="org:MaxPlanck">The Max Planck Society</funder>
+         </titleStmt>
+         <publicationStmt>
+            <publisher>Trustees of Tufts University</publisher>
+            <pubPlace>Medford, MA</pubPlace>
+            <authority>Perseus Project</authority>
+            <availability status="free">
+               <p>This text may be freely distributed, subject to the following
+                                            restrictions:</p>
+               <list>
+                  <item>You credit Perseus, as follows, whenever you use the document:
+                                                <quote>Text provided by Perseus Digital Library, with funding from The U.S. Department of Education and The Max Planck Society.</quote>
+                  </item>
+                  <item>You leave this availability statement intact.</item>
+                  <item>You offer Perseus any modifications you make.</item>
+               </list>
+            </availability>
+         </publicationStmt>
+         <notesStmt>
+            <note anchored="yes" place="unspecified">Additional XML cleanup by Alpheios Technical Services, LLC.</note>
+         </notesStmt>
+         <sourceDesc>
+            <listBibl>
+               <biblStruct>
+                  <analytic />
+                  <monogr>
+                     <title>An Arabic-English Lexicon</title>
+                     <imprint>
+                        <pubPlace>London</pubPlace>
+                        <publisher>Williams and Norgate</publisher>
+                        <date>1863</date>
+                     </imprint>
+                  </monogr>
+               </biblStruct>
+            </listBibl>
+         </sourceDesc>
+      </fileDesc>
+      <encodingDesc>
+         <refsDecl doctype="TEI.2">
+            <state unit="entry" />
+         </refsDecl>
+         <refsDecl doctype="TEI.2">
+            <state n="chunk" unit="root" />
+            <state unit="entry" />
+         </refsDecl>
+      </encodingDesc>
+      <profileDesc>
+         <langUsage default="NO">
+            <language id="en">
+                                        English
+                                    </language>
+            <language id="ar">
+                                        Arabic
+                                    </language>
+            <language id="xlar">
+                                        Transliterated Arabic
+                                    </language>
+            <language id="greek">
+                                        Greek
+                                    </language>
+            <language id="la">
+                                        Latin
+                                    </language>
+         </langUsage>
+      </profileDesc>
+   </teiHeader>
+   <text>
+      <body>
+         <div1 part="N" n="k" org="uniform" sample="complete" type="alphabetical letter" TEIform="div1"> 
+            <div2 n="ktb" type="root" org="uniform" sample="complete" part="N" TEIform="div2">
+               <head TEIform="head">
+                  <foreign lang="ar" TEIform="foreign">ktb</foreign>
+               </head>    
+               <entryFree id="n42947" key="kitaAbN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">kitaAbN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> (same as <foreign lang="ar" TEIform="foreign">EaqodN</foreign>) <hi rend="ital" TEIform="hi">The ceremony</hi> (not certificate) <hi rend="ital" TEIform="hi">of a marriage-contract.</hi> 
+                  <foreign lang="ar" TEIform="foreign">katabuwAkitaAbahu EalaY</foreign> 
+                  <foreign lang="ar" TEIform="foreign">fulaAnapK</foreign> 
+                  <hi rend="ital" TEIform="hi">They performed the ceremony of the contract of his marriage to such a woman</hi> (<hi rend="ital" TEIform="hi">same as</hi> 
+                  <foreign lang="ar" TEIform="foreign">EqdwA Eaqodahu</foreign>). ―         -b2-  <foreign lang="ar" TEIform="foreign">A^aholu AlkitaAbi</foreign>: see <foreign lang="ar" TEIform="foreign">A^aholN</foreign>.   </entryFree> 
+            </div2> 
+            </div1>
+      </body>
+   </text>
+</TEI.2>

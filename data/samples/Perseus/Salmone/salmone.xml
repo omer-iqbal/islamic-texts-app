@@ -1,0 +1,1197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE TEI.2 PUBLIC "-//TEI P4//DTD Main DTD Driver File//EN" "http://www.tei-c.org/Guidelines/DTD/tei2.dtd" [
+<!ENTITY % TEI.XML "INCLUDE">
+<!ENTITY % PersDict PUBLIC "-//Perseus P4//DTD Perseus Dictionaries//EN" "http://www.perseus.tufts.edu/DTD/1.0/PersDict.dtd" >
+%PersDict;
+]>
+<TEI.2>
+	<teiHeader status="new" type="text">
+		<fileDesc>
+			<titleStmt>
+				<title>An Advanced Learner's Arabic-English Dictionary</title> <title type="sub">Machine readable text</title> 
+				<author>
+					H. Anthony Salmoné
+				</author>
+				<funder n="org:NSF">
+					The National Science Foundation
+				</funder>
+			</titleStmt>
+			<publicationStmt>
+				<publisher>
+					Trustees of Tufts University
+				</publisher>
+				<pubPlace>
+					Medford, MA
+				</pubPlace>
+				<authority>
+					Perseus Project
+				</authority>
+			</publicationStmt>
+			<sourceDesc default="NO">
+				<biblStruct default="NO">
+					<monogr>
+						<author>
+							H. Anthony Salmoné
+						</author>
+						<title>An Advanced Learner's Arabic-English Dictionary </title> 
+						<imprint>
+							<pubPlace>
+								Beirut
+							</pubPlace>
+							<publisher>
+								Librairie du Liban
+							</publisher>
+							<date>
+								1889
+							</date>
+						</imprint>
+					</monogr>
+					<idno type="ISBN">
+						0866850899
+					</idno>
+				</biblStruct>
+			</sourceDesc>
+		</fileDesc>
+		<encodingDesc>
+			<refsDecl doctype="TEI.2">
+				<state unit="entry" />
+			</refsDecl>
+			<refsDecl doctype="TEI.2">
+				<state unit="alphabetic letter" />
+				<state n="chunk" unit="root" />
+				<state unit="entry" />
+			</refsDecl>
+		</encodingDesc>
+		<profileDesc>
+			<langUsage default="NO">
+				<language id="en">
+					English 
+				</language>
+				<language id="ar">
+					Arabic 
+				</language>
+				<language id="xlar">
+					Transliterated Arabic 
+				</language>
+				<language id="greek">
+					Greek 
+				</language>
+				<language id="la">
+					Latin 
+				</language>
+			</langUsage>
+		</profileDesc>
+		<revisionDesc>
+			<change><date>4 June 2002</date>
+				<respStmt><name>DAS</name><resp>ed.</resp></respStmt>
+				<item>
+$Log: salmone.xml,v $
+Revision 1.1  2009-10-07 21:00:39  rsingh04
+began reorganizing texts module by collection.  created separate work directory in texts module to keep hopper files separate from in progress files
+
+Revision 1.4  2008/08/07 23:25:51  rsingh04
+trying to fix item tag
+
+Revision 1.3  2008/08/07 22:27:00  rsingh04
+now validates
+				
+Revision 1.2 2007/07/27 15:36:05 gweave01
+gweave01 - Modified the installation file as well as corrected some malformed Salmone
+
+Revision 1.1.1.1 2007/07/05 15:34:26 gweave01
+gweave01 - Initial commit of lexiconProcessing
+
+Revision 1.1.1.1 2004/05/11 18:16:46 mdh 
+import of Salmone Arabic dictionary 
+
+Revision 1.3 2002/08/07 22:17:15 dasmith 
+State of work before SIGIR. 
+
+Revision 1.2 2002/06/06 16:34:01 dasmith 
+Added transliterated Arabic. 
+
+Revision 1.1 2002/06/05 15:14:21 dasmith 
+TEI header for Salmone's dictionary. 
+</item></change>
+	</revisionDesc>
+</teiHeader>
+	<text lang="en">
+	<body>
+		<div1 part="N" n="k" org="uniform" sample="complete" type="alphabetic letter">
+			<div2 part="N" n="ktb" org="uniform" sample="complete" type="root">
+				<entryFree opt="n" key="kataba" type="main">
+					<form opt="n">
+						<orth extent="full" opt="n" lang="ar">
+							kataba
+						</orth>
+						<itype opt="n" type="vowel">
+							U
+						</itype>
+						(
+						<form opt="n">
+							<mood opt="n">
+								n. ac.
+							</mood>
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									katob
+								</orth>
+								<itype opt="n">
+									1
+								</itype>
+							</form>
+							, 
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									kitobap
+								</orth>
+								<itype opt="n">
+									2t
+								</itype>
+							</form>
+							, 
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									kitaAob
+								</orth>
+								<itype opt="n">
+									23
+								</itype>
+							</form>
+							, 
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									kitaAobap
+								</orth>
+								<itype opt="n">
+									23t
+								</itype>
+							</form>
+						</form>
+						),
+					</form>
+					<sense n="a" opt="n">
+						Wrote.
+					</sense>
+					<sense n="b" opt="n">
+						Was a writer, scribe. 
+					</sense>
+					<sense n="c" opt="n">
+						<dictScrap>
+							[
+							<gramGrp opt="n">
+								<subc opt="n">
+									'An
+								</subc>
+							</gramGrp>
+							], Wrote down what he had heard from; wrote at the dictation of.
+						</dictScrap>
+					</sense>
+					<sense n="d" opt="n">
+						<dictScrap>
+							[
+							<gramGrp opt="n">
+								<subc opt="n">
+									Ila
+								</subc>
+								&amp; 
+								<subc opt="n">
+									Bi
+								</subc>
+							</gramGrp>
+							], Wrote to .... about.
+						</dictScrap>
+					</sense>
+					<sense n="e" opt="n">
+						<dictScrap>
+							<form opt="n">
+								(
+								<form opt="n">
+									<mood opt="n">
+										n. ac.
+									</mood>
+									<form opt="n" type="n">
+										<orth orig="" extent="full" opt="n" lang="ar">
+											kitaAob
+										</orth>
+										<itype opt="n">
+											23
+										</itype>
+									</form>
+								</form>
+							</form>
+							), Prescribed, ordained, instituted; ordered.
+						</dictScrap>
+					</sense>
+					<sense n="f" opt="n">
+						<dictScrap>
+							[
+							<gramGrp opt="n">
+								<case opt="n">
+									acc.
+								</case>
+								&amp; 
+								<subc opt="n">
+									'Ala
+								</subc>
+							</gramGrp>
+							], Prescribed, ordained for, enjoined upon; ordered to do.
+						</dictScrap>
+					</sense>
+					<sense n="g" opt="n">
+						<dictScrap>
+							[
+							<gramGrp opt="n">
+								<gram opt="n" type="voice">
+									pass.
+								</gram>
+							</gramGrp>
+							] [
+							<gramGrp opt="n">
+								<subc opt="n">
+									'Ala
+								</subc>
+							</gramGrp>
+							], Was prescribed, ordained for; was made incumbent upon.
+						</dictScrap>
+					</sense>
+					<sense n="h" opt="n">
+						<dictScrap>
+							[
+							<gramGrp opt="n">
+								<subc opt="n">
+									Bi
+								</subc>
+							</gramGrp>
+							], Ordered to be paid (
+							<usg opt="n">
+								costs: judge
+							</usg>
+							).
+						</dictScrap>
+					</sense>
+					<sense n="i" opt="n">
+						<dictScrap>
+							[
+							<gramGrp opt="n">
+								<subc opt="n">
+									La
+								</subc>
+							</gramGrp>
+							], Destined for, gave to.
+						</dictScrap>
+					</sense>
+					<sense n="j" opt="n">
+						<dictScrap>
+							<form opt="n">
+								(
+								<form opt="n">
+									<mood opt="n">
+										n. ac.
+									</mood>
+									<form opt="n" type="n">
+										<orth orig="" extent="full" opt="n" lang="ar">
+											katob
+										</orth>
+										<itype opt="n">
+											1
+										</itype>
+									</form>
+								</form>
+							</form>
+							), Drew together, conjoined, closed; sewed, stitched, bound together.
+						</dictScrap>
+					</sense>
+					<sense n="k" opt="n">
+						<dictScrap>
+							<xr opt="n">
+								<lbl opt="n">
+									see
+								</lbl>
+								<ref targOrder="U">
+									II (c)
+								</ref>
+							</xr>
+							, (
+							<usg opt="n">
+								d
+							</usg>
+							). 
+							<pb n="843" />
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kat~aba" type="main">
+					<form opt="n">
+						<orth orig="" extent="full" opt="n" lang="ar">
+							kat~aba
+						</orth>
+						<itype opt="n" type="conj">
+							II
+						</itype>
+						,
+					</form>
+					<sense n="a" opt="n">
+						<dictScrap>
+							<xr opt="n">
+								<lbl opt="n">
+									see
+								</lbl>
+								<ref targOrder="U">
+									I (a)
+								</ref>
+							</xr>
+							.
+						</dictScrap>
+					</sense>
+					<sense n="b" opt="n">
+						Taught writing, calligraphy to.
+					</sense>
+					<sense n="c" opt="n">
+						<dictScrap>
+							Tied the udder of (
+							<usg opt="n">
+								camel
+							</usg>
+							).
+						</dictScrap>
+					</sense>
+					<sense n="d" opt="n">
+						<dictScrap>
+							Mustered (
+							<usg opt="n">
+								squadrons
+							</usg>
+							).
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kaAotaba" type="main">
+					<form opt="n">
+						<orth orig="" extent="full" opt="n" lang="ar">
+							kaAotaba
+						</orth>
+						<itype opt="n" type="conj">
+							III
+						</itype>
+						,
+					</form>
+					<sense n="a" opt="n">
+						Wrote to, corresponded with.
+					</sense>
+					<sense n="b" opt="n">
+						Made a contract with.
+					</sense>
+					<sense n="b" opt="n">
+						Made a contract with.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="A^akotaba" type="main">
+					<form opt="n">
+						<orth orig="" extent="full" opt="n" lang="ar">
+							A^akotaba
+						</orth>
+						<itype opt="n" type="conj">
+							IV
+						</itype>
+						,
+					</form>
+					<sense n="a" opt="n">
+						Dictated to.
+					</sense>
+					<sense n="b" opt="n">
+						<dictScrap>
+							<xr opt="n">
+								<lbl opt="n">
+									see
+								</lbl>
+								<ref targOrder="U">
+									I (j)
+								</ref>
+							</xr>
+							&amp; II (
+							<usg opt="n">
+								b
+							</usg>
+							), (
+							<usg opt="n">
+								d
+							</usg>
+							).
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="takat~aba" type="main">
+					<form opt="n">
+						<orth orig="" extent="full" opt="n" lang="ar">
+							takat~aba
+						</orth>
+						<itype opt="n" type="conj">
+							V
+						</itype>
+						,
+					</form>
+					<sense n="a" opt="n">
+						Girded himself.
+					</sense>
+					<sense n="b" opt="n">
+						<dictScrap>
+							Was mustered, formed into squadrons (
+							<usg opt="n">
+								army
+							</usg>
+							).
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="takaAotaba" type="main">
+					<form opt="n">
+						<orth orig="" extent="full" opt="n" lang="ar">
+							takaAotaba
+						</orth>
+						<itype opt="n" type="conj">
+							VI
+						</itype>
+						,
+					</form>
+					<sense n="a" opt="n">
+						Corresponded together.
+					</sense>
+					<sense n="b" opt="n">
+						Made a contract together.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="A_ikotataba" type="main">
+					<form opt="n">
+						<orth orig="" extent="full" opt="n" lang="ar">
+							A_ikotataba
+						</orth>
+						<itype opt="n" type="conj">
+							VIII
+						</itype>
+						,
+					</form>
+					<sense n="a" opt="n">
+						<dictScrap>
+							<xr opt="n">
+								<lbl opt="n">
+									see
+								</lbl>
+								<ref targOrder="U">
+									I (a)
+								</ref>
+							</xr>
+							,
+						</dictScrap>
+					</sense>
+					<sense n="j" opt="n">
+						.
+					</sense>
+					<sense n="c" opt="n">
+						<dictScrap>
+							[
+							<gramGrp opt="n">
+								<subc opt="n">
+									Fī
+								</subc>
+							</gramGrp>
+							], Registered, inscribed, enrolled himself in. 
+						</dictScrap>
+					</sense>
+					<sense n="d" opt="n">
+						Was registered, inscribed, enrolled.
+					</sense>
+					<sense n="e" opt="n">
+						Asked to dictate.
+					</sense>
+					<sense n="f" opt="n">
+						<dictScrap>
+							Wanted to have written (
+							<usg opt="n">
+								book
+							</usg>
+							).
+						</dictScrap>
+					</sense>
+					<sense n="g" opt="n">
+						<dictScrap>
+							Was suppressed (
+							<usg opt="n">
+								urine
+							</usg>
+							); was constipated.
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="A_isotakotaba" type="main">
+					<form opt="n">
+						<orth orig="" extent="full" opt="n" lang="ar">
+							A_isotakotaba
+						</orth>
+						<itype opt="n" type="conj">
+							X
+						</itype>
+						,
+					</form>
+					<sense n="a" opt="n">
+						Asked to write; dictated to. 
+					</sense>
+					<sense n="b" opt="n">
+						<dictScrap>
+							Sewed (
+							<usg opt="n">
+								skin
+							</usg>
+							).
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kitobap" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								kitobap
+							</orth>
+							<itype opt="n">
+								2t
+							</itype>
+						</form>
+						,
+					</form>
+					<sense n="a" opt="n">
+						Mode, manner of writing.
+					</sense>
+					<sense n="b" opt="n">
+						Transcription, copying.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kutobap" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								kutobap
+							</orth>
+							<itype opt="n">
+								3t
+							</itype>
+						</form>
+						, (
+						<form opt="n">
+							<number opt="n">
+								pl.
+							</number>
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									kutab
+								</orth>
+								<itype opt="n">
+									9
+								</itype>
+							</form>
+						</form>
+						),
+					</form>
+					<sense n="a" opt="n">
+						Thong.
+					</sense>
+					<sense n="b" opt="n">
+						Stitch, suture, seam.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kutubiy~" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								kutubiy~
+							</orth>
+							<itype opt="n">
+								10yi
+							</itype>
+						</form>
+						,
+					</form>
+					<sense n="a" opt="n">
+						Bookseller; librarian.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="makotab" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								makotab
+							</orth>
+							<itype opt="n">
+								17
+							</itype>
+						</form>
+						, (
+						<form opt="n">
+							<number opt="n">
+								pl.
+							</number>
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									makaAotibu
+								</orth>
+								<itype opt="n">
+									44
+								</itype>
+							</form>
+						</form>
+						),
+					</form>
+					<sense n="a" opt="n">
+						School, writing-school.
+					</sense>
+					<sense n="b" opt="n">
+						Office, bureau.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="makotabap" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								makotabap
+							</orth>
+							<itype opt="n">
+								17t
+							</itype>
+						</form>
+						, (
+						<form opt="n">
+							<number opt="n">
+								pl.
+							</number>
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									makaAotibu
+								</orth>
+								<itype opt="n">
+									44
+								</itype>
+							</form>
+						</form>
+						),
+					</form>
+					<sense n="a" opt="n">
+						Library.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="mikotabap" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								mikotabap
+							</orth>
+							<itype opt="n">
+								20t
+							</itype>
+						</form>
+					</form>
+					<sense n="a" opt="n">
+						<dictScrap>
+							[
+							<usg opt="n" type="reg">
+								coll.
+							</usg>
+							], Desk.
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kaAotib" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								kaAotib
+							</orth>
+							<itype opt="n">
+								21
+							</itype>
+						</form>
+						, (
+						<form opt="n">
+							<number opt="n">
+								pl.
+							</number>
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									katabap
+								</orth>
+								<itype opt="n">
+									4t
+								</itype>
+							</form>
+							, 
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									kut~aAob
+								</orth>
+								<itype opt="n">
+									29
+								</itype>
+							</form>
+						</form>
+						&amp; 
+						<gram n="pref" opt="n" type="infl">
+							reg.
+						</gram>
+						),
+					</form>
+					<sense n="a" opt="n">
+						Writer; scribe; author; learned man, savant.
+					</sense>
+					<sense n="b" opt="n">
+						Secretary, amanuensis; clerk.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kitaAob" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								kitaAob
+							</orth>
+							<itype opt="n">
+								23
+							</itype>
+						</form>
+						, (
+						<form opt="n">
+							<number opt="n">
+								pl.
+							</number>
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									kutob
+								</orth>
+								<itype opt="n">
+									3
+								</itype>
+							</form>
+							, 
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									kutub
+								</orth>
+								<itype n="pref" opt="n">
+									10
+								</itype>
+							</form>
+						</form>
+						),
+					</form>
+					<sense n="a" opt="n">
+						Writing; book, volume; letter; record, register; contract. 
+					</sense>
+					<sense n="b" opt="n">
+						<dictScrap>
+							[
+							<gramGrp opt="n">
+								<colloc opt="n">
+									art.
+								</colloc>
+							</gramGrp>
+							], Sacred Writings, Scriptures: the Pentateuch, Old Testament; the Gospel; the Kurān.
+						</dictScrap>
+					</sense>
+					<sense n="c" opt="n">
+						Decree, ordinance, statute, prescript; prescription; sentence.
+					</sense>
+					<sense n="d" opt="n">
+						Receptacle for ink.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kitaAobap" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								kitaAobap
+							</orth>
+							<itype opt="n">
+								23t
+							</itype>
+						</form>
+						,
+					</form>
+					<sense n="a" opt="n">
+						The art of writing, calligraphy, penmanship.
+					</sense>
+					<sense n="b" opt="n">
+						Writing: deed, document; letter; warrant, mandate; edict; order.
+					</sense>
+					<sense n="c" opt="n">
+						Inscription.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="katiyob" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								katiyob
+							</orth>
+							<itype opt="n">
+								25
+							</itype>
+						</form>
+						,
+					</form>
+					<sense n="a" opt="n">
+						Sewn, stitched; closed.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="katiyobap" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								katiyobap
+							</orth>
+							<itype opt="n">
+								25t
+							</itype>
+						</form>
+						,
+					</form>
+					<sense n="a" opt="n">
+						<dictScrap>
+							<xr opt="n">
+								<lbl opt="n">
+									see
+								</lbl>
+								<ref targOrder="U">
+									23t (b)
+								</ref>
+							</xr>
+							.
+						</dictScrap>
+					</sense>
+					<sense n="b" opt="n">
+						<dictScrap>
+							<form opt="n">
+								(
+								<form opt="n">
+									<number opt="n">
+										pl.
+									</number>
+									<form opt="n" type="n">
+										<orth orig="" extent="full" opt="n" lang="ar">
+											kataAoy^ibu
+										</orth>
+										<itype opt="n">
+											46
+										</itype>
+									</form>
+								</form>
+							</form>
+							), Regiment, battalion; squadron; detachment, division; corps; force, army.
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kut~aAob" type="main">
+					<form opt="n">
+						<form opt="n" type="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								kut~aAob
+							</orth>
+							<itype opt="n">
+								29
+							</itype>
+						</form>
+						, (
+						<form opt="n">
+							<number opt="n">
+								pl.
+							</number>
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									kataAotiyobu
+								</orth>
+								<itype opt="n">
+									70
+								</itype>
+							</form>
+						</form>
+						),
+					</form>
+					<sense n="a" opt="n">
+						<dictScrap>
+							<xr opt="n">
+								<lbl opt="n">
+									see
+								</lbl>
+								<ref targOrder="U">
+									17 (a)
+								</ref>
+							</xr>
+							.
+						</dictScrap>
+					</sense>
+					<sense n="b" opt="n">
+						<dictScrap>
+							Small, roundheaded arrow (
+							<usg opt="n">
+								for boys
+							</usg>
+							).
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="katVba" type="main">
+					<form opt="n">
+						<mood opt="n">
+							N. P.
+						</mood>
+						<form opt="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								katVba
+							</orth>
+							<itype opt="n" type="conj">
+								I
+							</itype>
+						</form>
+						, (
+						<form opt="n">
+							<number opt="n">
+								pl.
+							</number>
+							<form opt="n" type="n">
+								<orth orig="" extent="full" opt="n" lang="ar">
+									makaAotiyobu
+								</orth>
+								<itype opt="n">
+									65
+								</itype>
+							</form>
+						</form>
+						),
+					</form>
+					<sense n="a" opt="n">
+						Written: letter, missive, epistle.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kat~aba" type="main">
+					<form opt="n">
+						<mood opt="n">
+							N. Ag.
+						</mood>
+						<form opt="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								kat~aba
+							</orth>
+							<itype opt="n" type="conj">
+								II
+							</itype>
+						</form>
+						,
+					</form>
+					<sense n="a" opt="n">
+						<dictScrap>
+							<xr opt="n">
+								<lbl opt="n">
+									see N. Ag.
+								</lbl>
+								<ref targOrder="U">
+									IV
+								</ref>
+							</xr>
+							.
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kat~aba" type="main">
+					<form opt="n">
+						<mood opt="n">
+							N. P.
+						</mood>
+						<form opt="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								kat~aba
+							</orth>
+							<itype opt="n" type="conj">
+								II
+							</itype>
+						</form>
+						,
+					</form>
+					<sense n="a" opt="n">
+						<dictScrap>
+							Partly eaten (
+							<def opt="n">
+								bunch of grapes
+							</def>
+							&amp; 
+							<def opt="n">
+								c.
+							</def>
+							).
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kaAotaba" type="main">
+					<form opt="n">
+						<mood opt="n">
+							N. Ag.
+						</mood>
+						<form opt="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								kaAotaba
+							</orth>
+							<itype opt="n" type="conj">
+								III
+							</itype>
+						</form>
+						,
+					</form>
+					<sense n="a" opt="n">
+						Correspondent.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kaAotaba" type="main">
+					<form opt="n">
+						<mood opt="n">
+							N. Ac.
+						</mood>
+						<form opt="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								kaAotaba
+							</orth>
+							<itype opt="n" type="conj">
+								III
+							</itype>
+						</form>
+						[
+						<itype opt="n">
+							2
+						</itype>
+						],
+					</form>
+					<sense n="a" opt="n">
+						Correspondence.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="A^akotaba" type="main">
+					<form opt="n">
+						<mood opt="n">
+							N. Ag.
+						</mood>
+						<form opt="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								A^akotaba
+							</orth>
+							<itype opt="n" type="conj">
+								IV
+							</itype>
+						</form>
+						,
+					</form>
+					<sense n="a" opt="n">
+						Writing-master; calligraphist, penman.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="A^akotaba" type="main">
+					<form opt="n">
+						<mood opt="n">
+							N. P.
+						</mood>
+						<form opt="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								A^akotaba
+							</orth>
+							<itype opt="n" type="conj">
+								IV
+							</itype>
+						</form>
+						,
+					</form>
+					<sense n="a" opt="n">
+						<dictScrap>
+							<xr opt="n">
+								<lbl opt="n">
+									see
+								</lbl>
+								<ref targOrder="U">
+									25
+								</ref>
+							</xr>
+							.
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="A_ikotataba" type="main">
+					<form opt="n">
+						<mood opt="n">
+							N. P.
+						</mood>
+						<form opt="n">
+							<orth orig="" extent="full" opt="n" lang="ar">
+								A_ikotataba
+							</orth>
+							<itype opt="n" type="conj">
+								VIII
+							</itype>
+						</form>
+						,
+					</form>
+					<sense n="a" opt="n">
+						Inscribed.
+					</sense>
+					<sense n="b" opt="n">
+						<dictScrap>
+							<xr opt="n">
+								<lbl opt="n">
+									see
+								</lbl>
+								<ref targOrder="U">
+									25
+								</ref>
+							</xr>
+							.
+						</dictScrap>
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="mukotawotib" type="main">
+					<form opt="n">
+						<orth extent="full" opt="n" lang="ar">
+							mukotawotib
+						</orth>
+					</form>
+					<sense n="a" opt="n">
+						Swollen, full.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="A^ahol kitaAbK" type="main">
+					<form opt="n">
+						<orth extent="full" opt="n" lang="ar">
+							A^ahol kitaAbK
+						</orth>
+					</form>
+					<sense n="a" opt="n">
+						People having a revealed scripture.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="A^ahol AlkitaAbi" type="main">
+					<form opt="n">
+						<orth extent="full" opt="n" lang="ar">
+							A^ahol AlkitaAbi
+						</orth>
+					</form>
+					<sense n="a" opt="n">
+						The people of the Bible.
+					</sense>
+				</entryFree>
+				<entryFree opt="n" key="kaAtib Als~ir" type="main">
+					<form opt="n">
+						<orth extent="full" opt="n" lang="ar">
+							kaAtib Als~ir
+						</orth>
+					</form>
+					<sense n="a" opt="n">
+						<dictScrap>
+							Private secretary; Privy Councilor. 
+							<pb n="844" />
+						</dictScrap>
+					</sense>
+				</entryFree>
+			</div2>
+			</div1>
+		</body>
+	</text>
+</TEI.2>

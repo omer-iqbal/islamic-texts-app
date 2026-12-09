@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI.2>
+   <teiHeader type="text" status="new">
+      <fileDesc>
+         <titleStmt>
+            <title>An Arabic-English Lexicon</title>
+            <title>
+               <foreign lang="ar">ك</foreign>
+            </title>
+            <author>Edward William Lane</author>
+            <funder n="org:USDeptEd">The U.S. Department of Education</funder>
+            <funder n="org:MaxPlanck">The Max Planck Society</funder>
+         </titleStmt>
+         <publicationStmt>
+            <publisher>Trustees of Tufts University</publisher>
+            <pubPlace>Medford, MA</pubPlace>
+            <authority>Perseus Project</authority>
+            <availability status="free">
+               <p>This text may be freely distributed, subject to the following
+                                            restrictions:</p>
+               <list>
+                  <item>You credit Perseus, as follows, whenever you use the document:
+                                                <quote>Text provided by Perseus Digital Library, with funding from The U.S. Department of Education and The Max Planck Society.</quote>
+                  </item>
+                  <item>You leave this availability statement intact.</item>
+                  <item>You offer Perseus any modifications you make.</item>
+               </list>
+            </availability>
+         </publicationStmt>
+         <notesStmt>
+            <note anchored="yes" place="unspecified">Additional XML cleanup by Alpheios Technical Services, LLC.</note>
+         </notesStmt>
+         <sourceDesc>
+            <listBibl>
+               <biblStruct>
+                  <analytic />
+                  <monogr>
+                     <title>An Arabic-English Lexicon</title>
+                     <imprint>
+                        <pubPlace>London</pubPlace>
+                        <publisher>Williams and Norgate</publisher>
+                        <date>1863</date>
+                     </imprint>
+                  </monogr>
+               </biblStruct>
+            </listBibl>
+         </sourceDesc>
+      </fileDesc>
+      <encodingDesc>
+         <refsDecl doctype="TEI.2">
+            <state unit="entry" />
+         </refsDecl>
+         <refsDecl doctype="TEI.2">
+            <state n="chunk" unit="root" />
+            <state unit="entry" />
+         </refsDecl>
+      </encodingDesc>
+      <profileDesc>
+         <langUsage default="NO">
+            <language id="en">
+                                        English
+                                    </language>
+            <language id="ar">
+                                        Arabic
+                                    </language>
+            <language id="xlar">
+                                        Transliterated Arabic
+                                    </language>
+            <language id="greek">
+                                        Greek
+                                    </language>
+            <language id="la">
+                                        Latin
+                                    </language>
+         </langUsage>
+      </profileDesc>
+   </teiHeader>
+   <text>
+      <body>
+         <div1 part="N" n="k" org="uniform" sample="complete" type="alphabetical letter" TEIform="div1"> 
+            <div2 n="ktb" type="root" org="uniform" sample="complete" part="N" TEIform="div2">
+               <head TEIform="head">
+                  <foreign lang="ar" TEIform="foreign">ktb</foreign>
+               </head>    
+               <entryFree id="n36626" key="katabahu" type="main">     
+                  <form>       
+                     <itype>1</itype>        
+                     <orth orig="" extent="full" lang="ar">katabahu</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form>, aor.      
+    <form n="infl">       
+                     <orth orig="Bu" lang="ar">katuba</orth>
+                  </form>, inf. n. <foreign lang="ar" TEIform="foreign">katobN</foreign> and <foreign lang="ar" TEIform="foreign">kitaAbN</foreign> and <foreign lang="ar" TEIform="foreign">kitaAbapN</foreign> (S, K) and <foreign lang="ar" TEIform="foreign">kitobapN</foreign>; (Msb;) the first of these inf. ns. agreeable with analogy; the second, anomalous; (TA;) or the latter of these two is a subst., like <foreign lang="ar" TEIform="foreign">libaAsN</foreign>; (Lh;) or originally an inf. n., and afterwards used in the senses given <pb n="2590" TEIform="pb" /> below; (MF;) as also <foreign lang="ar" TEIform="foreign">kitaAbapN</foreign>, and <foreign lang="ar" TEIform="foreign">kitobapN</foreign>: (TA:) and ↓ 
+      <orth type="arrow" lang="ar">kt~bhu</orth> (K) and ↓ 
+      <orth type="arrow" lang="ar">Akttbhu</orth>; (S, K;) <hi rend="ital" TEIform="hi">He wrote it:</hi> (S, K:) or <foreign lang="ar" TEIform="foreign">katabahu</foreign> has this signification; and ↓ 
+      <orth type="arrow" lang="ar">Akttbhu</orth>, as also ↓ 
+      <orth type="arrow" lang="ar">Astktbhu</orth>, signifies <hi rend="ital" TEIform="hi">he asked</hi> [one] <hi rend="ital" TEIform="hi">to dictate it</hi> (<foreign lang="ar" TEIform="foreign">A_isotamolaAhu</foreign>): (K:) ↓ 
+      <orth type="arrow" lang="ar">A_ikotatabahaA</orth> in the Kur, xxv. 6, signifies <hi rend="ital" TEIform="hi">he hath written them</hi> (S) <hi rend="ital" TEIform="hi">for himself:</hi> (Bd:) or <hi rend="ital" TEIform="hi">he hath asked</hi> [one] <hi rend="ital" TEIform="hi">to write them for him,</hi> or <hi rend="ital" TEIform="hi">to dictate them</hi> to him. (TA, Bd.) ―         -b2-  <foreign lang="ar" TEIform="foreign">kataba Eanohu</foreign> [<hi rend="ital" TEIform="hi">He wrote what he had heard,</hi> or <hi rend="ital" TEIform="hi">learned from him.</hi>] A phrase of common occurrence in biographies. ―         -b3-  <foreign lang="ar" TEIform="foreign">kataba</foreign> [<hi rend="ital" TEIform="hi">He was a writer,</hi> or <hi rend="ital" TEIform="hi">scribe, and a learned man.</hi> (Implied in the S, where we are referred to the Kur, lii. 41, and lxviii., 47, in illustration of <foreign lang="ar" TEIform="foreign">kaAtibN</foreign> as signifying “ a learned man. ”)]       -A2-  <foreign lang="ar" TEIform="foreign">kataba</foreign>, aor.      
+    <form n="infl">       
+                     <orth orig="Bu" lang="ar">katuba</orth>
+                  </form>, inf. n. <foreign lang="ar" TEIform="foreign">kitaAbN</foreign>, q. v., (assumed tropical:)  <hi rend="ital" TEIform="hi">He</hi> (God) <hi rend="ital" TEIform="hi">prescribed, appointed,</hi> or <hi rend="ital" TEIform="hi">ordained,</hi> (TA,) <hi rend="ital" TEIform="hi">and made obligatory.</hi> (Msb.) <foreign lang="ar" TEIform="foreign">kutiba Ealayokumu AlqiSaASu</foreign> 
+                  <hi rend="ital" TEIform="hi">The law of retaliation is prescribed, appointed,</hi> or <hi rend="ital" TEIform="hi">ordained, as a law of which the observance is incumbent on you.</hi> (Kur, ii. 173.] <foreign lang="ar" TEIform="foreign">kutiba Ealayokumu</foreign> 
+                  <foreign lang="ar" TEIform="foreign">AlS~iyaAmu</foreign> 
+                  <hi rend="ital" TEIform="hi">Fasting is prescribed as incumbent on you.</hi> [Kur. ii. 179.] (TA.) ―         -b2-  <foreign lang="ar" TEIform="foreign">kataba Ealayohi ka*aA</foreign> (tropical:)  <hi rend="ital" TEIform="hi">He judged, passed sentence,</hi> or <hi rend="ital" TEIform="hi">decreed, against him that he should do such a thing.</hi> (A.) <foreign lang="ar" TEIform="foreign">ktb</foreign> 
+                  <foreign lang="ar" TEIform="foreign">AlqaADiY biAln~afaqapi</foreign> 
+                  <hi rend="ital" TEIform="hi">The judge gave sentence that the expenses should be paid.</hi> (Msb.)       -A3-  <foreign lang="ar" TEIform="foreign">kataba</foreign>, aor.      
+    <form n="infl">       
+                     <orth orig="Bu" lang="ar">katuba</orth>
+                  </form>, inf. n. <foreign lang="ar" TEIform="foreign">katobN</foreign>, <hi rend="ital" TEIform="hi">He drew together; brought together; conjoined.</hi> (S.) ―         -b2-  Hence, <foreign lang="ar" TEIform="foreign">kataba Albagolapa</foreign>, aor.      
+    <form n="infl">       
+                     <orth orig="Bu" lang="ar">katuba</orth>
+                  </form> and      
+    <form n="infl">       
+                     <orth orig="Bi" lang="ar">katiba</orth>
+                  </form>, inf. n. <foreign lang="ar" TEIform="foreign">katobN</foreign>, <hi rend="ital" TEIform="hi">He conjoined the oræ of the mule's vulva by means of a ring</hi> or <hi rend="ital" TEIform="hi">a thong;</hi> (S;) as also <foreign lang="ar" TEIform="foreign">kataba EalayohaA</foreign>. (A.) <foreign lang="ar" TEIform="foreign">kataba</foreign>, aor.      
+    <form n="infl">       
+                     <orth orig="Bu" lang="ar">katuba</orth>
+                  </form> and      
+    <form n="infl">       
+                     <orth orig="Bi" lang="ar">katiba</orth>
+                  </form>, (K,) inf. n. <foreign lang="ar" TEIform="foreign">katobN</foreign>; and <foreign lang="ar" TEIform="foreign">kataba EalayohaA</foreign>; (TA;) <hi rend="ital" TEIform="hi">He closed the camel's vulva,</hi> (K,) <hi rend="ital" TEIform="hi">and put a ring upon it:</hi> (TA:) or <hi rend="ital" TEIform="hi">he put a ring of iron</hi> or <hi rend="ital" TEIform="hi">the like upon it,</hi> (K,) <hi rend="ital" TEIform="hi">conjoining the oræ, in order that she might not be covered.</hi> (TA.) ―         -b3-  <foreign lang="ar" TEIform="foreign">kataba</foreign>, aor.      
+    <form n="infl">       
+                     <orth orig="Bu" lang="ar">katuba</orth>
+                  </form>, inf. n. <foreign lang="ar" TEIform="foreign">katobN</foreign>; (S;) and ↓ 
+      <orth type="arrow" lang="ar">Akttb</orth>; (K;) <hi rend="ital" TEIform="hi">He sewed</hi> a <foreign lang="ar" TEIform="foreign">qirobap</foreign>, (S,) or a <foreign lang="ar" TEIform="foreign">siqaA='</foreign>, (K,) or a <foreign lang="ar" TEIform="foreign">mazaAdap</foreign>, (TA,) <hi rend="ital" TEIform="hi">with two thongs:</hi> (K:) or, accord. to some, <hi rend="ital" TEIform="hi">he closed</hi> it <hi rend="ital" TEIform="hi">at the mouth, by binding it round with a</hi> 
+                  <foreign lang="ar" TEIform="foreign">wikaA'</foreign>, <hi rend="ital" TEIform="hi">so that nothing</hi> [<hi rend="ital" TEIform="hi">of its contents</hi>] <hi rend="ital" TEIform="hi">should drop from it;</hi> (TA;) [as also ↓ 
+      <orth type="arrow" lang="ar">Aktb</orth>:] or <foreign lang="ar" TEIform="foreign">ktb</foreign> signifies <hi rend="ital" TEIform="hi">he sewed</hi> a <foreign lang="ar" TEIform="foreign">qrbp</foreign>; and ↓ 
+      <orth type="arrow" lang="ar">Aktb</orth>, <hi rend="ital" TEIform="hi">he bound</hi> it <hi rend="ital" TEIform="hi">with a</hi> 
+                  <foreign lang="ar" TEIform="foreign">wkA='</foreign>, i. e. <hi rend="ital" TEIform="hi">bound</hi> it <hi rend="ital" TEIform="hi">round the upper part.</hi> (Lh.) ―         -b4-  <foreign lang="ar" TEIform="foreign">kataba</foreign>, aor.      
+    <form n="infl">       
+                     <orth orig="Bu" lang="ar">katuba</orth>
+                  </form>, inf. n. <foreign lang="ar" TEIform="foreign">katobN</foreign>; (S;) and ↓ 
+      <orth type="arrow" lang="ar">Aktb</orth> (S, K) and ↓ 
+      <orth type="arrow" lang="ar">Akttb</orth> (TA) (tropical:)  <hi rend="ital" TEIform="hi">He bound</hi> a <foreign lang="ar" TEIform="foreign">qirobap</foreign> 
+                  <hi rend="ital" TEIform="hi">with a</hi> 
+                  <foreign lang="ar" TEIform="foreign">wikaA'</foreign>; (S;) <hi rend="ital" TEIform="hi">he bound</hi> it <hi rend="ital" TEIform="hi">round the head,</hi> or <hi rend="ital" TEIform="hi">upper part:</hi> (K:) or the first of these verbs signifies <hi rend="ital" TEIform="hi">he sewed</hi> a <foreign lang="ar" TEIform="foreign">qrbp</foreign>. (Lh.) See above. IAar says, I heard an Arab of the desert say, <foreign lang="ar" TEIform="foreign">A^akotabotu fama</foreign> ↓ 
+      <orth type="arrow" lang="ar">Als~iqaA' falamo yasotakotibo</orth> 
+                  <hi rend="ital" TEIform="hi">I bound the mouth of the</hi> 
+                  <foreign lang="ar" TEIform="foreign">sqA'</foreign>, <hi rend="ital" TEIform="hi">but it did not become fast bound,</hi> or <hi rend="ital" TEIform="hi">closed, because of its hardness and thickness.</hi> (TA.)       -A4-  <foreign lang="ar" TEIform="foreign">kataba</foreign> 
+                  <foreign lang="ar" TEIform="foreign">Aln~aAqapa</foreign> 
+                  <hi rend="ital" TEIform="hi">He used art to make the she-camel take a liking to that which was not her own young one, and put something as a ring through her nostrils, lest she should smell the</hi> 
+                  <foreign lang="ar" TEIform="foreign">baw~</foreign>, (in some copies of the K, <foreign lang="ar" TEIform="foreign">bawol</foreign>; but this is a mistake; TA,) <hi rend="ital" TEIform="hi">and not have a fondness for it.</hi> (TA.)       -A5-  <foreign lang="ar" TEIform="foreign">kataba</foreign> (tropical:)  <hi rend="ital" TEIform="hi">He collected</hi> a <foreign lang="ar" TEIform="foreign">katiybap</foreign>. (TA.) See also 2.    </entryFree> 
+               <entryFree>     
+                  <form>       
+                     <itype>2</itype>        
+                     <orth lang="ar">kat~aba</orth>
+                  </form> See 1 and 4       -A2-  <foreign lang="ar" TEIform="foreign">kt~b Aln~aAqapa</foreign>, inf. n. <foreign lang="ar" TEIform="foreign">takotiybN</foreign>, <hi rend="ital" TEIform="hi">He tied the udder of the camel.</hi> (AZ, S.)       -A3-  <foreign lang="ar" TEIform="foreign">kt~b AlkataAy^iba</foreign>, inf. n. <foreign lang="ar" TEIform="foreign">takotiybN</foreign>; (S, K;) and ↓ 
+      <orth type="arrow" lang="ar">katabahaA</orth>; (TA;) (tropical:)  <hi rend="ital" TEIform="hi">He prepared the troops;</hi> (K;) <hi rend="ital" TEIform="hi">he disposed the troops in order, troop by troop.</hi> (S.)    </entryFree> 
+               <entryFree id="n36627" key="mukaAtabapN" type="main">     
+                  <form>       
+                     <itype>3</itype>        
+                     <orth orig="" extent="full" lang="ar">mukaAtabapN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> and ↓ 
+      <orth type="arrow" lang="ar">takaAtubN</orth> are syn.: (S, K:) you say, <foreign lang="ar" TEIform="foreign">kAtb Sadiyqahu</foreign> 
+                  <hi rend="ital" TEIform="hi">He wrote to his friend:</hi> and ↓ 
+      <orth type="arrow" lang="ar">tkAtbA</orth> 
+                  <hi rend="ital" TEIform="hi">They wrote, one to the other.</hi> (TA.) ―         -b2-  <foreign lang="ar" TEIform="foreign">kAtbhu</foreign>, inf. n. <foreign lang="ar" TEIform="foreign">mukaAtabapN</foreign> (Az, K, Msb) and <foreign lang="ar" TEIform="foreign">kitaAbN</foreign>, (Az, Msb,) (tropical:)  <hi rend="ital" TEIform="hi">He</hi> (a slave) <hi rend="ital" TEIform="hi">made a written</hi> [or other] <hi rend="ital" TEIform="hi">contract with him</hi> (his master), <hi rend="ital" TEIform="hi">that he</hi> (the former) <hi rend="ital" TEIform="hi">should pay a certain sum as the price of himself, and on the payment thereof be free:</hi> (K, &amp;c.:) also <hi rend="ital" TEIform="hi">he</hi> (a master) <hi rend="ital" TEIform="hi">made such a contract with him</hi> (his slave): (Az, Msb, &amp;c.:) and ↓ 
+      <orth type="arrow" lang="ar">tkAtbA</orth> 
+                  <hi rend="ital" TEIform="hi">They two made such a contract, one with the other.</hi> (Msb.) The slave in this case is called <foreign lang="ar" TEIform="foreign">mukaAtabN</foreign> (S, Msb) and also <foreign lang="ar" TEIform="foreign">mukaAtibN</foreign>; and so is the master; the act being mutual. (Msb.) [But the lawyers in the present day call the slave <foreign lang="ar" TEIform="foreign">mukaAtabN</foreign> only; and the master, <foreign lang="ar" TEIform="foreign">mukaAtibN</foreign>.] <foreign lang="ar" TEIform="foreign">AlkitaAbapu</foreign>, signifying “ what is written, ” is tropically used by the professors of practical law as syn. with <foreign lang="ar" TEIform="foreign">AlmukaAtabapu</foreign>, because the contract above mentioned was generally written; and is so used by them when nothing is written. It was thus called in the age of el-Islám, accord. to Az. These two words are said by Z to be syn.; but it is thought that he may have written the former by mistake for <foreign lang="ar" TEIform="foreign">AlkitaAbu</foreign>, adding the <foreign lang="ar" TEIform="foreign">p</foreign> by a slip of the pen. (Msb.)    </entryFree> 
+               <entryFree id="n36628" key="Aktb" type="main">     
+                  <form>       
+                     <itype>4</itype>        
+                     <orth orig="" extent="full" lang="ar">Aktb</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> 
+                  <hi rend="ital" TEIform="hi">He dictated.</hi> (S, K.) Ex. <foreign lang="ar" TEIform="foreign">A^akotiboniY</foreign> 
+                  <foreign lang="ar" TEIform="foreign">h`*ihi AlqaSiydapa</foreign> 
+                  <hi rend="ital" TEIform="hi">Dictate to me this ode.</hi> (S.) ―         -b2-  <foreign lang="ar" TEIform="foreign">Aktb</foreign> and ↓ 
+      <orth type="arrow" lang="ar">kt~b</orth> 
+                  <hi rend="ital" TEIform="hi">He taught the art of writing.</hi> (K.)       -A2-  See also 1, in three places.    </entryFree> 
+               <entryFree id="n36629" key="tkt~b" type="main">     
+                  <form>       
+                     <itype>5</itype>        
+                     <orth orig="" extent="full" lang="ar">tkt~b</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> (tropical:)  <hi rend="ital" TEIform="hi">He girded himself, and drew together his garments upon him.</hi> (TA.)       -A2-  <foreign lang="ar" TEIform="foreign">tkt~b</foreign> (tropical:)  <hi rend="ital" TEIform="hi">It</hi> (an army, S) <hi rend="ital" TEIform="hi">collected itself together.</hi> (S, K.)    </entryFree> 
+               <entryFree>     
+                  <form>       
+                     <itype>6</itype>        
+                     <orth lang="ar">takaAotaba</orth>
+                  </form> see 3.    </entryFree> 
+               <entryFree>     
+                  <form>       
+                     <itype>8</itype>        
+                     <orth lang="ar">A_ikotataba</orth>
+                  </form> See 1. ―         -b2-  <foreign lang="ar" TEIform="foreign">kitobapN</foreign> [is a quasi-inf. n. of 8; <hi rend="ital" TEIform="hi">syn. with</hi> 
+                  <foreign lang="ar" TEIform="foreign">A_ikotitaAbN</foreign>; and is explained as signifying] The <hi rend="ital" TEIform="hi">writing a book, transcribing it</hi> [<hi rend="ital" TEIform="hi">from another book</hi>]: (<foreign lang="ar" TEIform="foreign">A_ikotitaAbuka kitaAbFA tanosaxuhu</foreign>). (K.) ―         -b3-  It also signifies, [as a quasi-inf. n. of 8,] The <hi rend="ital" TEIform="hi">writing one's name in</hi> [<hi rend="ital" TEIform="hi">the list of those who receive</hi>] <hi rend="ital" TEIform="hi">stipend and maintenance</hi> (<foreign lang="ar" TEIform="foreign">AlkttAb fY</foreign> 
+                  <foreign lang="ar" TEIform="foreign">AlfrD wAlrzq</foreign> [<foreign lang="ar" TEIform="foreign">ASHAb</foreign>]). (TA.) ―         -b4-  <foreign lang="ar" TEIform="foreign">Akttb</foreign> 
+                  <hi rend="ital" TEIform="hi">He registered himself in the book of the Sultán's army-list,</hi> or <hi rend="ital" TEIform="hi">stipendiaries.</hi> (S, K.) <foreign lang="ar" TEIform="foreign">A_ikotatabotu fiY</foreign> 
+                  <foreign lang="ar" TEIform="foreign">gazowapi ka*aA</foreign> 
+                  <hi rend="ital" TEIform="hi">I wrote down my name in the list of the soldiers of such an expedition.</hi> (TA, from a trad.) ―         -b5-  <foreign lang="ar" TEIform="foreign">Akttb kitaAbFA</foreign> 
+                  <hi rend="ital" TEIform="hi">He asked for a book</hi> (or <hi rend="ital" TEIform="hi">the like</hi>) <hi rend="ital" TEIform="hi">to be written for him.</hi> (TA.) See also 10.       -A2-  <foreign lang="ar" TEIform="foreign">Akttb</foreign> (tropical:)  <hi rend="ital" TEIform="hi">His urine was suppressed.</hi> (TA.) ―         -b2-  <foreign lang="ar" TEIform="foreign">Akttb baTonuhu</foreign> (tropical:)  <hi rend="ital" TEIform="hi">He was constipated,</hi> or <hi rend="ital" TEIform="hi">costive;</hi> (TA;) <hi rend="ital" TEIform="hi">his belly was constipated.</hi> (K.)    </entryFree> 
+               <entryFree id="n36630" key="Astktbhu $ayoy^FA" type="main">     
+                  <form>       
+                     <itype>10</itype>        
+                     <orth orig="" extent="full" lang="ar">Astktbhu $ayoy^FA</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> 
+                  <hi rend="ital" TEIform="hi">He asked him to write a thing for him.</hi> (S.) See also 1 and 8.       -A2-  With reference to a <foreign lang="ar" TEIform="foreign">siqaA'</foreign> (or skin), see 1.    </entryFree> 
+               <entryFree id="n36631" key="kutobapN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">kutobapN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> (tropical:)  <hi rend="ital" TEIform="hi">A thong with which one sews</hi> (K) <hi rend="ital" TEIform="hi">a</hi> 
+                  <foreign lang="ar" TEIform="foreign">mazaAdap</foreign> or <hi rend="ital" TEIform="hi">a</hi> 
+                  <foreign lang="ar" TEIform="foreign">qirobap</foreign>: pl. <foreign lang="ar" TEIform="foreign">kutabN</foreign>. (TA.) ―         -b2-  <hi rend="ital" TEIform="hi">That with which the vulva of a camel</hi> (or <hi rend="ital" TEIform="hi">of a mule,</hi> TA,) <hi rend="ital" TEIform="hi">is closed in order that she may not be covered:</hi> (K:) pl. <foreign lang="ar" TEIform="foreign">kutabN</foreign>. (TA.) ―         -b3-  <hi rend="ital" TEIform="hi">A seam</hi> or <hi rend="ital" TEIform="hi">suture,</hi> (KL, PS,) in a skin or hide; (KL;) [app. <hi rend="ital" TEIform="hi">made by sewing together two edges so that one laps over the other;</hi>] <hi rend="ital" TEIform="hi">a</hi> 
+                  <foreign lang="ar" TEIform="foreign">xurozapN</foreign> (S, Mgh, K) <hi rend="ital" TEIform="hi">whereof the thong conjoins the two faces</hi> [or <hi rend="ital" TEIform="hi">sides</hi>]: (K:) or <hi rend="ital" TEIform="hi">a</hi> 
+                  <foreign lang="ar" TEIform="foreign">xrzp</foreign> 
+                  <hi rend="ital" TEIform="hi">that is joined together with a thong:</hi> (Lth:) or <hi rend="ital" TEIform="hi">that whereof the thong conjoins each of the two faces</hi> [or <hi rend="ital" TEIform="hi">sides</hi>]: (ISd, TA:) pl. <foreign lang="ar" TEIform="foreign">kutabN</foreign>. (S, Mgh.)    </entryFree> 
+               <entryFree id="n36632" key="kitobapN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">kitobapN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form>: see 1 and 8. ―         -b2-  [Also, agreeably with analogy, <hi rend="ital" TEIform="hi">A mode,</hi> or <hi rend="ital" TEIform="hi">manner, of writing.</hi>]    </entryFree> 
+               <entryFree id="n36633" key="kutubiY~N" type="main">[     
+    <form>       
+                     <orth orig="" extent="full" lang="ar">kutubiY~N</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form>, meaning <hi rend="ital" TEIform="hi">A bookseller,</hi> is a vulgar term, like <foreign lang="ar" TEIform="foreign">SuHufiY~N</foreign>: by rule it should be <foreign lang="ar" TEIform="foreign">kitaAbiY~N</foreign>.]    </entryFree> 
+               <entryFree id="n36634" key="kitaAbN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">kitaAbN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> [inf. n. of 1, q. v. ―         -b2-  as a subst.,] <hi rend="ital" TEIform="hi">A thing in which,</hi> or <hi rend="ital" TEIform="hi">on which, one writes:</hi> [<hi rend="ital" TEIform="hi">a book:</hi>] <hi rend="ital" TEIform="hi">a written piece of paper</hi> or [<hi rend="ital" TEIform="hi">a record,</hi> or <hi rend="ital" TEIform="hi">register;</hi> and <hi rend="ital" TEIform="hi">a written mandate;</hi>] <hi rend="ital" TEIform="hi">of skin:</hi> (K:) <hi rend="ital" TEIform="hi">a writing,</hi> or <hi rend="ital" TEIform="hi">writ,</hi> or <hi rend="ital" TEIform="hi">thing written;</hi> as also ↓ 
+      <orth type="arrow" lang="ar">katiybapN</orth>: and both are applied also to the <hi rend="ital" TEIform="hi">revelation from above:</hi> and to <hi rend="ital" TEIform="hi">a letter,</hi> or <hi rend="ital" TEIform="hi">epistle, which a person writes and sends:</hi> sometimes made fem., as meaning <foreign lang="ar" TEIform="foreign">SaHiyfapN</foreign>: AA says, I heard an Arab of the desert, of El-Yemen, say, <foreign lang="ar" TEIform="foreign">fulaAnN laguwbN jaA='atohu kitaAbiY faA@HotaqarahaA</foreign> 
+                  <hi rend="ital" TEIform="hi">Such a one is stupid: my letter came to him, and he despised it:</hi> so I said, Dost thou say, <foreign lang="ar" TEIform="foreign">jA'th</foreign> 
+                  <foreign lang="ar" TEIform="foreign">ktAbY</foreign>? and he replied, Is it not a <foreign lang="ar" TEIform="foreign">SHyfp</foreign>? (Msb.) Pl. <foreign lang="ar" TEIform="foreign">kutubN</foreign> and <foreign lang="ar" TEIform="foreign">kutobN</foreign>. (S.) ―         -b3-  <hi rend="ital" TEIform="hi">A revealed scripture.</hi> (Msb.) [Whence <foreign lang="ar" TEIform="foreign">A^aholu kitaAbK</foreign> 
+                  <hi rend="ital" TEIform="hi">People having a revealed scripture:</hi> and <foreign lang="ar" TEIform="foreign">A^aholu AlkitaAbi</foreign> 
+                  <hi rend="ital" TEIform="hi">The people of the Bible.</hi> See also <foreign lang="ar" TEIform="foreign">A^aholN</foreign>.] <foreign lang="ar" TEIform="foreign">AlktAb</foreign> signifies <hi rend="ital" TEIform="hi">The</hi> 
+                  <foreign lang="ar" TEIform="foreign">taworAp</foreign>, or <hi rend="ital" TEIform="hi">Pentateuch,</hi> or <hi rend="ital" TEIform="hi">Mosaic Law:</hi> (K:) and <hi rend="ital" TEIform="hi">the Gospel,</hi> or <hi rend="ital" TEIform="hi">Book of the Gospels: the Scriptures of the Jews and Christians:</hi> (Expositions of the Kur, passim:) and <hi rend="ital" TEIform="hi">the Kur-án.</hi> (TA.) ―         -b4-  See also 3.       -A2-  <foreign lang="ar" TEIform="foreign">kitaAbN</foreign> [inf. n., or subst.: see 1] <hi rend="ital" TEIform="hi">Divine prescript, appointment,</hi> or <hi rend="ital" TEIform="hi">ordinance: judgment,</hi> or <hi rend="ital" TEIform="hi">sentence: fatal decree,</hi> or <hi rend="ital" TEIform="hi">predestination.</hi> (S, K.) <foreign lang="ar" TEIform="foreign">laA^aqoDiyan~a bayonakumaA bikitaAbi All~`hi</foreign> 
+                  <hi rend="ital" TEIform="hi">I will assuredly determine,</hi> or <hi rend="ital" TEIform="hi">judge, between you two according to the judgment,</hi> or <hi rend="ital" TEIform="hi">sentence, of God, which hath</hi> 
+                  <pb n="2591" TEIform="pb" /> 
+                  <hi rend="ital" TEIform="hi">been revealed in his book.</hi> A trad., not relating to the Kur-án. (TA.) El-Jaadee says, <quote TEIform="quote">
+                     <L>
+                        <foreign lang="ar" TEIform="foreign">yaA A@bonapa Eam~iY kitaAbu All~`hi A^axorajaniY</foreign>
+                     </L> 
+                     <L>
+                        <foreign lang="ar" TEIform="foreign">Eanokumo wahalo A^amonafan~a All~`ha maA faEalaA</foreign>
+                     </L> 
+                  </quote> [<hi rend="ital" TEIform="hi">O daughter of my paternal uncle! the decree of God hath expelled me from you: and could I indeed forbid God to do what He hath done?</hi>] (S.) [Hence,] <foreign lang="ar" TEIform="foreign">AlkitaAbu AlA^aw~alu</foreign> [<hi rend="ital" TEIform="hi">The first writing;</hi> meaning <hi rend="ital" TEIform="hi">the register of God's decrees</hi>]. (M and K voce <foreign lang="ar" TEIform="foreign">maHobalN</foreign>, q. v.) ―         -b2-  A receptacle for ink. (K).    </entryFree> 
+               <entryFree id="n36635" key="qirobapN katiybN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">qirobapN katiybN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> 
+                  <hi rend="ital" TEIform="hi">A skin that is sewed</hi> (S) <hi rend="ital" TEIform="hi">with two thongs:</hi> (TA:) and the same, and ↓ 
+      <orth type="arrow" lang="ar">mukotabN</orth>, (S,) and ↓ 
+      <orth type="arrow" lang="ar">mukotatabN</orth>, (TA,) (tropical:)  <hi rend="ital" TEIform="hi">A skin bound with a</hi> 
+                  <foreign lang="ar" TEIform="foreign">wikaA'</foreign>; (S;) <hi rend="ital" TEIform="hi">closed at the mouth, by its being bound with a</hi> 
+                  <foreign lang="ar" TEIform="foreign">wikaA'</foreign>, <hi rend="ital" TEIform="hi">so that nothing</hi> [<hi rend="ital" TEIform="hi">of its contents</hi>] <hi rend="ital" TEIform="hi">may drop from it.</hi> (TA.)    </entryFree> 
+               <entryFree id="n36636" key="kitaAbapN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">kitaAbapN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> subst. from 1; signifying The <hi rend="ital" TEIform="hi">art of writing.</hi> (IAar, Msb.) ―         -b2-  See also 3.    </entryFree> 
+               <entryFree id="n36637" key="katiybapN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">katiybapN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> see <foreign lang="ar" TEIform="foreign">kitaAbN</foreign>.       -A2-  <hi rend="ital" TEIform="hi">An army; a military force:</hi> (S, K:) or <hi rend="ital" TEIform="hi">a collected portion thereof;</hi> (Msb;) [<hi rend="ital" TEIform="hi">a body of troops; a corps:</hi>] or <hi rend="ital" TEIform="hi">a troop:</hi> or <hi rend="ital" TEIform="hi">a troop of horse making a hostile attack</hi> or <hi rend="ital" TEIform="hi">incursion, in number from a hundred to a thousand:</hi> (K:) pl. <foreign lang="ar" TEIform="foreign">kataAy^ibu</foreign>. (S.)    </entryFree> 
+               <entryFree id="n36638" key="kut~aAbN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">kut~aAbN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form>, see <foreign lang="ar" TEIform="foreign">makotabN</foreign>       -A2-  The same, (S, K,) as also <foreign lang="ar" TEIform="foreign">kuv~aAbN</foreign>, q. v., but the former is the more approved: (S: the reverse, however, is said in the TA; and MF says that some authors altogether reject <foreign lang="ar" TEIform="foreign">kt~Ab</foreign>, with <foreign lang="ar" TEIform="foreign">t</foreign>, in the sense here following:) <hi rend="ital" TEIform="hi">A kind of small, round-headed, arrow, with which boys learn to shoot.</hi> (S, K.)    </entryFree> 
+               <entryFree id="n36639" key="kaAtibN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">kaAtibN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> [<hi rend="ital" TEIform="hi">A writer; a scribe; a secretary</hi>]: pl. <foreign lang="ar" TEIform="foreign">kaAtibuwna</foreign> and <foreign lang="ar" TEIform="foreign">kut~aAbN</foreign> and <foreign lang="ar" TEIform="foreign">katabapN</foreign>. (S, K.) ―         -b2-  <hi rend="ital" TEIform="hi">A learned man</hi> (S, K) was so called by the Arabs, (IAar,) because, in general, he who knew the art of writing was possessed of science and knowledge; and writers among them were few. (TA.)    </entryFree> 
+               <entryFree id="n36640" key="makotabN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">makotabN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> (S, K) and ↓ 
+      <orth type="arrow" lang="ar">kut~aAbN</orth> (Lth, S, &amp;c.) <hi rend="ital" TEIform="hi">A school; a place where the art of writing is taught:</hi> (S, K, &amp;c.:) accord. to Mbr and F, the assigning this signification to the latter word is an error; it being a pl. of <foreign lang="ar" TEIform="foreign">kaAtibN</foreign>, and signifying, accord. to Mbr, the <hi rend="ital" TEIform="hi">boys of a school:</hi> in the A it is said, this word is said to signify the boys; not the place: but Esh-Shiháb says, in the Sharh esh-Shifa, that it occurs in this sense in the classical language, and is not to be regarded as a postclassical word: it is said to be originally a pl. of <foreign lang="ar" TEIform="foreign">kaAtibN</foreign>, and to be fig. employed to signify a school. (TA.) Pl. of the former <foreign lang="ar" TEIform="foreign">makaAtibu</foreign>; (TA;) and of the latter <foreign lang="ar" TEIform="foreign">kataAtiybu</foreign>. (S.)    </entryFree> 
+               <entryFree id="n36641" key="mukotabN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">mukotabN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form>: see <foreign lang="ar" TEIform="foreign">katiybN</foreign>.    </entryFree> 
+               <entryFree id="n36642" key="mukotibN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">mukotibN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> 
+                  <hi rend="ital" TEIform="hi">A teacher of the art of writing.</hi> (S.)    </entryFree> 
+               <entryFree id="n36643" key="bglp makotuwbapN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">bglp makotuwbapN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form>, and <foreign lang="ar" TEIform="foreign">makotuwbN EalayohaA</foreign>, <hi rend="ital" TEIform="hi">A mule that has the oræ of her vulva conjoined by means of a ring</hi> or <hi rend="ital" TEIform="hi">a thong.</hi> (A.) See also 1.    </entryFree> 
+               <entryFree id="n36644" key="mukat~abN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">mukat~abN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> A bunch of grapes and the like <hi rend="ital" TEIform="hi">of which a part has been eaten.</hi> (K, TA.)    </entryFree> 
+               <entryFree id="n36645" key="mukotatabN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">mukotatabN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form>: see <foreign lang="ar" TEIform="foreign">katiybN</foreign>.    </entryFree> 
+               <entryFree id="n36646" key="mukotawotibN" type="main">     
+                  <form>       
+                     <orth orig="" extent="full" lang="ar">mukotawotibN</orth>
+                     <orth extent="full" lang="ar">*</orth>
+                  </form> 
+                  <hi rend="ital" TEIform="hi">Swollen, and full.</hi> (K.)   </entryFree> 
+            </div2> 
+            </div1>
+      </body>
+   </text>
+</TEI.2>

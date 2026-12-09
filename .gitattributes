@@ -1,0 +1,3 @@
+# Samples are exact excerpts of the raw sources: never convert their line endings.
+data/samples/** -text
+*.db binary

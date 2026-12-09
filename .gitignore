@@ -1,0 +1,28 @@
+# Git tracks code/, data/samples/ and data/overrides/ (plan, section 8).
+# Everything else at the top level is either untouched input, regenerated
+# output, or scratch.
+
+# Untouched downloads (backed up by Synology, never committed)
+/data/raw/
+
+# Regenerated build output: content.sqlite, packs, reports, APKs
+/output/
+
+# Scratch and caches; never synced
+/tmp/
+
+# Flutter build output inside the app
+/code/app/build/
+/code/app/.dart_tool/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# OS and Synology clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+@eaDir/
