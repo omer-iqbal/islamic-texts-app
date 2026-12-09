@@ -107,8 +107,8 @@ class SampleRun(unittest.TestCase):
 
     def test_exit_and_counts(self):
         self.assertEqual(self.code, 0)
-        qac_rows = sum(1 for line in (common.SAMPLES_DIR / t03.QAC_FILE).open(encoding="utf-8")
-                       if line.startswith("("))
+        with (common.SAMPLES_DIR / t03.QAC_FILE).open(encoding="utf-8") as f:
+            qac_rows = sum(1 for line in f if line.startswith("("))
         self.assertEqual(self.q("SELECT count(*) FROM morph")[0][0], qac_rows)
         self.assertEqual(self.q("SELECT count(DISTINCT word_key) FROM morph")[0][0],
                          self.q("SELECT count(*) FROM word WHERE kind = 'word'")[0][0])

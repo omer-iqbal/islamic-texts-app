@@ -17,7 +17,8 @@ layout; "QUL" (Quranic Universal Library, by Tarteel) is the website the
 | QAC | `data/raw/quranic-corpus-morphology-0.4.txt` | Quranic Arabic Corpus: roots, lemmas and grammar for every word, in Buckwalter transliteration | 02, 03 |
 | QAC documentation | `data/raw/corpus.quran.com/*.html` | QAC's Buckwalter, part-of-speech and feature pages (saved 2026-12-10); `qac_docs.py` parses them into `data/reference/qac_documented.json`, the only source of those tables | 02, 03 |
 | Translations | `data/raw/tanzil/en.*.xml`, `data/raw/tanzil/ur.*.xml` | Tanzil translation files | 08 |
-| Lane | `data/raw/Perseus/Lane/*.xml` | Lane's *Arabic-English Lexicon*, TEI XML, one file per letter | 05 |
+| Lane | `data/raw/Perseus/Lane/*.xml` | Lane's *Arabic-English Lexicon*, TEI XML, one file per letter, Arabic in Perseus's Buckwalter. `Perseus_text_2002.02.0050.xml` is a copy of 18 letter-Y roots and is not imported | 05 |
+| Lane parser | `data/raw/laneslexicon/lane.pl` | Lane's Lexicon project parser (commit fc51a9e); `lane_docs.py` reads its conversion code into `data/reference/lane_transliteration.json`, the only source of the Lane transliteration table | 05 |
 | Salmone | `data/raw/Perseus/Salmone/salmone.xml` | Salmone's Arabic-English dictionary, TEI XML (not in the plan yet) | none yet |
 | *(unused layouts)* | `data/raw/tarteel/qpc-v2-15-lines.db`, `qpc-v4-tajweed-15-lines.db`, `digital-khatt-15-lines.db` | Other page layouts (1421H print and later); same word numbering as the V1 layout | none |
 
