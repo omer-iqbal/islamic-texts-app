@@ -138,9 +138,7 @@ class _WordBodyState extends State<_WordBody> {
                       const Text('Loading...', textDirection: TextDirection.ltr)
                     else if (_lane!.isEmpty)
                       Text(
-                        d.roots.isEmpty
-                            ? 'This word has no root.'
-                            : 'No Lane entry under this exact root yet (linking comes with script 07).',
+                        d.roots.isEmpty ? 'This word has no root.' : 'No Lane entry is linked to this root.',
                         textDirection: TextDirection.ltr,
                         style: theme.bodySmall,
                       ),

@@ -32,6 +32,7 @@ def build_content(out: Path) -> Path:
                        "08_translations_import.py", "10_layout.py"):
             code = common.load_script(script).run(common.SAMPLES_DIR, db, out / "r", partial=True)
             assert code == 0, script
+        assert common.load_script("07_lane_links.py").run(db, out / "r", partial=True) == 0, "07_lane_links.py"
     return db
 
 

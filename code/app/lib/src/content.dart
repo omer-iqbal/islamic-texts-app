@@ -276,19 +276,25 @@ class Content {
 
   /// Lane entries filed under [rootBw] (exact root match; script 07 will link
   /// words to the exact passage later).
+  /// Lane's entries for a QAC root, through lane_root_link (script 07): the
+  /// whole entry, or only the linked passage when the source files the root
+  /// inside another entry.
   Future<List<LaneEntry>> laneEntries(String rootBw) async {
     final lane = await this.lane();
     if (lane == null) return [];
     final out = <LaneEntry>[];
     for (final e in await lane.rawQuery(
-      'SELECT e.id, r.root_ar, e.source_ref, e.page FROM dict_entry_root r JOIN dict_entry e ON e.id = r.entry_id '
-      'WHERE r.root_bw = ? ORDER BY e.id',
+      'SELECT e.id, e.root_ar, e.source_ref, e.page, l.segment_id FROM lane_root_link l '
+      'JOIN dict_entry e ON e.id = l.entry_id WHERE l.root_bw = ? ORDER BY e.id, l.segment_id',
       [rootBw],
     )) {
+      final segment = e['segment_id'] as int?;
       final segs = [
         for (final s in await lane.rawQuery(
-          'SELECT headword_ar, body_html FROM dict_segment WHERE entry_id = ? ORDER BY seq',
-          [e['id']],
+          segment == null
+              ? 'SELECT headword_ar, body_html FROM dict_segment WHERE entry_id = ? ORDER BY seq'
+              : 'SELECT headword_ar, body_html FROM dict_segment WHERE id = ?',
+          [segment ?? e['id']],
         ))
           (s['headword_ar'] as String?, s['body_html'] as String),
       ];
