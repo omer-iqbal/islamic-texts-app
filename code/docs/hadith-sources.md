@@ -16,6 +16,19 @@ repository metadata were read. Claims marked *(not verified)* need a check after
 | [OpenITI](https://github.com/OpenITI/0275AH/tree/master/data/0256Bukhari/0256Bukhari.Sahih) | Texts dated 1900 or earlier are public domain (OpenITI policy); OpenITI's own additions are CC BY-NC-SA 4.0. | Shamela / JK editions, usually **not fully vowelled** *(not verified)*. | No hadith numbering markup known. | No | None | Bukhari: JK000110, Shamela0001681, Shia001715. Muslim: JK000109, Shamela0001727, ShamAY0033938, Shia001723. Use only to **check** the Arabic text. |
 | HadeethEnc.com (IslamHouse) | Open with attribution (per quranlab). | Yes | Its own ids | No | Its own English, open. | Only a **selection** (about 3,574 hadith in all), not the full Bukhari or Muslim. A fallback for English on some hadith. |
 
+### Beyond the Six Books: Arabic-only sources for many collections
+
+| Source | Licence | Coverage | Vowels | Numbering | Isnad / matn |
+|---|---|---|---|---|---|
+| [Sanadset 650K](https://data.mendeley.com/datasets/5xth87zwb5) (Mghari et al., *Data in Brief* 2022, v5) | **CC BY 4.0** (Mendeley API, checked) | 650,986 records from **926 hadith books** | *Not verified* | Book + hadith number from its source site *(source site not verified)* | **Yes**, separate Sanad and Matn columns, plus a narrator list |
+| [OpenITI](https://github.com/OpenITI) | Texts before 1900 public domain; OpenITI additions CC BY-NC-SA | Hundreds of hadith works (Musnads, Sunans, Mustadrak, Musannafs ...) in its AH-period repositories | Mostly partial (Shamela editions) *(not verified)* | Hadith numbers usually inline in the text, not marked up | No |
+| [canonical-islamic-corpus](https://huggingface.co/datasets/ArabicNLPWorld/canonical-islamic-corpus) (HF, gated) | CC BY-SA 4.0 (declared; built from other sources) | 315,913 unique matns from four collections | *Not verified* | *Not verified* | Matn only |
+
+Sanadset is the strongest candidate for "all collections": an open licence, a very wide range of
+books and a ready isnad/matn split. Its vowels and numbering must be checked on a sample after
+download. Plan: fawazahmed0 for Bukhari and Muslim (vowelled, sunnah.com numbers), Sanadset for
+the other books, and its Bukhari/Muslim split as a free check for our splitter.
+
 ### The English problem
 
 There is no openly licensed full English translation of Bukhari or Muslim. Every full one in
