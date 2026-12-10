@@ -167,7 +167,7 @@ class _WordBodyState extends State<_WordBody> {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Text.rich(
-                            laneSpan(html, const TextStyle(fontSize: 15, height: 1.45, color: ink)),
+                            laneSpan(html, const TextStyle(fontSize: 15, height: 1.45, color: ink), labelColor: accent),
                             textDirection: TextDirection.ltr,
                           ),
                         );

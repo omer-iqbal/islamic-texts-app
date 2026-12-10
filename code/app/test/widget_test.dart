@@ -41,4 +41,39 @@ void main() {
     final italic = (span.children!.whereType<TextSpan>().firstWhere((s) => s.text == 'b')).style!;
     expect(italic.fontStyle, FontStyle.italic);
   });
+
+  group('lane html layout', () {
+    const base = TextStyle(fontSize: 15);
+    // jaEala (vowelled) and jEl (unvowelled lookup spelling)
+    const vowelled = '\u062C\u064E\u0639\u064E\u0644\u064E';
+    const bare = '\u062C\u0639\u0644';
+    String plain(String html) => laneSpan(html, base).toPlainText();
+
+    test('source newlines are spaces; headword block runs on with aor.', () {
+      final html =
+          '<span class="tei-form">\n<span class="tei-itype">1</span>\n'
+          '<span class="ar orth" lang="ar">$vowelled</span>\n'
+          '<span class="ar orth" lang="ar">$bare</span>\n</span>, aor.\n  x, inf. n.';
+      expect(plain(html), '1 $vowelled, aor. x, inf. n.');
+    });
+
+    test('a sense starts a new line with its label', () {
+      final html = 'one. <span class="sense" data-type="b" data-n="2">-b2-</span> two';
+      expect(plain(html), 'one.\nb2 two');
+    });
+
+    test('a word split at a page break is joined', () {
+      expect(plain('com-\n<span class="pb" data-page="9"></span>\npassion'), 'compassion');
+      expect(plain('end. <span class="pb"></span> Next'), 'end. Next');
+    });
+
+    test('the see-below arrow keeps its word on the same line', () {
+      expect(plain('and \u2193\n<span class="ar arrow orth" lang="ar">$bare</span>'), 'and \u2193\u00A0$bare');
+    });
+
+    test('poetry rows are lines', () {
+      final html = 'saying, <q><table><tr><td>$bare</td><td>$bare</td></tr><tr><td>$bare</td></tr></table></q> (K.)';
+      expect(plain(html), 'saying, \u201C\n$bare\u2003\u2003$bare\n$bare\n\u201D (K.)');
+    });
+  });
 }
