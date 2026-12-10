@@ -25,10 +25,12 @@ Cold starts were timed with `am start -W`.
 Other checks:
 - Pages 2 and 3 were checked by screenshot against print: line breaks,
   justification, surah header, basmala and ayah markers look right.
-- In the test, the first words of pages 1, 50 and 604 were found and tapped.
-  Those pages were not screenshot-checked.
-- Real finger swipes (adb `input swipe`) turn pages in both directions in the
-  release build.
+- In the test, pages 1, 50 and 604 drew their words, and words on pages 50
+  and 604 were tapped through to the Verse and Word screens. Those pages were
+  not screenshot-checked.
+- A real swipe (adb `input swipe`, left to right) turned page 2 to page 3 in
+  the release build (Impeller build). Not yet checked by hand: swiping back,
+  and the feel of the Skia build. The phone locked before that check.
 - Lane: 1,279 of 1,642 QAC roots match exactly; the rest wait for script 07.
 - Page fonts stay loaded once used (154 KB each on average). Paging through
   the whole Quran in one session would hold about 92 MB. Worth an LRU later.
