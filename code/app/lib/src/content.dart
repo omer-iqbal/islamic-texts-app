@@ -77,7 +77,19 @@ class LaneEntry {
   const LaneEntry(this.rootAr, this.sourceRef, this.page, this.segments);
   final String rootAr, sourceRef;
   final String? page;
-  final List<(String? headword, String html)> segments;
+  final List<(int id, String? headword, String html)> segments;
+}
+
+/// The Lane passage that explains one word stem (script 07, lane_word_link).
+class LanePassage {
+  const LanePassage(this.id, this.rootAr, this.page, this.html, this.rule);
+  final int id;
+  final String rootAr;
+  final String? page;
+  final String html;
+  final String rule; // verb_form, verb_headword, headword, participle_verb_form, headword_letters
+
+  bool get lettersOnly => rule == 'headword_letters';
 }
 
 /// The read-only content databases, copied out of the APK on first launch
@@ -292,14 +304,35 @@ class Content {
       final segs = [
         for (final s in await lane.rawQuery(
           segment == null
-              ? 'SELECT headword_ar, body_html FROM dict_segment WHERE entry_id = ? ORDER BY seq'
-              : 'SELECT headword_ar, body_html FROM dict_segment WHERE id = ?',
+              ? 'SELECT id, headword_ar, body_html FROM dict_segment WHERE entry_id = ? ORDER BY seq'
+              : 'SELECT id, headword_ar, body_html FROM dict_segment WHERE id = ?',
           [segment ?? e['id']],
         ))
-          (s['headword_ar'] as String?, s['body_html'] as String),
+          (s['id'] as int, s['headword_ar'] as String?, s['body_html'] as String),
       ];
       out.add(LaneEntry(e['root_ar'] as String, e['source_ref'] as String, e['page'] as String?, segs));
     }
     return out;
+  }
+
+  /// The passages that explain a word's stems, best first (lane_word_link).
+  Future<List<LanePassage>> wordPassages(String wordKey) async {
+    final lane = await this.lane();
+    if (lane == null) return [];
+    return [
+      for (final r in await lane.rawQuery(
+        'SELECT s.id, e.root_ar, s.page, s.body_html, w.rule FROM lane_word_link w '
+        'JOIN dict_segment s ON s.id = w.segment_id JOIN dict_entry e ON e.id = s.entry_id '
+        'WHERE w.word_key = ? ORDER BY w.segment_no, w.rank',
+        [wordKey],
+      ))
+        LanePassage(
+          r['id'] as int,
+          r['root_ar'] as String,
+          r['page'] as String?,
+          r['body_html'] as String,
+          r['rule'] as String,
+        ),
+    ];
   }
 }

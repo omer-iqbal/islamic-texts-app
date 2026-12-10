@@ -1,4 +1,4 @@
-"""07 - Link Quran roots to Lane's entries (plan section 5.1, script 07, step 1).
+"""07 - Link Quran roots and words to Lane (plan section 5.1, script 07).
 
 QAC (the Quranic Arabic Corpus) and Lane's Lexicon (Perseus TEI) spell root
 keys differently, so an exact key match links only 78% of the Quran's words
@@ -24,11 +24,34 @@ Lane's own spelling rules, tried in this order:
 Lane's keys are compared after removing vowel marks the source left in a
 few keys (mlA^a) and writing its apostrophe hamza as A^ (mrA').
 
+Step 2 links each word stem (QAC STEM segment with a root) to the passage
+(headword sub-entry) of its linked Lane entries that explains it, first rule
+that finds one:
+
+    verb_form             verbs: the passage for the verb's form (I..XII)
+    verb_headword         verbs: a passage headed by the verb itself (Lane
+                          gives no form number to some first passages)
+    headword              others: a passage headed by the word's lemma (or,
+                          for a sound plural lemma, its singular); noun
+                          passages before verb passages
+    participle_verb_form  participles and verbal nouns: their verb form
+    headword_letters      a passage headed by the lemma's letters with other
+                          vowels (weaker: the app says so)
+
+Headwords and lemmas are compared after writing the Quran's spellings the
+way Lane does: small alif and Uthmani waw/ya with small alif as a long a,
+alif madda as hamza + a, no definite article, no doubled first letter (from
+the article), no case ending. Plurals that Lane explains inside the
+singular's passage are not found yet (they need a search in the passage
+text); those words keep the whole root entry.
+
 Reads (content.sqlite, built by 03 and 05)
     root(root_bw, root_ar)                     QAC roots
     word_root(word_key, root, source, ...)     QAC rows only, for word counts
     dict_entry_root(entry_id, root_bw, root_ar, is_quasi)
-    dict_segment(id, entry_id, headword_bw)
+    dict_segment(id, entry_id, seq, itype, headword_bw, headword_ar)
+    morph(word_key, segment_no, segment_type, pos, features, lemma_bw, root_bw)
+    lemma(lemma_bw, lemma_ar)
 
 Checks (any failure: exit code 1, nothing written)
     inputs    all tables present and not empty
@@ -37,11 +60,14 @@ Checks (any failure: exit code 1, nothing written)
               Lane entry's root agree once hamza seats, alif maqsura and
               doubled letters are normalised (an independent check of the
               spelling rules)
+    lemmas    every stem's lemma is in the lemma table
 
 Writes
     lane_root_link(root_bw, entry_id, segment_id, rule, lane_key)
         one row per linked (QAC root, Lane entry); segment_id is set only
         for bare_root_passage links
+    lane_word_link(word_key, segment_no, segment_id, rule, rank)
+        one row per (word stem, passage); rank orders several passages
 
 Reports
     output/reports/07_lane_links.md    counts and keys only (no text)
@@ -55,6 +81,7 @@ from __future__ import annotations
 
 import re
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -63,7 +90,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "07_lane_links.py"
-VERSION = "1.0"
+VERSION = "1.1"
 
 QAC_CONSONANTS = set("$*ADEHSTZbdfghjklmnqrstvwxyz")
 HAMZA_SEATS = re.compile("[\u0621\u0622\u0623\u0624\u0625\u0626\u0627]")  # QAC writes hamza as alif
@@ -183,11 +210,121 @@ def link(roots: dict[str, str], lane: dict[str, set[int]], lane_ar: dict[int, se
     return res
 
 
+# ---- step 2: word stem -> passage ------------------------------------------
+
+ROMAN = {"II": "2", "III": "3", "IV": "4", "V": "5", "VI": "6", "VII": "7", "VIII": "8",
+         "IX": "9", "X": "10", "XI": "11", "XII": "12"}
+WORD_RULES = ("verb_form", "verb_headword", "headword", "participle_verb_form", "headword_letters")
+M = "[\u064B-\u0652]*"  # vowel marks after a letter
+
+
+def headword_form(s: str, collapse_long_a: bool = False) -> str:
+    """A lemma or headword in one spelling, for comparison (see the docstring).
+    Long a is kept apart from short a unless collapse_long_a (a fallback:
+    Lane writes the long a of some words, such as Allah, that QAC leaves out)."""
+    s = unicodedata.normalize("NFD", s or "").strip()
+    s = re.sub("[\u0640\u06D6-\u06ED]", "", s).replace("\u0671", "\u0627")
+    s = s.replace("\u0627\u0653", "\u0621\u064E\u0627")          # alif madda: hamza, fatha, alif
+    s = re.sub("^\u0627" + M + "\u0644\u0652?(?=." + M + ".)", "", s)   # definite article
+    s = re.sub("\u0648(" + M + ")\u0670", "\\1\u064E\u0627", s)       # Uthmani waw + small alif: long a
+    s = re.sub("\u0649(" + M + ")\u0670", "\u0649\\1", s)
+    s = s.replace("\u0670", "\u064E\u0627")                          # small alif: long a
+    s = unicodedata.normalize("NFD", unicodedata.normalize("NFC", s))
+    s = re.sub("\u064E+", "\u064E", s).replace("\u0627\u0627", "\u0627")
+    if collapse_long_a:
+        s = re.sub("\u064E(\u0651?)\u0627", "\u064E\\1", s)
+    s = re.sub("^(." + M + ")\u0651", "\\1", s)                         # no doubled first letter
+    s = re.sub("\u0651$", "", s)
+    return re.sub("[\u064B-\u0650\u0652]+$", "", s)                  # case ending, tanween
+
+
+def headwords(headword_ar: str | None, collapse_long_a: bool = False) -> set[str]:
+    """The words a passage is headed by: each listed form, and the first word."""
+    if not headword_ar:
+        return set()
+    parts = [p for p in re.split("[,\u060C]| \u0648 ", headword_ar) if p.strip()]
+    return {headword_form(p, collapse_long_a) for p in parts + [headword_ar.split(" ")[0]]} - {""}
+
+
+def singulars(lemma_bw: str, form: str) -> set[str]:
+    """QAC sometimes gives a sound plural as the lemma; Lane heads the singular.
+    -uwn/-iyn: drop the ending; -aAt/-a`t: the singular in -a + ta marbuta."""
+    if lemma_bw.endswith(("uwn", "iyn")) and len(form) > 6:
+        return {form[:-3]}
+    for ending in ("\u064E\u0627\u062A", "\u064E\u062A"):  # long a kept or collapsed
+        if lemma_bw.endswith(("aAt", "a`t")) and form.endswith(ending):
+            return {form[:-len(ending)] + "\u064E\u0629"}
+    return set()
+
+
+def verb_form(features: list[str]) -> str:
+    return next((ROMAN[m[1:-1]] for m in features if m[1:-1] in ROMAN and m.startswith("(")), "1")
+
+
+@dataclass
+class Passage:
+    id: int
+    entry: int
+    seq: int
+    itype: str
+    heads: set[str]        # headwords, long a kept
+    loose: set[str]        # headwords, long a collapsed
+
+
+@dataclass
+class Stem:
+    key: str
+    segment_no: int
+    pos: str
+    features: list[str]
+    lemma_bw: str
+    lemma_ar: str
+    root: str
+
+
+def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | None]]],
+               passages: dict[int, list[Passage]]) -> tuple[list[tuple], Counter, Counter]:
+    rows, stats, unmatched = [], Counter(), Counter()
+    for st in stems:
+        links = root_links.get(st.root)
+        if not links:
+            stats["root not linked"] += 1
+            continue
+        cand = [p for e, s in links for p in passages.get(e, []) if s is None or p.id == s]
+        form, la = verb_form(st.features), headword_form(st.lemma_ar)
+        if st.pos == "V":
+            tries = [("verb_form", lambda p: p.itype == form), ("verb_headword", lambda p: la in p.heads)]
+        else:
+            forms = {la} | singulars(st.lemma_bw, la)
+            loose = {headword_form(st.lemma_ar, True)} | singulars(st.lemma_bw, headword_form(st.lemma_ar, True))
+            tries = [("headword", lambda p: p.itype == "" and bool(forms & p.heads)),  # noun passages first
+                     ("headword", lambda p: bool(forms & p.heads)),
+                     ("headword", lambda p: p.itype == "" and bool(loose & p.loose)),
+                     ("headword", lambda p: bool(loose & p.loose))]
+            if "PCPL" in st.features or "VN" in st.features:
+                tries.append(("participle_verb_form", lambda p: p.itype == form))
+            bare = lambda fs: {re.sub("[\u064B-\u0652]", "", f) for f in fs}  # noqa: E731
+            lo, lo_loose = bare(forms), bare(loose)
+            tries.append(("headword_letters", lambda p: p.itype == "" and bool(lo & bare(p.heads))))
+            tries.append(("headword_letters", lambda p: p.itype == "" and bool(lo_loose & bare(p.loose))))
+        for rule, test in tries:
+            hits = [p for p in cand if la and test(p)]
+            if hits:
+                hits.sort(key=lambda p: (p.entry, p.seq))
+                rows += [(st.key, st.segment_no, p.id, rule, i + 1) for i, p in enumerate(hits)]
+                stats[rule] += 1
+                break
+        else:
+            stats["no passage (whole entry)"] += 1
+            unmatched[st.lemma_bw] += 1
+    return rows, stats, unmatched
+
+
 def load(db: Path):
     con = common.connect(db)
     try:
         have = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-        need = ["root", "word_root", "dict_entry_root", "dict_segment"]
+        need = ["root", "word_root", "dict_entry_root", "dict_segment", "morph", "lemma"]
         missing = [t for t in need if t not in have]
         if missing:
             return None, f"inputs: missing tables {missing} (run 03 and 05 first)"
@@ -200,9 +337,18 @@ def load(db: Path):
             lane[lane_key(bw)].add(e)
             lane_ar[e].add(ar)
         heads: dict[str, set[tuple[int, int]]] = defaultdict(set)
-        for s, e, hw in con.execute("SELECT id, entry_id, headword_bw FROM dict_segment "
-                                    "WHERE headword_bw IS NOT NULL AND headword_bw <> ''"):
-            heads[lane_key(hw)].add((e, s))
+        passages: dict[int, list[Passage]] = defaultdict(list)
+        for s, e, seq, itype, hw, har in con.execute(
+                "SELECT id, entry_id, seq, itype, headword_bw, headword_ar FROM dict_segment"):
+            if hw:
+                heads[lane_key(hw)].add((e, s))
+            passages[e].append(Passage(s, e, seq, itype or "", headwords(har), headwords(har, True)))
+        lemmas = dict(con.execute("SELECT lemma_bw, lemma_ar FROM lemma"))
+        stems = [Stem(k, n, pos or "", (f or "").split("|"), lb or "", lemmas.get(lb), r)
+                 for k, n, pos, f, lb, r in con.execute(
+                     "SELECT word_key, segment_no, pos, features, lemma_bw, root_bw FROM morph "
+                     "WHERE segment_type = 'STEM' AND root_bw IS NOT NULL AND root_bw <> '' "
+                     "ORDER BY word_key, segment_no")]
     finally:
         con.close()
     empty = [n for n, v in (("root", roots), ("word_root (QAC)", words), ("dict_entry_root", lane),
@@ -213,7 +359,10 @@ def load(db: Path):
     unknown = sorted(r for r, a in used.items() if a is None)
     if unknown:
         return None, f"inputs: word_root uses {len(unknown)} roots missing from root: {unknown[:10]}"
-    return (used, words, lane, lane_ar, heads), None
+    no_lemma = sorted({s.lemma_bw for s in stems if s.lemma_ar is None})
+    if no_lemma:
+        return None, f"lemmas: {len(no_lemma)} stem lemmas missing from lemma: {no_lemma[:10]}"
+    return (used, words, lane, lane_ar, heads, stems, passages), None
 
 
 def run(db: Path, reports: Path, partial: bool) -> int:
@@ -225,13 +374,18 @@ def run(db: Path, reports: Path, partial: bool) -> int:
     if err:
         print(f"  FAIL {err}\nNothing written.")
         return 1
-    roots, words, lane, lane_ar, heads = data
+    roots, words, lane, lane_ar, heads, stems, passages = data
     res = link(roots, lane, lane_ar, heads)
     if res.errors:
         for e in res.errors:
             print(f"  FAIL {e}")
         print("Nothing written.")
         return 1
+    root_links: dict[str, list[tuple[int, int | None]]] = defaultdict(list)
+    for root, e, s, *_ in res.links:
+        root_links[root].append((e, s))
+    word_rows, word_stats, unmatched = link_words(stems, root_links, passages)
+    res.checks.append("lemmas: every stem's lemma is in the lemma table")
     source_hash = common.sha256_of(db)
     con = common.connect(db)
     try:
@@ -247,18 +401,32 @@ def run(db: Path, reports: Path, partial: bool) -> int:
                     lane_key   TEXT NOT NULL,      -- the Lane key (normalised) that matched
                     PRIMARY KEY (root_bw, entry_id, segment_id));
                 CREATE INDEX lane_root_link_root ON lane_root_link(root_bw);
+                DROP TABLE IF EXISTS lane_word_link;
+                CREATE TABLE lane_word_link (
+                    word_key   TEXT NOT NULL,      -- s:a:w
+                    segment_no INTEGER NOT NULL,   -- morph.segment_no of the stem
+                    segment_id INTEGER NOT NULL,   -- dict_segment.id, the passage
+                    rule       TEXT NOT NULL CHECK (rule IN ('verb_form', 'verb_headword', 'headword',
+                               'participle_verb_form', 'headword_letters')),
+                    rank       INTEGER NOT NULL,   -- 1 = first of several passages
+                    PRIMARY KEY (word_key, segment_no, segment_id));
+                CREATE INDEX lane_word_link_word ON lane_word_link(word_key);
             """)
             con.executemany("INSERT INTO lane_root_link VALUES (?,?,?,?,?)", res.links)
+            con.executemany("INSERT INTO lane_word_link VALUES (?,?,?,?,?)", word_rows)
             root = common.PROJECT_ROOT if db.resolve().is_relative_to(common.PROJECT_ROOT) else db.parent
-            common.record_provenance(con, ["lane_root_link"], [db], root, SCRIPT, VERSION)
+            common.record_provenance(con, ["lane_root_link", "lane_word_link"], [db], root, SCRIPT, VERSION)
     finally:
         con.close()
-    write_report(reports, res, words, source_hash, partial)
+    write_report(reports, res, words, source_hash, partial, word_stats, unmatched, word_rows)
     for c in res.checks:
         print(f"  ok   {c}")
     total = sum(words.values())
     for rule, (n_roots, n_words) in sorted(by_rule(res, words).items()):
         print(f"  {rule:22} roots {n_roots:5,d}  words {n_words:6,d}  {100 * n_words / total:5.1f}%")
+    n_stems = sum(word_stats.values())
+    for rule, n in sorted(word_stats.items(), key=lambda x: -x[1]):
+        print(f"  stems {rule:28} {n:6,d}  {100 * n / n_stems:5.1f}%")
     print(f"Report: {reports / '07_lane_links.md'}")
     return 0
 
@@ -277,7 +445,8 @@ def by_rule(res: Result, words: Counter) -> dict[str, tuple[int, int]]:
     return {k: (v[0], v[1]) for k, v in out.items()}
 
 
-def write_report(reports: Path, res: Result, words: Counter, source_hash: str, partial: bool) -> None:
+def write_report(reports: Path, res: Result, words: Counter, source_hash: str, partial: bool,
+                 word_stats: Counter, unmatched: Counter, word_rows: list[tuple]) -> None:
     reports.mkdir(parents=True, exist_ok=True)
     total = sum(words.values())
     rows = by_rule(res, words)
@@ -297,6 +466,15 @@ def write_report(reports: Path, res: Result, words: Counter, source_hash: str, p
         "## Not in this copy of Lane", "",
         "| Root | Words |", "| --- | ---: |",
         *[f"| `{r}` | {words[r]} |" for r in sorted(res.unlinked, key=lambda r: -words[r])], "",
+        f"## Word stems to passages ({sum(word_stats.values()):,} stems with a root)", "",
+        "| Rule | Stems | Share |", "| --- | ---: | ---: |",
+        *[f"| {k} | {n:,} | {100 * n / sum(word_stats.values()):.1f}% |"
+          for k, n in sorted(word_stats.items(), key=lambda x: -x[1])], "",
+        f"Stems with more than one passage: "
+        f"{sum(1 for v in Counter((r[0], r[1]) for r in word_rows).values() if v > 1):,}", "",
+        "Most frequent lemmas without a passage (Buckwalter, stems):", "",
+        "| Lemma | Stems |", "| --- | ---: |",
+        *[f"| `{k}` | {n} |" for k, n in unmatched.most_common(30)], "",
         "## Source", "", "| File | SHA-256 (before this run) |", "| --- | --- |",
         f"| content.sqlite | `{source_hash}` |",
     ]

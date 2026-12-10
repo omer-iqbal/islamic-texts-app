@@ -8,7 +8,7 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
                        the pipeline (text_tanzil, text_norm, Buckwalter
                        forms of morphology) are left out. VACUUMed.
     lane.sqlite        Lane's tables (dictionary, dict_entry, dict_entry_root,
-                       dict_segment) and lane_root_link (07), a separate file the app attaches at
+                       dict_segment) and the 07 link tables, a separate file the app attaches at
                        runtime (plan 3.3), so the first launch only has to
                        copy the core file before showing the surah list
     fonts/v1/pN.ttf    the 604 V1 page fonts, unpacked from the QUL zip
@@ -76,6 +76,7 @@ LANE_TABLES: dict[str, list[str] | None] = {
     "dict_entry_root": None,
     "dict_segment": ["id", "entry_id", "seq", "headword_ar", "itype", "source_ref", "page", "body_html"],
     "lane_root_link": None,  # QAC root -> Lane entry, by 07_lane_links.py
+    "lane_word_link": None,  # word stem -> Lane passage, by 07_lane_links.py
 }
 INDEXES = [
     "CREATE UNIQUE INDEX surah_id ON surah(id)",
@@ -97,6 +98,7 @@ LANE_INDEXES = [
     "CREATE UNIQUE INDEX dict_entry_id ON dict_entry(id)",
     "CREATE INDEX dict_segment_entry ON dict_segment(entry_id, seq)",
     "CREATE INDEX lane_root_link_root ON lane_root_link(root_bw)",
+    "CREATE INDEX lane_word_link_word ON lane_word_link(word_key)",
 ]
 
 

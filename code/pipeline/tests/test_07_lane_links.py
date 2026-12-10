@@ -24,8 +24,13 @@ t07 = common.load_script("07_lane_links.py")
 
 # Buckwalter to Arabic for the letters these cases use (QAC writes hamza as alif).
 AR = {"m": "\u0645", "n": "\u0646", "s": "\u0633", "l": "\u0644", "h": "\u0647", "d": "\u062F",
-      "y": "\u064A", "Y": "\u0649", "b": "\u0628", "w": "\u0648", "k": "\u0643", "z": "\u0632",
+      "y": "\u064A", "T": "\u0637", "E": "\u0639", "Y": "\u0649", "b": "\u0628", "w": "\u0648", "k": "\u0643", "z": "\u0632",
       "H": "\u062D", "j": "\u062C", "D": "\u0636", "q": "\u0642", "A": "\u0627", "^": ""}
+
+
+def A(codes: str) -> str:
+    """Arabic from code points (no Arabic letters in this file)."""
+    return "".join(chr(int(c, 16)) for c in codes.split())
 
 
 def ar(bw: str) -> str:
@@ -35,13 +40,38 @@ def ar(bw: str) -> str:
 
 # QAC root -> words; Lane entries (id, key); passages (id, entry, headword key)
 QAC = {"mnn": 9, "sAl": 5, "hdy": 7, "bwA": 3, "kbkb": 1, "zlzl": 2, "mlA": 4, "Hyy": 6,
-       "ydy": 8, "ndw": 2, "jhl": 3, "dhq": 1, "kll": 2}
+       "ydy": 8, "ndw": 2, "jhl": 3, "dhq": 1, "kll": 2, "qsT": 3, "HTb": 2, "Alh": 5, "Elm": 2}
 LANE = [(1, "mn"), (2, "sA^l"), (3, "hdY"), (4, "bwA"), (5, "bwA^"), (6, "kbkb"), (7, "kb"), (8, "zl"),
-        (9, "mlA^a"), (10, "HY"), (11, "yd"), (12, "ndY"), (13, "nd"), (14, "jhD"), (15, "kl"), (16, "kl")]
-PASSAGES = [(100, 14, "jhD"), (101, 14, "jhl"), (102, 1, "man~a Ealayohi")]
+        (9, "mlA^a"), (10, "HY"), (11, "yd"), (12, "ndY"), (13, "nd"), (14, "jhD"), (15, "kl"), (16, "kl"),
+        (17, "qsT"), (18, "HTb"), (19, "Alh"), (20, "Elm")]
+# (id, entry, seq, itype, headword_bw, headword_ar)
+PASSAGES = [
+    (100, 14, 1, "", "jhD", ""), (101, 14, 9, "", "jhl", ""),
+    (102, 1, 1, "1", "man~a Ealayohi", A("0645 064E 0646 0651 064E 0020 0639 064E 0644 064E 064A 0652 0647 0650")),
+    (110, 17, 1, "1", "qasaTa", A("0642 064E 0633 064E 0637 064E")),           # verb
+    (111, 17, 2, "", "qasoTN", A("0642 064E 0633 0652 0637 064C")),            # noun, other vowels than qisoT
+    (112, 17, 3, "", "qaAsiTN", A("0642 064E 0627 0633 0650 0637 064C")),      # active participle
+    (120, 18, 1, "1", "HaTaba", A("062D 064E 0637 064E 0628 064E")),           # verb
+    (121, 18, 2, "", "HaTabN", A("062D 064E 0637 064E 0628 064C")),            # noun, same letters
+    (130, 19, 1, "", "All~`hu", A("0627 0644 0644 0651 0670 0647 064F")),      # Lane's small alif
+    (140, 20, 1, "", "EalamN", A("0639 064E 0644 064E 0645 064C")),            # short a: a sign
+    (141, 20, 2, "", "AlEaAlamu", A("0627 0644 0639 064E 0627 0644 064E 0645 064F")),  # long a: the world
+]
+# word stems: (key, lemma_bw, lemma_ar, pos, features, root)
+STEMS = [
+    ("74:6:2", "man~a", A("0645 064E 0646 0651 064E"), "V", "STEM|POS:V|IMPF", "mnn"),
+    ("72:15:2", "qa`siTuwn", A("0642 064E 0670 0633 0650 0637 064F 0648 0646"), "N", "STEM|POS:N|ACT|PCPL", "qsT"),
+    ("9:9:1", "qisoT", A("0642 0650 0633 0652 0637"), "N", "STEM|POS:N", "qsT"),
+    ("72:15:5", "HaTab", A("062D 064E 0637 064E 0628"), "N", "STEM|POS:N", "HTb"),
+    ("9:9:2", "HaTiyb", A("062D 064E 0637 0650 064A 0628"), "N", "STEM|POS:N", "HTb"),
+    ("1:2:2", "{ll~ah", A("0671 0644 0644 064E 0651 0647"), "PN", "STEM|POS:PN", "Alh"),
+    ("1:2:4", "Ea`lamiyn", A("0639 064E 0670 0644 064E 0645 0650 064A 0646"), "N", "STEM|POS:N", "Elm"),
+    ("9:9:3", "mamonuwn", A("0645 064E 0645 0652 0646 064F 0648 0646"), "N", "STEM|POS:N|PASS|PCPL", "mnn"),
+    ("9:9:4", "kaHiyl", A("0643 064E 062D 0650 064A 0644"), "N", "STEM|POS:N", "dhq"),  # root not in Lane
+]
 
 
-def make_db(path: Path, qac=QAC, lane=LANE, lane_ar=None) -> None:
+def make_db(path: Path, qac=QAC, lane=LANE, lane_ar=None, stems=STEMS) -> None:
     con = sqlite3.connect(path)
     with con:
         con.executescript("""
@@ -50,14 +80,23 @@ def make_db(path: Path, qac=QAC, lane=LANE, lane_ar=None) -> None:
             CREATE TABLE dict_entry_root(entry_id INT, root_bw TEXT, root_ar TEXT, is_quasi INT);
             CREATE TABLE dict_segment(id INT, entry_id INT, seq INT, headword_bw TEXT, headword_ar TEXT,
                                       itype TEXT, source_ref TEXT, page TEXT, body_html TEXT);
+            CREATE TABLE morph(word_key TEXT, segment_no INT, segment_type TEXT, pos TEXT, form_ar TEXT,
+                               lemma_bw TEXT, root_bw TEXT, features TEXT);
+            CREATE TABLE lemma(lemma_bw TEXT, lemma_ar TEXT);
         """)
+        con.executemany("INSERT INTO morph VALUES (?, 1, 'STEM', ?, '', ?, ?, ?)",
+                        [(k, pos, lb, root, f) for k, lb, _, pos, f, root in stems])
+        con.executemany("INSERT INTO morph VALUES (?, 0, 'PREFIX', 'CONJ', '', NULL, NULL, 'PREFIX')",
+                        [(k,) for k, *_ in stems])
+        con.executemany("INSERT INTO lemma VALUES (?,?)", [(lb, la) for _, lb, la, *_ in stems if la is not None])
         con.executemany("INSERT INTO root VALUES (?,?)", [(r, ar(r)) for r in qac])
         con.executemany("INSERT INTO word_root VALUES (?,?, 'QAC', 1, NULL)",
                         [(f"1:1:{i}", r) for r, n in qac.items() for i in range(n)])
         clean = {k: k.replace("a", "") for _, k in lane}
         con.executemany("INSERT INTO dict_entry_root VALUES (?,?,?,0)",
                         [(e, k, (lane_ar or {}).get(e, ar(clean[k]))) for e, k in lane])
-        con.executemany("INSERT INTO dict_segment VALUES (?,?,1,?,'','','','','')", PASSAGES)
+        con.executemany("INSERT INTO dict_segment VALUES (?,?,?,?,?,?,'','','')",
+                        [(i, e, seq, hb, har, it) for i, e, seq, it, hb, har in PASSAGES])
     con.close()
 
 
@@ -79,6 +118,9 @@ class Rules(unittest.TestCase):
         cls.links = {}
         for root, e, s, rule, key in con.execute("SELECT * FROM lane_root_link ORDER BY 1, 2"):
             cls.links.setdefault(root, []).append((e, s, rule, key))
+        cls.words = {}
+        for key, _, sid, rule, rank in con.execute("SELECT * FROM lane_word_link ORDER BY 1, 5"):
+            cls.words.setdefault(key, []).append((sid, rule))
         con.close()
 
     @classmethod
@@ -123,6 +165,35 @@ class Rules(unittest.TestCase):
         self.assertIn("| `ndw` | 2 | 2 |", report)
 
 
+    # ---- step 2: word stem -> passage
+    def test_verb_by_form(self):  # 74:6 tamnun
+        self.assertEqual(self.words["74:6:2"], [(102, "verb_form")])
+
+    def test_sound_plural_lemma_finds_the_singular(self):  # 72:15 al-qasitun -> qasit
+        self.assertEqual(self.words["72:15:2"], [(112, "headword")])
+
+    def test_noun_passage_before_verb_passage(self):  # hatab: noun, not the verb hataba
+        self.assertEqual(self.words["72:15:5"], [(121, "headword")])
+
+    def test_long_a_fallback(self):  # Allah: Lane writes the long a
+        self.assertEqual(self.words["1:2:2"], [(130, "headword")])
+
+    def test_long_a_kept_apart_from_short_a(self):  # al-alamin: the world, not a sign
+        self.assertEqual(self.words["1:2:4"], [(141, "headword")])
+
+    def test_participle_goes_to_its_verb_form(self):
+        self.assertEqual(self.words["9:9:3"], [(102, "participle_verb_form")])
+
+    def test_letters_only_is_its_own_rule(self):
+        self.assertEqual(self.words["9:9:1"], [(111, "headword_letters")])
+
+    def test_no_passage_and_no_root(self):
+        self.assertNotIn("9:9:2", self.words)
+        self.assertNotIn("9:9:4", self.words)
+        report = (self.db.parent / "r" / "07_lane_links.md").read_text(encoding="utf-8")
+        self.assertIn("| `HaTiyb` | 1 |", report)
+
+
 class Failures(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -148,6 +219,10 @@ class Failures(unittest.TestCase):
         make_db(self.db, qac={**QAC, "m'n": 1})
         self.assert_fails("keys:")
 
+    def test_lemma_missing(self):
+        make_db(self.db, stems=STEMS + [("9:9:9", "xyz", None, "N", "STEM|POS:N", "qsT")])
+        self.assert_fails("lemmas:")
+
     def test_missing_table(self):
         sqlite3.connect(self.db).close()
         self.assert_fails("inputs:")
@@ -168,6 +243,10 @@ class FullBuild(unittest.TestCase):
                                 "JOIN dict_segment s ON s.entry_id = e.id AND s.seq = 1 "
                                 "WHERE l.root_bw = 'mnn'").fetchall()
             self.assertEqual(links, [("mn", "man~a Ealayohi")])
+            words = con.execute("SELECT w.word_key, s.headword_bw, w.rule FROM lane_word_link w "
+                                "JOIN dict_segment s ON s.id = w.segment_id "
+                                "WHERE w.word_key IN ('74:6:2', '72:15:2') ORDER BY 1").fetchall()
+            self.assertEqual(words, [("72:15:2", "qaAsiTN", "headword"), ("74:6:2", "man~a Ealayohi", "verb_form")])
         finally:
             con.close()
 

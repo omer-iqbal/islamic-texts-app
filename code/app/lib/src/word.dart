@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'content.dart';
+import 'dictionary.dart';
 import 'lane_html.dart';
 import 'perf.dart';
 
 /// Word screen (plan section 2): the word, its segments with root, lemma and
-/// part of speech (QAC), then Lane's entry for each root. Swipe for the next
+/// part of speech (QAC), then the Lane passage that explains it (script 07),
+/// with the root's whole entry one tap away. Swipe for the next
 /// or previous word of the verse. X returns to the Verse screen.
 class WordScreen extends StatefulWidget {
   const WordScreen({super.key, required this.content, required this.wordKeys, required this.index, this.tapped});
@@ -66,7 +68,7 @@ class _WordBody extends StatefulWidget {
 
 class _WordBodyState extends State<_WordBody> {
   WordData? _data;
-  List<LaneEntry>? _lane;
+  List<LanePassage>? _lane;
 
   @override
   void initState() {
@@ -76,12 +78,11 @@ class _WordBodyState extends State<_WordBody> {
       setState(() => _data = d);
       if (widget.tapped != null) Perf.afterFrame('word_open', widget.tapped!);
       final sw = Stopwatch()..start();
-      Future.wait([for (final r in d.roots.where((r) => r.$3 == 'QAC')) widget.content.laneEntries(r.$1)])
-          .then((lists) {
-            if (!mounted) return;
-            setState(() => _lane = [for (final l in lists) ...l]);
-            Perf.afterFrame('word_lane_shown', sw);
-          });
+      widget.content.wordPassages(widget.wordKey).then((p) {
+        if (!mounted) return;
+        setState(() => _lane = p);
+        Perf.afterFrame('word_lane_shown', sw);
+      });
     });
   }
 
@@ -136,42 +137,57 @@ class _WordBodyState extends State<_WordBody> {
                     const SizedBox(height: 4),
                     if (_lane == null)
                       const Text('Loading...', textDirection: TextDirection.ltr)
+                    else if (d.roots.isEmpty)
+                      Text('This word has no root.', textDirection: TextDirection.ltr, style: theme.bodySmall)
                     else if (_lane!.isEmpty)
                       Text(
-                        d.roots.isEmpty ? 'This word has no root.' : 'No Lane entry is linked to this root.',
+                        'No passage for this exact word; see the full entry.',
                         textDirection: TextDirection.ltr,
                         style: theme.bodySmall,
                       ),
+                    if (_lane != null)
+                      for (final p in _lane!) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8, bottom: 2),
+                          child: Text(
+                            'Lane ${p.page ?? ''}${p.lettersOnly ? '  \u00B7  matched by its letters only; the vowels differ' : ''}',
+                            textDirection: TextDirection.ltr,
+                            style: theme.labelMedium?.copyWith(color: accent),
+                          ),
+                        ),
+                        Text.rich(
+                          laneSpan(p.html, const TextStyle(fontSize: 15, height: 1.45, color: ink), labelColor: accent),
+                          textDirection: TextDirection.ltr,
+                        ),
+                      ],
+                    if (_lane != null)
+                      for (final r in d.roots.where((r) => r.$3 == 'QAC'))
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton(
+                            key: ValueKey('full_entry_${r.$1}'),
+                            onPressed: () => Navigator.of(context).push(
+                              SlideFromRight(
+                                (_) => DictionaryScreen(
+                                  content: widget.content,
+                                  rootBw: r.$1,
+                                  rootAr: r.$2,
+                                  marked: {for (final p in _lane!) p.id},
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text('Full entry  ', textDirection: TextDirection.ltr),
+                                Text(r.$2, style: const TextStyle(fontFamily: 'Hafs', fontSize: 20)),
+                              ],
+                            ),
+                          ),
+                        ),
                   ],
                 ),
               ),
-              if (_lane != null)
-                for (final e in _lane!)
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    sliver: SliverList.builder(
-                      itemCount: e.segments.length + 1,
-                      itemBuilder: (context, i) {
-                        if (i == 0) {
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 12, bottom: 4),
-                            child: Text(
-                              '${e.rootAr}   (Lane ${e.page ?? e.sourceRef})',
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: accent),
-                            ),
-                          );
-                        }
-                        final (_, html) = e.segments[i - 1];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Text.rich(
-                            laneSpan(html, const TextStyle(fontSize: 15, height: 1.45, color: ink), labelColor: accent),
-                            textDirection: TextDirection.ltr,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
               const SliverToBoxAdapter(child: SizedBox(height: 32)),
             ],
           );
