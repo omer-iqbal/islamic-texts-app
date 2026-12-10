@@ -88,11 +88,13 @@ class LanePassage {
   final String rootAr;
   final String? page;
   final String html;
-  final String rule; // verb_form, verb_headword, headword, participle_verb_form, headword_letters; '' for a copy
+  final String
+  rule; // verb_form, verb_headword, headword, participle_verb_form, headword_letters, in_passage_text; '' for a copy
   final String? refKind; // next, previous, form, word, form_art, word_art: set when copied by a reference
   final String refLabel; // the form number or the Arabic word Lane wrote
 
   bool get lettersOnly => rule == 'headword_letters';
+  bool get mentionOnly => rule == 'in_passage_text';
   bool get isCopy => refKind != null;
 }
 

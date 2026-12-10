@@ -194,6 +194,57 @@ class Rules(unittest.TestCase):
         self.assertIn("| `HaTiyb` | 1 |", report)
 
 
+class WordRulesV13(unittest.TestCase):
+    """v1.3: sukun and the Quran's long-vowel mark, Lane's unnumbered Form I, words found in a passage's text."""
+
+    def test_sukun_and_long_vowel_mark_ignored(self):
+        quran = A("0633 064F 0648 0653 0621")          # suw' with the Quran's long-vowel mark
+        lane = A("0633 064F 0648 0652 0621 064C")      # suwo'N as Lane writes it
+        self.assertEqual(t07.headword_form(quran), t07.headword_form(lane))
+
+    def test_alif_madda_still_hamza_fatha_alif(self):
+        self.assertEqual(t07.headword_form(A("0622 0645 064E 0646")), A("0621 064E 0627 0645 064E 0646"))
+
+    def stems_and_passages(self):
+        P, S = t07.Passage, t07.Stem
+        passages = {
+            1: [P(1, 1, 1, "", set(), set(), "raA^aY"), P(2, 1, 2, "2", set(), set(), "raA^~ayotuhu")],
+            2: [P(3, 2, 1, "", set(), set(), "dayorN"), P(4, 2, 2, "", set(), set(), "day~aArN")],
+        }
+        bodies = {
+            3: 'a convent; <span class="ar" data-bw="x">' + A("062F 064E 064A 0652 0631") + '</span>',
+            4: 'pl. <span class="ar" data-bw="x">' + A("062F 064E 064A 0651 064E 0627 0631 064F 0648 0646") + '</span>'
+               ' and <span class="ar" data-bw="y">' + A("062F 064E 064A 0652 0631") + '</span>',
+        }
+        stems = [
+            S("1:1:1", 1, "V", ["STEM", "POS:V", "PERF"], "ra'aA", A("0631 064E 0623 064E 0649"), "rAy"),
+            S("1:1:2", 1, "V", ["STEM", "POS:V", "PERF", "(III)"], "raA'aA", A("0631 064E 0627 0621 064E 0649"), "rAy"),
+            S("1:1:3", 1, "N", ["STEM", "POS:N", "MP"], "day~aAruwn",
+              A("062F 064E 064A 0651 064E 0627 0631 064F 0648 0646"), "dyr"),
+            S("1:1:4", 1, "N", ["STEM", "POS:N"], "xyz", A("062E 064E 064A 0652 0632"), "dyr"),
+        ]
+        return stems, {"rAy": [(1, None)], "dyr": [(2, None)]}, passages, bodies
+
+    def test_form_one_is_the_unnumbered_first_passage(self):
+        stems, links, passages, bodies = self.stems_and_passages()
+        rows, stats, _ = t07.link_words(stems, links, passages, bodies)
+        got = {r[0]: (r[2], r[3]) for r in rows}
+        self.assertEqual(got["1:1:1"], (1, "verb_form"))
+        self.assertNotIn("1:1:2", got)  # Form III: no passage, no guess
+        self.assertEqual(stats["no passage (whole entry)"], 2)
+
+    def test_first_passage_that_is_a_noun_is_not_a_verb(self):
+        _, _, passages, _ = self.stems_and_passages()
+        self.assertFalse(t07.first_verb_passage(passages[2][0], passages[2]))
+
+    def test_word_in_passage_text_prefers_after_pl(self):
+        stems, links, passages, bodies = self.stems_and_passages()
+        bodies[3] += ' pl. <span class="ar" data-bw="z">' + A("062F 064E 064A 0651 064E 0627 0631 064F 0648 0646") + '</span>'
+        bodies[4] = bodies[4].replace("pl. ", "also ")
+        rows, _, _ = t07.link_words(stems, links, passages, bodies)
+        self.assertIn(("1:1:3", 1, 3, "in_passage_text", 1), rows)
+
+
 class CrossReferences(unittest.TestCase):
     """Step 3: "see ..." in a passage, resolved to the passage it points to."""
 

@@ -29,14 +29,18 @@ Step 2 links each word stem (QAC STEM segment with a root) to the passage
 that finds one:
 
     verb_form             verbs: the passage for the verb's form (I..XII)
-    verb_headword         verbs: a passage headed by the verb itself (Lane
-                          gives no form number to some first passages)
+    verb_headword         verbs: a passage headed by the verb itself
+    verb_form (again)     Form I verbs: the entry's first passage when Lane
+                          gives it no form number and it is not a noun
     headword              others: a passage headed by the word's lemma (or,
                           for a sound plural lemma, its singular); noun
                           passages before verb passages
     participle_verb_form  participles and verbal nouns: their verb form
     headword_letters      a passage headed by the lemma's letters with other
                           vowels (weaker: the app says so)
+    in_passage_text       the passage whose text mentions the word, e.g. a
+                          plural inside its singular's passage; mentions
+                          after "pl." first (the app says so)
 
 Step 3 resolves Lane's cross-references ("see the next paragraph", "see 1",
 "see [word]", each also "in art. [root]") to the passages they point to,
@@ -106,7 +110,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "07_lane_links.py"
-VERSION = "1.2"
+VERSION = "1.3"
 
 QAC_CONSONANTS = set("$*ADEHSTZbdfghjklmnqrstvwxyz")
 HAMZA_SEATS = re.compile("[\u0621\u0622\u0623\u0624\u0625\u0626\u0627]")  # QAC writes hamza as alif
@@ -241,6 +245,7 @@ def headword_form(s: str, collapse_long_a: bool = False) -> str:
     s = unicodedata.normalize("NFD", s or "").strip()
     s = re.sub("[\u0640\u06D6-\u06ED]", "", s).replace("\u0671", "\u0627")
     s = s.replace("\u0627\u0653", "\u0621\u064E\u0627")          # alif madda: hamza, fatha, alif
+    s = re.sub("[\u0652\u0653]", "", s)                          # sukun, Quran's long-vowel mark: written or not
     s = re.sub("^\u0627" + M + "\u0644\u0652?(?=." + M + ".)", "", s)   # definite article
     s = re.sub("\u0648(" + M + ")\u0670", "\\1\u064E\u0627", s)       # Uthmani waw + small alif: long a
     s = re.sub("\u0649(" + M + ")\u0670", "\u0649\\1", s)
@@ -285,6 +290,7 @@ class Passage:
     itype: str
     heads: set[str]        # headwords, long a kept
     loose: set[str]        # headwords, long a collapsed
+    bw: str = ""           # headword_bw as Lane wrote it
 
 
 @dataclass
@@ -298,9 +304,31 @@ class Stem:
     root: str
 
 
+def first_verb_passage(p: Passage, entry: list[Passage]) -> bool:
+    """Lane gives no form number to some first passages: the bare verb (Form I),
+    when the entry's first passage is not a noun (tanween) or a phrase with the article."""
+    first = min(entry, key=lambda q: q.seq)
+    return p is first and p.itype == "" and not re.search(r"[NKF]$|^Al", p.bw.split(" ")[0])
+
+
+PLURAL_CUE = re.compile(r"\b(?:pl|dual|fem|n\. un|coll)\b[^@]{0,12}$")
+
+
+def text_words(body: str) -> list[tuple[str, bool]]:
+    """Each Arabic word in a passage's text, and whether it follows "pl." (or dual, fem., n. un.)."""
+    text, spans = linear(body)
+    out = []
+    for m in re.finditer(r"@(\d+)@", text):
+        cue = bool(PLURAL_CUE.search(re.sub(r"@\d+@", "", text[max(0, m.start() - 30):m.start()])))
+        out += [(headword_form(w), cue) for w in spans[int(m[1])][1].split()]
+    return out
+
+
 def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | None]]],
-               passages: dict[int, list[Passage]]) -> tuple[list[tuple], Counter, Counter]:
+               passages: dict[int, list[Passage]],
+               bodies: dict[int, str] | None = None) -> tuple[list[tuple], Counter, Counter]:
     rows, stats, unmatched = [], Counter(), Counter()
+    words_of: dict[int, list[tuple[str, bool]]] = {}
     for st in stems:
         links = root_links.get(st.root)
         if not links:
@@ -309,7 +337,8 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
         cand = [p for e, s in links for p in passages.get(e, []) if s is None or p.id == s]
         form, la = verb_form(st.features), headword_form(st.lemma_ar)
         if st.pos == "V":
-            tries = [("verb_form", lambda p: p.itype == form), ("verb_headword", lambda p: la in p.heads)]
+            tries = [("verb_form", lambda p: p.itype == form), ("verb_headword", lambda p: la in p.heads),
+                     ("verb_form", lambda p: form == "1" and first_verb_passage(p, passages[p.entry]))]
         else:
             forms = {la} | singulars(st.lemma_bw, la)
             loose = {headword_form(st.lemma_ar, True)} | singulars(st.lemma_bw, headword_form(st.lemma_ar, True))
@@ -331,6 +360,21 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
                 stats[rule] += 1
                 break
         else:
+            # Last: the passage whose text mentions the word (a plural, say, is
+            # given inside its singular's passage); after "pl." first, then most mentions.
+            best = None
+            for p in cand if la and bodies else []:
+                if p.id not in words_of:
+                    words_of[p.id] = text_words(bodies.get(p.id, ""))
+                hits = [cue for w, cue in words_of[p.id] if w == la]
+                if hits:
+                    score = (any(hits), len(hits), -p.entry, -p.seq)
+                    if best is None or score > best[0]:
+                        best = (score, p)
+            if best:
+                rows.append((st.key, st.segment_no, best[1].id, "in_passage_text", 1))
+                stats["in_passage_text"] += 1
+                continue
             stats["no passage (whole entry)"] += 1
             unmatched[st.lemma_bw] += 1
     return rows, stats, unmatched
@@ -423,7 +467,7 @@ def load(db: Path):
                 "SELECT id, entry_id, seq, itype, headword_bw, headword_ar, body_html FROM dict_segment"):
             if hw:
                 heads[lane_key(hw)].add((e, s))
-            passages[e].append(Passage(s, e, seq, itype or "", headwords(har), headwords(har, True)))
+            passages[e].append(Passage(s, e, seq, itype or "", headwords(har), headwords(har, True), hw or ""))
             bodies[s] = body or ""
         lemmas = dict(con.execute("SELECT lemma_bw, lemma_ar FROM lemma"))
         stems = [Stem(k, n, pos or "", (f or "").split("|"), lb or "", lemmas.get(lb), r)
@@ -466,7 +510,7 @@ def run(db: Path, reports: Path, partial: bool) -> int:
     root_links: dict[str, list[tuple[int, int | None]]] = defaultdict(list)
     for root, e, s, *_ in res.links:
         root_links[root].append((e, s))
-    word_rows, word_stats, unmatched = link_words(stems, root_links, passages)
+    word_rows, word_stats, unmatched = link_words(stems, root_links, passages, bodies)
     res.checks.append("lemmas: every stem's lemma is in the lemma table")
     ref_rows, ref_stats = find_refs(passages, bodies, lane)
     source_hash = common.sha256_of(db)
@@ -490,7 +534,7 @@ def run(db: Path, reports: Path, partial: bool) -> int:
                     segment_no INTEGER NOT NULL,   -- morph.segment_no of the stem
                     segment_id INTEGER NOT NULL,   -- dict_segment.id, the passage
                     rule       TEXT NOT NULL CHECK (rule IN ('verb_form', 'verb_headword', 'headword',
-                               'participle_verb_form', 'headword_letters')),
+                               'participle_verb_form', 'headword_letters', 'in_passage_text')),
                     rank       INTEGER NOT NULL,   -- 1 = first of several passages
                     PRIMARY KEY (word_key, segment_no, segment_id));
                 CREATE INDEX lane_word_link_word ON lane_word_link(word_key);

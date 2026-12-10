@@ -167,7 +167,7 @@ class _WordBodyState extends State<_WordBody> {
                                   textDirection: TextDirection.ltr,
                                 )
                               : Text(
-                                  'Lane ${p.page ?? ''}${p.lettersOnly ? '  \u00B7  matched by its letters only; the vowels differ' : ''}',
+                                  'Lane ${p.page ?? ''}${_note(p)}',
                                   textDirection: TextDirection.ltr,
                                   style: theme.labelMedium?.copyWith(color: accent),
                                 ),
@@ -213,6 +213,13 @@ class _WordBodyState extends State<_WordBody> {
             ],
           );
   }
+
+  /// How the passage was found, when it is a weaker match.
+  static String _note(LanePassage p) => p.lettersOnly
+      ? '  \u00B7  matched by its letters only; the vowels differ'
+      : p.mentionOnly
+      ? '  \u00B7  Lane gives this word no passage of its own; it is mentioned here'
+      : '';
 
   /// "Copied from Lane 1234: the passage above says "see the next paragraph"."
   static TextSpan _copyCaption(LanePassage p, TextStyle? style) {
