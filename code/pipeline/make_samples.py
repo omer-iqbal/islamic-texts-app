@@ -374,6 +374,84 @@ def sample_dictionary(files: list[Path], raw: Path, out_dir: Path, key: str,
 # Main
 # --------------------------------------------------------------------------
 
+# --------------------------------------------------------------------------
+# Hadith (plan 9.2)
+# --------------------------------------------------------------------------
+
+DEFAULT_HADITHS = 20
+HADITH_COLLECTIONS = ("bukhari", "muslim")
+# Sanadset book titles (escaped: no Arabic in code). A collection's book is the
+# largest book whose title holds "sahih" and the compiler's name.
+_SAHIH = "صحيح"
+_COMPILER = {"bukhari": "البخاري", "muslim": "مسلم"}
+
+
+def sample_hadith(hadith: Path, raw: Path, out_dir: Path, n: int) -> list[Sample]:
+    """fawazahmed0 editions: metadata + hadith numbered 1..n (Arabic and
+    English keep the same numbers). Sanadset: its small files whole, and the
+    header + first n rows of the Bukhari and Muslim books of sanadset.csv."""
+    import csv
+    import json
+
+    out: list[Sample] = []
+
+    def sample(src: Path, dst: Path, rule: str, counts: dict) -> Sample:
+        return Sample(dst.relative_to(out_dir).as_posix(), src.relative_to(raw).as_posix(),
+                      sha256_of(src), rule, counts)
+
+    fz = hadith / "fawazahmed0"
+    for src in sorted(fz.glob("*.json")):
+        dst = out_dir / src.relative_to(raw)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        data = json.loads(src.read_text(encoding="utf-8"))
+        if src.name == "info.json":
+            data = {k: v for k, v in data.items() if k in HADITH_COLLECTIONS}
+            for v in data.values():
+                v["hadiths"] = [h for h in v.get("hadiths", []) if float(h["hadithnumber"]) < n + 1]
+            counts = {"collections": len(data)}
+            rule = "Bukhari and Muslim entries only; hadith numbered 1..n"
+        else:
+            total = len(data["hadiths"])
+            data["hadiths"] = [h for h in data["hadiths"] if float(h["hadithnumber"]) < n + 1]
+            counts = {"hadiths": len(data["hadiths"]), "of": total}
+            rule = "metadata + hadith numbered 1..n"
+        dst.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        out.append(sample(src, dst, rule, counts))
+
+    sd = hadith / "sanadset"
+    for src in sorted(sd.glob("*.csv")):
+        dst = out_dir / src.relative_to(raw)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.name != "sanadset.csv":
+            shutil.copyfile(src, dst)
+            out.append(sample(src, dst, "copied whole (small file)", {"bytes": dst.stat().st_size}))
+            continue
+        csv.field_size_limit(1 << 30)
+        books: dict[str, list[list[str]]] = {c: [] for c in HADITH_COLLECTIONS}
+        sizes: dict[str, Counter] = {c: Counter() for c in HADITH_COLLECTIONS}
+        with src.open(encoding="utf-8", newline="") as f:
+            rd = csv.reader(f)
+            header = next(rd)
+            b = header.index("Book")
+            for row in rd:
+                for c in HADITH_COLLECTIONS:
+                    if _SAHIH in row[b] and _COMPILER[c] in row[b] and (c != "muslim" or _COMPILER["bukhari"] not in row[b]):
+                        sizes[c][row[b]] += 1
+                        if sizes[c][row[b]] <= n:
+                            books[c].append(row)
+        with dst.open("w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(header)
+            counts = {}
+            for c in HADITH_COLLECTIONS:
+                main = sizes[c].most_common(1)[0][0] if sizes[c] else None
+                rows = [r for r in books[c] if r[b] == main]
+                w.writerows(rows)
+                counts[c] = len(rows)
+        out.append(sample(src, dst, "header + first n rows of the Bukhari and Muslim books (largest book per title)", counts))
+    return out
+
+
 def write_manifest(out_dir: Path, samples: list[Sample], surahs: set[int], root_key: str, pages: list[int]) -> None:
     lines = [
         "# Samples",
@@ -405,6 +483,8 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--surahs", type=int, nargs="+", default=list(DEFAULT_SURAHS))
     ap.add_argument("--root", default=DEFAULT_ROOT, help="dictionary root in Buckwalter (default ktb)")
+    ap.add_argument("--hadiths", type=int, default=DEFAULT_HADITHS,
+                    help="hadith per collection in the hadith samples (default 20)")
     args = ap.parse_args()
 
     raw, out_dir = args.raw.resolve(), args.out.resolve()
@@ -470,6 +550,13 @@ def main() -> int:
                           folder.relative_to(raw).as_posix() + "/")
         for s in samples[before:]:
             say(s)
+
+    # Hadith ---------------------------------------------------------------
+    hadith = raw / "hadith"
+    if hadith.is_dir():
+        print("Hadith")
+        for s in sample_hadith(hadith, raw, out_dir, args.hadiths):
+            add(s)
 
     write_manifest(out_dir, samples, surahs, args.root, pages)
     skipped = sum(1 for s in samples if s.skipped)

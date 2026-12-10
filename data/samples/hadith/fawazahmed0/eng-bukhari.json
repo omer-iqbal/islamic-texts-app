@@ -1,0 +1,897 @@
+{
+ "metadata": {
+  "name": "Sahih al Bukhari",
+  "sections": {
+   "0": "",
+   "1": "Revelation",
+   "2": "Belief",
+   "3": "Knowledge",
+   "4": "Ablutions (Wudu')",
+   "5": "Bathing (Ghusl)",
+   "6": "Menstrual Periods",
+   "7": "Rubbing hands and feet with dust (Tayammum)",
+   "8": "Prayers (Salat)",
+   "9": "Times of the Prayers",
+   "10": "Call to Prayers (Adhaan)",
+   "11": "Friday Prayer",
+   "12": "Fear Prayer",
+   "13": "The Two Festivals (Eids)",
+   "14": "Witr Prayer",
+   "15": "Invoking Allah for Rain (Istisqaa)",
+   "16": "Eclipses",
+   "17": "Prostration During Recital of Qur'an",
+   "18": "Shortening the Prayers (At-Taqseer)",
+   "19": "Prayer at Night (Tahajjud)",
+   "20": "Virtues of Prayer at Masjid Makkah and Madinah",
+   "21": "Actions while Praying",
+   "22": "Forgetfulness in Prayer",
+   "23": "Funerals (Al-Janaa'iz)",
+   "24": "Obligatory Charity Tax (Zakat)",
+   "25": "Hajj (Pilgrimage)",
+   "26": "`Umrah (Minor pilgrimage)",
+   "27": "Pilgrims Prevented from Completing the Pilgrimage",
+   "28": "Penalty of Hunting while on Pilgrimage",
+   "29": "Virtues of Madinah",
+   "30": "Fasting",
+   "31": "Praying at Night in Ramadaan (Taraweeh)",
+   "32": "Virtues of the Night of Qadr",
+   "33": "Retiring to a Mosque for Remembrance of Allah (I'tikaf)",
+   "34": "Sales and Trade",
+   "35": "Sales in which a Price is paid for Goods to be Delivered Later (As-Salam)",
+   "36": "Shuf'a",
+   "37": "Hiring",
+   "38": "Transferance of a Debt from One Person to Another (Al-Hawaala)",
+   "39": "Kafalah",
+   "40": "Representation, Authorization, Business by Proxy",
+   "41": "Agriculture",
+   "42": "Distribution of Water",
+   "43": "Loans, Payment of Loans, Freezing of Property, Bankruptcy",
+   "44": "Khusoomaat",
+   "45": "Lost Things Picked up by Someone (Luqatah)",
+   "46": "Oppressions",
+   "47": "Partnership",
+   "48": "Mortgaging",
+   "49": "Manumission of Slaves",
+   "50": "Makaatib",
+   "51": "Gifts",
+   "52": "Witnesses",
+   "53": "Peacemaking",
+   "54": "Conditions",
+   "55": "Wills and Testaments (Wasaayaa)",
+   "56": "Fighting for the Cause of Allah (Jihaad)",
+   "57": "One-fifth of Booty to the Cause of Allah (Khumus)",
+   "58": "Jizyah and Mawaada'ah",
+   "59": "Beginning of Creation",
+   "60": "Prophets",
+   "61": "Virtues and Merits of the Prophet (pbuh) and his Companions",
+   "62": "Companions of the Prophet",
+   "63": "Merits of the Helpers in Madinah (Ansaar)",
+   "64": "Military Expeditions led by the Prophet (pbuh) (Al-Maghaazi)",
+   "65": "Prophetic Commentary on the Qur'an (Tafseer of the Prophet (pbuh))",
+   "66": "Virtues of the Qur'an",
+   "67": "Wedlock, Marriage (Nikaah)",
+   "68": "Divorce",
+   "69": "Supporting the Family",
+   "70": "Food, Meals",
+   "71": "Sacrifice on Occasion of Birth (`Aqiqa)",
+   "72": "Hunting, Slaughtering",
+   "73": "Al-Adha Festival Sacrifice (Adaahi)",
+   "74": "Drinks",
+   "75": "Patients",
+   "76": "Medicine",
+   "77": "Dress",
+   "78": "Good Manners and Form (Al-Adab)",
+   "79": "Asking Permission",
+   "80": "Invocations",
+   "81": "To make the Heart Tender (Ar-Riqaq)",
+   "82": "Divine Will (Al-Qadar)",
+   "83": "Oaths and Vows",
+   "84": "Expiation for Unfulfilled Oaths",
+   "85": "Laws of Inheritance (Al-Faraa'id)",
+   "86": "Limits and Punishments set by Allah (Hudood)",
+   "87": "Blood Money (Ad-Diyat)",
+   "88": "Apostates",
+   "89": "(Statements made under) Coercion",
+   "90": "Tricks",
+   "91": "Interpretation of Dreams",
+   "92": "Afflictions and the End of the World",
+   "93": "Judgments (Ahkaam)",
+   "94": "Wishes",
+   "95": "Accepting Information Given by a Truthful Person",
+   "96": "Holding Fast to the Qur'an and Sunnah",
+   "97": "Oneness, Uniqueness of Allah (Tawheed)"
+  },
+  "section_details": {
+   "0": {
+    "hadithnumber_first": 0,
+    "hadithnumber_last": 0,
+    "arabicnumber_first": 0,
+    "arabicnumber_last": 0
+   },
+   "1": {
+    "hadithnumber_first": 1,
+    "hadithnumber_last": 7,
+    "arabicnumber_first": 1,
+    "arabicnumber_last": 7
+   },
+   "2": {
+    "hadithnumber_first": 8,
+    "hadithnumber_last": 58,
+    "arabicnumber_first": 8,
+    "arabicnumber_last": 58
+   },
+   "3": {
+    "hadithnumber_first": 59,
+    "hadithnumber_last": 134,
+    "arabicnumber_first": 59,
+    "arabicnumber_last": 134
+   },
+   "4": {
+    "hadithnumber_first": 135,
+    "hadithnumber_last": 247,
+    "arabicnumber_first": 135,
+    "arabicnumber_last": 247
+   },
+   "5": {
+    "hadithnumber_first": 248,
+    "hadithnumber_last": 293,
+    "arabicnumber_first": 248,
+    "arabicnumber_last": 293
+   },
+   "6": {
+    "hadithnumber_first": 294,
+    "hadithnumber_last": 333,
+    "arabicnumber_first": 294,
+    "arabicnumber_last": 333
+   },
+   "7": {
+    "hadithnumber_first": 334,
+    "hadithnumber_last": 348,
+    "arabicnumber_first": 334,
+    "arabicnumber_last": 348
+   },
+   "8": {
+    "hadithnumber_first": 349,
+    "hadithnumber_last": 520,
+    "arabicnumber_first": 349,
+    "arabicnumber_last": 520
+   },
+   "9": {
+    "hadithnumber_first": 522,
+    "hadithnumber_last": 602,
+    "arabicnumber_first": 522,
+    "arabicnumber_last": 602
+   },
+   "10": {
+    "hadithnumber_first": 603,
+    "hadithnumber_last": 875,
+    "arabicnumber_first": 603,
+    "arabicnumber_last": 875
+   },
+   "11": {
+    "hadithnumber_first": 876,
+    "hadithnumber_last": 941,
+    "arabicnumber_first": 876,
+    "arabicnumber_last": 941
+   },
+   "12": {
+    "hadithnumber_first": 942,
+    "hadithnumber_last": 947,
+    "arabicnumber_first": 942,
+    "arabicnumber_last": 947
+   },
+   "13": {
+    "hadithnumber_first": 948,
+    "hadithnumber_last": 989,
+    "arabicnumber_first": 948,
+    "arabicnumber_last": 989
+   },
+   "14": {
+    "hadithnumber_first": 990,
+    "hadithnumber_last": 1004,
+    "arabicnumber_first": 990,
+    "arabicnumber_last": 1004
+   },
+   "15": {
+    "hadithnumber_first": 1005,
+    "hadithnumber_last": 1039,
+    "arabicnumber_first": 1005,
+    "arabicnumber_last": 1039
+   },
+   "16": {
+    "hadithnumber_first": 1040,
+    "hadithnumber_last": 1066,
+    "arabicnumber_first": 1040,
+    "arabicnumber_last": 1066
+   },
+   "17": {
+    "hadithnumber_first": 1067,
+    "hadithnumber_last": 1079,
+    "arabicnumber_first": 1067,
+    "arabicnumber_last": 1079
+   },
+   "18": {
+    "hadithnumber_first": 1080,
+    "hadithnumber_last": 1119,
+    "arabicnumber_first": 1080,
+    "arabicnumber_last": 1119
+   },
+   "19": {
+    "hadithnumber_first": 1120,
+    "hadithnumber_last": 1187,
+    "arabicnumber_first": 1120,
+    "arabicnumber_last": 1187
+   },
+   "20": {
+    "hadithnumber_first": 1188,
+    "hadithnumber_last": 1197,
+    "arabicnumber_first": 1188,
+    "arabicnumber_last": 1197
+   },
+   "21": {
+    "hadithnumber_first": 1198,
+    "hadithnumber_last": 1223,
+    "arabicnumber_first": 1198,
+    "arabicnumber_last": 1223
+   },
+   "22": {
+    "hadithnumber_first": 1224,
+    "hadithnumber_last": 1236,
+    "arabicnumber_first": 1224,
+    "arabicnumber_last": 1236
+   },
+   "23": {
+    "hadithnumber_first": 1237,
+    "hadithnumber_last": 1394,
+    "arabicnumber_first": 1237,
+    "arabicnumber_last": 1394
+   },
+   "24": {
+    "hadithnumber_first": 1395,
+    "hadithnumber_last": 1512,
+    "arabicnumber_first": 1395,
+    "arabicnumber_last": 1512
+   },
+   "25": {
+    "hadithnumber_first": 1513,
+    "hadithnumber_last": 1772,
+    "arabicnumber_first": 1513,
+    "arabicnumber_last": 1772
+   },
+   "26": {
+    "hadithnumber_first": 1773,
+    "hadithnumber_last": 1805,
+    "arabicnumber_first": 1773,
+    "arabicnumber_last": 1805
+   },
+   "27": {
+    "hadithnumber_first": 1806,
+    "hadithnumber_last": 1820,
+    "arabicnumber_first": 1806,
+    "arabicnumber_last": 1820
+   },
+   "28": {
+    "hadithnumber_first": 1821,
+    "hadithnumber_last": 1866,
+    "arabicnumber_first": 1821,
+    "arabicnumber_last": 1866
+   },
+   "29": {
+    "hadithnumber_first": 1867,
+    "hadithnumber_last": 1890,
+    "arabicnumber_first": 1867,
+    "arabicnumber_last": 1890
+   },
+   "30": {
+    "hadithnumber_first": 1891,
+    "hadithnumber_last": 2007,
+    "arabicnumber_first": 1891,
+    "arabicnumber_last": 2007
+   },
+   "31": {
+    "hadithnumber_first": 2008,
+    "hadithnumber_last": 2013,
+    "arabicnumber_first": 2008,
+    "arabicnumber_last": 2013
+   },
+   "32": {
+    "hadithnumber_first": 2014,
+    "hadithnumber_last": 2024,
+    "arabicnumber_first": 2014,
+    "arabicnumber_last": 2024
+   },
+   "33": {
+    "hadithnumber_first": 2025,
+    "hadithnumber_last": 2046,
+    "arabicnumber_first": 2025,
+    "arabicnumber_last": 2046
+   },
+   "34": {
+    "hadithnumber_first": 2047,
+    "hadithnumber_last": 2238,
+    "arabicnumber_first": 2047,
+    "arabicnumber_last": 2238
+   },
+   "35": {
+    "hadithnumber_first": 2239,
+    "hadithnumber_last": 2256,
+    "arabicnumber_first": 2239,
+    "arabicnumber_last": 2256
+   },
+   "36": {
+    "hadithnumber_first": 2257,
+    "hadithnumber_last": 2259,
+    "arabicnumber_first": 2257,
+    "arabicnumber_last": 2259
+   },
+   "37": {
+    "hadithnumber_first": 2260,
+    "hadithnumber_last": 2286,
+    "arabicnumber_first": 2260,
+    "arabicnumber_last": 2286
+   },
+   "38": {
+    "hadithnumber_first": 2287,
+    "hadithnumber_last": 2289,
+    "arabicnumber_first": 2287,
+    "arabicnumber_last": 2289
+   },
+   "39": {
+    "hadithnumber_first": 2290,
+    "hadithnumber_last": 2298,
+    "arabicnumber_first": 2290,
+    "arabicnumber_last": 2298
+   },
+   "40": {
+    "hadithnumber_first": 2299,
+    "hadithnumber_last": 2319,
+    "arabicnumber_first": 2299,
+    "arabicnumber_last": 2319
+   },
+   "41": {
+    "hadithnumber_first": 2320,
+    "hadithnumber_last": 2350,
+    "arabicnumber_first": 2320,
+    "arabicnumber_last": 2350
+   },
+   "42": {
+    "hadithnumber_first": 2351,
+    "hadithnumber_last": 2383,
+    "arabicnumber_first": 2351,
+    "arabicnumber_last": 2383
+   },
+   "43": {
+    "hadithnumber_first": 2385,
+    "hadithnumber_last": 2409,
+    "arabicnumber_first": 2385,
+    "arabicnumber_last": 2409
+   },
+   "44": {
+    "hadithnumber_first": 2410,
+    "hadithnumber_last": 2425,
+    "arabicnumber_first": 2410,
+    "arabicnumber_last": 2425
+   },
+   "45": {
+    "hadithnumber_first": 2426,
+    "hadithnumber_last": 2439,
+    "arabicnumber_first": 2426,
+    "arabicnumber_last": 2439
+   },
+   "46": {
+    "hadithnumber_first": 2440,
+    "hadithnumber_last": 2482,
+    "arabicnumber_first": 2440,
+    "arabicnumber_last": 2482
+   },
+   "47": {
+    "hadithnumber_first": 2483,
+    "hadithnumber_last": 2507,
+    "arabicnumber_first": 2483,
+    "arabicnumber_last": 2507
+   },
+   "48": {
+    "hadithnumber_first": 2508,
+    "hadithnumber_last": 2515,
+    "arabicnumber_first": 2508,
+    "arabicnumber_last": 2515
+   },
+   "49": {
+    "hadithnumber_first": 2517,
+    "hadithnumber_last": 2559,
+    "arabicnumber_first": 2517,
+    "arabicnumber_last": 2559
+   },
+   "50": {
+    "hadithnumber_first": 2560,
+    "hadithnumber_last": 2565,
+    "arabicnumber_first": 2560,
+    "arabicnumber_last": 2565
+   },
+   "51": {
+    "hadithnumber_first": 2566,
+    "hadithnumber_last": 2636,
+    "arabicnumber_first": 2566,
+    "arabicnumber_last": 2636
+   },
+   "52": {
+    "hadithnumber_first": 2637,
+    "hadithnumber_last": 2689,
+    "arabicnumber_first": 2637,
+    "arabicnumber_last": 2689
+   },
+   "53": {
+    "hadithnumber_first": 2690,
+    "hadithnumber_last": 2710,
+    "arabicnumber_first": 2690,
+    "arabicnumber_last": 2710
+   },
+   "54": {
+    "hadithnumber_first": 2712,
+    "hadithnumber_last": 2737,
+    "arabicnumber_first": 2712,
+    "arabicnumber_last": 2737
+   },
+   "55": {
+    "hadithnumber_first": 2738,
+    "hadithnumber_last": 2781,
+    "arabicnumber_first": 2738,
+    "arabicnumber_last": 2781
+   },
+   "56": {
+    "hadithnumber_first": 2782,
+    "hadithnumber_last": 3090,
+    "arabicnumber_first": 2782,
+    "arabicnumber_last": 3090
+   },
+   "57": {
+    "hadithnumber_first": 3091,
+    "hadithnumber_last": 3155,
+    "arabicnumber_first": 3091,
+    "arabicnumber_last": 3155
+   },
+   "58": {
+    "hadithnumber_first": 3157,
+    "hadithnumber_last": 3189,
+    "arabicnumber_first": 3157,
+    "arabicnumber_last": 3189
+   },
+   "59": {
+    "hadithnumber_first": 3190,
+    "hadithnumber_last": 3325,
+    "arabicnumber_first": 3190,
+    "arabicnumber_last": 3325
+   },
+   "60": {
+    "hadithnumber_first": 3326,
+    "hadithnumber_last": 3488,
+    "arabicnumber_first": 3326,
+    "arabicnumber_last": 3488
+   },
+   "61": {
+    "hadithnumber_first": 3489,
+    "hadithnumber_last": 3648,
+    "arabicnumber_first": 3489,
+    "arabicnumber_last": 3648
+   },
+   "62": {
+    "hadithnumber_first": 3649,
+    "hadithnumber_last": 3775,
+    "arabicnumber_first": 3649,
+    "arabicnumber_last": 3775
+   },
+   "63": {
+    "hadithnumber_first": 3776,
+    "hadithnumber_last": 3948,
+    "arabicnumber_first": 3776,
+    "arabicnumber_last": 3948
+   },
+   "64": {
+    "hadithnumber_first": 3949,
+    "hadithnumber_last": 4473,
+    "arabicnumber_first": 3949,
+    "arabicnumber_last": 4473
+   },
+   "65": {
+    "hadithnumber_first": 4474,
+    "hadithnumber_last": 4977,
+    "arabicnumber_first": 4474,
+    "arabicnumber_last": 4977
+   },
+   "66": {
+    "hadithnumber_first": 4979,
+    "hadithnumber_last": 5062,
+    "arabicnumber_first": 4979,
+    "arabicnumber_last": 5062
+   },
+   "67": {
+    "hadithnumber_first": 5063,
+    "hadithnumber_last": 5250,
+    "arabicnumber_first": 5063,
+    "arabicnumber_last": 5250
+   },
+   "68": {
+    "hadithnumber_first": 5251,
+    "hadithnumber_last": 5350,
+    "arabicnumber_first": 5251,
+    "arabicnumber_last": 5350
+   },
+   "69": {
+    "hadithnumber_first": 5351,
+    "hadithnumber_last": 5372,
+    "arabicnumber_first": 5351,
+    "arabicnumber_last": 5372
+   },
+   "70": {
+    "hadithnumber_first": 5373,
+    "hadithnumber_last": 5466,
+    "arabicnumber_first": 5373,
+    "arabicnumber_last": 5466
+   },
+   "71": {
+    "hadithnumber_first": 5467,
+    "hadithnumber_last": 5474,
+    "arabicnumber_first": 5467,
+    "arabicnumber_last": 5474
+   },
+   "72": {
+    "hadithnumber_first": 5475,
+    "hadithnumber_last": 5544,
+    "arabicnumber_first": 5475,
+    "arabicnumber_last": 5544
+   },
+   "73": {
+    "hadithnumber_first": 5545,
+    "hadithnumber_last": 5574,
+    "arabicnumber_first": 5545,
+    "arabicnumber_last": 5574
+   },
+   "74": {
+    "hadithnumber_first": 5575,
+    "hadithnumber_last": 5639,
+    "arabicnumber_first": 5575,
+    "arabicnumber_last": 5639
+   },
+   "75": {
+    "hadithnumber_first": 5640,
+    "hadithnumber_last": 5677,
+    "arabicnumber_first": 5640,
+    "arabicnumber_last": 5677
+   },
+   "76": {
+    "hadithnumber_first": 5678,
+    "hadithnumber_last": 5782,
+    "arabicnumber_first": 5678,
+    "arabicnumber_last": 5782
+   },
+   "77": {
+    "hadithnumber_first": 5783,
+    "hadithnumber_last": 5969,
+    "arabicnumber_first": 5783,
+    "arabicnumber_last": 5969
+   },
+   "78": {
+    "hadithnumber_first": 5970,
+    "hadithnumber_last": 6226,
+    "arabicnumber_first": 5970,
+    "arabicnumber_last": 6226
+   },
+   "79": {
+    "hadithnumber_first": 6227,
+    "hadithnumber_last": 6303,
+    "arabicnumber_first": 6227,
+    "arabicnumber_last": 6303
+   },
+   "80": {
+    "hadithnumber_first": 6304,
+    "hadithnumber_last": 6411,
+    "arabicnumber_first": 6304,
+    "arabicnumber_last": 6411
+   },
+   "81": {
+    "hadithnumber_first": 6412,
+    "hadithnumber_last": 6593,
+    "arabicnumber_first": 6412,
+    "arabicnumber_last": 6593
+   },
+   "82": {
+    "hadithnumber_first": 6594,
+    "hadithnumber_last": 6620,
+    "arabicnumber_first": 6594,
+    "arabicnumber_last": 6620
+   },
+   "83": {
+    "hadithnumber_first": 6621,
+    "hadithnumber_last": 6707,
+    "arabicnumber_first": 6621,
+    "arabicnumber_last": 6707
+   },
+   "84": {
+    "hadithnumber_first": 6708,
+    "hadithnumber_last": 6722,
+    "arabicnumber_first": 6708,
+    "arabicnumber_last": 6722
+   },
+   "85": {
+    "hadithnumber_first": 6723,
+    "hadithnumber_last": 6771,
+    "arabicnumber_first": 6723,
+    "arabicnumber_last": 6771
+   },
+   "86": {
+    "hadithnumber_first": 6772,
+    "hadithnumber_last": 6860,
+    "arabicnumber_first": 6772,
+    "arabicnumber_last": 6860
+   },
+   "87": {
+    "hadithnumber_first": 6861,
+    "hadithnumber_last": 6917,
+    "arabicnumber_first": 6861,
+    "arabicnumber_last": 6917
+   },
+   "88": {
+    "hadithnumber_first": 6918,
+    "hadithnumber_last": 6939,
+    "arabicnumber_first": 6918,
+    "arabicnumber_last": 6939
+   },
+   "89": {
+    "hadithnumber_first": 6940,
+    "hadithnumber_last": 6952,
+    "arabicnumber_first": 6940,
+    "arabicnumber_last": 6952
+   },
+   "90": {
+    "hadithnumber_first": 6953,
+    "hadithnumber_last": 6981,
+    "arabicnumber_first": 6953,
+    "arabicnumber_last": 6981
+   },
+   "91": {
+    "hadithnumber_first": 6982,
+    "hadithnumber_last": 7047,
+    "arabicnumber_first": 6982,
+    "arabicnumber_last": 7047
+   },
+   "92": {
+    "hadithnumber_first": 7048,
+    "hadithnumber_last": 7136,
+    "arabicnumber_first": 7048,
+    "arabicnumber_last": 7136
+   },
+   "93": {
+    "hadithnumber_first": 7137,
+    "hadithnumber_last": 7225,
+    "arabicnumber_first": 7137,
+    "arabicnumber_last": 7225
+   },
+   "94": {
+    "hadithnumber_first": 7226,
+    "hadithnumber_last": 7245,
+    "arabicnumber_first": 7226,
+    "arabicnumber_last": 7245
+   },
+   "95": {
+    "hadithnumber_first": 7246,
+    "hadithnumber_last": 7267,
+    "arabicnumber_first": 7246,
+    "arabicnumber_last": 7267
+   },
+   "96": {
+    "hadithnumber_first": 7268,
+    "hadithnumber_last": 7370,
+    "arabicnumber_first": 7268,
+    "arabicnumber_last": 7370
+   },
+   "97": {
+    "hadithnumber_first": 7371,
+    "hadithnumber_last": 7563,
+    "arabicnumber_first": 7371,
+    "arabicnumber_last": 7563
+   }
+  }
+ },
+ "hadiths": [
+  {
+   "hadithnumber": 1,
+   "arabicnumber": 1,
+   "text": "Narrated 'Umar bin Al-Khattab: I heard Allah's Messenger (ﷺ) saying, \"The reward of deeds depends upon the intentions and every person will get the reward according to what he has intended. So whoever emigrated for worldly benefits or for a woman to marry, his emigration was for what he emigrated for",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 1
+   }
+  },
+  {
+   "hadithnumber": 2,
+   "arabicnumber": 2,
+   "text": "Narrated 'Aisha: (the mother of the faithful believers) Al-Harith bin Hisham asked Allah's Messenger (ﷺ) \"O Allah's Messenger (ﷺ)! How is the Divine Inspiration revealed to you?\" Allah's Messenger (ﷺ) replied, \"Sometimes it is (revealed) like the ringing of a bell, this form of Inspiration is the hardest of all and then this state passes off after I have grasped what is inspired. Sometimes the Angel comes in the form of a man and talks to me and I grasp whatever he says.\" 'Aisha added: Verily I saw the Prophet (ﷺ) being inspired divinely on a very cold day and noticed the sweat dropping from his forehead (as the Inspiration was over)",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 2
+   }
+  },
+  {
+   "hadithnumber": 3,
+   "arabicnumber": 3,
+   "text": "Narrated 'Aisha (the mother of the faithful believers):The commencement of the Divine Inspiration to Allah's Messenger (ﷺ) was in the form of good dreams which came true like bright daylight, and then the love of seclusion was bestowed upon him. He used to go in seclusion in the cave of Hira where he used to worship (Allah alone) continuously for many days before his desire to see his family. He used to take with him the journey food for the stay and then come back to (his wife) Khadija to take his food likewise again till suddenly the Truth descended upon him while he was in the cave of Hira. The angel came to him and asked him to read. The Prophet (ﷺ) replied, \"I do not know how to read.\" The Prophet (ﷺ) added, \"The angel caught me (forcefully) and pressed me so hard that I could not bear it any more. He then released me and again asked me to read and I replied, 'I do not know how to read.' Thereupon he caught me again and pressed me a second time till I could not bear it any more. He then released me and again asked me to read but again I replied, 'I do not know how to read (or what shall I read)?' Thereupon he caught me for the third time and pressed me, and then released me and said, 'Read in the name of your Lord, who has created (all that exists), created man from a clot. Read! And your Lord is the Most Generous.\" (96.1, 96.2, 96.3) Then Allah's Messenger (ﷺ) returned with the Inspiration and with his heart beating severely. Then he went to Khadija bint Khuwailid and said, \"Cover me! Cover me!\" They covered him till his fear was over and after that he told her everything that had happened and said, \"I fear that something may happen to me.\" Khadija replied, \"Never! By Allah, Allah will never disgrace you. You keep good relations with your kith and kin, help the poor and the destitute, serve your guests generously and assist the deserving calamity-afflicted ones.\" Khadija then accompanied him to her cousin Waraqa bin Naufal bin Asad bin 'Abdul 'Uzza, who, during the pre-Islamic Period became a Christian and used to write the writing with Hebrew letters. He would write from the Gospel in Hebrew as much as Allah wished him to write. He was an old man and had lost his eyesight. Khadija said to Waraqa, \"Listen to the story of your nephew, O my cousin!\" Waraqa asked, \"O my nephew! What have you seen?\" Allah's Messenger (ﷺ) described whatever he had seen. Waraqa said, \"This is the same one who keeps the secrets (angel Gabriel) whom Allah had sent to Moses. I wish I were young and could live up to the time when your people would turn you out.\" Allah's Messenger (ﷺ) asked, \"Will they drive me out?\" Waraqa replied in the affirmative and said, \"Anyone (man) who came with something similar to what you have brought was treated with hostility; and if I should remain alive till the day when you will be turned out then I would support you strongly.\" But after a few days Waraqa died and the Divine Inspiration was also paused for a while",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 3
+   }
+  },
+  {
+   "hadithnumber": 4,
+   "arabicnumber": 4,
+   "text": "Narrated Jabir bin 'Abdullah Al-Ansari (while talking about the period of pause in revelation) reporting the speech of the Prophet:\"While I was walking, all of a sudden I heard a voice from the sky. I looked up and saw the same angel who had visited me at the cave of Hira' sitting on a chair between the sky and the earth. I got afraid of him and came back home and said, 'Wrap me (in blankets).' And then Allah revealed the following Holy Verses (of Quran): 'O you (i.e. Muhammad)! wrapped up in garments!' Arise and warn (the people against Allah's Punishment),... up to 'and desert the idols.' (74.1-5) After this the revelation started coming strongly, frequently and regularly",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 4
+   }
+  },
+  {
+   "hadithnumber": 5,
+   "arabicnumber": 5,
+   "text": "Narrated Said bin Jubair: Ibn 'Abbas in the explanation of the statement of Allah \"Move not your tongue concerning (the Quran) to make haste therewith.\" (75.16) said \"Allah's Messenger (ﷺ) used to bear the revelation with great trouble and used to move his lips (quickly) with the Inspiration.\" Ibn 'Abbas moved his lips saying, \"I am moving my lips in front of you as Allah's Messenger (ﷺ) used to move his.\" Said moved his lips saying: \"I am moving my lips, as I saw Ibn 'Abbas moving his.\" Ibn 'Abbas added, \"So Allah revealed 'Move not your tongue concerning (the Qur'an) to make haste therewith. It is for Us to collect it and to give you (O Muhammad) the ability to recite it (the Quran)' (75.16-17) which means that Allah will make him (the Prophet) remember the portion of the Qur'an which was revealed at that time by heart and recite it. The statement of Allah: 'And when we have recited it to you (O Muhammad through Gabriel) then you follow its (Quran) recital' (75.18) means 'listen to it and be silent.' Then it is for Us (Allah) to make it clear to you' (75.19) means 'Then it is (for Allah) to make you recite it (and its meaning will be clear by itself through your tongue). Afterwards, Allah's Messenger (ﷺ) used to listen to Gabriel whenever he came and after his departure he used to recite it as Gabriel had recited it",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 5
+   }
+  },
+  {
+   "hadithnumber": 6,
+   "arabicnumber": 6,
+   "text": "Narrated Ibn 'Abbas: Allah's Messenger (ﷺ) was the most generous of all the people, and he used to reach the peak in generosity in the month of Ramadan when Gabriel met him. Gabriel used to meet him every night of Ramadan to teach him the Qur'an. Allah's Messenger (ﷺ) was the most generous person, even more generous than the strong uncontrollable wind (in readiness and haste to do charitable deeds)",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 6
+   }
+  },
+  {
+   "hadithnumber": 7,
+   "arabicnumber": 7,
+   "text": "Narrated 'Abdullah bin 'Abbas: Abu Sufyan bin Harb informed me that Heraclius had sent a messenger to him while he had been accompanying a caravan from Quraish. They were merchants doing business in Sham (Syria, Palestine, Lebanon and Jordan), at the time when Allah's Messenger (ﷺ) had truce with Abu Sufyan and Quraish infidels. So Abu Sufyan and his companions went to Heraclius at Ilya (Jerusalem). Heraclius called them in the court and he had all the senior Roman dignitaries around him. He called for his translator who, translating Heraclius's question said to them, \"Who amongst you is closely related to that man who claims to be a Prophet?\" Abu Sufyan replied, \"I am the nearest relative to him (amongst the group).\" Heraclius said, \"Bring him (Abu Sufyan) close to me and make his companions stand behind him.\" Abu Sufyan added, Heraclius told his translator to tell my companions that he wanted to put some questions to me regarding that man (The Prophet) and that if I told a lie they (my companions) should contradict me.\" Abu Sufyan added, \"By Allah! Had I not been afraid of my companions labeling me a liar, I would not have spoken the truth about the Prophet. The first question he asked me about him was: 'What is his family status amongst you?' I replied, 'He belongs to a good (noble) family amongst us.' Heraclius further asked, 'Has anybody amongst you ever claimed the same (i.e. to be a Prophet) before him?' I replied, 'No.' He said, 'Was anybody amongst his ancestors a king?' I replied, 'No.' Heraclius asked, 'Do the nobles or the poor follow him?' I replied, 'It is the poor who follow him.' He said, 'Are his followers increasing decreasing (day by day)?' I replied, 'They are increasing.' He then asked, 'Does anybody amongst those who embrace his religion become displeased and renounce the religion afterwards?' I replied, 'No.' Heraclius said, 'Have you ever accused him of telling lies before his claim (to be a Prophet)?' I replied, 'No. ' Heraclius said, 'Does he break his promises?' I replied, 'No. We are at truce with him but we do not know what he will do in it.' I could not find opportunity to say anything against him except that. Heraclius asked, 'Have you ever had a war with him?' I replied, 'Yes.' Then he said, 'What was the outcome of the battles?' I replied, 'Sometimes he was victorious and sometimes we.' Heraclius said, 'What does he order you to do?' I said, 'He tells us to worship Allah and Allah alone and not to worship anything along with Him, and to renounce all that our ancestors had said. He orders us to pray, to speak the truth, to be chaste and to keep good relations with our Kith and kin.' Heraclius asked the translator to convey to me the following, I asked you about his family and your reply was that he belonged to a very noble family. In fact all the Apostles come from noble families amongst their respective peoples. I questioned you whether anybody else amongst you claimed such a thing, your reply was in the negative. If the answer had been in the affirmative, I would have thought that this man was following the previous man's statement. Then I asked you whether anyone of his ancestors was a king. Your reply was in the negative, and if it had been in the affirmative, I would have thought that this man wanted to take back his ancestral kingdom. I further asked whether he was ever accused of telling lies before he said what he said, and your reply was in the negative. So I wondered how a person who does not tell a lie about others could ever tell a lie about Allah. I, then asked you whether the rich people followed him or the poor. You replied that it was the poor who followed him. And in fact all the Apostle have been followed by this very class of people. Then I asked you whether his followers were increasing or decreasing. You replied that they were increasing, and in fact this is the way of true faith, till it is complete in all respects. I further asked you whether there was anybody, who, after embracing his religion, became displeased and discarded his religion. Your reply was in the negative, and in fact this is (the sign of) true faith, when its delight enters the hearts and mixes with them completely. I asked you whether he had ever betrayed. You replied in the negative and likewise the Apostles never betray. Then I asked you what he ordered you to do. You replied that he ordered you to worship Allah and Allah alone and not to worship any thing along with Him and forbade you to worship idols and ordered you to pray, to speak the truth and to be chaste. If what you have said is true, he will very soon occupy this place underneath my feet and I knew it (from the scriptures) that he was going to appear but I did not know that he would be from you, and if I could reach him definitely, I would go immediately to meet him and if I were with him, I would certainly wash his feet.' Heraclius then asked for the letter addressed by Allah's Apostle which was delivered by Dihya to the Governor of Busra, who forwarded it to Heraclius to read. The contents of the letter were as follows: \"In the name of Allah the Beneficent, the Merciful (This letter is) from Muhammad the slave of Allah and His Apostle to Heraclius the ruler of Byzantine. Peace be upon him, who follows the right path. Furthermore I invite you to Islam, and if you become a Muslim you will be safe, and Allah will double your reward, and if you reject this invitation of Islam you will be committing a sin of Arisiyin (tillers, farmers i.e. your people). And (Allah's Statement:) 'O people of the scripture! Come to a word common to you and us that we worship none but Allah and that we associate nothing in worship with Him, and that none of us shall take others as Lords beside Allah. Then, if they turn away, say: Bear witness that we are Muslims (those who have surrendered to Allah).' (3:64). Abu Sufyan then added, \"When Heraclius had finished his speech and had read the letter, there was a great hue and cry in the Royal Court. So we were turned out of the court. I told my companions that the question of Ibn-Abi-Kabsha) (the Prophet Muhammad (ﷺ)) has become so prominent that even the King of Bani Al-Asfar (Byzantine) is afraid of him. Then I started to become sure that he (the Prophet) would be the conqueror in the near future till I embraced Islam (i.e. Allah guided me to it).\" The sub narrator adds, \"Ibn An-Natur was the Governor of Ilya' (Jerusalem) and Heraclius was the head of the Christians of Sham. Ibn An-Natur narrates that once while Heraclius was visiting ilya' (Jerusalem), he got up in the morning with a sad mood. Some of his priests asked him why he was in that mood? Heraclius was a foreteller and an astrologer. He replied, 'At night when I looked at the stars, I saw that the leader of those who practice circumcision had appeared (become the conqueror). Who are they who practice circumcision?' The people replied, 'Except the Jews nobody practices circumcision, so you should not be afraid of them (Jews). 'Just Issue orders to kill every Jew present in the country.' While they were discussing it, a messenger sent by the king of Ghassan to convey the news of Allah's Messenger (ﷺ) to Heraclius was brought in. Having heard the news, he (Heraclius) ordered the people to go and see whether the messenger of Ghassan was circumcised. The people, after seeing him, told Heraclius that he was circumcised. Heraclius then asked him about the Arabs. The messenger replied, 'Arabs also practice circumcision.' (After hearing that) Heraclius remarked that sovereignty of the 'Arabs had appeared. Heraclius then wrote a letter to his friend in Rome who was as good as Heraclius in knowledge. Heraclius then left for Homs. (a town in Syrian and stayed there till he received the reply of his letter from his friend who agreed with him in his opinion about the emergence of the Prophet (ﷺ) and the fact that he was a Prophet. On that Heraclius invited all the heads of the Byzantines to assemble in his palace at Homs. When they assembled, he ordered that all the doors of his palace be closed. Then he came out and said, 'O Byzantines! If success is your desire and if you seek right guidance and want your empire to remain then give a pledge of allegiance to this Prophet (i.e. embrace Islam).' (On hearing the views of Heraclius) the people ran towards the gates of the palace like onagers but found the doors closed. Heraclius realized their hatred towards Islam and when he lost the hope of their embracing Islam, he ordered that they should be brought back in audience. (When they returned) he said, 'What already said was just to test the strength of your conviction and I have seen it.' The people prostrated before him and became pleased with him, and this was the end of Heraclius's story (in connection with his faith)",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 7
+   }
+  },
+  {
+   "hadithnumber": 8,
+   "arabicnumber": 8,
+   "text": "Narrated Ibn 'Umar: Allah's Messenger (ﷺ) said: Islam is based on (the following) five (principles): 1. To testify that none has the right to be worshipped but Allah and Muhammad is Allah's Messenger (ﷺ). 2. To offer the (compulsory congregational) prayers dutifully and perfectly. 3. To pay Zakat (i.e. obligatory charity) . 4. To perform Hajj. (i.e. Pilgrimage to Mecca) 5. To observe fast during the month of Ramadan",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 1
+   }
+  },
+  {
+   "hadithnumber": 9,
+   "arabicnumber": 9,
+   "text": "Narrated Abu Huraira: The Prophet (ﷺ) said, \"Faith (Belief) consists of more than sixty branches (i.e. parts). And Haya (This term \"Haya\" covers a large number of concepts which are to be taken together; amongst them are self respect, modesty, bashfulness, and scruple, etc.) is a part of faith",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 2
+   }
+  },
+  {
+   "hadithnumber": 10,
+   "arabicnumber": 10,
+   "text": "Narrated 'Abdullah bin 'Amr: The Prophet (ﷺ) said, \"A Muslim is the one who avoids harming Muslims with his tongue and hands. And a Muhajir (emigrant) is the one who gives up (abandons) all what Allah has forbidden",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 3
+   }
+  },
+  {
+   "hadithnumber": 11,
+   "arabicnumber": 11,
+   "text": "Narrated Abu Musa: Some people asked Allah's Messenger (ﷺ), \"Whose Islam is the best? i.e. (Who is a very good Muslim)?\" He replied, \"One who avoids harming the Muslims with his tongue and hands",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 4
+   }
+  },
+  {
+   "hadithnumber": 12,
+   "arabicnumber": 12,
+   "text": "Narrated 'Abdullah bin 'Amr: A man asked the Prophet (ﷺ) , \"What sort of deeds or (what qualities of) Islam are good?\" The Prophet (ﷺ) replied, 'To feed (the poor) and greet those whom you know and those whom you do not Know (See Hadith No)",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 5
+   }
+  },
+  {
+   "hadithnumber": 13,
+   "arabicnumber": 13,
+   "text": "Narrated Anas: The Prophet (ﷺ) said, \"None of you will have faith till he wishes for his (Muslim) brother what he likes for himself",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 6
+   }
+  },
+  {
+   "hadithnumber": 14,
+   "arabicnumber": 14,
+   "text": "Narrated Abu Huraira: \"Allah's Messenger (ﷺ) said, \"By Him in Whose Hands my life is, none of you will have faith till he loves me more than his father and his children",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 7
+   }
+  },
+  {
+   "hadithnumber": 15,
+   "arabicnumber": 15,
+   "text": "Narrated Anas: The Prophet (ﷺ) said \"None of you will have faith till he loves me more than his father, his children and all mankind",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 8
+   }
+  },
+  {
+   "hadithnumber": 16,
+   "arabicnumber": 16,
+   "text": "Narrated Anas: The Prophet (ﷺ) said, \"Whoever possesses the following three qualities will have the sweetness (delight) of faith: 1. The one to whom Allah and His Apostle become dearer than anything else. 2. Who loves a person and he loves him only for Allah's sake. 3. Who hates to revert to Atheism (disbelief) as he hates to be thrown into the fire",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 9
+   }
+  },
+  {
+   "hadithnumber": 17,
+   "arabicnumber": 17,
+   "text": "Narrated Anas: The Prophet (ﷺ) said, \"Love for the Ansar is a sign of faith and hatred for the Ansar is a sign of hypocrisy",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 10
+   }
+  },
+  {
+   "hadithnumber": 18,
+   "arabicnumber": 18,
+   "text": "Narrated 'Ubada bin As-Samit: who took part in the battle of Badr and was a Naqib (a person heading a group of six persons), on the night of Al-'Aqaba pledge: Allah's Apostle said while a group of his companions were around him, \"Swear allegiance to me for: 1. Not to join anything in worship along with Allah. 2. Not to steal. 3. Not to commit illegal sexual intercourse. 4. Not to kill your children. 5. Not to accuse an innocent person (to spread such an accusation among people). 6. Not to be disobedient (when ordered) to do good deed.\" The Prophet (ﷺ) added: \"Whoever among you fulfills his pledge will be rewarded by Allah. And whoever indulges in any one of them (except the ascription of partners to Allah) and gets the punishment in this world, that punishment will be an expiation for that sin. And if one indulges in any of them, and Allah conceals his sin, it is up to Him to forgive or punish him (in the Hereafter).\" 'Ubada bin As-Samit added: \"So we swore allegiance for these.\" (points to Allah's Apostle)",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 11
+   }
+  },
+  {
+   "hadithnumber": 19,
+   "arabicnumber": 19,
+   "text": "Narrated Abu Said Al-Khudri: Allah's Messenger (ﷺ) said, \"A time will soon come when the best property of a Muslim will be sheep which he will take on the top of mountains and the places of rainfall (valleys) so as to flee with his religion from afflictions",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 12
+   }
+  },
+  {
+   "hadithnumber": 20,
+   "arabicnumber": 20,
+   "text": "Narrated 'Aisha: Whenever Allah's Messenger (ﷺ) ordered the Muslims to do something, he used to order them deeds which were easy for them to do, (according to their strength and endurance). They said, \"O Allah's Messenger (ﷺ)! We are not like you. Allah has forgiven your past and future sins.\" So Allah's Apostle became angry and it was apparent on his face. He said, \"I am the most Allah fearing, and know Allah better than all of you do",
+   "grades": [],
+   "reference": {
+    "book": 2,
+    "hadith": 13
+   }
+  }
+ ]
+}

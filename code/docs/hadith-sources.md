@@ -29,6 +29,38 @@ books and a ready isnad/matn split. Its vowels and numbering must be checked on 
 download. Plan: fawazahmed0 for Bukhari and Muslim (vowelled, sunnah.com numbers), Sanadset for
 the other books, and its Bukhari/Muslim split as a free check for our splitter.
 
+### Evaluation after download (2026-12-10): fawazahmed0 vs Sanadset
+
+`python code/pipeline/hadith_sources_check.py` → `output/reports/hadith_sources_check.md` (counts only).
+
+| | fawaz Bukhari | Sanadset Bukhari | fawaz Muslim | Sanadset Muslim |
+|---|---|---|---|---|
+| Rows | 7,589 (1–7563 + 26 sub-numbers like 402.2) | 6,977 | 7,563 | 5,348 (book index 124) |
+| Empty texts | 9 | 0 | 203 | 0 |
+| Numbering | sunnah.com | its own (1–7031) | sunnah.com, + Abdul-Baqi `arabicnumber` on 7,219 | its own (2–5367) |
+| Words with a vowel mark | 87.4% | 99.3% | 91.5% | 98.7% |
+| Marks per letter | 0.77 | 0.87 | 0.80 | 0.86 |
+| Isnad / matn | no | inline `<SANAD>` `<MATN>` tags + Matn column | no | same |
+| Narrator names | no | tagged `<NAR>` (44,459) | no | tagged (55,906) |
+
+- **Numbers do not match**: pairing by number fails (fewer than 0.5% similar). Pairing by
+  content works: each Sanadset hadith is matched to fawaz by shared word 4-grams (letters only).
+- **Bukhari**: 6,854 of 6,977 Sanadset hadith match a fawaz hadith with similarity at least 0.75
+  (6,173 at least 0.95), in the same order for 6,835 of 6,853 steps. They cover 6,839 of the 7,580
+  non-empty fawaz hadith.
+- **Muslim**: 4,638 of 5,348 match at least 0.75 (3,597 at least 0.95), in order 4,625 of 4,637;
+  they cover 4,634 of 7,360. Lower because sunnah.com gives each extra chain of a hadith its own
+  record, which Sanadset often merges.
+- **Vowels**: where both sources have the same letters and both mark the word, the marks agree on
+  77–78% of words. Not yet broken down (case endings, partial marking, real differences).
+- Other Sanadset books with "Sahih" and "Muslim" in the title: a *Mustakhraj* on Muslim (3,226
+  rows, a different work) and two tiny ones. Not Sahih Muslim.
+
+Conclusion: the two are independent witnesses of the same text, like KFGQPC and Tanzil for the
+Quran. fawaz keeps the sunnah.com numbering and the English alignment; Sanadset is fuller in
+vowels and is the only source of the isnad/matn split and the narrator tags, which can be carried
+over to fawaz hadith through the content alignment. Sanadset alone covers the other collections.
+
 ### The English problem
 
 There is no openly licensed full English translation of Bukhari or Muslim. Every full one in

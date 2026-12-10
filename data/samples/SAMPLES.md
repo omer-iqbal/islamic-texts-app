@@ -26,3 +26,12 @@ Each sample sits at the same relative path as its raw file, so a script can be p
 | `Perseus/Lane/k0.xml` | TEI header + root `ktb` (element with type="root" and n/key = ktb) | root_elements: 1; entry_elements: 24 | `43cbf969a2cb442fbaa725bcb2d2d875bc2c9771f8f5190e71fe9b4d40f79e0b` |
 | `Perseus/Lane/k1.xml` | TEI header + root `ktb` (element with type="root" and n/key = ktb) | root_elements: 1; entry_elements: 1 | `63c2148d2030b433929d0d8740a2c10d49af5ac977ceab8d0822e9c1836b23b6` |
 | `Perseus/Salmone/salmone.xml` | TEI header + root `ktb` (element with type="root" and n/key = ktb) | root_elements: 1; entry_elements: 32 | `d0986e3819779fbb58cd7fd09d8eb1a2cf4ef7a32a48539d8fd86b0303f25096` |
+| `hadith/fawazahmed0/ara-bukhari.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 7589 | `e34a3402889ca378871da3c5984b7875c680920e93f1c8738ac7afe502179562` |
+| `hadith/fawazahmed0/ara-muslim.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 7563 | `194073b24090c5368e4d14a3f55c9e0ef144c7437bd7e5aa83aa4d2bc54a8ea0` |
+| `hadith/fawazahmed0/eng-bukhari.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 7589 | `b3a10b8d50949e86cec82b0d323ce0eae3e2f713fa2f3daa5361638feb795988` |
+| `hadith/fawazahmed0/eng-muslim.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 7563 | `2ef51a2a1980fb91e395fbf1580cc9c9413297f54bb8cad271e1499417299488` |
+| `hadith/fawazahmed0/info.json` | Bukhari and Muslim entries only; hadith numbered 1..n | collections: 2 | `cf1ced267ada8f606f95eb84e2b6ddfa87bfa2a6a9dd4cb2a5d9a8c1734f10fb` |
+| `hadith/sanadset/books.csv` | copied whole (small file) | bytes: 48209 | `0e6d45ce409e8fb8d9a246f2ed3d773237a1acc779e9f55b0c026efe87757924` |
+| `hadith/sanadset/hadith_samples.csv` | copied whole (small file) | bytes: 16020 | `50873d1c987d4f977d3d1fe0643a98345323ce08d58a6b6c5715b039f02277a6` |
+| `hadith/sanadset/sanadset.csv` | header + first n rows of the Bukhari and Muslim books (largest book per title) | bukhari: 20; muslim: 20 | `bbe4fd3d9ef797a78c9ddfdc7d31a9d2185c2f7efa0ecee75c9fc46b6dcfb5b3` |
+| `hadith/sanadset/translated_samples.csv` | copied whole (small file) | bytes: 8399 | `e63b06970ce7c3fe5b580042c16be0c302a237c6876cb0f8df3923e139df9f34` |
