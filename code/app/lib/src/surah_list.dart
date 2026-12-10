@@ -25,10 +25,10 @@ class _SurahListScreenState extends State<SurahListScreen> {
     return switch (q) {
       NameQuery(:final text) when text.isEmpty => content.surahs,
       NameQuery(:final text) => content.surahs.where((s) {
-          final a = arabicMatch(text), l = latinMatch(text);
-          return (a.isNotEmpty && arabicMatch(s.nameAr).contains(a)) ||
-              (l.isNotEmpty && (latinMatch(s.nameLatin).contains(l) || latinMatch(s.nameEn).contains(l)));
-        }).toList(),
+        final a = arabicMatch(text), l = latinMatch(text);
+        return (a.isNotEmpty && arabicMatch(s.nameAr).contains(a)) ||
+            (l.isNotEmpty && (latinMatch(s.nameLatin).contains(l) || latinMatch(s.nameEn).contains(l)));
+      }).toList(),
       SurahQuery(:final surah) => content.surahs.where((s) => s.id == surah).toList(),
       _ => content.surahs,
     };

@@ -25,7 +25,10 @@ class StudyApp extends StatelessWidget {
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         // Keep content above Android's navigation bar (edge-to-edge is on by default).
-        child: ColoredBox(color: paper, child: SafeArea(top: false, child: child!)),
+        child: ColoredBox(
+          color: paper,
+          child: SafeArea(top: false, child: child!),
+        ),
       ),
       home: const StartScreen(),
     );
@@ -66,25 +69,26 @@ class _StartScreenState extends State<StartScreen> {
 /// them back out to the right (plan section 2, decided).
 class SlideFromRight<T> extends PageRouteBuilder<T> {
   SlideFromRight(WidgetBuilder builder)
-      : super(
-          transitionDuration: const Duration(milliseconds: 220),
-          reverseTransitionDuration: const Duration(milliseconds: 200),
-          pageBuilder: (context, _, _) => builder(context),
-          transitionsBuilder: (context, animation, _, child) => SlideTransition(
-            position: Tween(begin: const Offset(1, 0), end: Offset.zero)
-                .chain(CurveTween(curve: Curves.easeOutCubic))
-                .animate(animation),
-            child: child,
-          ),
-        );
+    : super(
+        transitionDuration: const Duration(milliseconds: 220),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (context, _, _) => builder(context),
+        transitionsBuilder: (context, animation, _, child) => SlideTransition(
+          position: Tween(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
+          child: child,
+        ),
+      );
 }
 
 /// The X that closes a layer, at the top left (the end side in RTL).
 List<Widget> closeAction(BuildContext context) => [
-      IconButton(
-        key: const ValueKey('close'),
-        icon: const Icon(Icons.close),
-        tooltip: 'Close',
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-    ];
+  IconButton(
+    key: const ValueKey('close'),
+    icon: const Icon(Icons.close),
+    tooltip: 'Close',
+    onPressed: () => Navigator.of(context).pop(),
+  ),
+];

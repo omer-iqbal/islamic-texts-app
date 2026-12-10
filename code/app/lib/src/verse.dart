@@ -63,26 +63,39 @@ class _VerseScreenState extends State<VerseScreen> {
                         onTap: w.isEnd ? null : () => _openWord(w),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: Text(w.text,
-                              style: TextStyle(
-                                  fontFamily: 'Hafs', fontSize: 30, height: 1.7, color: w.isEnd ? accent : ink)),
+                          child: Text(
+                            w.text,
+                            style: TextStyle(
+                              fontFamily: 'Hafs',
+                              fontSize: 30,
+                              height: 1.7,
+                              color: w.isEnd ? accent : ink,
+                            ),
+                          ),
                         ),
                       ),
                   ],
                 ),
                 const Divider(height: 32),
                 for (final t in d.translations) ...[
-                  Text(t.translator,
-                      textDirection: TextDirection.ltr,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(color: accent)),
+                  Text(
+                    t.translator,
+                    textDirection: TextDirection.ltr,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(color: accent),
+                  ),
                   const SizedBox(height: 4),
-                  Text(t.text,
-                      textDirection: t.rtl ? TextDirection.rtl : TextDirection.ltr,
-                      style: TextStyle(fontSize: t.rtl ? 18 : 16, height: 1.5)),
+                  Text(
+                    t.text,
+                    textDirection: t.rtl ? TextDirection.rtl : TextDirection.ltr,
+                    style: TextStyle(fontSize: t.rtl ? 18 : 16, height: 1.5),
+                  ),
                   const SizedBox(height: 18),
                 ],
-                Text('Page ${d.page} · ${arabicDigits(d.page)}',
-                    textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  'Page ${d.page} · ${arabicDigits(d.page)}',
+                  textDirection: TextDirection.ltr,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
     );

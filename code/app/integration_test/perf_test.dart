@@ -5,10 +5,12 @@
 //
 // Frame timings per step go to build/perf.json; the app's own PERF lines
 // (surah list since main, verse_open, word_open) are printed in the console.
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/app.dart';
+import 'package:mushaf_study/src/mushaf.dart';
 import 'package:mushaf_study/src/perf.dart';
 
 Future<void> pumpUntil(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 30)}) async {
@@ -19,6 +21,47 @@ Future<void> pumpUntil(WidgetTester tester, Finder finder, {Duration timeout = c
   }
 }
 
+/// Screen centre of word [key] on the page in view, or null if not drawn.
+/// Page words are spans in one paragraph per line, not widgets.
+Offset? wordCenter(WidgetTester tester, String key) {
+  final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+  for (final e in find.byType(RichText).evaluate()) {
+    final rich = e.widget as RichText;
+    var offset = 0;
+    Offset? found;
+    rich.text.visitChildren((span) {
+      if (span is! TextSpan) {
+        offset += 1; // a placeholder
+        return true;
+      }
+      final len = span.text?.length ?? 0;
+      if (span is WordSpan && span.wordKey == key) {
+        final rp = e.renderObject! as RenderParagraph;
+        final boxes = rp.getBoxesForSelection(TextSelection(baseOffset: offset, extentOffset: offset + len));
+        if (boxes.isNotEmpty) found = rp.localToGlobal(boxes.first.toRect().center);
+        return false;
+      }
+      offset += len;
+      return true;
+    });
+    if (found != null && (Offset.zero & screen).contains(found!)) return found;
+  }
+  return null;
+}
+
+Future<void> pumpUntilWord(WidgetTester tester, String key) async {
+  final end = DateTime.now().add(const Duration(seconds: 30));
+  while (wordCenter(tester, key) == null) {
+    if (DateTime.now().isAfter(end)) throw TestFailure('Timed out waiting for word $key');
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+Future<void> tapWord(WidgetTester tester, String key) async {
+  await pumpUntilWord(tester, key);
+  await tester.tapAt(wordCenter(tester, key)!);
+}
+
 Future<void> settle(WidgetTester tester) async {
   // pumpAndSettle with real time, so database futures can complete.
   for (var i = 0; i < 20; i++) {
@@ -27,19 +70,46 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Swipes [n] pages forward (positive) or back (negative). In RTL the next
-/// page comes from the left, so going forward is a swipe to the right.
+int currentPage() {
+  final pages = find.byWidgetPredicate(
+    (w) => w.key is ValueKey<String> && ((w.key! as ValueKey<String>).value).startsWith('page_'),
+  );
+  final keys = pages.evaluate().map((e) => int.parse((e.widget.key! as ValueKey<String>).value.substring(5))).toList();
+  if (keys.length != 1) throw TestFailure('expected one page on screen, found $keys');
+  return keys.single;
+}
+
+/// Turns [n] pages forward (positive) or back (negative) with the page
+/// view's own animation, the same frames a swipe produces once the finger
+/// lifts. (Synthetic drags from the test do not move the PageView on a live
+/// device; real swipes were checked by hand with adb.)
 Future<void> turn(WidgetTester tester, int n) async {
+  final controller = tester.widget<PageView>(find.byKey(const ValueKey('pages'))).controller!;
   for (var i = 0; i < n.abs(); i++) {
-    await tester.fling(find.byKey(const ValueKey('pages')), Offset(n > 0 ? 500 : -500, 0), 2500);
+    final want = currentPage() + n.sign;
+    final move = n > 0
+        ? controller.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut)
+        : controller.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
     await settle(tester);
+    await move;
+    await settle(tester);
+    if (currentPage() != want) throw TestFailure('turned to page ${currentPage()}, expected $want');
   }
 }
 
-Future<void> openPageBySearch(WidgetTester tester, String query, String firstWordKey) async {
-  await tester.enterText(find.byKey(const ValueKey('search')), query);
-  await tester.testTextInput.receiveAction(TextInputAction.go);
-  await pumpUntil(tester, find.byKey(ValueKey('w_$firstWordKey')));
+/// Opens a surah's first page from the list (typing into the search box
+/// does not reach the app under flutter drive on a device; the search
+/// parser has its own unit tests).
+Future<void> openSurah(WidgetTester tester, int surah, String firstWordKey) async {
+  final tile = find.byKey(ValueKey('surah_$surah'));
+  await tester.scrollUntilVisible(
+    tile,
+    600,
+    scrollable: find.descendant(of: find.byKey(const ValueKey('surah_list')), matching: find.byType(Scrollable)),
+  );
+  await settle(tester);
+  await tester.tap(tile);
+  await pumpUntilWord(tester, firstWordKey);
   await settle(tester);
 }
 
@@ -68,7 +138,7 @@ void main() {
 
     // Pages 1 and 2: open al-Fatiha, turn to page 2 and on to 4, then back.
     await tester.tap(find.byKey(const ValueKey('surah_1')));
-    await pumpUntil(tester, find.byKey(const ValueKey('w_1:1:1')));
+    await pumpUntilWord(tester, '1:1:1');
     await settle(tester);
     await binding.watchPerformance(() async {
       await turn(tester, 3);
@@ -77,7 +147,7 @@ void main() {
 
     // Tap a verse on page 2, then a word, and close both.
     await binding.watchPerformance(() async {
-      await tester.tap(find.byKey(const ValueKey('w_2:2:2')));
+      await tapWord(tester, '2:2:2');
       await pumpUntil(tester, find.byKey(const ValueKey('vw_2:2:2')));
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey('vw_2:2:2')));
@@ -88,23 +158,23 @@ void main() {
     }, reportKey: 'verse_and_word_page_2');
     await closeTop(tester); // back to the surah list
 
-    // Page 50 (start of Al Imran) and page 604 via the search box.
-    await openPageBySearch(tester, 'p 50', '3:1:1');
+    // Page 50 (start of Al Imran) and page 604 (al-Ikhlas to an-Nas).
+    await openSurah(tester, 3, '3:1:1'); // page 50
     await binding.watchPerformance(() async {
       await turn(tester, 2);
       await turn(tester, -2);
-      await tester.tap(find.byKey(const ValueKey('w_3:1:1')));
+      await tapWord(tester, '3:1:1');
       await pumpUntil(tester, find.byKey(const ValueKey('vw_3:1:1')));
       await settle(tester);
       await closeTop(tester);
     }, reportKey: 'page_50');
     await closeTop(tester);
 
-    await openPageBySearch(tester, 'ص ٦٠٤', '112:1:1');
+    await openSurah(tester, 112, '112:1:1'); // page 604
     await binding.watchPerformance(() async {
       await turn(tester, -2);
       await turn(tester, 2);
-      await tester.tap(find.byKey(const ValueKey('w_114:1:1')));
+      await tapWord(tester, '114:1:1');
       await pumpUntil(tester, find.byKey(const ValueKey('vw_114:1:1')));
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey('vw_114:1:2')));

@@ -30,6 +30,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Skia, not Impeller: with 604 page fonts, Impeller's glyph atlas made
+             page turns drop 4-8 frames each on the Galaxy A16; Skia drops 0-2
+             (output/reports/app_perf_run3.json vs app_perf_run4_skia.json). -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

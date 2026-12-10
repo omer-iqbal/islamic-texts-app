@@ -32,10 +32,10 @@ class _WordScreenState extends State<WordScreen> {
       final sw = Stopwatch()..start();
       Future.wait([for (final r in d.roots.where((r) => r.$3 == 'QAC')) widget.content.laneEntries(r.$1)])
           .then((lists) {
-        if (!mounted) return;
-        setState(() => _lane = [for (final l in lists) ...l]);
-        Perf.afterFrame('word_lane_shown', sw);
-      });
+            if (!mounted) return;
+            setState(() => _lane = [for (final l in lists) ...l]);
+            Perf.afterFrame('word_lane_shown', sw);
+          });
     });
   }
 
@@ -56,51 +56,56 @@ class _WordScreenState extends State<WordScreen> {
               slivers: [
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  sliver: SliverList.list(children: [
-                    Center(child: Text(d.text, style: const TextStyle(fontFamily: 'Hafs', fontSize: 44, height: 1.6))),
-                    const SizedBox(height: 8),
-                    for (final s in d.segments)
-                      Card(
-                        elevation: 0,
-                        color: accent.withValues(alpha: 0.05),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(s.formAr, style: const TextStyle(fontFamily: 'Hafs', fontSize: 26, height: 1.4)),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Directionality(
-                                  textDirection: TextDirection.ltr,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text('${s.posLabel} (${s.type.toLowerCase()})', style: theme.titleSmall),
-                                      if (s.rootAr != null) _pair('Root', s.rootAr!),
-                                      if (s.lemmaAr != null) _pair('Lemma', s.lemmaAr!),
-                                      if (s.features.isNotEmpty) Text(s.features.join(' · '), style: theme.bodySmall),
-                                    ],
+                  sliver: SliverList.list(
+                    children: [
+                      Center(
+                        child: Text(d.text, style: const TextStyle(fontFamily: 'Hafs', fontSize: 44, height: 1.6)),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final s in d.segments)
+                        Card(
+                          elevation: 0,
+                          color: accent.withValues(alpha: 0.05),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(s.formAr, style: const TextStyle(fontFamily: 'Hafs', fontSize: 26, height: 1.4)),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Directionality(
+                                    textDirection: TextDirection.ltr,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('${s.posLabel} (${s.type.toLowerCase()})', style: theme.titleSmall),
+                                        if (s.rootAr != null) _pair('Root', s.rootAr!),
+                                        if (s.lemmaAr != null) _pair('Lemma', s.lemmaAr!),
+                                        if (s.features.isNotEmpty) Text(s.features.join(' · '), style: theme.bodySmall),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    const SizedBox(height: 12),
-                    Text("Lane's Lexicon", textDirection: TextDirection.ltr, style: theme.titleMedium),
-                    const SizedBox(height: 4),
-                    if (_lane == null)
-                      const Text('Loading...', textDirection: TextDirection.ltr)
-                    else if (_lane!.isEmpty)
-                      Text(
+                      const SizedBox(height: 12),
+                      Text("Lane's Lexicon", textDirection: TextDirection.ltr, style: theme.titleMedium),
+                      const SizedBox(height: 4),
+                      if (_lane == null)
+                        const Text('Loading...', textDirection: TextDirection.ltr)
+                      else if (_lane!.isEmpty)
+                        Text(
                           d.roots.isEmpty
                               ? 'This word has no root.'
                               : 'No Lane entry under this exact root yet (linking comes with script 07).',
                           textDirection: TextDirection.ltr,
-                          style: theme.bodySmall),
-                  ]),
+                          style: theme.bodySmall,
+                        ),
+                    ],
+                  ),
                 ),
                 if (_lane != null)
                   for (final e in _lane!)
@@ -112,8 +117,10 @@ class _WordScreenState extends State<WordScreen> {
                           if (i == 0) {
                             return Padding(
                               padding: const EdgeInsets.only(top: 12, bottom: 4),
-                              child: Text('${e.rootAr}   (Lane ${e.page ?? e.sourceRef})',
-                                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: accent)),
+                              child: Text(
+                                '${e.rootAr}   (Lane ${e.page ?? e.sourceRef})',
+                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: accent),
+                              ),
                             );
                           }
                           final (_, html) = e.segments[i - 1];
@@ -134,10 +141,16 @@ class _WordScreenState extends State<WordScreen> {
   }
 
   Widget _pair(String label, String arabic) => Padding(
-        padding: const EdgeInsets.only(top: 2),
-        child: Row(children: [
-          SizedBox(width: 56, child: Text(label)),
-          Text(arabic, textDirection: TextDirection.rtl, style: const TextStyle(fontFamily: 'Hafs', fontSize: 20)),
-        ]),
-      );
+    padding: const EdgeInsets.only(top: 2),
+    child: Row(
+      children: [
+        SizedBox(width: 56, child: Text(label)),
+        Text(
+          arabic,
+          textDirection: TextDirection.rtl,
+          style: const TextStyle(fontFamily: 'Hafs', fontSize: 20),
+        ),
+      ],
+    ),
+  );
 }

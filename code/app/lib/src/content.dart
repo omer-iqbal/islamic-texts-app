@@ -130,12 +130,20 @@ class Content {
     }
     surahs = [
       for (final r in await db.rawQuery('SELECT id, ayah_count, revelation_type, start_page FROM surah ORDER BY id'))
-        Surah(r['id'] as int, r['ayah_count'] as int, r['revelation_type'] == 'meccan', r['start_page'] as int,
-            names[r['id']]?['ar'] ?? '', names[r['id']]?['ar-Latn'] ?? '', names[r['id']]?['en'] ?? ''),
+        Surah(
+          r['id'] as int,
+          r['ayah_count'] as int,
+          r['revelation_type'] == 'meccan',
+          r['start_page'] as int,
+          names[r['id']]?['ar'] ?? '',
+          names[r['id']]?['ar-Latn'] ?? '',
+          names[r['id']]?['en'] ?? '',
+        ),
     ];
     _basmala = [
       for (final r in await db.rawQuery(
-          "SELECT glyph_v1 FROM word WHERE surah = 1 AND ayah = 1 AND kind = 'word' ORDER BY position"))
+        "SELECT glyph_v1 FROM word WHERE surah = 1 AND ayah = 1 AND kind = 'word' ORDER BY position",
+      ))
         r['glyph_v1'] as String,
     ];
   }
@@ -153,14 +161,25 @@ class Content {
     if (hit != null) return hit;
     final lines = [
       for (final r in await db.rawQuery(
-          'SELECT line, line_type, is_centered, surah FROM mushaf_line WHERE page = ? ORDER BY line', [page]))
+        'SELECT line, line_type, is_centered, surah FROM mushaf_line WHERE page = ? ORDER BY line',
+        [page],
+      ))
         PageLine(r['line'] as int, r['line_type'] as String, r['is_centered'] == 1, r['surah'] as int?),
     ];
     final byLine = {for (final l in lines) l.line: l};
     for (final r in await db.rawQuery(
-        'SELECT key, glyph_v1, surah, ayah, kind, line FROM word WHERE page = ? ORDER BY line, qul_id', [page])) {
-      byLine[r['line'] as int]!.words.add(PageWord(r['key'] as String, r['glyph_v1'] as String, r['surah'] as int,
-          r['ayah'] as int, r['kind'] == 'ayah_end'));
+      'SELECT key, glyph_v1, surah, ayah, kind, line FROM word WHERE page = ? ORDER BY line, qul_id',
+      [page],
+    )) {
+      byLine[r['line'] as int]!.words.add(
+        PageWord(
+          r['key'] as String,
+          r['glyph_v1'] as String,
+          r['surah'] as int,
+          r['ayah'] as int,
+          r['kind'] == 'ayah_end',
+        ),
+      );
     }
     final first = await db.rawQuery('SELECT juz, surah FROM ayah WHERE page = ? ORDER BY surah, ayah LIMIT 1', [page]);
     final data = PageData(page, lines, first.first['juz'] as int, first.first['surah'] as int);
@@ -176,17 +195,25 @@ class Content {
   Future<VerseData> verse(int surah, int ayah) async {
     final words = [
       for (final r in await db.rawQuery(
-          'SELECT key, text, kind FROM word WHERE surah = ? AND ayah = ? ORDER BY position', [surah, ayah]))
+        'SELECT key, text, kind FROM word WHERE surah = ? AND ayah = ? ORDER BY position',
+        [surah, ayah],
+      ))
         VerseWord(r['key'] as String, r['text'] as String, r['kind'] == 'ayah_end'),
     ];
     final translations = [
       for (final r in await db.rawQuery(
-          'SELECT t.id, t.translator, t.language, t.direction, x.text FROM translation_text x '
-          'JOIN translation t ON t.id = x.translation_id WHERE x.surah = ? AND x.ayah = ? '
-          "ORDER BY t.language = 'en' DESC, t.id",
-          [surah, ayah]))
-        VerseTranslation(r['id'] as String, r['translator'] as String, r['language'] as String,
-            r['direction'] == 'rtl', r['text'] as String),
+        'SELECT t.id, t.translator, t.language, t.direction, x.text FROM translation_text x '
+        'JOIN translation t ON t.id = x.translation_id WHERE x.surah = ? AND x.ayah = ? '
+        "ORDER BY t.language = 'en' DESC, t.id",
+        [surah, ayah],
+      ))
+        VerseTranslation(
+          r['id'] as String,
+          r['translator'] as String,
+          r['language'] as String,
+          r['direction'] == 'rtl',
+          r['text'] as String,
+        ),
     ];
     return VerseData(surah, ayah, await pageOfAyah(surah, ayah), words, translations);
   }
@@ -199,29 +226,42 @@ class Content {
     };
     final segments = <Segment>[];
     for (final r in await db.rawQuery(
-        'SELECT m.segment_type, m.pos, m.form_ar, m.features, l.lemma_ar, t.root_ar FROM morph m '
-        'LEFT JOIN lemma l ON l.lemma_bw = m.lemma_bw LEFT JOIN root t ON t.root_bw = m.root_bw '
-        'WHERE m.word_key = ? ORDER BY m.segment_no',
-        [key])) {
+      'SELECT m.segment_type, m.pos, m.form_ar, m.features, l.lemma_ar, t.root_ar FROM morph m '
+      'LEFT JOIN lemma l ON l.lemma_bw = m.lemma_bw LEFT JOIN root t ON t.root_bw = m.root_bw '
+      'WHERE m.word_key = ? ORDER BY m.segment_no',
+      [key],
+    )) {
       final pos = r['pos'] as String;
       final feats = (r['features'] as String)
           .split('|')
-          .where((f) =>
-              f.isNotEmpty &&
-              !const {'STEM', 'PREFIX', 'SUFFIX'}.contains(f) &&
-              !f.startsWith('POS:') &&
-              !f.startsWith('LEM:') &&
-              !f.startsWith('ROOT:'))
+          .where(
+            (f) =>
+                f.isNotEmpty &&
+                !const {'STEM', 'PREFIX', 'SUFFIX'}.contains(f) &&
+                !f.startsWith('POS:') &&
+                !f.startsWith('LEM:') &&
+                !f.startsWith('ROOT:'),
+          )
           .map((f) => labels['feature:$f'] ?? f)
           .toList();
-      segments.add(Segment(r['segment_type'] as String, r['form_ar'] as String, pos, labels['pos:$pos'] ?? pos,
-          feats, r['lemma_ar'] as String?, r['root_ar'] as String?));
+      segments.add(
+        Segment(
+          r['segment_type'] as String,
+          r['form_ar'] as String,
+          pos,
+          labels['pos:$pos'] ?? pos,
+          feats,
+          r['lemma_ar'] as String?,
+          r['root_ar'] as String?,
+        ),
+      );
     }
     final roots = [
       for (final r in await db.rawQuery(
-          'SELECT w.root, t.root_ar, w.source, w.is_primary FROM word_root w LEFT JOIN root t ON t.root_bw = w.root '
-          'WHERE w.word_key = ? ORDER BY w.is_primary DESC',
-          [key]))
+        'SELECT w.root, t.root_ar, w.source, w.is_primary FROM word_root w LEFT JOIN root t ON t.root_bw = w.root '
+        'WHERE w.word_key = ? ORDER BY w.is_primary DESC',
+        [key],
+      ))
         (r['root'] as String, (r['root_ar'] as String?) ?? '', r['source'] as String, r['is_primary'] == 1),
     ];
     return WordData(key, w['text'] as String, segments, roots);
@@ -229,10 +269,10 @@ class Content {
 
   /// Copies Lane out of the APK once (in the background) and opens it.
   Future<Database?> lane() => _lane ??= () async {
-        if (_laneHash == null) return null;
-        final path = await _ensureCopied('lane.sqlite', _laneHash, _dir, prefs);
-        return openDatabase(path, readOnly: true, singleInstance: true);
-      }();
+    if (_laneHash == null) return null;
+    final path = await _ensureCopied('lane.sqlite', _laneHash, _dir, prefs);
+    return openDatabase(path, readOnly: true, singleInstance: true);
+  }();
 
   /// Lane entries filed under [rootBw] (exact root match; script 07 will link
   /// words to the exact passage later).
@@ -241,12 +281,15 @@ class Content {
     if (lane == null) return [];
     final out = <LaneEntry>[];
     for (final e in await lane.rawQuery(
-        'SELECT e.id, r.root_ar, e.source_ref, e.page FROM dict_entry_root r JOIN dict_entry e ON e.id = r.entry_id '
-        'WHERE r.root_bw = ? ORDER BY e.id',
-        [rootBw])) {
+      'SELECT e.id, r.root_ar, e.source_ref, e.page FROM dict_entry_root r JOIN dict_entry e ON e.id = r.entry_id '
+      'WHERE r.root_bw = ? ORDER BY e.id',
+      [rootBw],
+    )) {
       final segs = [
         for (final s in await lane.rawQuery(
-            'SELECT headword_ar, body_html FROM dict_segment WHERE entry_id = ? ORDER BY seq', [e['id']]))
+          'SELECT headword_ar, body_html FROM dict_segment WHERE entry_id = ? ORDER BY seq',
+          [e['id']],
+        ))
           (s['headword_ar'] as String?, s['body_html'] as String),
       ];
       out.add(LaneEntry(e['root_ar'] as String, e['source_ref'] as String, e['page'] as String?, segs));
