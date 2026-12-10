@@ -9,6 +9,7 @@ import 'arabic.dart';
 import 'content.dart';
 import 'perf.dart';
 import 'settings.dart';
+import 'surah_art.dart';
 import 'verse.dart';
 import 'zoom.dart';
 
@@ -131,7 +132,7 @@ class _MushafScreenState extends State<MushafScreen> {
             final surah = data == null ? null : content.surahs[data.surah - 1];
             return Row(
               children: [
-                Text(surah?.nameAr ?? '', style: const TextStyle(fontFamily: 'Hafs', fontSize: 20)),
+                if (surah != null) SurahName(surah.id, surah.nameAr, size: 26),
                 const Spacer(),
                 if (data != null)
                   Text('$juzWord ${arabicDigits(data.juz)}', style: const TextStyle(fontFamily: 'Hafs', fontSize: 18)),
@@ -387,18 +388,9 @@ class _PageBody extends StatelessWidget {
     switch (line.type) {
       case 'surah_name':
         final s = surahs[line.surah! - 1];
-        return Container(
-          margin: EdgeInsets.symmetric(vertical: size * 0.08),
-          decoration: BoxDecoration(
-            border: Border.all(color: pal.accent.withValues(alpha: 0.6), width: 1.2),
-            borderRadius: BorderRadius.circular(6),
-            color: pal.accent.withValues(alpha: 0.06),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            '$surahWord ${s.nameAr}',
-            style: TextStyle(fontFamily: 'Hafs', fontSize: size * 0.62, color: pal.ink, height: 1.2),
-          ),
+        return Padding(
+          padding: EdgeInsets.symmetric(vertical: size * 0.06),
+          child: SurahHeaderBand(s.id, s.nameAr),
         );
       case 'basmallah':
         return Center(

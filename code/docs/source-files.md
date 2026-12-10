@@ -23,7 +23,8 @@ layout; "QUL" (Quranic Universal Library, by Tarteel) is the website the
 | Lane | `data/raw/Perseus/Lane/*.xml` | Lane's *Arabic-English Lexicon*, TEI XML, one file per letter, Arabic in Perseus's Buckwalter. `Perseus_text_2002.02.0050.xml` is a copy of 18 letter-Y roots and is not imported | 05 |
 | Lane parser | `data/raw/laneslexicon/lane.pl` | Lane's Lexicon project parser (commit fc51a9e); `lane_docs.py` reads its conversion code into `data/reference/lane_transliteration.json`, the only source of the Lane transliteration table | 05 |
 | Salmone | `data/raw/Perseus/Salmone/salmone.xml` | Salmone's Arabic-English dictionary, TEI XML (not in the plan yet) | none yet |
-| *(unused fonts)* | `data/raw/fonts/QPC V2 Font.ttf`, surah-name fonts | V2 page fonts (1421H print) and surah-name fonts | none |
+| Surah-name fonts | `data/raw/fonts/surah-name-v1.ttf`, `surah-name-v2.ttf` | QUL surah-name calligraphy; the text `surah001`..`surah114` draws each name (a ligature). v1: the name alone (surah list); v2: "surah" + name (Mushaf page headers). No licence text in the files: check QUL's terms before release | app_bundle |
+| *(unused fonts)* | `data/raw/fonts/QPC V2 Font.ttf`, `surah-name-v4.ttf`, `header-surah-name.ttf`, `surah_names.ttf` | V2 page fonts (1421H print); v4 (close to v1); QUL header text font (CC BY 4.0, no Al-Fatiha); KFGQPC colour surah banners (SVG colour, which Flutter cannot draw; all rights reserved) | none |
 | *(unused layouts)* | `data/raw/tarteel/qpc-v2-15-lines.db`, `qpc-v4-tajweed-15-lines.db`, `digital-khatt-15-lines.db` | Other page layouts (1421H print and later); same word numbering as the V1 layout | none |
 
 ## Decisions and mappings (`data/overrides/`, tracked in Git)

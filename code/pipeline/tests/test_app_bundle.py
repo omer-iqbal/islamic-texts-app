@@ -42,6 +42,8 @@ def make_raw(raw: Path, names: list[str], payload: bytes = FAKE_FONT) -> None:
         for n in names:
             z.writestr(n, payload)
     (raw / bundle.HAFS_FONT).write_bytes(FAKE_FONT)
+    for src in bundle.SURAH_FONTS:
+        (raw / src).write_bytes(FAKE_FONT)
 
 
 def run(raw: Path, db: Path, assets: Path, **kw) -> tuple[int, str]:
@@ -79,6 +81,8 @@ class Bundle(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(len(list((self.assets / "fonts" / "v1").glob("p*.ttf"))), 604)
         self.assertTrue((self.assets / "fonts" / "hafs.ttf").exists())
+        self.assertTrue((self.assets / "fonts" / "surah_name.ttf").exists())
+        self.assertTrue((self.assets / "fonts" / "surah_header.ttf").exists())
         con = sqlite3.connect(self.assets / "content.sqlite")
         try:
             self.assertEqual(con.execute("SELECT count(*) FROM word WHERE glyph_v1 IS NULL").fetchone(), (0,))

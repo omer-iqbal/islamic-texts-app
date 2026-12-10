@@ -13,6 +13,8 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
                        copy the core file before showing the surah list
     fonts/v1/pN.ttf    the 604 V1 page fonts, unpacked from the QUL zip
     fonts/hafs.ttf     KFGQPC Uthmanic Hafs (Unicode text outside the page view)
+    fonts/surah_name.ttf, surah_header.ttf
+                       QUL surah-name fonts v1 and v2 (surah list, page headers)
     bundle.json        inputs and outputs with SHA-256 (the app re-copies a
                        database when its hash changes), row counts, build time
 
@@ -51,6 +53,11 @@ VERSION = "1.0"
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
 HAFS_FONT = Path("fonts") / "UthmanicHafs_V22.ttf"
+# QUL surah-name fonts: "surahNNN" (a ligature) draws surah NNN's name.
+SURAH_FONTS = {
+    Path("fonts") / "surah-name-v1.ttf": "surah_name.ttf",    # the name alone: surah list
+    Path("fonts") / "surah-name-v2.ttf": "surah_header.ttf",  # "surah" + name: Mushaf page headers
+}
 PAGES = 604
 FONT_MAGIC = (b"\x00\x01\x00\x00", b"OTTO", b"true")
 
@@ -147,7 +154,8 @@ def build_db(src: Path, dst: Path, tables: dict, indexes: list[str]) -> dict[str
 def run(raw: Path, db: Path, assets: Path, lane: bool = True) -> int:
     print(f"{SCRIPT} v{VERSION}" + ("" if lane else " (no Lane)"))
     zip_path, hafs_path = raw / V1_FONT_ZIP, raw / HAFS_FONT
-    for p in (db, zip_path, hafs_path):
+    surah_fonts = {raw / src: name for src, name in SURAH_FONTS.items()}
+    for p in (db, zip_path, hafs_path, *surah_fonts):
         if not p.exists():
             print(f"  FAIL missing input {p}")
             return 1
@@ -190,12 +198,14 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True) -> int:
             for n in range(1, PAGES + 1):
                 (out / "fonts" / "v1" / f"p{n}.ttf").write_bytes(z.read(f"p{n}.ttf"))
         shutil.copyfile(hafs_path, out / "fonts" / "hafs.ttf")
+        for src, name in surah_fonts.items():
+            shutil.copyfile(src, out / "fonts" / name)
         manifest = {
             "script": SCRIPT, "version": VERSION,
             "built_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "lane": lane,
             "inputs": {str(p.relative_to(common.PROJECT_ROOT).as_posix()) if p.is_relative_to(common.PROJECT_ROOT)
-                       else p.name: common.sha256_of(p) for p in (db, zip_path, hafs_path)},
+                       else p.name: common.sha256_of(p) for p in (db, zip_path, hafs_path, *surah_fonts)},
             "tables": counts,
             "outputs": {name: common.sha256_of(out / name)
                         for name in ("content.sqlite", "lane.sqlite") if (out / name).exists()},

@@ -6,6 +6,7 @@ import 'content.dart';
 import 'mushaf.dart';
 import 'search.dart';
 import 'settings.dart';
+import 'surah_art.dart';
 
 class SurahListScreen extends StatefulWidget {
   const SurahListScreen({super.key, required this.content});
@@ -94,7 +95,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
       body: ListView.builder(
         key: const ValueKey('surah_list'),
         itemCount: visible.length + (last != null && _query.isEmpty ? 1 : 0),
-        itemExtent: 76,
+        itemExtent: 84,
         itemBuilder: (context, i) {
           if (last != null && _query.isEmpty) {
             if (i == 0) {
@@ -108,22 +109,31 @@ class _SurahListScreenState extends State<SurahListScreen> {
             i -= 1;
           }
           final s = visible[i];
-          return ListTile(
+          // In RTL: number, the name in calligraphy, then the details at the far (left) end.
+          return InkWell(
             key: ValueKey('surah_${s.id}'),
-            leading: CircleAvatar(
-              radius: 16,
-              backgroundColor: accent.withValues(alpha: 0.1),
-              child: Text('${s.id}', style: TextStyle(fontSize: 13, color: accent)),
-            ),
-            title: Text(s.nameAr, style: const TextStyle(fontFamily: 'Hafs', fontSize: 22, height: 1.3)),
-            subtitle: Text(
-              '${s.nameLatin} · ${s.nameEn}\n${s.ayahCount} ayahs · ${s.meccan ? 'Meccan' : 'Medinan'} · page ${s.startPage}',
-              textDirection: TextDirection.ltr,
-              textAlign: TextAlign.right,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
             onTap: () => _openPage(s.startPage),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                children: [
+                  SurahNumber(s.id),
+                  const SizedBox(width: 14),
+                  SurahName(s.id, s.nameAr, size: 40),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '${s.nameLatin}\n${s.nameEn}\n${s.ayahCount} ayahs \u00B7 ${s.meccan ? 'Meccan' : 'Medinan'} \u00B7 p. ${s.startPage}',
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.left,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.35),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),

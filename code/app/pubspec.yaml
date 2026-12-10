@@ -71,3 +71,9 @@ flutter:
     - family: Hafs
       fonts:
         - asset: assets/fonts/hafs.ttf
+    - family: SurahName
+      fonts:
+        - asset: assets/fonts/surah_name.ttf
+    - family: SurahHeader
+      fonts:
+        - asset: assets/fonts/surah_header.ttf
