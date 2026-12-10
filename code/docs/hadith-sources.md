@@ -61,6 +61,31 @@ Quran. fawaz keeps the sunnah.com numbering and the English alignment; Sanadset 
 vowels and is the only source of the isnad/matn split and the narrator tags, which can be carried
 over to fawaz hadith through the content alignment. Sanadset alone covers the other collections.
 
+### Authoritative base text (the hadith "KFGQPC")
+
+Neither sunnah.com nor fawazahmed0 nor Sanadset names the printed edition its text follows.
+For the Quran we follow an official print (KFGQPC); for hadith the equivalent is a recognised
+printed edition, digitised with volume and page references:
+
+| Collection | Reference edition | Why | Digital copy | Scan of the print |
+|---|---|---|---|---|
+| Bukhari | **al-Sultaniyya**, Bulaq 1311 AH (made for Sultan Abdulhamid II by al-Azhar scholars from al-Yunini's collated manuscript), photo-reprint Dar Tawq al-Najat 1422 AH (ed. Muhammad Zuhayr al-Nasir), Abd al-Baqi numbers in the margin | The usual benchmark text of Bukhari; fully vowelled print | [Shamela book 1681](https://shamela.ws/book/1681) = this edition (per its card); in OpenITI as `0256Bukhari.Sahih.Shamela0001681-ara1` | archive.org copies of the Sultaniyya |
+| Muslim | **Muhammad Fu'ad Abd al-Baqi**, Dar Ihya' al-Turath al-'Arabi (1374 AH / 1955) | The standard numbering (1–3033) cited everywhere; fawaz's `arabicnumber` already uses it | Shamela book 1727; in OpenITI as `0261Muslim.Sahih.Shamela0001727-ara1`, collated against the printed PDF (OpenITI metadata) | [archive.org SASEH-Moslem](https://archive.org/details/SASEH-Moslem) (linked in OpenITI metadata) |
+
+- **Shamela vs OpenITI**: the same digitisations. OpenITI is better for us: versioned in Git,
+  metadata per text, editors' footnotes and introductions removed (the classical text is public
+  domain; modern apparatus is not), volume/page markers kept so each hadith can cite "vol. 1,
+  p. 6". *Vowelling not yet measured.*
+- **archive.org PDFs**: page images of these same prints. Use them as the record for checking a
+  difference by eye (as with a printed mushaf), not as data: OCR of vowelled Arabic is not
+  reliable enough.
+- **Other prints**: al-Maknaz (Jam'iyyat al-Maknaz al-Islami, al-Azhar-certified, fully vowelled)
+  and Dar al-Ta'sil are well regarded but copyrighted, with no open digital text.
+
+Proposed roles, as with KFGQPC and Tanzil: OpenITI/Shamela print = base text and citation
+(volume, page, Abd al-Baqi number); Sanadset = second witness plus isnad/matn and narrator tags;
+fawaz = sunnah.com numbers and the English alignment. Differences go to a report for your review.
+
 ### The English problem
 
 There is no openly licensed full English translation of Bukhari or Muslim. Every full one in
