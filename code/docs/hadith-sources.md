@@ -112,6 +112,50 @@ does Shamela's own website text** (about 5–9% of words on a sampled page have 
   page (archive.org scans). So vowels must come from the two vowelled digital witnesses
   (fawazahmed0, Sanadset), checked against each other; where they disagree, the scan decides.
 
+### Disagreements broken down (2026-12-11)
+
+**Vowels** (`hadith_vowel_check.py` → `output/reports/hadith_vowel_check.md`). Sanadset and
+fawazahmed0 paired by content (similarity ≥ 0.9); words with the same letters, both vowelled,
+compared letter by letter:
+
+| | Bukhari | Muslim |
+|---|---|---|
+| Words compared | 430,282 | 242,007 |
+| Identical marks | 94.8% | 94.0% |
+| Only missing marks (style of vowelling) | 4.1% | 5.2% |
+| Known convention | 0.8% | 0.5% |
+| Case ending differs | 783 words (0.2%) | 403 (0.2%) |
+| Different vowel inside the word | 503 words (0.1%), 368 distinct | 383 (0.2%), 265 distinct |
+| One side unvowelled (not compared) | 53,282 words, almost all fawaz | 25,200 |
+
+- **Style**: fawaz puts sukun on long-vowel letters; Sanadset marks case endings, the fatha
+  before alif and the sukun on the article's lam. fawaz leaves 12.6% of Bukhari words bare,
+  Sanadset 0.7%.
+- **Conventions** (not reading differences): connecting vowel before alif wasla vs pausal sukun
+  (*'an / 'ani*, *min / mina*, *qalat / qalati*): 2,505 / 1,120; *wa-huwa* vs *wahwa*,
+  *wa-hiya* vs *wahya*: 863 / 48; *al-Musayyib* vs *al-Musayyab* (both accepted): 154 / 61.
+- The same basic marks in both (U+064B–U+0652 only); fawaz has 31 / 32 U+FFFD (broken
+  characters) and RTL marks.
+- What is left (about 1,300 Bukhari and 800 Muslim words) is the review list: real
+  differences in reading (active/passive, case, tanween on names), to settle against the scan.
+
+**Numbering** (`hadith_print_check.py`, "Numbers to check" lists every number):
+
+- Bukhari, pairing print hadith N with fawaz hadith N: 6,726 of 7,348 at similarity ≥ 0.75
+  (5,495 ≥ 0.95). Lower pairs are mostly boundaries: the print attaches the next chapter's
+  heading text (verses, unattributed reports) to the hadith before it.
+- fawaz's hadith follow the print's order: 7,378 placed, 29 order breaks.
+- 210 numbers are missing from the print text: 57 have the text in place but no number marker
+  (parser or digitisation), 134 have fawaz's text only elsewhere in the print (the slot between
+  N−1 and N+1 is empty in both Bukhari digitisations, Shamela and JK), 5 not found, 4 empty in
+  fawaz too, 10 undecided. The 134 are the important ones: either sunnah.com numbering counts
+  hadith that this print does not print at that place, or both digitisations dropped them.
+  Check a few against the scan.
+- Muslim, by Abd al-Baqi number: 2,837 numbers in both; 2,655 agree at ≥ 0.95 (all records
+  of the number joined). fawaz has more records for 767 numbers (sunnah.com splits chains).
+  92 numbers below 100 exist only in fawaz (the print copy has no numbers there), 34 more only
+  in fawaz, 50 only in the print, 94 below 0.75 similarity: listed in the report.
+
 ### The English problem
 
 There is no openly licensed full English translation of Bukhari or Muslim. Every full one in

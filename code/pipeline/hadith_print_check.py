@@ -139,6 +139,96 @@ def load_sanadset(raw: Path) -> dict[str, list[tuple[str, str]]]:
     return {c: rows[c][by[c].most_common(1)[0][0]] if by[c] else [] for c in rows}
 
 
+def numbering_bukhari(raw: Path, units: list[dict], emit, detail: list[str]) -> None:
+    """Pair print hadith N with fawazahmed0 hadith N (sub-numbers joined); then,
+    for each number missing from the print, find where fawazahmed0's text for it
+    sits in the print: between its neighbours, elsewhere (a repeat), or nowhere."""
+    import statistics
+    from collections import defaultdict
+    fa = chk.load_fawaz(raw, "ara-bukhari")
+    by = defaultdict(list)
+    for h in fa:
+        by[int(float(h["hadithnumber"]))].append(h["text"])
+    own = {n: " ".join(x for x in v if x.strip()) for n, v in by.items()}
+    sim = Counter()
+    low = []
+    for u in units:
+        n = int(u["num"])
+        if not own.get(n):
+            sim["fawazahmed0 text empty"] += 1
+            continue
+        r = chk.compare(u["text"], own[n])[0]
+        sim[chk.bucket(r)] += 1
+        if r < 0.5:
+            low.append(n)
+    emit(f"- print hadith N vs fawazahmed0 hadith N: {dict(sorted(sim.items()))}")
+
+    words = [x for x in (chk.letters(y) for y in chk.tokens(" ".join(u["text"] for u in units))) if x]
+    pos: dict[tuple, list[int]] = defaultdict(list)
+    for i in range(len(words) - 3):
+        pos[tuple(words[i:i + 4])].append(i)
+
+    def anchor(n: int):
+        r = [x for x in (chk.letters(y) for y in chk.tokens(own.get(n, ""))) if x]
+        ps = [pos[g][0] for g in (tuple(r[i:i + 4]) for i in range(len(r) - 3)) if len(pos.get(g, [])) == 1]
+        return statistics.median(ps) if ps else None
+
+    anc = {n: anchor(n) for n in range(1, max(by) + 1)}
+    seq = [a for n, a in sorted(anc.items()) if a is not None]
+    emit(f"- fawazahmed0 hadith placed in the print by their unique word 4-grams: {len(seq)}; order breaks: {sum(1 for a, b in zip(seq, seq[1:]) if b < a)}")
+    present = {int(u["num"]) for u in units}
+    verdict: dict[str, list[int]] = defaultdict(list)
+    for g in range(1, max(by) + 1):
+        if g in present:
+            continue
+        x, a, b = anc.get(g), anc.get(g - 1), anc.get(g + 1)
+        if not own.get(g):
+            verdict["fawazahmed0 text empty too"].append(g)
+        elif x is None:
+            verdict["text not found in the print"].append(g)
+        elif a is None or b is None:
+            verdict["neighbours not placed"].append(g)
+        elif a < x < b:
+            verdict["text in place, number marker missing"].append(g)
+        else:
+            verdict["text only elsewhere (repeat?)"].append(g)
+    emit(f"- numbers missing from the print: {sum(len(v) for v in verdict.values())}: " + ", ".join(f"{k} {len(v)}" for k, v in verdict.items()))
+    detail.append("### Bukhari: numbers missing from the print, by verdict")
+    for k, v in verdict.items():
+        detail.append(f"- {k} ({len(v)}): {', '.join(map(str, v))}")
+    detail.append(f"- print hadith N with similarity < 0.5 to fawazahmed0 N ({len(low)}): {', '.join(map(str, low))}")
+    detail.append("")
+
+
+def numbering_muslim(raw: Path, units: list[dict], emit, detail: list[str]) -> None:
+    """Group print hadith and fawazahmed0 hadith by Abd al-Baqi number and compare."""
+    from collections import defaultdict
+    P, F = defaultdict(list), defaultdict(list)
+    for u in units:
+        if u["carried"] is not None:
+            P[u["carried"]].append(u["text"])
+    for h in chk.load_fawaz(raw, "ara-muslim"):
+        if h.get("arabicnumber") is not None:
+            F[int(float(h["arabicnumber"]))].append(h["text"])
+    both = sorted(set(P) & set(F))
+    p_only, f_only = sorted(set(P) - set(F)), sorted(set(F) - set(P))
+    emit(f"- Abd al-Baqi numbers: print {len(P)}, fawazahmed0 {len(F)}, both {len(both)}, print only {len(p_only)}, fawazahmed0 only {len(f_only)} ({sum(1 for n in f_only if n < 100)} of them below 100)")
+    size, grp, low = Counter(), Counter(), []
+    for n in both:
+        size["same record count" if len(P[n]) == len(F[n]) else "fawazahmed0 more records" if len(F[n]) > len(P[n]) else "print more records"] += 1
+        r = chk.compare(" ".join(P[n]), " ".join(F[n]))[0]
+        grp[chk.bucket(r)] += 1
+        if r < 0.75:
+            low.append(n)
+    emit(f"- records per number: {dict(size)}")
+    emit(f"- similarity per Abd al-Baqi number (all its records joined): {dict(sorted(grp.items()))}")
+    detail.append("### Muslim: Abd al-Baqi numbers to check")
+    detail.append(f"- similarity < 0.75 ({len(low)}): {', '.join(map(str, low))}")
+    detail.append(f"- print only ({len(p_only)}): {', '.join(map(str, p_only))}")
+    detail.append(f"- fawazahmed0 only ({len(f_only)}): {', '.join(map(str, f_only))}")
+    detail.append("")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw", type=Path, default=PROJECT_ROOT / "data" / "raw")
@@ -150,6 +240,7 @@ def main() -> None:
         out.append(s)
 
     sanad = load_sanadset(raw)
+    detail: list[str] = ["## Numbers to check", ""]
     for coll in ("bukhari", "muslim"):
         path = raw / "hadith" / "openiti" / PRINT[coll]
         t = body(path)
@@ -166,6 +257,10 @@ def main() -> None:
         vols = Counter(u["page"][0] for u in units if u["page"])
         emit(f"- units with a volume/page: {sum(1 for u in units if u['page'])}; volumes: {dict(sorted(vols.items()))}")
         emit(f"- vowel marks in print text: {chk.vowel_stats(u['text'] for u in units)}")
+        if coll == "bukhari":
+            numbering_bukhari(raw, units, emit, detail)
+        else:
+            numbering_muslim(raw, units, emit, detail)
 
         fz_all = chk.load_fawaz(raw, f"ara-{coll}")
         fz = [(chk.num_key(h["hadithnumber"]), h["text"]) for h in fz_all if h["text"].strip()]
@@ -236,6 +331,7 @@ def main() -> None:
                 emit(f"    - {n}: {codepoints(a)} -> {codepoints(b)}")
         emit("")
 
+    out.extend(detail)
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"report: {REPORT.relative_to(PROJECT_ROOT)}")
