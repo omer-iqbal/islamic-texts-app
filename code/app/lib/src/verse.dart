@@ -7,7 +7,8 @@ import 'perf.dart';
 import 'word.dart';
 
 /// Verse screen (plan section 2): the verse in Arabic, each word tappable,
-/// then the translations. X closes back to the page.
+/// then the translations. Swipe for the next or previous verse (the next
+/// comes from the left, as pages do). X closes back to the page.
 class VerseScreen extends StatefulWidget {
   const VerseScreen({super.key, required this.content, required this.surah, required this.ayah, this.tapped});
   final Content content;
@@ -18,7 +19,83 @@ class VerseScreen extends StatefulWidget {
   State<VerseScreen> createState() => _VerseScreenState();
 }
 
+/// Position of an ayah in the whole Quran (0..6235) and back.
+class AyahIndex {
+  AyahIndex(List<Surah> surahs) {
+    var n = 0;
+    for (final s in surahs) {
+      _start.add(n);
+      n += s.ayahCount;
+    }
+    count = n;
+  }
+  final List<int> _start = [];
+  late final int count;
+
+  int of(int surah, int ayah) => _start[surah - 1] + ayah - 1;
+
+  (int, int) at(int index) {
+    var s = _start.length;
+    while (_start[s - 1] > index) {
+      s--;
+    }
+    return (s, index - _start[s - 1] + 1);
+  }
+}
+
 class _VerseScreenState extends State<VerseScreen> {
+  late final AyahIndex _index = AyahIndex(widget.content.surahs);
+  late final PageController _controller = PageController(initialPage: _index.of(widget.surah, widget.ayah));
+  late (int, int) _current = (widget.surah, widget.ayah);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (surah, ayah) = _current;
+    final s = widget.content.surahs[surah - 1];
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text('${s.nameLatin} $surah:$ayah', textDirection: TextDirection.ltr),
+        actions: closeAction(context),
+      ),
+      body: PageView.builder(
+        key: const ValueKey('verses'),
+        controller: _controller,
+        itemCount: _index.count,
+        onPageChanged: (i) => setState(() => _current = _index.at(i)),
+        itemBuilder: (context, i) {
+          final (su, ay) = _index.at(i);
+          final first = su == widget.surah && ay == widget.ayah;
+          return _VerseBody(
+            key: ValueKey('verse_$su:$ay'),
+            content: widget.content,
+            surah: su,
+            ayah: ay,
+            tapped: first ? widget.tapped : null,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _VerseBody extends StatefulWidget {
+  const _VerseBody({super.key, required this.content, required this.surah, required this.ayah, this.tapped});
+  final Content content;
+  final int surah, ayah;
+  final Stopwatch? tapped;
+
+  @override
+  State<_VerseBody> createState() => _VerseBodyState();
+}
+
+class _VerseBodyState extends State<_VerseBody> {
   VerseData? _data;
 
   @override
@@ -33,71 +110,65 @@ class _VerseScreenState extends State<VerseScreen> {
 
   void _openWord(VerseWord w) {
     final sw = Stopwatch()..start();
-    Navigator.of(context).push(SlideFromRight((_) => WordScreen(content: widget.content, wordKey: w.key, tapped: sw)));
+    final keys = [
+      for (final x in _data!.words)
+        if (!x.isEnd) x.key,
+    ];
+    Navigator.of(context).push(
+      SlideFromRight(
+        (_) => WordScreen(content: widget.content, wordKeys: keys, index: keys.indexOf(w.key), tapped: sw),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.content.surahs[widget.surah - 1];
     final d = _data;
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text('${s.nameLatin} ${widget.surah}:${widget.ayah}', textDirection: TextDirection.ltr),
-        actions: closeAction(context),
-      ),
-      body: d == null
-          ? const SizedBox.expand()
-          : ListView(
-              key: const ValueKey('verse'),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 6,
-                  children: [
-                    for (final w in d.words)
-                      InkWell(
-                        key: ValueKey('vw_${w.key}'),
-                        borderRadius: BorderRadius.circular(6),
-                        onTap: w.isEnd ? null : () => _openWord(w),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: Text(
-                            w.text,
-                            style: TextStyle(
-                              fontFamily: 'Hafs',
-                              fontSize: 30,
-                              height: 1.7,
-                              color: w.isEnd ? accent : ink,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const Divider(height: 32),
-                for (final t in d.translations) ...[
-                  Text(
-                    t.translator,
-                    textDirection: TextDirection.ltr,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(color: accent),
+    if (d == null) return const SizedBox.expand();
+    return ListView(
+      key: const ValueKey('verse'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 6,
+          children: [
+            for (final w in d.words)
+              InkWell(
+                key: ValueKey('vw_${w.key}'),
+                borderRadius: BorderRadius.circular(6),
+                onTap: w.isEnd ? null : () => _openWord(w),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(
+                    w.text,
+                    style: TextStyle(fontFamily: 'Hafs', fontSize: 30, height: 1.7, color: w.isEnd ? accent : ink),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    t.text,
-                    textDirection: t.rtl ? TextDirection.rtl : TextDirection.ltr,
-                    style: TextStyle(fontSize: t.rtl ? 18 : 16, height: 1.5),
-                  ),
-                  const SizedBox(height: 18),
-                ],
-                Text(
-                  'Page ${d.page} · ${arabicDigits(d.page)}',
-                  textDirection: TextDirection.ltr,
-                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ],
-            ),
+              ),
+          ],
+        ),
+        const Divider(height: 32),
+        for (final t in d.translations) ...[
+          Text(
+            t.translator,
+            textDirection: TextDirection.ltr,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: accent),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            t.text,
+            textDirection: t.rtl ? TextDirection.rtl : TextDirection.ltr,
+            style: TextStyle(fontSize: t.rtl ? 18 : 16, height: 1.5),
+          ),
+          const SizedBox(height: 18),
+        ],
+        Text(
+          'Page ${d.page} · ${arabicDigits(d.page)}',
+          textDirection: TextDirection.ltr,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 }
