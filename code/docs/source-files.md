@@ -12,6 +12,9 @@ layout; "QUL" (Quranic Universal Library, by Tarteel) is the website the
 | --- | --- | --- | --- |
 | KFGQPC text, "our words" | `data/raw/tarteel/qpc-hafs-word-by-word.db` | The text the app displays, one row per word. Our word keys (`2:181:3` = surah:ayah:word) come from here | 01 |
 | V1 layout | `data/raw/tarteel/qpc-v1-15-lines.db` | Which words go on which line of which page; KFGQPC V1, 1405H print, matching the printed mushaf in use | 02, 10 |
+| V1 glyph codes | `data/raw/tarteel/qpc-v1-glyph-codes-wbw.db` | For each word, the characters that draw it in its page's V1 font; same word ids and keys as ours | 10 |
+| V1 page fonts | `data/raw/fonts/QPC V1 Font.ttf` | Despite the name, a zip of 604 fonts `p1.ttf`..`p604.ttf`, one per page; the app draws page N with `pN.ttf` and the V1 glyph codes | app_bundle |
+| Hafs font | `data/raw/fonts/UthmanicHafs_V22.ttf` | KFGQPC Uthmanic Hafs Unicode font, for "our words" outside the page view (Verse and Word screens) | app_bundle |
 | Tanzil text | `data/raw/tanzil/quran-uthmani.xml` | Independent text used to cross-check the KFGQPC text | 01, 02 |
 | Tanzil metadata | `data/raw/tanzil/quran-data.xml` | Surahs and their names, pages, juz, quarters, rukus, sajdas | 01 |
 | QAC | `data/raw/quranic-corpus-morphology-0.4.txt` | Quranic Arabic Corpus: roots, lemmas and grammar for every word, in Buckwalter transliteration | 02, 03 |
@@ -20,6 +23,7 @@ layout; "QUL" (Quranic Universal Library, by Tarteel) is the website the
 | Lane | `data/raw/Perseus/Lane/*.xml` | Lane's *Arabic-English Lexicon*, TEI XML, one file per letter, Arabic in Perseus's Buckwalter. `Perseus_text_2002.02.0050.xml` is a copy of 18 letter-Y roots and is not imported | 05 |
 | Lane parser | `data/raw/laneslexicon/lane.pl` | Lane's Lexicon project parser (commit fc51a9e); `lane_docs.py` reads its conversion code into `data/reference/lane_transliteration.json`, the only source of the Lane transliteration table | 05 |
 | Salmone | `data/raw/Perseus/Salmone/salmone.xml` | Salmone's Arabic-English dictionary, TEI XML (not in the plan yet) | none yet |
+| *(unused fonts)* | `data/raw/fonts/QPC V2 Font.ttf`, surah-name fonts | V2 page fonts (1421H print) and surah-name fonts | none |
 | *(unused layouts)* | `data/raw/tarteel/qpc-v2-15-lines.db`, `qpc-v4-tajweed-15-lines.db`, `digital-khatt-15-lines.db` | Other page layouts (1421H print and later); same word numbering as the V1 layout | none |
 
 ## Decisions and mappings (`data/overrides/`, tracked in Git)

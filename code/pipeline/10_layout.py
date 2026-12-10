@@ -1,12 +1,15 @@
 """10 - Mushaf page layout (plan sections 4 and 6, script 10).
 
 Places every word on its page and line of the KFGQPC V1 (1405H print)
-15-line mushaf, using QUL's layout table, and stores the non-word lines
-(surah headers, basmala) the app needs to draw a page.
+15-line mushaf, using QUL's layout table, stores the non-word lines
+(surah headers, basmala) the app needs to draw a page, and stores each
+word's V1 glyph code: the characters that draw the word in its page's
+V1 font (p1.ttf..p604.ttf).
 
 Reads
     tarteel/qpc-v1-15-lines.db        V1 layout (raw): one row per line with
                                       line type, centring and first/last word id
+    tarteel/qpc-v1-glyph-codes-wbw.db V1 glyph codes (raw): one row per word id
     output/content/content.sqlite     word, ayah (built by 01)
 
 Checks (any failure: exit code 1, nothing written)
@@ -21,9 +24,12 @@ Checks (any failure: exit code 1, nothing written)
     headers   surahs appear in order, each header followed by a basmala
               (except surahs 1 and 9) and then that surah's first word
     pages     every ayah starts on the page 01 stored from Tanzil's metadata
+    glyphs    one row per word id of the word table, no more; its location,
+              surah, ayah and word number equal our word key; code not empty
 
 Writes
     word.page, word.line            for every word
+    word.glyph_v1                   for every word (column added if missing)
     mushaf_line(page, line, line_type, is_centered, surah,
                 first_word_key, last_word_key)       one row per layout line
     index word_page_line on word(page, line, qul_id): one page's words in
@@ -52,9 +58,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "10_layout.py"
-VERSION = "1.0"
+VERSION = "1.1"
 
 LAYOUT_DB = Path("tarteel") / "qpc-v1-15-lines.db"
+GLYPH_DB = Path("tarteel") / "qpc-v1-glyph-codes-wbw.db"
 PAGES = 604
 LINES_PER_PAGE = 15
 SHORT_PAGES = {1: 8, 2: 8}
@@ -109,6 +116,44 @@ def load_layout(path: Path) -> tuple[tuple, list[Line]]:
         con.close()
     lines = [Line(int(p), int(n), t, int(c or 0), _int(f), _int(la), _int(s)) for p, n, t, c, f, la, s in rows]
     return (info[0] if len(info) == 1 else None), lines
+
+
+def load_glyphs(path: Path) -> list[tuple]:
+    con = common.open_raw_sqlite(path)
+    try:
+        return con.execute("SELECT id, location, surah, ayah, word, text FROM words ORDER BY id").fetchall()
+    finally:
+        con.close()
+
+
+def check_glyphs(rows: list[tuple], words: dict[int, Word], res: Result) -> dict[int, str]:
+    """Glyph rows must match the word table one to one, by id and by key."""
+    seen = Counter(r[0] for r in rows)
+    repeated = sorted(i for i, n in seen.items() if n > 1)
+    missing = sorted(set(words) - set(seen))
+    unknown = sorted(set(seen) - set(words))
+    mismatched, empty = [], []
+    for qid, location, s, a, w, text in rows:
+        word = words.get(qid)
+        if word is None:
+            continue
+        if location != word.key or f"{s}:{a}:{w}" != word.key:
+            mismatched.append(word.key)
+        if not text or not text.strip():
+            empty.append(word.key)
+    problems = [f"{len(x)} {what}" + (f" (first {x[0]})" if x else "")
+                for what, x in (("repeated ids", repeated), ("word ids missing", missing),
+                                ("ids not in the word table", unknown), ("keys differ", mismatched),
+                                ("empty codes", empty)) if x]
+    if problems:
+        res.errors.append("glyphs: " + ", ".join(problems))
+        return {}
+    glyphs = {r[0]: r[5] for r in rows}
+    lengths = Counter(len(g) for g in glyphs.values())
+    res.checks.append(f"glyphs: {len(glyphs)} V1 glyph codes, one per word id, every key equal to ours")
+    for n in sorted(lengths):
+        res.stats[f"glyph codes of {n} character{'s' if n > 1 else ''}"] = lengths[n]
+    return glyphs
 
 
 def load_content(db: Path) -> tuple[dict[int, Word], dict[tuple[int, int], int]]:
@@ -252,15 +297,16 @@ def per_line_counts(lines: list[Line]) -> list[int]:
 
 
 def run(raw: Path, db: Path, reports: Path, partial: bool) -> int:
-    layout_path = raw / LAYOUT_DB
+    layout_path, glyph_path = raw / LAYOUT_DB, raw / GLYPH_DB
     print(f"{SCRIPT} v{VERSION} ({'samples' if partial else 'raw'})")
-    for p, hint in ((layout_path, ""), (db, " (run 01 first)")):
+    for p, hint in ((layout_path, ""), (glyph_path, ""), (db, " (run 01 first)")):
         if not p.exists():
             print(f"  FAIL missing input {p}{hint}")
             return 1
     info, lines = load_layout(layout_path)
     words, ayah_pages = load_content(db)
     res = check(info, lines, words, ayah_pages, partial)
+    glyphs = check_glyphs(load_glyphs(glyph_path), words, res)
     if res.errors:
         for e in res.errors:
             print(f"  FAIL {e}")
@@ -288,15 +334,20 @@ def run(raw: Path, db: Path, reports: Path, partial: bool) -> int:
                 (ln.page, ln.line, ln.kind, ln.centered, ln.surah,
                  key[ln.first] if ln.first is not None else None,
                  key[ln.last] if ln.last is not None else None) for ln in lines])
-            con.execute("UPDATE word SET page = NULL, line = NULL")
-            con.executemany("UPDATE word SET page = ?, line = ? WHERE qul_id = ?",
-                            [(p, n, q) for q, (p, n) in res.place.items()])
+            if "glyph_v1" not in {r[1] for r in con.execute("PRAGMA table_info(word)")}:
+                con.execute("ALTER TABLE word ADD COLUMN glyph_v1 TEXT")  # V1 page-font code, by 10_layout.py
+            con.execute("UPDATE word SET page = NULL, line = NULL, glyph_v1 = NULL")
+            con.executemany("UPDATE word SET page = ?, line = ?, glyph_v1 = ? WHERE qul_id = ?",
+                            [(p, n, glyphs[q], q) for q, (p, n) in res.place.items()])
             con.execute("CREATE INDEX word_page_line ON word(page, line, qul_id)")
-            unplaced = con.execute("SELECT count(*) FROM word WHERE page IS NULL OR line IS NULL").fetchone()[0]
+            unplaced = con.execute("SELECT count(*) FROM word WHERE page IS NULL OR line IS NULL "
+                                   "OR glyph_v1 IS NULL").fetchone()[0]
             if unplaced:
-                raise RuntimeError(f"{unplaced} words left without page or line")
+                raise RuntimeError(f"{unplaced} words left without page, line or glyph code")
             con.execute("ANALYZE")
             common.record_provenance(con, ["word.page_line", "mushaf_line"], [layout_path],
+                                     common.PROJECT_ROOT, SCRIPT, VERSION)
+            common.record_provenance(con, ["word.glyph_v1"], [glyph_path],
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
     except RuntimeError as e:
         print(f"  FAIL {e}")
@@ -306,7 +357,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool) -> int:
         con.close()
 
     counts = per_line_counts(lines)
-    write_report(reports, res, info, counts, layout_path, partial)
+    write_report(reports, res, info, counts, layout_path, glyph_path, partial)
     for c in res.checks:
         print(f"  ok   {c}")
     for k in sorted(res.stats):
@@ -316,7 +367,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool) -> int:
 
 
 def write_report(reports: Path, res: Result, info: tuple, counts: list[int],
-                 layout_path: Path, partial: bool) -> None:
+                 layout_path: Path, glyph_path: Path, partial: bool) -> None:
     reports.mkdir(parents=True, exist_ok=True)
     words_per_line = [("fewest", min(counts)), ("median", statistics.median(counts)), ("most", max(counts))]
     lines = [
@@ -332,11 +383,12 @@ def write_report(reports: Path, res: Result, info: tuple, counts: list[int],
         *[f"| words per ayah line, {name} (ayah-end markers count as words) | {v:g} |" for name, v in words_per_line],
         "",
         "## Written", "",
-        "- `word.page`, `word.line` for every word",
+        "- `word.page`, `word.line`, `word.glyph_v1` for every word",
         "- `mushaf_line`: one row per layout line (type, centring, surah for headers, first and last word key)",
         "- index `word_page_line` on `word(page, line, qul_id)`", "",
         "## Sources", "", "| File | SHA-256 |", "| --- | --- |",
         f"| `{LAYOUT_DB.as_posix()}` | `{common.sha256_of(layout_path)}` |",
+        f"| `{GLYPH_DB.as_posix()}` | `{common.sha256_of(glyph_path)}` |",
     ]
     (reports / "10_layout.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 

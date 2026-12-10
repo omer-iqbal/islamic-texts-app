@@ -94,6 +94,12 @@ class SampleRun(unittest.TestCase):
         self.assertIn("word_page_line", plan)
         self.assertNotIn("TEMP B-TREE", plan)
 
+    def test_glyph_codes(self):
+        self.assertEqual(self.q("SELECT count(*) FROM word WHERE glyph_v1 IS NULL OR glyph_v1 = ''"), [(0,)])
+        # 1:1:1 is drawn by one character of p1.ttf (code point only, no text).
+        self.assertEqual([ord(c) for c in self.q("SELECT glyph_v1 FROM word WHERE key = '1:1:1'")[0][0]], [0xFB51])
+        self.assertIn("glyphs: 6439 V1 glyph codes", self.out)
+
     def test_provenance(self):
         self.assertEqual(self.q("SELECT source_file FROM provenance WHERE table_name = 'mushaf_line'"),
                          [("data/samples/tarteel/qpc-v1-15-lines.db",)])
@@ -116,6 +122,8 @@ class Failures(unittest.TestCase):
         (self.raw / "tarteel").mkdir(parents=True)
         self.layout = self.raw / "tarteel" / "qpc-v1-15-lines.db"
         shutil.copy(common.SAMPLES_DIR / "tarteel" / "qpc-v1-15-lines.db", self.layout)
+        self.glyphs = self.raw / "tarteel" / "qpc-v1-glyph-codes-wbw.db"
+        shutil.copy(common.SAMPLES_DIR / "tarteel" / "qpc-v1-glyph-codes-wbw.db", self.glyphs)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -162,6 +170,24 @@ class Failures(unittest.TestCase):
             con.execute("UPDATE ayah SET page = 40 WHERE key = '2:20'")
         con.close()
         self.assert_fails("pages: 1 ayahs start on a different page than Tanzil's metadata, first 2:20")
+
+    def edit_glyphs(self, sql):
+        con = sqlite3.connect(self.glyphs)
+        with con:
+            con.execute(sql)
+        con.close()
+
+    def test_glyph_key_differs(self):
+        self.edit_glyphs("UPDATE words SET location = '2:5:9' WHERE location = '2:5:8'")
+        self.assert_fails("glyphs: 1 keys differ (first 2:5:8)")
+
+    def test_glyph_missing(self):
+        self.edit_glyphs("DELETE FROM words WHERE location = '2:7:1'")
+        self.assert_fails("glyphs: 1 word ids missing")
+
+    def test_glyph_empty(self):
+        self.edit_glyphs("UPDATE words SET text = '' WHERE location = '1:3:1'")
+        self.assert_fails("glyphs: 1 empty codes (first 1:3:1)")
 
     def test_wrong_info(self):
         self.edit_layout("UPDATE info SET lines_per_page = 16")
