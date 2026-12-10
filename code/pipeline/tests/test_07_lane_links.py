@@ -194,6 +194,49 @@ class Rules(unittest.TestCase):
         self.assertIn("| `HaTiyb` | 1 |", report)
 
 
+class CrossReferences(unittest.TestCase):
+    """Step 3: "see ..." in a passage, resolved to the passage it points to."""
+
+    @staticmethod
+    def span(bw: str, codes: str) -> str:
+        return f'<span class="ar" data-bw="{bw}">{A(codes)}</span>'
+
+    def resolve(self, body: str, at: int = 2) -> list[tuple]:
+        P = t07.Passage
+        rijz = A("0631 0650 062C 0652 0632 064C")
+        passages = {
+            1: [P(1, 1, 1, "1", set(), set()), P(2, 1, 2, "", set(), set()),
+                P(3, 1, 3, "", {t07.headword_form(rijz)}, set()), P(4, 1, 4, "4", set(), set())],
+            2: [P(5, 2, 1, "1", set(), set()), P(6, 2, 2, "4", set(), set())],
+        }
+        bodies = {at: body}
+        rows, _ = t07.find_refs(passages, bodies, {"hjr": {2}})
+        return [(r[1], r[2], r[3]) for r in rows]
+
+    def test_next_paragraph(self):  # 74:5 al-rujz: "see the next paragraph, in four places"
+        self.assertEqual(self.resolve("a meaning: see the next paragraph, in four places."), [(3, "next", "")])
+
+    def test_preceding_paragraph(self):
+        self.assertEqual(self.resolve("see the next preceding paragraph."), [(1, "previous", "")])
+
+    def test_verb_form(self):  # "see 1, in two places"
+        self.assertEqual(self.resolve("see 1, in two places; and see also 4."), [(1, "form", "1"), (4, "form", "4")])
+
+    def test_word(self):
+        self.assertEqual(self.resolve("see " + self.span("rijozN", "0631 0650 062C 0652 0632 064C") + "."),
+                         [(3, "word", A("0631 0650 062C 0652 0632 064C"))])
+
+    def test_form_in_other_root(self):
+        self.assertEqual(self.resolve("see 4 in art. " + self.span("hjr", "0647 062C 0631") + "."),
+                         [(6, "form_art", "4")])
+
+    def test_self_and_unknown_not_stored(self):
+        self.assertEqual(self.resolve("see 4 and see 9 and see 1 in art. " + self.span("xyz", "0632"), at=4), [])
+
+    def test_one_row_per_target(self):
+        self.assertEqual(self.resolve("see the next paragraph; and see the next paragraph again."), [(3, "next", "")])
+
+
 class Failures(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

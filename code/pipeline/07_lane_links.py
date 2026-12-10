@@ -38,6 +38,18 @@ that finds one:
     headword_letters      a passage headed by the lemma's letters with other
                           vowels (weaker: the app says so)
 
+Step 3 resolves Lane's cross-references ("see the next paragraph", "see 1",
+"see [word]", each also "in art. [root]") to the passages they point to,
+so the app can show a referenced passage next to the one that cites it:
+
+    next / previous   the next or preceding passage of the entry ("the next
+                      paragraph", "what next follows"; "the next preceding
+                      paragraph", "what next precedes")
+    form              the passage for verb form N ("see 4")
+    word              a passage headed by that word (nearest one if several)
+    *_art             the same in another root's entry ("in art. [root]")
+A reference to the passage itself, or that finds nothing, is not stored.
+
 Headwords and lemmas are compared after writing the Quran's spellings the
 way Lane does: small alif and Uthmani waw/ya with small alif as a long a,
 alif madda as hamza + a, no definite article, no doubled first letter (from
@@ -49,7 +61,7 @@ Reads (content.sqlite, built by 03 and 05)
     root(root_bw, root_ar)                     QAC roots
     word_root(word_key, root, source, ...)     QAC rows only, for word counts
     dict_entry_root(entry_id, root_bw, root_ar, is_quasi)
-    dict_segment(id, entry_id, seq, itype, headword_bw, headword_ar)
+    dict_segment(id, entry_id, seq, itype, headword_bw, headword_ar, body_html)
     morph(word_key, segment_no, segment_type, pos, features, lemma_bw, root_bw)
     lemma(lemma_bw, lemma_ar)
 
@@ -68,6 +80,9 @@ Writes
         for bare_root_passage links
     lane_word_link(word_key, segment_no, segment_id, rule, rank)
         one row per (word stem, passage); rank orders several passages
+    lane_passage_ref(segment_id, ref_segment_id, kind, label, ord)
+        one row per resolved cross-reference; label is the form number or
+        the Arabic word as Lane wrote it; ord is its order in the passage
 
 Reports
     output/reports/07_lane_links.md    counts and keys only (no text)
@@ -79,6 +94,7 @@ Usage (from the project root, after 03 and 05)
 
 from __future__ import annotations
 
+import html
 import re
 import sys
 import unicodedata
@@ -90,7 +106,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "07_lane_links.py"
-VERSION = "1.1"
+VERSION = "1.2"
 
 QAC_CONSONANTS = set("$*ADEHSTZbdfghjklmnqrstvwxyz")
 HAMZA_SEATS = re.compile("[\u0621\u0622\u0623\u0624\u0625\u0626\u0627]")  # QAC writes hamza as alif
@@ -320,6 +336,70 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
     return rows, stats, unmatched
 
 
+# ---- step 3: cross-references between passages -----------------------------
+
+AR_SPAN = re.compile(r'<span class="ar[^"]*"[^>]*?data-bw="([^"]*)"[^>]*>(.*?)</span>', re.S)
+SEE = re.compile(
+    r"\bsee (?:also )?(?:(@(\d+)@)|(\d{1,2})\b|(the next paragraph|what next follows|what follows)"
+    r"|(the next preceding paragraph|the preceding paragraph|what next precedes))"
+    r"(?:[ ,]*(?:in \w+ places[ ,]*)?(?:(?:first|last) sentence[ ,]*)?in art\.? @(\d+)@)?", re.I)
+
+
+def linear(body: str) -> tuple[str, list[tuple[str, str]]]:
+    """Passage text with each Arabic span as @i@; the spans as (Buckwalter, Arabic)."""
+    spans: list[tuple[str, str]] = []
+
+    def keep(m: re.Match) -> str:
+        spans.append((m[1], html.unescape(re.sub("<[^>]+>", "", m[2]))))
+        return f" @{len(spans) - 1}@ "
+    body = re.sub(r'<span class="pb"[^>]*>.*?</span>', "", body)
+    text = re.sub("<[^>]+>", " ", AR_SPAN.sub(keep, body))
+    return re.sub(r"\s+", " ", html.unescape(text)), spans
+
+
+def passage_heads(p: Passage, body: str) -> set[str]:
+    """A passage's headwords: its listed headword and every headword span."""
+    orths = re.findall(r'<span class="ar orth"[^>]*>(.*?)</span>', body, re.S)
+    return p.heads | {headword_form(html.unescape(re.sub("<[^>]+>", "", o))) for o in orths} - {""}
+
+
+def find_refs(passages: dict[int, list[Passage]], bodies: dict[int, str],
+              entries_of_key: dict[str, set[int]]) -> tuple[list[tuple], Counter]:
+    rows, stats = [], Counter()
+    by_id = {p.id: p for ps in passages.values() for p in ps}
+    order = {e: [p.id for p in sorted(ps, key=lambda p: p.seq)] for e, ps in passages.items()}
+    heads = {p.id: passage_heads(p, bodies.get(p.id, "")) for p in by_id.values()}
+    for p in by_id.values():
+        text, spans = linear(bodies.get(p.id, ""))
+        seen: set[int] = set()
+        for n, m in enumerate(SEE.finditer(text)):
+            kind = "word" if m[1] else "form" if m[3] else "next" if m[4] else "previous"
+            entries = {p.entry}
+            if m[6]:
+                kind += "_art"
+                entries = entries_of_key.get(lane_key(spans[int(m[6])][0]), set())
+            label = spans[int(m[2])][1] if m[1] else (m[3] or "")
+            if kind in ("next", "previous"):
+                ids = order[p.entry]
+                i = ids.index(p.id) + (1 if kind == "next" else -1)
+                targets = [ids[i]] if 0 <= i < len(ids) else []
+            elif kind.startswith("form"):
+                targets = [q for e in sorted(entries) for q in order.get(e, []) if by_id[q].itype == m[3]]
+            else:
+                w = headword_form(spans[int(m[2])][1])
+                targets = [q for e in sorted(entries) for q in order.get(e, []) if w and w in heads[q]]
+                targets.sort(key=lambda q: (by_id[q].entry != p.entry, abs(by_id[q].seq - p.seq)))
+            targets = [q for q in targets if q != p.id]
+            if not targets:
+                stats[f"{kind}: not resolved"] += 1
+                continue
+            stats[f"{kind}: resolved"] += 1
+            if targets[0] not in seen:
+                seen.add(targets[0])
+                rows.append((p.id, targets[0], kind, label, n + 1))
+    return rows, stats
+
+
 def load(db: Path):
     con = common.connect(db)
     try:
@@ -338,11 +418,13 @@ def load(db: Path):
             lane_ar[e].add(ar)
         heads: dict[str, set[tuple[int, int]]] = defaultdict(set)
         passages: dict[int, list[Passage]] = defaultdict(list)
-        for s, e, seq, itype, hw, har in con.execute(
-                "SELECT id, entry_id, seq, itype, headword_bw, headword_ar FROM dict_segment"):
+        bodies: dict[int, str] = {}
+        for s, e, seq, itype, hw, har, body in con.execute(
+                "SELECT id, entry_id, seq, itype, headword_bw, headword_ar, body_html FROM dict_segment"):
             if hw:
                 heads[lane_key(hw)].add((e, s))
             passages[e].append(Passage(s, e, seq, itype or "", headwords(har), headwords(har, True)))
+            bodies[s] = body or ""
         lemmas = dict(con.execute("SELECT lemma_bw, lemma_ar FROM lemma"))
         stems = [Stem(k, n, pos or "", (f or "").split("|"), lb or "", lemmas.get(lb), r)
                  for k, n, pos, f, lb, r in con.execute(
@@ -362,7 +444,7 @@ def load(db: Path):
     no_lemma = sorted({s.lemma_bw for s in stems if s.lemma_ar is None})
     if no_lemma:
         return None, f"lemmas: {len(no_lemma)} stem lemmas missing from lemma: {no_lemma[:10]}"
-    return (used, words, lane, lane_ar, heads, stems, passages), None
+    return (used, words, lane, lane_ar, heads, stems, passages, bodies), None
 
 
 def run(db: Path, reports: Path, partial: bool) -> int:
@@ -374,7 +456,7 @@ def run(db: Path, reports: Path, partial: bool) -> int:
     if err:
         print(f"  FAIL {err}\nNothing written.")
         return 1
-    roots, words, lane, lane_ar, heads, stems, passages = data
+    roots, words, lane, lane_ar, heads, stems, passages, bodies = data
     res = link(roots, lane, lane_ar, heads)
     if res.errors:
         for e in res.errors:
@@ -386,6 +468,7 @@ def run(db: Path, reports: Path, partial: bool) -> int:
         root_links[root].append((e, s))
     word_rows, word_stats, unmatched = link_words(stems, root_links, passages)
     res.checks.append("lemmas: every stem's lemma is in the lemma table")
+    ref_rows, ref_stats = find_refs(passages, bodies, lane)
     source_hash = common.sha256_of(db)
     con = common.connect(db)
     try:
@@ -411,14 +494,24 @@ def run(db: Path, reports: Path, partial: bool) -> int:
                     rank       INTEGER NOT NULL,   -- 1 = first of several passages
                     PRIMARY KEY (word_key, segment_no, segment_id));
                 CREATE INDEX lane_word_link_word ON lane_word_link(word_key);
+                DROP TABLE IF EXISTS lane_passage_ref;
+                CREATE TABLE lane_passage_ref (
+                    segment_id     INTEGER NOT NULL,   -- the passage that says "see ..."
+                    ref_segment_id INTEGER NOT NULL,   -- the passage it points to
+                    kind           TEXT NOT NULL CHECK (kind IN ('next', 'previous', 'form', 'word',
+                                   'form_art', 'word_art')),
+                    label          TEXT NOT NULL,      -- form number or Arabic word; '' for next/previous
+                    ord            INTEGER NOT NULL,   -- order of the reference in the passage
+                    PRIMARY KEY (segment_id, ref_segment_id));
             """)
             con.executemany("INSERT INTO lane_root_link VALUES (?,?,?,?,?)", res.links)
             con.executemany("INSERT INTO lane_word_link VALUES (?,?,?,?,?)", word_rows)
+            con.executemany("INSERT INTO lane_passage_ref VALUES (?,?,?,?,?)", ref_rows)
             root = common.PROJECT_ROOT if db.resolve().is_relative_to(common.PROJECT_ROOT) else db.parent
-            common.record_provenance(con, ["lane_root_link", "lane_word_link"], [db], root, SCRIPT, VERSION)
+            common.record_provenance(con, ["lane_root_link", "lane_word_link", "lane_passage_ref"], [db], root, SCRIPT, VERSION)
     finally:
         con.close()
-    write_report(reports, res, words, source_hash, partial, word_stats, unmatched, word_rows)
+    write_report(reports, res, words, source_hash, partial, word_stats, unmatched, word_rows, ref_stats, ref_rows)
     for c in res.checks:
         print(f"  ok   {c}")
     total = sum(words.values())
@@ -427,6 +520,9 @@ def run(db: Path, reports: Path, partial: bool) -> int:
     n_stems = sum(word_stats.values())
     for rule, n in sorted(word_stats.items(), key=lambda x: -x[1]):
         print(f"  stems {rule:28} {n:6,d}  {100 * n / n_stems:5.1f}%")
+    for k, n in sorted(ref_stats.items()):
+        print(f"  refs  {k:28} {n:6,d}")
+    print(f"  refs  stored (one per passage pair)  {len(ref_rows):6,d}")
     print(f"Report: {reports / '07_lane_links.md'}")
     return 0
 
@@ -446,7 +542,8 @@ def by_rule(res: Result, words: Counter) -> dict[str, tuple[int, int]]:
 
 
 def write_report(reports: Path, res: Result, words: Counter, source_hash: str, partial: bool,
-                 word_stats: Counter, unmatched: Counter, word_rows: list[tuple]) -> None:
+                 word_stats: Counter, unmatched: Counter, word_rows: list[tuple],
+                 ref_stats: Counter, ref_rows: list[tuple]) -> None:
     reports.mkdir(parents=True, exist_ok=True)
     total = sum(words.values())
     rows = by_rule(res, words)
@@ -475,6 +572,10 @@ def write_report(reports: Path, res: Result, words: Counter, source_hash: str, p
         "Most frequent lemmas without a passage (Buckwalter, stems):", "",
         "| Lemma | Stems |", "| --- | ---: |",
         *[f"| `{k}` | {n} |" for k, n in unmatched.most_common(30)], "",
+        "## Cross-references between passages", "",
+        "| Reference | Count |", "| --- | ---: |",
+        *[f"| {k} | {n:,} |" for k, n in sorted(ref_stats.items())], "",
+        f"Stored: {len(ref_rows):,} (passage, referenced passage) pairs.", "",
         "## Source", "", "| File | SHA-256 (before this run) |", "| --- | --- |",
         f"| content.sqlite | `{source_hash}` |",
     ]

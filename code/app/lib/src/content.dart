@@ -80,16 +80,20 @@ class LaneEntry {
   final List<(int id, String? headword, String html)> segments;
 }
 
-/// The Lane passage that explains one word stem (script 07, lane_word_link).
+/// The Lane passage that explains one word stem (script 07, lane_word_link),
+/// or a passage it refers to ("see the next paragraph", "see 1": lane_passage_ref).
 class LanePassage {
-  const LanePassage(this.id, this.rootAr, this.page, this.html, this.rule);
+  const LanePassage(this.id, this.rootAr, this.page, this.html, this.rule, {this.refKind, this.refLabel = ''});
   final int id;
   final String rootAr;
   final String? page;
   final String html;
-  final String rule; // verb_form, verb_headword, headword, participle_verb_form, headword_letters
+  final String rule; // verb_form, verb_headword, headword, participle_verb_form, headword_letters; '' for a copy
+  final String? refKind; // next, previous, form, word, form_art, word_art: set when copied by a reference
+  final String refLabel; // the form number or the Arabic word Lane wrote
 
   bool get lettersOnly => rule == 'headword_letters';
+  bool get isCopy => refKind != null;
 }
 
 /// The read-only content databases, copied out of the APK on first launch
@@ -315,24 +319,38 @@ class Content {
     return out;
   }
 
-  /// The passages that explain a word's stems, best first (lane_word_link).
+  /// The passages that explain a word's stems, best first (lane_word_link),
+  /// each followed by the passages it refers to (lane_passage_ref, one level).
   Future<List<LanePassage>> wordPassages(String wordKey) async {
     final lane = await this.lane();
     if (lane == null) return [];
-    return [
+    const cols = 's.id, e.root_ar, s.page, s.body_html FROM dict_segment s JOIN dict_entry e ON e.id = s.entry_id';
+    final main = await lane.rawQuery(
+      'SELECT w.rule, $cols JOIN lane_word_link w ON w.segment_id = s.id '
+      'WHERE w.word_key = ? ORDER BY w.segment_no, w.rank',
+      [wordKey],
+    );
+    final seen = {for (final r in main) r['id'] as int};
+    final out = <LanePassage>[];
+    LanePassage of(Map<String, Object?> r, String rule, {String? kind, String label = ''}) => LanePassage(
+      r['id'] as int,
+      r['root_ar'] as String,
+      r['page'] as String?,
+      r['body_html'] as String,
+      rule,
+      refKind: kind,
+      refLabel: label,
+    );
+    for (final m in main) {
+      out.add(of(m, m['rule'] as String));
       for (final r in await lane.rawQuery(
-        'SELECT s.id, e.root_ar, s.page, s.body_html, w.rule FROM lane_word_link w '
-        'JOIN dict_segment s ON s.id = w.segment_id JOIN dict_entry e ON e.id = s.entry_id '
-        'WHERE w.word_key = ? ORDER BY w.segment_no, w.rank',
-        [wordKey],
-      ))
-        LanePassage(
-          r['id'] as int,
-          r['root_ar'] as String,
-          r['page'] as String?,
-          r['body_html'] as String,
-          r['rule'] as String,
-        ),
-    ];
+        'SELECT x.kind, x.label, $cols JOIN lane_passage_ref x ON x.ref_segment_id = s.id '
+        'WHERE x.segment_id = ? ORDER BY x.ord',
+        [m['id']],
+      )) {
+        if (seen.add(r['id'] as int)) out.add(of(r, '', kind: r['kind'] as String, label: r['label'] as String));
+      }
+    }
+    return out;
   }
 }

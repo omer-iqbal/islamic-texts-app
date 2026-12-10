@@ -77,6 +77,7 @@ LANE_TABLES: dict[str, list[str] | None] = {
     "dict_segment": ["id", "entry_id", "seq", "headword_ar", "itype", "source_ref", "page", "body_html"],
     "lane_root_link": None,  # QAC root -> Lane entry, by 07_lane_links.py
     "lane_word_link": None,  # word stem -> Lane passage, by 07_lane_links.py
+    "lane_passage_ref": None,  # "see ..." in a passage -> that passage, by 07_lane_links.py
 }
 INDEXES = [
     "CREATE UNIQUE INDEX surah_id ON surah(id)",
@@ -99,6 +100,7 @@ LANE_INDEXES = [
     "CREATE INDEX dict_segment_entry ON dict_segment(entry_id, seq)",
     "CREATE INDEX lane_root_link_root ON lane_root_link(root_bw)",
     "CREATE INDEX lane_word_link_word ON lane_word_link(word_key)",
+    "CREATE INDEX lane_passage_ref_segment ON lane_passage_ref(segment_id)",
 ]
 
 

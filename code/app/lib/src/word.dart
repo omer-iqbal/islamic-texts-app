@@ -149,11 +149,17 @@ class _WordBodyState extends State<_WordBody> {
                       for (final p in _lane!) ...[
                         Padding(
                           padding: const EdgeInsets.only(top: 8, bottom: 2),
-                          child: Text(
-                            'Lane ${p.page ?? ''}${p.lettersOnly ? '  \u00B7  matched by its letters only; the vowels differ' : ''}',
-                            textDirection: TextDirection.ltr,
-                            style: theme.labelMedium?.copyWith(color: accent),
-                          ),
+                          child: p.isCopy
+                              ? Text.rich(
+                                  _copyCaption(p, theme.labelMedium?.copyWith(color: accent)),
+                                  key: ValueKey('copied_${p.id}'),
+                                  textDirection: TextDirection.ltr,
+                                )
+                              : Text(
+                                  'Lane ${p.page ?? ''}${p.lettersOnly ? '  \u00B7  matched by its letters only; the vowels differ' : ''}',
+                                  textDirection: TextDirection.ltr,
+                                  style: theme.labelMedium?.copyWith(color: accent),
+                                ),
                         ),
                         Text.rich(
                           laneSpan(p.html, const TextStyle(fontSize: 15, height: 1.45, color: ink), labelColor: accent),
@@ -172,7 +178,7 @@ class _WordBodyState extends State<_WordBody> {
                                   content: widget.content,
                                   rootBw: r.$1,
                                   rootAr: r.$2,
-                                  marked: {for (final p in _lane!) p.id},
+                                  marked: {for (final p in _lane!.where((p) => !p.isCopy)) p.id},
                                 ),
                               ),
                             ),
@@ -191,6 +197,27 @@ class _WordBodyState extends State<_WordBody> {
               const SliverToBoxAdapter(child: SizedBox(height: 32)),
             ],
           );
+  }
+
+  /// "Copied from Lane 1234: the passage above says "see the next paragraph"."
+  static TextSpan _copyCaption(LanePassage p, TextStyle? style) {
+    final arabic = (style ?? const TextStyle()).copyWith(fontFamily: 'Hafs', fontSize: 17);
+    final other = p.refKind!.endsWith('_art');
+    final List<InlineSpan> what = switch (p.refKind!) {
+      'next' => [const TextSpan(text: 'the next paragraph')],
+      'previous' => [const TextSpan(text: 'the preceding paragraph')],
+      'form' || 'form_art' => [TextSpan(text: '${p.refLabel}  (verb form ${p.refLabel})')],
+      _ => [TextSpan(text: '\u2009${p.refLabel}\u2009', style: arabic)],
+    };
+    return TextSpan(
+      style: style,
+      children: [
+        TextSpan(text: 'Copied from Lane ${p.page ?? ''}: the passage above says \u201Csee '),
+        ...what,
+        if (other) ...[const TextSpan(text: ' in art. '), TextSpan(text: p.rootAr, style: arabic)],
+        const TextSpan(text: '\u201D'),
+      ],
+    );
   }
 
   Widget _pair(String label, String arabic) => Padding(
