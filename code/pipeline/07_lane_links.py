@@ -35,6 +35,16 @@ that finds one:
     headword              others: a passage headed by the word's lemma (or,
                           for a sound plural lemma, its singular); noun
                           passages before verb passages
+    listed_in_text        others: a passage that gives the lemma, exactly,
+                          after "pl." (or dual, fem., n. un., coll.; not
+                          "pl. of", which names the singular): a broken
+                          plural in its singular's passage (arhaam, wombs,
+                          in rahim). The long-a-collapsed headword comes
+                          after it, and forgives a long a missing from
+                          Lane's headword only where Lane leaves that letter
+                          unvowelled (Perseus drops ilah's small alif); a
+                          short a there is another word (arham, most
+                          merciful; ashab)
     participle_verb_form  participles and verbal nouns: their verb form
     headword_letters      a passage headed by the lemma's letters with other
                           vowels (weaker: the app says so)
@@ -110,7 +120,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "07_lane_links.py"
-VERSION = "1.3"
+VERSION = "1.4"
 
 QAC_CONSONANTS = set("$*ADEHSTZbdfghjklmnqrstvwxyz")
 HAMZA_SEATS = re.compile("[\u0621\u0622\u0623\u0624\u0625\u0626\u0627]")  # QAC writes hamza as alif
@@ -234,7 +244,8 @@ def link(roots: dict[str, str], lane: dict[str, set[int]], lane_ar: dict[int, se
 
 ROMAN = {"II": "2", "III": "3", "IV": "4", "V": "5", "VI": "6", "VII": "7", "VIII": "8",
          "IX": "9", "X": "10", "XI": "11", "XII": "12"}
-WORD_RULES = ("verb_form", "verb_headword", "headword", "participle_verb_form", "headword_letters")
+WORD_RULES = ("verb_form", "verb_headword", "headword", "listed_in_text", "participle_verb_form",
+              "headword_letters")
 M = "[\u064B-\u0652]*"  # vowel marks after a letter
 
 
@@ -257,6 +268,41 @@ def headword_form(s: str, collapse_long_a: bool = False) -> str:
     s = re.sub("^(." + M + ")\u0651", "\\1", s)                         # no doubled first letter
     s = re.sub("\u0651$", "", s)
     return re.sub("[\u064B-\u0650\u0652]+$", "", s)                  # case ending, tanween
+
+
+def _groups(s: str) -> list[list[str]]:
+    """[letter, marks] per letter."""
+    out: list[list[str]] = []
+    for c in s:
+        if "\u064B" <= c <= "\u0652" and out:
+            out[-1][1] += c
+        else:
+            out.append([c, ""])
+    return out
+
+
+def long_a_ok(la: str, p: "Passage") -> bool:
+    """The long-a-collapsed match forgives a long a that the Quran writes and
+    Lane's headword does not, only where Lane leaves that letter unvowelled
+    (Perseus drops the small alif of ilah); a short a there is another word:
+    arhaam (wombs) is not arham (most merciful), ashaab not ashab."""
+    def split(s: str) -> tuple[str, dict[int, bool], set[int]]:
+        letters, fatha, long_at = "", {}, set()
+        for c, marks in _groups(s):
+            if c == "\u0627" and letters and fatha.get(len(letters) - 1):
+                long_at.add(len(letters) - 1)
+                continue
+            fatha[len(letters)] = "\u064E" in marks
+            letters += c
+        return letters, fatha, long_at
+    q_letters, _, q_long = split(la)
+    for h in p.heads:
+        h_letters, h_fatha, h_long = split(h)
+        if h_letters != q_letters:
+            continue
+        if all(i in h_long or not h_fatha.get(i) for i in q_long):
+            return True
+    return False
 
 
 def headwords(headword_ar: str | None, collapse_long_a: bool = False) -> set[str]:
@@ -311,7 +357,9 @@ def first_verb_passage(p: Passage, entry: list[Passage]) -> bool:
     return p is first and p.itype == "" and not re.search(r"[NKF]$|^Al", p.bw.split(" ")[0])
 
 
-PLURAL_CUE = re.compile(r"\b(?:pl|dual|fem|n\. un|coll)\b[^@]{0,12}$")
+# "pl. X" (or "pl. of pauc. X") lists X as a plural; "pl. of X" (or "fem. of X")
+# names its singular instead.
+PLURAL_CUE = re.compile(r"\b(?:pl|dual|fem|n\. un|coll)\b(?![^@]*\bof\W*$)[^@]{0,12}$")
 
 
 def text_words(body: str) -> list[tuple[str, bool]]:
@@ -329,6 +377,12 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
                bodies: dict[int, str] | None = None) -> tuple[list[tuple], Counter, Counter]:
     rows, stats, unmatched = [], Counter(), Counter()
     words_of: dict[int, list[tuple[str, bool]]] = {}
+
+    def mentions(p: Passage) -> list[tuple[str, bool]]:
+        if p.id not in words_of:
+            words_of[p.id] = text_words((bodies or {}).get(p.id, ""))
+        return words_of[p.id]
+
     for st in stems:
         links = root_links.get(st.root)
         if not links:
@@ -344,14 +398,16 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
             loose = {headword_form(st.lemma_ar, True)} | singulars(st.lemma_bw, headword_form(st.lemma_ar, True))
             tries = [("headword", lambda p: p.itype == "" and bool(forms & p.heads)),  # noun passages first
                      ("headword", lambda p: bool(forms & p.heads)),
-                     ("headword", lambda p: p.itype == "" and bool(loose & p.loose)),
-                     ("headword", lambda p: bool(loose & p.loose))]
+                     ("listed_in_text", lambda p: p.itype == "" and (la, True) in mentions(p)),
+                     ("headword", lambda p: p.itype == "" and bool(loose & p.loose) and long_a_ok(la, p)),
+                     ("headword", lambda p: bool(loose & p.loose) and long_a_ok(la, p))]
             if "PCPL" in st.features or "VN" in st.features:
                 tries.append(("participle_verb_form", lambda p: p.itype == form))
             bare = lambda fs: {re.sub("[\u064B-\u0652]", "", f) for f in fs}  # noqa: E731
             lo, lo_loose = bare(forms), bare(loose)
             tries.append(("headword_letters", lambda p: p.itype == "" and bool(lo & bare(p.heads))))
-            tries.append(("headword_letters", lambda p: p.itype == "" and bool(lo_loose & bare(p.loose))))
+            tries.append(("headword_letters", lambda p: p.itype == "" and bool(lo_loose & bare(p.loose))
+                                                 and long_a_ok(la, p)))
         for rule, test in tries:
             hits = [p for p in cand if la and test(p)]
             if hits:
@@ -364,9 +420,7 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
             # given inside its singular's passage); after "pl." first, then most mentions.
             best = None
             for p in cand if la and bodies else []:
-                if p.id not in words_of:
-                    words_of[p.id] = text_words(bodies.get(p.id, ""))
-                hits = [cue for w, cue in words_of[p.id] if w == la]
+                hits = [cue for w, cue in mentions(p) if w == la]
                 if hits:
                     score = (any(hits), len(hits), -p.entry, -p.seq)
                     if best is None or score > best[0]:
@@ -534,7 +588,8 @@ def run(db: Path, reports: Path, partial: bool) -> int:
                     segment_no INTEGER NOT NULL,   -- morph.segment_no of the stem
                     segment_id INTEGER NOT NULL,   -- dict_segment.id, the passage
                     rule       TEXT NOT NULL CHECK (rule IN ('verb_form', 'verb_headword', 'headword',
-                               'participle_verb_form', 'headword_letters', 'in_passage_text')),
+                               'listed_in_text', 'participle_verb_form', 'headword_letters',
+                               'in_passage_text')),
                     rank       INTEGER NOT NULL,   -- 1 = first of several passages
                     PRIMARY KEY (word_key, segment_no, segment_id));
                 CREATE INDEX lane_word_link_word ON lane_word_link(word_key);

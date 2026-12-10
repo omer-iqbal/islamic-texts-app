@@ -122,7 +122,7 @@ class _WordBodyState extends State<_WordBody> {
                             children: [
                               Text(
                                 s.formAr,
-                                style: TextStyle(fontFamily: 'Hafs', fontSize: 26 * ar, height: 1.4),
+                                style: TextStyle(fontFamily: 'Hafs', fontSize: size.arabicSize, height: 1.4),
                               ),
                               const SizedBox(width: 16),
                               Expanded(
@@ -132,8 +132,8 @@ class _WordBodyState extends State<_WordBody> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text('${s.posLabel} (${s.type.toLowerCase()})', style: theme.titleSmall),
-                                      if (s.rootAr != null) _pair('Root', s.rootAr!),
-                                      if (s.lemmaAr != null) _pair('Lemma', s.lemmaAr!),
+                                      if (s.rootAr != null) _pair('Root', s.rootAr!, ar),
+                                      if (s.lemmaAr != null) _pair('Lemma', s.lemmaAr!, ar),
                                       if (s.features.isNotEmpty) Text(s.features.join(' · '), style: theme.bodySmall),
                                     ],
                                   ),
@@ -201,7 +201,10 @@ class _WordBodyState extends State<_WordBody> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Text('Full entry  ', textDirection: TextDirection.ltr),
-                                Text(r.$2, style: const TextStyle(fontFamily: 'Hafs', fontSize: 20)),
+                                Text(
+                                  r.$2,
+                                  style: TextStyle(fontFamily: 'Hafs', fontSize: 20 * ar),
+                                ),
                               ],
                             ),
                           ),
@@ -219,6 +222,8 @@ class _WordBodyState extends State<_WordBody> {
       ? '  \u00B7  matched by its letters only; the vowels differ'
       : p.mentionOnly
       ? '  \u00B7  Lane gives this word no passage of its own; it is mentioned here'
+      : p.listedIn
+      ? '  \u00B7  Lane gives this form (a plural, say) inside this passage'
       : '';
 
   /// "Copied from Lane 1234: the passage above says "see the next paragraph"."
@@ -242,7 +247,7 @@ class _WordBodyState extends State<_WordBody> {
     );
   }
 
-  Widget _pair(String label, String arabic) => Padding(
+  Widget _pair(String label, String arabic, double scale) => Padding(
     padding: const EdgeInsets.only(top: 2),
     child: Row(
       children: [
@@ -250,7 +255,7 @@ class _WordBodyState extends State<_WordBody> {
         Text(
           arabic,
           textDirection: TextDirection.rtl,
-          style: const TextStyle(fontFamily: 'Hafs', fontSize: 20),
+          style: TextStyle(fontFamily: 'Hafs', fontSize: 20 * scale),
         ),
       ],
     ),

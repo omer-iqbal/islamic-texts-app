@@ -242,7 +242,38 @@ class WordRulesV13(unittest.TestCase):
         bodies[3] += ' pl. <span class="ar" data-bw="z">' + A("062F 064E 064A 0651 064E 0627 0631 064F 0648 0646") + '</span>'
         bodies[4] = bodies[4].replace("pl. ", "also ")
         rows, _, _ = t07.link_words(stems, links, passages, bodies)
-        self.assertIn(("1:1:3", 1, 3, "in_passage_text", 1), rows)
+        self.assertIn(("1:1:3", 1, 3, "listed_in_text", 1), rows)
+
+    def test_word_in_passage_text_without_pl(self):
+        stems, links, passages, bodies = self.stems_and_passages()
+        bodies[4] = bodies[4].replace("pl. ", "also ")
+        rows, _, _ = t07.link_words(stems, links, passages, bodies)
+        self.assertIn(("1:1:3", 1, 4, "in_passage_text", 1), rows)
+
+    def test_broken_plural_listed_beats_loose_headword(self):
+        # arhaam (wombs, pl. of rahim) must not go to arham (most merciful)
+        P, S = t07.Passage, t07.Stem
+        arham = A("0623 064E 0631 0652 062D 064E 0645 064F")
+        arhaam = A("0623 064E 0631 0652 062D 064E 0627 0645")
+        passages = {9: [P(1, 9, 1, "", {t07.headword_form(A("0631 064E 062D 0650 0645 064C"))}, set()),
+                        P(2, 9, 2, "", t07.headwords(arham), t07.headwords(arham, True))]}
+        bodies = {1: 'the womb; pl. <span class="ar" data-bw="A^aroHaAmN">' + arhaam + A("064C") + '</span>',
+                  2: 'most merciful'}
+        stems = [S("3:6:5", 2, "N", ["STEM", "POS:N", "MP"], ">aroHaAm", arhaam, "rHm")]
+        rows, stats, _ = t07.link_words(stems, {"rHm": [(9, None)]}, passages, bodies)
+        self.assertEqual(rows, [("3:6:5", 2, 1, "listed_in_text", 1)])
+        rows, _, _ = t07.link_words(stems, {"rHm": [(9, None)]}, passages, {})
+        self.assertEqual(rows, [])  # no text: not arham either, whose long a is missing
+
+    def test_loose_match_still_forgives_quran_spelling(self):
+        # Allah: QAC leaves out the long a that Lane writes
+        P, S = t07.Passage, t07.Stem
+        lane = A("0627 0644 0644 0651 064E 0627 0647 064F")
+        quran = A("0627 0644 0644 0651 064E 0647")
+        passages = {9: [P(1, 9, 1, "", t07.headwords(lane), t07.headwords(lane, True))]}
+        stems = [S("1:1:2", 1, "PN", ["STEM", "POS:PN"], "{ll~ah", quran, "Alh")]
+        rows, _, _ = t07.link_words(stems, {"Alh": [(9, None)]}, passages, {})
+        self.assertEqual([r[2:4] for r in rows], [(1, "headword")])
 
 
 class CrossReferences(unittest.TestCase):

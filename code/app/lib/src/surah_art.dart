@@ -111,7 +111,7 @@ class SurahHeaderBand extends StatelessWidget {
                   surahLigature(n),
                   textDirection: TextDirection.ltr,
                   maxLines: 1,
-                  style: TextStyle(fontFamily: 'SurahHeader', fontSize: h * 1.25, height: 1, color: pal.ink),
+                  style: TextStyle(fontFamily: 'SurahHeader', fontSize: h * 1.06, height: 1, color: pal.ink),
                 ),
               ),
             ),
