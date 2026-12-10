@@ -2,35 +2,37 @@ import 'package:material_ui/material_ui.dart';
 
 import 'content.dart';
 import 'perf.dart';
+import 'settings.dart';
 import 'surah_list.dart';
 
-const Color paper = Color(0xFFFFFBF0);
-const Color ink = Color(0xFF1C1B17);
-const Color accent = Color(0xFF2E6B4F);
-
 class StudyApp extends StatelessWidget {
-  const StudyApp({super.key});
+  const StudyApp({super.key, required this.settings});
+  final Settings settings;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Mushaf Study',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: accent, surface: paper),
-        scaffoldBackgroundColor: paper,
-        appBarTheme: const AppBarTheme(backgroundColor: paper, foregroundColor: ink, elevation: 0),
-      ),
-      // Plan section 2: the whole app is laid out right to left.
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        // Keep content above Android's navigation bar (edge-to-edge is on by default).
-        child: ColoredBox(
-          color: paper,
-          child: SafeArea(top: false, child: child!),
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => MaterialApp(
+        title: 'Mushaf Study',
+        debugShowCheckedModeBanner: false,
+        theme: themeFor(Palette.light, Brightness.light),
+        darkTheme: themeFor(Palette.dark, Brightness.dark),
+        themeMode: settings.themeMode,
+        // Plan section 2: the whole app is laid out right to left.
+        builder: (context, child) => SettingsScope(
+          settings: settings,
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            // Keep content above Android's navigation bar (edge-to-edge is on by default).
+            child: ColoredBox(
+              color: Palette.of(context).paper,
+              child: SafeArea(top: false, child: child!),
+            ),
+          ),
         ),
+        home: const StartScreen(),
       ),
-      home: const StartScreen(),
     );
   }
 }

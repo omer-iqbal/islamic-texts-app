@@ -1,0 +1,189 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'app.dart';
+
+/// The reader's settings (plan section 9.1): theme and two text sizes,
+/// kept in shared preferences. Screens read them with [Settings.of], so a
+/// change redraws whatever shows that text.
+class Settings extends ChangeNotifier {
+  Settings._(this._prefs);
+  final SharedPreferences _prefs;
+
+  static Future<Settings> load() async => Settings._(await SharedPreferences.getInstance());
+
+  static Settings of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SettingsScope>()!.notifier!;
+
+  ThemeMode get themeMode => ThemeMode.values.asNameMap()[_prefs.getString('theme')] ?? ThemeMode.system;
+  set themeMode(ThemeMode m) {
+    _prefs.setString('theme', m.name);
+    notifyListeners();
+  }
+
+  /// Arabic text on the Verse and Word screens, in points of the verse text.
+  static const arabicMin = 20.0, arabicMax = 48.0, arabicDefault = 30.0;
+  double get arabicSize => _prefs.getDouble('arabic_size') ?? arabicDefault;
+  set arabicSize(double v) {
+    _prefs.setDouble('arabic_size', v);
+    notifyListeners();
+  }
+
+  /// English text (translations and Lane), in points of the translation.
+  static const englishMin = 12.0, englishMax = 26.0, englishDefault = 16.0;
+  double get englishSize => _prefs.getDouble('english_size') ?? englishDefault;
+  set englishSize(double v) {
+    _prefs.setDouble('english_size', v);
+    notifyListeners();
+  }
+
+  /// Multipliers for text whose default size differs from the slider's.
+  double get arabicScale => arabicSize / arabicDefault;
+  double get englishScale => englishSize / englishDefault;
+}
+
+class SettingsScope extends InheritedNotifier<Settings> {
+  const SettingsScope({super.key, required Settings settings, required super.child}) : super(notifier: settings);
+}
+
+/// Paper, ink and accent colours for the light and dark themes.
+@immutable
+class Palette extends ThemeExtension<Palette> {
+  const Palette({required this.paper, required this.ink, required this.accent});
+  final Color paper, ink, accent;
+
+  static const light = Palette(paper: Color(0xFFFFFBF0), ink: Color(0xFF1C1B17), accent: Color(0xFF2E6B4F));
+  static const dark = Palette(paper: Color(0xFF17160F), ink: Color(0xFFE8E2D2), accent: Color(0xFF8CC7A4));
+
+  static Palette of(BuildContext context) => Theme.of(context).extension<Palette>()!;
+
+  @override
+  Palette copyWith({Color? paper, Color? ink, Color? accent}) =>
+      Palette(paper: paper ?? this.paper, ink: ink ?? this.ink, accent: accent ?? this.accent);
+
+  @override
+  Palette lerp(Palette? other, double t) => other == null
+      ? this
+      : Palette(
+          paper: Color.lerp(paper, other.paper, t)!,
+          ink: Color.lerp(ink, other.ink, t)!,
+          accent: Color.lerp(accent, other.accent, t)!,
+        );
+}
+
+ThemeData themeFor(Palette p, Brightness b) => ThemeData(
+  brightness: b,
+  colorScheme: ColorScheme.fromSeed(seedColor: p.accent, brightness: b, surface: p.paper),
+  scaffoldBackgroundColor: p.paper,
+  appBarTheme: AppBarTheme(backgroundColor: p.paper, foregroundColor: p.ink, elevation: 0),
+  extensions: [p],
+);
+
+/// Sample texts for the size previews: the basmala and its translation.
+const _arabicSample =
+    'بِسْمِ ٱللَّهِ '
+    'ٱلرَّحْمَـٰنِ '
+    'ٱلرَّحِيمِ';
+const _englishSample = 'In the name of God, the Most Gracious, the Most Merciful.';
+
+/// The two text-size sliders, each with a preview. Used on the Settings
+/// screen and in the "Aa" sheet of the Verse and Word screens.
+class TextSizeControls extends StatelessWidget {
+  const TextSizeControls({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.of(context);
+    final pal = Palette.of(context);
+    final label = Theme.of(context).textTheme.titleSmall;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Arabic text  ·  ${s.arabicSize.round()}', style: label),
+          Slider(
+            key: const ValueKey('arabic_size'),
+            value: s.arabicSize,
+            min: Settings.arabicMin,
+            max: Settings.arabicMax,
+            divisions: (Settings.arabicMax - Settings.arabicMin).round() ~/ 2,
+            onChanged: (v) => s.arabicSize = v,
+          ),
+          Text(
+            _arabicSample,
+            textDirection: TextDirection.rtl,
+            style: TextStyle(fontFamily: 'Hafs', fontSize: s.arabicSize, height: 1.7, color: pal.ink),
+          ),
+          const SizedBox(height: 16),
+          Text('English text  ·  ${s.englishSize.round()}', style: label),
+          Slider(
+            key: const ValueKey('english_size'),
+            value: s.englishSize,
+            min: Settings.englishMin,
+            max: Settings.englishMax,
+            divisions: (Settings.englishMax - Settings.englishMin).round(),
+            onChanged: (v) => s.englishSize = v,
+          ),
+          Text(
+            _englishSample,
+            style: TextStyle(fontSize: s.englishSize, height: 1.5, color: pal.ink),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Opens the text-size sliders in a sheet over the current screen.
+void showTextSizeSheet(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  builder: (_) => const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 24), child: TextSizeControls()),
+);
+
+/// The "Aa" app-bar button that opens [showTextSizeSheet].
+Widget textSizeAction(BuildContext context) => IconButton(
+  key: const ValueKey('text_size'),
+  icon: const Icon(Icons.format_size),
+  tooltip: 'Text size',
+  onPressed: () => showTextSizeSheet(context),
+);
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: const Text('Settings', textDirection: TextDirection.ltr),
+        actions: closeAction(context),
+      ),
+      body: Directionality(
+        textDirection: TextDirection.ltr,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          children: [
+            Text('Theme', style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            SegmentedButton<ThemeMode>(
+              key: const ValueKey('theme'),
+              segments: const [
+                ButtonSegment(value: ThemeMode.system, label: Text('Device'), icon: Icon(Icons.brightness_auto)),
+                ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode)),
+                ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode)),
+              ],
+              selected: {s.themeMode},
+              onSelectionChanged: (v) => s.themeMode = v.first,
+            ),
+            const SizedBox(height: 28),
+            const TextSizeControls(),
+          ],
+        ),
+      ),
+    );
+  }
+}

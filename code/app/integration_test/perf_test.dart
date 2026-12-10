@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/app.dart';
 import 'package:mushaf_study/src/mushaf.dart';
 import 'package:mushaf_study/src/perf.dart';
+import 'package:mushaf_study/src/settings.dart';
 
 Future<void> pumpUntil(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 30)}) async {
   final end = DateTime.now().add(timeout);
@@ -124,7 +125,7 @@ void main() {
 
   testWidgets('prototype flow: surah list, pages 1, 2, 50, 604, verse and word', (tester) async {
     Perf.start();
-    await tester.pumpWidget(const StudyApp());
+    await tester.pumpWidget(StudyApp(settings: await Settings.load()));
     await pumpUntil(tester, find.byKey(const ValueKey('surah_1')));
     await settle(tester);
 

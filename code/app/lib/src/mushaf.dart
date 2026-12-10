@@ -8,7 +8,9 @@ import 'app.dart';
 import 'arabic.dart';
 import 'content.dart';
 import 'perf.dart';
+import 'settings.dart';
 import 'verse.dart';
+import 'zoom.dart';
 
 const int pageCount = 604;
 const int linesPerPage = 15;
@@ -47,6 +49,7 @@ class _MushafScreenState extends State<MushafScreen> {
   final List<int> _warm = [];
   final Set<int> _warmed = {};
   bool _turning = false;
+  bool _zoomed = false; // a page is pinched in: one finger moves the page, not to the next
 
   Content get content => widget.content;
 
@@ -158,15 +161,21 @@ class _MushafScreenState extends State<MushafScreen> {
               key: const ValueKey('pages'),
               controller: _controller,
               itemCount: pageCount,
+              physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
               // Cheap: the header listens to _page; everything else waits for the swipe to end.
               onPageChanged: (i) => _page.value = i + 1,
               // In RTL the next page comes from the left, as in a printed mushaf.
-              itemBuilder: (context, i) => MushafPageView(
-                key: ValueKey('page_${i + 1}'),
-                content: content,
-                page: i + 1,
-                selected: _selected,
-                onTap: _openVerse,
+              itemBuilder: (context, i) => ZoomablePage(
+                onZoomed: (z) {
+                  if (mounted && z != _zoomed) setState(() => _zoomed = z);
+                },
+                child: MushafPageView(
+                  key: ValueKey('page_${i + 1}'),
+                  content: content,
+                  page: i + 1,
+                  selected: _selected,
+                  onTap: _openVerse,
+                ),
               ),
             ),
           ),
@@ -254,7 +263,7 @@ class _MushafPageViewState extends State<MushafPageView> {
   Widget build(BuildContext context) {
     final data = _data;
     return ColoredBox(
-      color: paper, // opaque, so warm-up pages underneath stay hidden
+      color: Palette.of(context).paper, // opaque, so warm-up pages underneath stay hidden
       child: Column(
         children: [
           Expanded(
@@ -354,7 +363,8 @@ class _PageBody extends StatelessWidget {
       builder: (context, box) {
         final lineHeight = box.maxHeight / linesPerPage;
         final layout = _PageLayout.of(data, box.maxWidth, lineHeight);
-        final style = TextStyle(fontFamily: 'p${data.page}', fontSize: layout.fontSize, color: ink, height: 1.0);
+        final pal = Palette.of(context);
+        final style = TextStyle(fontFamily: 'p${data.page}', fontSize: layout.fontSize, color: pal.ink, height: 1.0);
         final short = data.lines.length < linesPerPage; // pages 1 and 2: 8 lines, centred on the page
         return Column(
           mainAxisAlignment: short ? MainAxisAlignment.center : MainAxisAlignment.start,
@@ -364,7 +374,7 @@ class _PageBody extends StatelessWidget {
                 key: ValueKey('line_${data.page}_${l.line}'),
                 height: lineHeight,
                 width: double.infinity,
-                child: _line(l, style, layout),
+                child: _line(l, style, layout, pal),
               ),
           ],
         );
@@ -372,7 +382,7 @@ class _PageBody extends StatelessWidget {
     );
   }
 
-  Widget _line(PageLine line, TextStyle style, _PageLayout layout) {
+  Widget _line(PageLine line, TextStyle style, _PageLayout layout, Palette pal) {
     final size = layout.fontSize;
     switch (line.type) {
       case 'surah_name':
@@ -380,14 +390,14 @@ class _PageBody extends StatelessWidget {
         return Container(
           margin: EdgeInsets.symmetric(vertical: size * 0.08),
           decoration: BoxDecoration(
-            border: Border.all(color: accent.withValues(alpha: 0.6), width: 1.2),
+            border: Border.all(color: pal.accent.withValues(alpha: 0.6), width: 1.2),
             borderRadius: BorderRadius.circular(6),
-            color: accent.withValues(alpha: 0.06),
+            color: pal.accent.withValues(alpha: 0.06),
           ),
           alignment: Alignment.center,
           child: Text(
             '$surahWord ${s.nameAr}',
-            style: TextStyle(fontFamily: 'Hafs', fontSize: size * 0.62, color: ink, height: 1.2),
+            style: TextStyle(fontFamily: 'Hafs', fontSize: size * 0.62, color: pal.ink, height: 1.2),
           ),
         );
       case 'basmallah':
@@ -401,7 +411,7 @@ class _PageBody extends StatelessWidget {
           ),
         );
       default:
-        final highlight = accent.withValues(alpha: 0.16);
+        final highlight = pal.accent.withValues(alpha: 0.16);
         final spans = <InlineSpan>[];
         for (final w in line.words) {
           if (spans.isNotEmpty) spans.add(const TextSpan(text: ' '));

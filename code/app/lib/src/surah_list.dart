@@ -5,6 +5,7 @@ import 'arabic.dart';
 import 'content.dart';
 import 'mushaf.dart';
 import 'search.dart';
+import 'settings.dart';
 
 class SurahListScreen extends StatefulWidget {
   const SurahListScreen({super.key, required this.content});
@@ -58,9 +59,18 @@ class _SurahListScreenState extends State<SurahListScreen> {
   Widget build(BuildContext context) {
     final visible = _visible;
     final last = content.lastPage;
+    final accent = Palette.of(context).accent;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Quran'),
+        actions: [
+          IconButton(
+            key: const ValueKey('settings'),
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+            onPressed: () => Navigator.of(context).push(SlideFromRight((_) => const SettingsScreen())),
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(
@@ -90,7 +100,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
             if (i == 0) {
               return ListTile(
                 key: const ValueKey('continue'),
-                leading: const Icon(Icons.bookmark, color: accent),
+                leading: Icon(Icons.bookmark, color: accent),
                 title: Text('Continue reading: page $last'),
                 onTap: () => _openPage(last),
               );
@@ -103,7 +113,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
             leading: CircleAvatar(
               radius: 16,
               backgroundColor: accent.withValues(alpha: 0.1),
-              child: Text('${s.id}', style: const TextStyle(fontSize: 13, color: accent)),
+              child: Text('${s.id}', style: TextStyle(fontSize: 13, color: accent)),
             ),
             title: Text(s.nameAr, style: const TextStyle(fontFamily: 'Hafs', fontSize: 22, height: 1.3)),
             subtitle: Text(

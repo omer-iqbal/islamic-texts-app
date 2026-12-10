@@ -4,6 +4,7 @@ import 'app.dart';
 import 'arabic.dart';
 import 'content.dart';
 import 'perf.dart';
+import 'settings.dart';
 import 'word.dart';
 
 /// Verse screen (plan section 2): the verse in Arabic, each word tappable,
@@ -62,7 +63,7 @@ class _VerseScreenState extends State<VerseScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: Text('${s.nameLatin} $surah:$ayah', textDirection: TextDirection.ltr),
-        actions: closeAction(context),
+        actions: [textSizeAction(context), ...closeAction(context)],
       ),
       body: PageView.builder(
         key: const ValueKey('verses'),
@@ -125,6 +126,8 @@ class _VerseBodyState extends State<_VerseBody> {
   Widget build(BuildContext context) {
     final d = _data;
     if (d == null) return const SizedBox.expand();
+    final pal = Palette.of(context);
+    final size = Settings.of(context);
     return ListView(
       key: const ValueKey('verse'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -142,7 +145,12 @@ class _VerseBodyState extends State<_VerseBody> {
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: Text(
                     w.text,
-                    style: TextStyle(fontFamily: 'Hafs', fontSize: 30, height: 1.7, color: w.isEnd ? accent : ink),
+                    style: TextStyle(
+                      fontFamily: 'Hafs',
+                      fontSize: size.arabicSize,
+                      height: 1.7,
+                      color: w.isEnd ? pal.accent : pal.ink,
+                    ),
                   ),
                 ),
               ),
@@ -153,13 +161,13 @@ class _VerseBodyState extends State<_VerseBody> {
           Text(
             t.translator,
             textDirection: TextDirection.ltr,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: accent),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent),
           ),
           const SizedBox(height: 4),
           Text(
             t.text,
             textDirection: t.rtl ? TextDirection.rtl : TextDirection.ltr,
-            style: TextStyle(fontSize: t.rtl ? 18 : 16, height: 1.5),
+            style: TextStyle(fontSize: (t.rtl ? 18 : 16) * size.englishScale, height: 1.5),
           ),
           const SizedBox(height: 18),
         ],

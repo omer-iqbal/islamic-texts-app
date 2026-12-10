@@ -5,6 +5,7 @@ import 'content.dart';
 import 'dictionary.dart';
 import 'lane_html.dart';
 import 'perf.dart';
+import 'settings.dart';
 
 /// Word screen (plan section 2): the word, its segments with root, lemma and
 /// part of speech (QAC), then the Lane passage that explains it (script 07),
@@ -38,7 +39,7 @@ class _WordScreenState extends State<WordScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: Text('${keys[_current]}   ${_current + 1} / ${keys.length}', textDirection: TextDirection.ltr),
-        actions: closeAction(context),
+        actions: [textSizeAction(context), ...closeAction(context)],
       ),
       body: PageView.builder(
         key: const ValueKey('words'),
@@ -90,6 +91,10 @@ class _WordBodyState extends State<_WordBody> {
   Widget build(BuildContext context) {
     final d = _data;
     final theme = Theme.of(context).textTheme;
+    final pal = Palette.of(context);
+    final accent = pal.accent;
+    final size = Settings.of(context);
+    final ar = size.arabicScale;
     return d == null
         ? const SizedBox.expand()
         : CustomScrollView(
@@ -100,7 +105,10 @@ class _WordBodyState extends State<_WordBody> {
                 sliver: SliverList.list(
                   children: [
                     Center(
-                      child: Text(d.text, style: const TextStyle(fontFamily: 'Hafs', fontSize: 44, height: 1.6)),
+                      child: Text(
+                        d.text,
+                        style: TextStyle(fontFamily: 'Hafs', fontSize: 44 * ar, height: 1.6),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     for (final s in d.segments)
@@ -112,7 +120,10 @@ class _WordBodyState extends State<_WordBody> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(s.formAr, style: const TextStyle(fontFamily: 'Hafs', fontSize: 26, height: 1.4)),
+                              Text(
+                                s.formAr,
+                                style: TextStyle(fontFamily: 'Hafs', fontSize: 26 * ar, height: 1.4),
+                              ),
                               const SizedBox(width: 16),
                               Expanded(
                                 child: Directionality(
@@ -162,7 +173,11 @@ class _WordBodyState extends State<_WordBody> {
                                 ),
                         ),
                         Text.rich(
-                          laneSpan(p.html, const TextStyle(fontSize: 15, height: 1.45, color: ink), labelColor: accent),
+                          laneSpan(
+                            p.html,
+                            TextStyle(fontSize: 15 * size.englishScale, height: 1.45, color: pal.ink),
+                            labelColor: accent,
+                          ),
                           textDirection: TextDirection.ltr,
                         ),
                       ],

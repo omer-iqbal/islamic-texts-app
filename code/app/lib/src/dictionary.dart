@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'content.dart';
 import 'lane_html.dart';
+import 'settings.dart';
 
 /// Dictionary entry screen: Lane's whole entry for a root, every passage in
 /// order. The passages that explain the word it was opened from are marked.
@@ -36,7 +37,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   @override
   Widget build(BuildContext context) {
     final entries = _entries;
-    const text = TextStyle(fontSize: 15, height: 1.45, color: ink);
+    final pal = Palette.of(context);
+    final accent = pal.accent;
+    final text = TextStyle(fontSize: 15 * Settings.of(context).englishScale, height: 1.45, color: pal.ink);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -67,7 +70,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                             padding: const EdgeInsets.only(top: 12, bottom: 4),
                             child: Text(
                               '${e.rootAr}   (Lane ${e.page ?? e.sourceRef})',
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: accent),
+                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: accent),
                             ),
                           );
                         }
