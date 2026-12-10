@@ -1,0 +1,131 @@
+"""Tests for app_bundle.py: a sample content database and stand-in font files.
+
+Run from the project root:
+    python -m unittest discover -s code/pipeline/tests
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import sqlite3
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+PIPELINE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PIPELINE))
+
+import common  # noqa: E402
+
+bundle = common.load_script("app_bundle.py")
+FAKE_FONT = b"\x00\x01\x00\x00" + b"\x00" * 60
+
+
+def build_content(out: Path) -> Path:
+    db = out / "content.sqlite"
+    with contextlib.redirect_stdout(io.StringIO()):
+        for script in ("01_text_import.py", "03_qac_morphology.py", "05_lane_import.py",
+                       "08_translations_import.py", "10_layout.py"):
+            code = common.load_script(script).run(common.SAMPLES_DIR, db, out / "r", partial=True)
+            assert code == 0, script
+    return db
+
+
+def make_raw(raw: Path, names: list[str], payload: bytes = FAKE_FONT) -> None:
+    (raw / "fonts").mkdir(parents=True)
+    with zipfile.ZipFile(raw / bundle.V1_FONT_ZIP, "w") as z:
+        for n in names:
+            z.writestr(n, payload)
+    (raw / bundle.HAFS_FONT).write_bytes(FAKE_FONT)
+
+
+def run(raw: Path, db: Path, assets: Path, **kw) -> tuple[int, str]:
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = bundle.run(raw, db, assets, **kw)
+    return code, buf.getvalue()
+
+
+ALL_PAGES = [f"p{n}.ttf" for n in range(1, 605)]
+
+
+class Bundle(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = Path(cls.tmp.name)
+        cls.db = build_content(cls.out)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.case = tempfile.TemporaryDirectory(dir=self.out)
+        self.raw = Path(self.case.name) / "raw"
+        self.assets = Path(self.case.name) / "assets"
+
+    def tearDown(self):
+        self.case.cleanup()
+
+    def test_full_bundle(self):
+        make_raw(self.raw, ALL_PAGES)
+        code, out = run(self.raw, self.db, self.assets)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(list((self.assets / "fonts" / "v1").glob("p*.ttf"))), 604)
+        self.assertTrue((self.assets / "fonts" / "hafs.ttf").exists())
+        con = sqlite3.connect(self.assets / "content.sqlite")
+        try:
+            self.assertEqual(con.execute("SELECT count(*) FROM word WHERE glyph_v1 IS NULL").fetchone(), (0,))
+            self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'dict_segment'").fetchone(),
+                             (0,))  # Lane lives in its own file
+            cols = [r[1] for r in con.execute("PRAGMA table_info(ayah)")]
+            self.assertNotIn("text_tanzil", cols)
+            plan = " ".join(r[3] for r in con.execute(
+                "EXPLAIN QUERY PLAN SELECT glyph_v1 FROM word WHERE page = 2 ORDER BY line, qul_id"))
+            self.assertIn("word_page_line", plan)
+        finally:
+            con.close()
+        lane = sqlite3.connect(self.assets / "lane.sqlite")
+        try:
+            self.assertGreater(lane.execute("SELECT count(*) FROM dict_segment").fetchone()[0], 0)
+        finally:
+            lane.close()
+        manifest = json.loads((self.assets / "bundle.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(manifest["outputs"]), {"content.sqlite", "lane.sqlite"})
+        self.assertEqual(manifest["tables"]["word"], 6439)
+
+    def test_no_lane(self):
+        make_raw(self.raw, ALL_PAGES)
+        code, out = run(self.raw, self.db, self.assets, lane=False)
+        self.assertEqual(code, 0, out)
+        self.assertFalse((self.assets / "lane.sqlite").exists())
+
+    def test_missing_page_font_fails(self):
+        make_raw(self.raw, ALL_PAGES[:-1])
+        code, out = run(self.raw, self.db, self.assets)
+        self.assertEqual(code, 1)
+        self.assertIn("font zip: 603 entries", out)
+        self.assertFalse(self.assets.exists())
+
+    def test_not_a_font_fails(self):
+        make_raw(self.raw, ALL_PAGES, payload=b"PK\x03\x04junk")
+        code, out = run(self.raw, self.db, self.assets)
+        self.assertEqual(code, 1)
+        self.assertIn("entries are not fonts", out)
+
+    def test_old_assets_kept_on_failure(self):
+        self.assets.mkdir()
+        (self.assets / "keep.txt").write_text("x")
+        make_raw(self.raw, ALL_PAGES[:10])
+        code, _ = run(self.raw, self.db, self.assets)
+        self.assertEqual(code, 1)
+        self.assertTrue((self.assets / "keep.txt").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
