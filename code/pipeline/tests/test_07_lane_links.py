@@ -202,6 +202,27 @@ class WordRulesV13(unittest.TestCase):
         lane = A("0633 064F 0648 0652 0621 064C")      # suwo'N as Lane writes it
         self.assertEqual(t07.headword_form(quran), t07.headword_form(lane))
 
+    def test_waw_with_fatha_before_small_alif_is_a_consonant(self):
+        rawaasi = A("0631 064E 0648 064E 0670 0633 0650 0649 064E")   # rawa`siY
+        self.assertEqual(t07.headword_form(rawaasi), A("0631 064E 0648 064E 0627 0633 0650 0649"))
+        salaat = A("0635 064E 0644 064E 0648 0670 0629")              # Salaw`p: waw is the long a
+        self.assertEqual(t07.headword_form(salaat), A("0635 064E 0644 064E 0627 0629"))
+
+    def test_manqus_matches_lane_indefinite(self):
+        quran = A("0631 064E 0648 064E 0670 0633 0650 0649")
+        lane = A("0631 064E 0648 064E 0627 0633 064D")                 # rawaasin
+        self.assertIn(t07.headword_form(lane), t07.manqus(t07.headword_form(quran), quran))
+        nabiy = A("0646 064E 0628 0650 064A 0651")                      # nabiyy: no
+        self.assertEqual(t07.manqus(t07.headword_form(nabiy), nabiy), set())
+
+    def test_broken_plural_patterns(self):
+        S = t07.Stem
+        bp = lambda lb: t07.broken_plural(S("k", 1, "N", [], lb, "", "r"))  # noqa: E731
+        self.assertTrue(bp("rawa`siY"))
+        self.assertTrue(bp("fuj~aAr"))
+        self.assertFalse(bp("gaAlib"))
+        self.assertFalse(bp("m~usotaqiym"))
+
     def test_alif_madda_still_hamza_fatha_alif(self):
         self.assertEqual(t07.headword_form(A("0622 0645 064E 0646")), A("0621 064E 0627 0645 064E 0646"))
 

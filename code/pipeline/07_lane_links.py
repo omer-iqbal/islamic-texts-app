@@ -45,7 +45,9 @@ that finds one:
                           unvowelled (Perseus drops ilah's small alif); a
                           short a there is another word (arham, most
                           merciful; ashab)
-    participle_verb_form  participles and verbal nouns: their verb form
+    participle_verb_form  participles and verbal nouns: their verb form; a
+                          broken plural participle (rawaasi) first goes to
+                          the noun passage that mentions it (raasin)
     headword_letters      a passage headed by the lemma's letters with other
                           vowels (weaker: the app says so)
     in_passage_text       the passage whose text mentions the word, e.g. a
@@ -65,7 +67,9 @@ so the app can show a referenced passage next to the one that cites it:
 A reference to the passage itself, or that finds nothing, is not stored.
 
 Headwords and lemmas are compared after writing the Quran's spellings the
-way Lane does: small alif and Uthmani waw/ya with small alif as a long a,
+way Lane does: small alif and Uthmani waw/ya with small alif as a long a
+(not a waw with its own fatha: rawaasi), a final -i also without its ya
+(Lane's indefinite rawaasin),
 alif madda as hamza + a, no definite article, no doubled first letter (from
 the article), no case ending. Plurals that Lane explains inside the
 singular's passage are not found yet (they need a search in the passage
@@ -120,7 +124,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "07_lane_links.py"
-VERSION = "1.4"
+VERSION = "1.5"
 
 QAC_CONSONANTS = set("$*ADEHSTZbdfghjklmnqrstvwxyz")
 HAMZA_SEATS = re.compile("[\u0621\u0622\u0623\u0624\u0625\u0626\u0627]")  # QAC writes hamza as alif
@@ -258,7 +262,8 @@ def headword_form(s: str, collapse_long_a: bool = False) -> str:
     s = s.replace("\u0627\u0653", "\u0621\u064E\u0627")          # alif madda: hamza, fatha, alif
     s = re.sub("[\u0652\u0653]", "", s)                          # sukun, Quran's long-vowel mark: written or not
     s = re.sub("^\u0627" + M + "\u0644\u0652?(?=." + M + ".)", "", s)   # definite article
-    s = re.sub("\u0648(" + M + ")\u0670", "\\1\u064E\u0627", s)       # Uthmani waw + small alif: long a
+    # Uthmani waw + small alif: long a (salaat); not a waw with its own fatha (rawaasi)
+    s = re.sub("\u0648(?![\u064B-\u0652]*\u064E)(" + M + ")\u0670", "\\1\u064E\u0627", s)
     s = re.sub("\u0649(" + M + ")\u0670", "\u0649\\1", s)
     s = s.replace("\u0670", "\u064E\u0627")                          # small alif: long a
     s = unicodedata.normalize("NFD", unicodedata.normalize("NFC", s))
@@ -303,6 +308,21 @@ def long_a_ok(la: str, p: "Passage") -> bool:
         if all(i in h_long or not h_fatha.get(i) for i in q_long):
             return True
     return False
+
+
+def manqus(form: str, lemma_ar: str) -> set[str]:
+    """A noun ending in -i (rawaasi): Lane writes it indefinite, without the ya
+    (rawaasin). Not -iyy (nabiyy), whose final shadda headword_form drops."""
+    tail = unicodedata.normalize("NFD", lemma_ar)[-4:]
+    return {form[:-2]} if re.search("\u0650[\u0649\u064A]$", form) and "\u0651" not in tail else set()
+
+
+def broken_plural(st: "Stem") -> bool:
+    """A lemma of a broken plural pattern: faEaAEil/faEaAliy (rawaasi), fuEEaAl
+    (fujjaar). (QAC's MP/FP marks the word, not the lemma: ghaalibuun.)"""
+    lem = st.lemma_bw.lstrip("~")
+    return bool(re.search("^[^aiu]a[wy]?(?:a`|aA)[^aiu~]i[^aiu]?$", lem)
+                or re.search("^[^aiu]u[^aiu]~aA[^aiu]$", lem))
 
 
 def headwords(headword_ar: str | None, collapse_long_a: bool = False) -> set[str]:
@@ -383,6 +403,17 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
             words_of[p.id] = text_words((bodies or {}).get(p.id, ""))
         return words_of[p.id]
 
+    def best_mention(cand: list[Passage], forms: set[str]) -> Passage | None:
+        """The passage whose text mentions the word: after "pl." first, then most mentions."""
+        best = None
+        for p in cand:
+            hits = [cue for w, cue in mentions(p) if w in forms]
+            if hits:
+                score = (any(hits), len(hits), -p.entry, -p.seq)
+                if best is None or score > best[0]:
+                    best = (score, p)
+        return best[1] if best else None
+
     for st in stems:
         links = root_links.get(st.root)
         if not links:
@@ -390,18 +421,23 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
             continue
         cand = [p for e, s in links for p in passages.get(e, []) if s is None or p.id == s]
         form, la = verb_form(st.features), headword_form(st.lemma_ar)
+        forms = {la}
         if st.pos == "V":
             tries = [("verb_form", lambda p: p.itype == form), ("verb_headword", lambda p: la in p.heads),
                      ("verb_form", lambda p: form == "1" and first_verb_passage(p, passages[p.entry]))]
         else:
-            forms = {la} | singulars(st.lemma_bw, la)
+            forms = {la} | singulars(st.lemma_bw, la) | manqus(la, st.lemma_ar)
             loose = {headword_form(st.lemma_ar, True)} | singulars(st.lemma_bw, headword_form(st.lemma_ar, True))
             tries = [("headword", lambda p: p.itype == "" and bool(forms & p.heads)),  # noun passages first
                      ("headword", lambda p: bool(forms & p.heads)),
-                     ("listed_in_text", lambda p: p.itype == "" and (la, True) in mentions(p)),
+                     ("listed_in_text", lambda p: p.itype == "" and any((f, True) in mentions(p) for f in forms)),
                      ("headword", lambda p: p.itype == "" and bool(loose & p.loose) and long_a_ok(la, p)),
                      ("headword", lambda p: bool(loose & p.loose) and long_a_ok(la, p))]
             if "PCPL" in st.features or "VN" in st.features:
+                # a broken plural participle (rawaasi, pl. of raasiya): the noun passage that
+                # names it (raasin) before the verb, where Lane explains the singular
+                if broken_plural(st):
+                    tries.append(("in_passage_text", lambda p: p.itype == "" and p is best_mention(cand, forms)))
                 tries.append(("participle_verb_form", lambda p: p.itype == form))
             bare = lambda fs: {re.sub("[\u064B-\u0652]", "", f) for f in fs}  # noqa: E731
             lo, lo_loose = bare(forms), bare(loose)
@@ -418,15 +454,9 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
         else:
             # Last: the passage whose text mentions the word (a plural, say, is
             # given inside its singular's passage); after "pl." first, then most mentions.
-            best = None
-            for p in cand if la and bodies else []:
-                hits = [cue for w, cue in mentions(p) if w == la]
-                if hits:
-                    score = (any(hits), len(hits), -p.entry, -p.seq)
-                    if best is None or score > best[0]:
-                        best = (score, p)
+            best = best_mention(cand, forms) if la else None
             if best:
-                rows.append((st.key, st.segment_no, best[1].id, "in_passage_text", 1))
+                rows.append((st.key, st.segment_no, best.id, "in_passage_text", 1))
                 stats["in_passage_text"] += 1
                 continue
             stats["no passage (whole entry)"] += 1
