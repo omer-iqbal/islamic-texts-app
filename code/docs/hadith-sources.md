@@ -156,6 +156,30 @@ compared letter by letter:
   92 numbers below 100 exist only in fawaz (the print copy has no numbers there), 34 more only
   in fawaz, 50 only in the print, 94 below 0.75 similarity: listed in the report.
 
+### Import (h01, decided 2026-12-11)
+
+`python code/pipeline/h01_hadith_import.py` builds the hadith tables in content.sqlite and the
+review sheet. Rules (your decisions):
+
+- **Our text is the print's text.** Letters always come from the print (OpenITI/Shamela).
+  Vowels are copied word by word from Sanadset (first choice) or fawazahmed0, only onto a print
+  word with the same letters. Nothing else in the digital witnesses changes our text.
+- **Every numbering scheme is kept** in `hadith_ref`: `print_number` (Bukhari number; Muslim
+  in-book number), `abd_al_baqi` (Muslim, as printed), `print_vol_page`, `sunnah_com`,
+  `sunnah_com_inbook`, `abd_al_baqi_fawaz` (sunnah.com sub-numbers like 8.01), `sanadset`.
+  Keys: `bukhari:<printed number>`, `muslim:<order of the hadith in the print>`.
+- **Isnad, matn and narrators** come from Sanadset's tags, carried to our words through the
+  alignment: `hadith_word.part`, `chain`, `narrator`; `hadith_narrator` has one row per
+  narrator mention (words, vowelled name, letters-only form for linking to narrator pages later).
+- **Review sheet**: `data/overrides/hadith_review.csv` (open in Excel). One row per open item;
+  you fill `decision` (ok / sanadset / fawaz / print / custom), `your_text`, `comment`,
+  `reviewed_on`. The script keeps your columns on every run, applies word decisions to the text,
+  and never drops a row you have decided. Categories: vowels differ, letters differ, few vowels,
+  number not printed, number: text differs, no sunnah.com match.
+- Not yet: the other collections (sources downloaded; reference edition per book to choose),
+  vowels for chapter titles and introductions (no witness has them), books in Bukhari whose
+  title is not a heading in the digitisation (50 of 97 found).
+
 ### The English problem
 
 There is no openly licensed full English translation of Bukhari or Muslim. Every full one in
