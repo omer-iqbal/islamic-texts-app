@@ -31,6 +31,16 @@ Each sample sits at the same relative path as its raw file, so a script can be p
 | `hadith/fawazahmed0/eng-bukhari.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 7589 | `b3a10b8d50949e86cec82b0d323ce0eae3e2f713fa2f3daa5361638feb795988` |
 | `hadith/fawazahmed0/eng-muslim.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 7563 | `2ef51a2a1980fb91e395fbf1580cc9c9413297f54bb8cad271e1499417299488` |
 | `hadith/fawazahmed0/info.json` | Bukhari and Muslim entries only; hadith numbered 1..n | collections: 2 | `cf1ced267ada8f606f95eb84e2b6ddfa87bfa2a6a9dd4cb2a5d9a8c1734f10fb` |
+| `hadith/openiti/0256Bukhari.Sahih.JK000110-ara1.completed` | META header + body up to hadith n (or 400 lines) | lines: 437; of: 48686 | `69e95684acfde24171d29dd7ba43ff2c8f9b54ade5e3ab0a73899c06671082b7` |
+| `hadith/openiti/0256Bukhari.Sahih.JK000110-ara1.yml` | copied whole (metadata) | bytes: 1529 | `cdbf6ba76dfc918d665f6cab2beb5f7f84d1521d63cdce3d06e946baaa51c4be` |
+| `hadith/openiti/0256Bukhari.Sahih.Shamela0001681-ara1` | META header + body up to hadith n (or 400 lines) | lines: 373; of: 66331 | `16f95173b9ea1927b577ff85dc7e2a8351b8287e4ea9863782c4c5fc87ac8132` |
+| `hadith/openiti/0256Bukhari.Sahih.Shamela0001681-ara1.yml` | copied whole (metadata) | bytes: 712 | `05a5201176452776cf286389482356d25fd9a8bb186684e365afb0c74cc474f8` |
+| `hadith/openiti/0261Muslim.Sahih.JK000109-ara1` | META header + body up to hadith n (or 400 lines) | lines: 437; of: 40313 | `32b8b949d80d22d3db81be52d8749bc191f12510c8afe19868589bc4b08605e8` |
+| `hadith/openiti/0261Muslim.Sahih.JK000109-ara1.yml` | copied whole (metadata) | bytes: 705 | `db0d53af419f593e94a42e483edbdb47f5de4292f24383167dd205c99236b6eb` |
+| `hadith/openiti/0261Muslim.Sahih.ShamAY0033938-ara2` | META header + body up to hadith n (or 400 lines) | lines: 466; of: 51387 | `9410721ed4e9c5a6ce4c3a0aa075aa148a04346a03382561849fe9d174d0de61` |
+| `hadith/openiti/0261Muslim.Sahih.ShamAY0033938-ara2.yml` | copied whole (metadata) | bytes: 710 | `17f944ec0f721f3a577aa980d3339def01de24fcc110a777aa382619106537b0` |
+| `hadith/openiti/0261Muslim.Sahih.Shamela0001727-ara1.mARkdown` | META header + body up to hadith n (or 400 lines) | lines: 422; of: 54111 | `8126f063f53504b68d6e9e133cec049c10acf498c501f5f4897013efc1e56d9e` |
+| `hadith/openiti/0261Muslim.Sahih.Shamela0001727-ara1.yml` | copied whole (metadata) | bytes: 1552 | `9a1e125a279ce6c218bd27e1334f46e72bb60a2f8f5397a385b7646314c9f24f` |
 | `hadith/sanadset/books.csv` | copied whole (small file) | bytes: 48209 | `0e6d45ce409e8fb8d9a246f2ed3d773237a1acc779e9f55b0c026efe87757924` |
 | `hadith/sanadset/hadith_samples.csv` | copied whole (small file) | bytes: 16020 | `50873d1c987d4f977d3d1fe0643a98345323ce08d58a6b6c5715b039f02277a6` |
 | `hadith/sanadset/sanadset.csv` | header + first n rows of the Bukhari and Muslim books (largest book per title) | bukhari: 20; muslim: 20 | `bbe4fd3d9ef797a78c9ddfdc7d31a9d2185c2f7efa0ecee75c9fc46b6dcfb5b3` |

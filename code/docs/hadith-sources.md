@@ -86,6 +86,32 @@ Proposed roles, as with KFGQPC and Tanzil: OpenITI/Shamela print = base text and
 (volume, page, Abd al-Baqi number); Sanadset = second witness plus isnad/matn and narrator tags;
 fawaz = sunnah.com numbers and the English alignment. Differences go to a report for your review.
 
+### Print editions vs the digital sources (2026-12-11)
+
+`python code/pipeline/hadith_print_check.py` → `output/reports/hadith_print_check.md` (counts only).
+Each hadith of the print (OpenITI, Shamela digitisation) is matched by content to fawazahmed0 and
+to Sanadset; letters only, because **the OpenITI texts carry no vowel marks at all, and neither
+does Shamela's own website text** (about 5–9% of words on a sampled page have any mark).
+
+| | Bukhari (Sultaniyya / Tawq al-Najat) | Muslim (Abd al-Baqi) |
+|---|---|---|
+| Hadith units found in the print | 7,353 (numbers 3–7563, 208 gaps) | 6,463 (Abd al-Baqi numbers 100–3033; none before 100 in this copy) |
+| Volume / page for each hadith | 7,352 (vols 1–9) | 6,461 (vols 1–4) |
+| Numbers agree with fawazahmed0 (pairs ≥ 0.75) | 6,687 same, 64 different | 5,570 same, 69 different |
+| Print words found in fawazahmed0 (letters) | 95.6% | 95.2% |
+| Print words found in Sanadset (letters) | 96.1% | 99.2% |
+| Closer to the print | Sanadset 3,525, fawaz 683, tie 2,615 | fawaz 2,166, Sanadset 1,030, tie 3,019 |
+| One-word letter differences (print → fawaz / Sanadset) | 954 / 469 | 316 / 352 |
+
+- The words missing from a witness are mostly **long runs** (5+ words), i.e. where a hadith
+  starts or ends (chapter text, repeated chains), not variant readings. Real one-word differences
+  are about 0.1–0.2% of words and formulaic: *bint* / *ibna*, *ibn* / *bin*, *haddathana* /
+  *haddathani* / *'an*, a leading *wa-* / *fa-*, *'anhuma* / *'anhu*, *al-samawat* spelling.
+- fawazahmed0 follows the print's numbering (Bukhari numbers, Muslim Abd al-Baqi numbers).
+- **Vowels**: no digital copy of either print has them. The print's vowels exist only on the
+  page (archive.org scans). So vowels must come from the two vowelled digital witnesses
+  (fawazahmed0, Sanadset), checked against each other; where they disagree, the scan decides.
+
 ### The English problem
 
 There is no openly licensed full English translation of Bukhari or Muslim. Every full one in

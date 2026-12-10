@@ -388,7 +388,7 @@ _COMPILER = {"bukhari": "البخاري", "muslim": "مسلم"}
 
 def sample_hadith(hadith: Path, raw: Path, out_dir: Path, n: int) -> list[Sample]:
     """fawazahmed0 editions: metadata + hadith numbered 1..n (Arabic and
-    English keep the same numbers). Sanadset: its small files whole, and the
+    English keep the same numbers). OpenITI: META header + the first n hadith. Sanadset: its small files whole, and the
     header + first n rows of the Bukhari and Muslim books of sanadset.csv."""
     import csv
     import json
@@ -417,6 +417,31 @@ def sample_hadith(hadith: Path, raw: Path, out_dir: Path, n: int) -> list[Sample
             rule = "metadata + hadith numbered 1..n"
         dst.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
         out.append(sample(src, dst, rule, counts))
+
+    oi = hadith / "openiti"
+    for src in sorted(oi.glob("*")):
+        dst = out_dir / src.relative_to(raw)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.suffix == ".yml":
+            shutil.copyfile(src, dst)
+            out.append(sample(src, dst, "copied whole (metadata)", {"bytes": dst.stat().st_size}))
+            continue
+        # OpenITI text: the whole #META# header, then the body up to the (n+1)-th
+        # hadith start ("N - " for Bukhari, "### $" for Muslim) or 400 lines.
+        lines = src.read_text(encoding="utf-8").split("\n")
+        end_meta = next((i for i, l in enumerate(lines) if l.startswith("#META#Header#End#")), 0)
+        kept, starts = lines[: end_meta + 1], 0
+        for l in lines[end_meta + 1:]:
+            if l.startswith("### $") or re.search(r"(?:^|\s)\d{1,4} - ", l):
+                starts += 1
+                if starts > n:
+                    break
+            kept.append(l)
+            if len(kept) - end_meta > 400:
+                break
+        dst.write_text("\n".join(kept) + "\n", encoding="utf-8")
+        out.append(sample(src, dst, "META header + body up to hadith n (or 400 lines)",
+                          {"lines": len(kept), "of": len(lines)}))
 
     sd = hadith / "sanadset"
     for src in sorted(sd.glob("*.csv")):
