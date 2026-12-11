@@ -63,6 +63,13 @@ class Honorifics(unittest.TestCase):
         self.assertEqual(out, ["isnad"] * 9 + ["matn"] * 2)
         self.assertEqual(moved, 5)
 
+    def test_hamza_seats_as_h01_gives_them(self):
+        # chk.letters writes the hamza on waw as a plain waw: al-muwminin
+        muwminin = MUMININ.replace("\u0624", "\u0648")
+        ws = [AN, AISHA, "\u0627\u0645", muwminin, RADIYA, ALLAH, ANHA, QALA]
+        out, moved = isp.join_honorifics(ws, ["isnad"] * 2 + ["matn"] * 6)
+        self.assertEqual((out, moved), (["isnad"] * 7 + ["matn"], 5))
+
     def test_one_cut_in_the_middle_is_completed(self):
         ws = [AN, AISHA, RADIYA, ALLAH, ANHA, QALA]
         out, moved = isp.join_honorifics(ws, ["isnad"] * 4 + ["matn"] * 2)

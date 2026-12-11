@@ -36,7 +36,10 @@ def _norm(letters: str) -> str:
     return letters.translate(_NORM)
 
 
-_NORM = str.maketrans({"\u0649": "\u064A", "\u0623": "\u0627", "\u0625": "\u0627", "\u0622": "\u0627"})
+# alif maqsura, hamza seats: h01's letters (hadith_sources_check.letters) write al-mu'minin
+# with a plain waw
+_NORM = str.maketrans({"\u0649": "\u064A", "\u0623": "\u0627", "\u0625": "\u0627", "\u0622": "\u0627",
+                       "\u0624": "\u0648", "\u0626": "\u064A"})
 _RADIYA, _ALLAH, _TAALA = "\u0631\u0636\u064A", "\u0627\u0644\u0644\u0647", "\u062A\u0639\u0627\u0644\u064A"
 _SALLA = ["\u0635\u0644\u064A", _ALLAH, "\u0639\u0644\u064A\u0647", "\u0648\u0633\u0644\u0645"]
 _ANHU = ["\u0639\u0646\u0647", "\u0639\u0646\u0647\u0627", "\u0639\u0646\u0647\u0645\u0627", "\u0639\u0646\u0647\u0645"]
@@ -45,8 +48,8 @@ _ZAWJ, _NABI = "\u0632\u0648\u062C", "\u0627\u0644\u0646\u0628\u064A"
 # longest first: radiya Allahu ['ta'ala] 'anhu / 'anha / 'anhuma / 'anhum; umm al-mu'minin;
 # zawj al-nabi [salla Allahu 'alayhi wa-sallam]
 HONORIFICS = sorted(
-    [[_RADIYA, _ALLAH, a] for a in _ANHU] + [[_RADIYA, _ALLAH, _TAALA, a] for a in _ANHU]
-    + [[_UMM, _MUMININ], [_ZAWJ, _NABI] + _SALLA, [_ZAWJ, _NABI]], key=len, reverse=True)
+    [[_norm(w) for w in p] for p in [[_RADIYA, _ALLAH, a] for a in _ANHU] + [[_RADIYA, _ALLAH, _TAALA, a] for a in _ANHU]
+    + [[_UMM, _MUMININ], [_ZAWJ, _NABI] + _SALLA, [_ZAWJ, _NABI]]], key=len, reverse=True)
 
 
 def join_honorifics(letters: list[str], parts: list) -> tuple[list, int]:
