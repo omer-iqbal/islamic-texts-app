@@ -32,10 +32,13 @@ class PageFonts {
 }
 
 class MushafScreen extends StatefulWidget {
-  const MushafScreen({super.key, required this.content, required this.page, this.ayah});
+  const MushafScreen({super.key, required this.content, required this.page, this.ayah, this.bar});
   final Content content;
   final int page;
   final String? ayah; // highlight this ayah ('s:a') when opened from search
+
+  /// A bar under the page, built for the page on screen (a study plan's rating bar).
+  final Widget Function(BuildContext context, int page)? bar;
 
   @override
   State<MushafScreen> createState() => _MushafScreenState();
@@ -142,6 +145,12 @@ class _MushafScreenState extends State<MushafScreen> {
         ),
         actions: closeAction(context),
       ),
+      bottomNavigationBar: widget.bar == null
+          ? null
+          : ValueListenableBuilder<int>(
+              valueListenable: _page,
+              builder: (context, page, _) => widget.bar!(context, page),
+            ),
       body: Stack(
         children: [
           for (final p in _warm)

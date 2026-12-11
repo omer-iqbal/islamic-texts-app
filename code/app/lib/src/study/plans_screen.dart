@@ -1,0 +1,165 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../settings.dart';
+import 'new_plan_screen.dart';
+import 'plan_screen.dart';
+import 'store.dart';
+import 'study.dart';
+
+/// Where backups go on the phone: the shared Downloads folder.
+const backupDir = '/storage/emulated/0/Download';
+
+/// The study plans, each with today's reading and reviews in one line.
+class PlansScreen extends StatefulWidget {
+  const PlansScreen({super.key, required this.env, this.backupTo = backupDir});
+  final StudyEnv env;
+  final String backupTo;
+
+  @override
+  State<PlansScreen> createState() => _PlansScreenState();
+}
+
+class _PlansScreenState extends State<PlansScreen> {
+  late Future<List<PlanSnapshot>> _plans = _load();
+
+  StudyEnv get env => widget.env;
+
+  Future<List<PlanSnapshot>> _load() async => [
+    for (final p in await env.store.plans()) (await env.store.snapshot(p.id, env.layout, env.today))!,
+  ];
+
+  void _reload() {
+    if (!mounted) return;
+    setState(() {
+      _plans = _load();
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    env.addListener(_reload);
+  }
+
+  @override
+  void dispose() {
+    env.removeListener(_reload);
+    super.dispose();
+  }
+
+  void _open(String planId) => Navigator.of(context).push(SlideFromRight((_) => PlanScreen(env: env, planId: planId)));
+
+  Future<void> _new() async {
+    final id = await Navigator.of(context).push<String>(SlideFromRight((_) => NewPlanScreen(env: env)));
+    if (id != null && mounted) _open(id);
+  }
+
+  Future<void> _backup() async {
+    String message;
+    try {
+      Directory(widget.backupTo).createSync(recursive: true);
+      final out = await env.store.exportTo(widget.backupTo, env.today);
+      message = 'Saved $out';
+    } catch (e) {
+      message = 'Backup failed: $e';
+    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Palette.of(context);
+    final theme = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: const Text('Study plans', textDirection: TextDirection.ltr),
+        actions: [
+          IconButton(
+            key: const ValueKey('study_backup'),
+            tooltip: 'Back up to Downloads',
+            icon: const Icon(Icons.save_alt),
+            onPressed: _backup,
+          ),
+          ...closeAction(context),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const ValueKey('new_plan_button'),
+        onPressed: _new,
+        icon: const Icon(Icons.add),
+        label: const Text('New plan'),
+      ),
+      body: Directionality(
+        textDirection: TextDirection.ltr,
+        child: FutureBuilder<List<PlanSnapshot>>(
+          future: _plans,
+          builder: (context, snap) {
+            final plans = snap.data;
+            if (plans == null) return const SizedBox.shrink();
+            if (plans.isEmpty) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Text(
+                    'No plans yet. A plan reads the Quran from where you choose, a little each day, '
+                    'and brings back what you rate Easy or Hard.',
+                    key: ValueKey('no_plans'),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              );
+            }
+            return ListView(
+              key: const ValueKey('plans'),
+              padding: const EdgeInsets.only(bottom: 88),
+              children: [
+                for (final s in plans)
+                  Card(
+                    key: ValueKey('plan_${s.plan.name}'),
+                    elevation: 0,
+                    color: pal.accent.withValues(alpha: 0.06),
+                    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _open(s.plan.id),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(s.plan.name, style: theme.titleMedium),
+                            const SizedBox(height: 4),
+                            Text(_todayLine(s), style: theme.bodyMedium),
+                            const SizedBox(height: 8),
+                            LinearProgressIndicator(value: s.progress.fraction),
+                            const SizedBox(height: 4),
+                            Text(progressLine(s), style: theme.bodySmall),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  String _todayLine(PlanSnapshot s) {
+    if (s.plan.paused) return 'Paused';
+    final parts = <String>[
+      if (s.today.isNotEmpty)
+        'Today: ${env.rangeLabel(s.today.first.range.first, s.today.last.range.last)}'
+      else
+        "Today's reading done",
+      if (s.dueCount > 0) '${s.dueCount} to review',
+    ];
+    return parts.join(' · ');
+  }
+}

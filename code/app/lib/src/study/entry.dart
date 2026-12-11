@@ -1,0 +1,88 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../content.dart';
+import '../mushaf.dart';
+import 'plans_screen.dart';
+import 'store.dart';
+import 'study.dart';
+
+/// Opens the mushaf for the study screens, with their bar under the page.
+OpenPage mushafOpener(Content content) =>
+    (context, {required page, ayah, bar}) =>
+        Navigator.of(context)
+            .push(SlideFromRight((_) => MushafScreen(content: content, page: page, ayah: ayah, bar: bar)));
+
+/// Home's way in: opens study.sqlite on first use, then the plans.
+Future<void> openStudy(BuildContext context, Content content) async {
+  final StudyEnv env;
+  try {
+    env = await Study.env(content, mushafOpener(content));
+  } on StudyStoreTooNew catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+    return;
+  }
+  if (context.mounted) await Navigator.of(context).push(SlideFromRight((_) => PlansScreen(env: env)));
+}
+
+/// "Unfamiliar" on a word, for a vocabulary plan later. Hidden if the
+/// study file cannot be opened (as in widget tests without SQLite).
+class UnfamiliarButton extends StatefulWidget {
+  const UnfamiliarButton({super.key, required this.wordKey, this.store});
+  final String wordKey;
+  final Future<StudyStore>? store;
+
+  @override
+  State<UnfamiliarButton> createState() => _UnfamiliarButtonState();
+}
+
+class _UnfamiliarButtonState extends State<UnfamiliarButton> {
+  StudyStore? _store;
+  bool? _on;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final store = await (widget.store ?? Study.store());
+      final on = await store.hasMark(widget.wordKey, 'unfamiliar');
+      if (mounted) {
+        setState(() {
+          _store = store;
+          _on = on;
+        });
+      }
+    } catch (_) {
+      // no study file here: the button stays hidden
+    }
+  }
+
+  Future<void> _toggle() async {
+    final on = !(_on ?? false);
+    await _store!.setMark(widget.wordKey, 'unfamiliar', on);
+    if (!mounted) return;
+    setState(() => _on = on);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(on ? 'Marked unfamiliar' : 'Unmarked'), duration: const Duration(seconds: 1)),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_store == null) return const SizedBox.shrink();
+    return IconButton(
+      key: const ValueKey('unfamiliar'),
+      tooltip: _on! ? 'Unfamiliar (tap to unmark)' : 'Mark unfamiliar',
+      icon: Icon(_on! ? Icons.flag : Icons.outlined_flag),
+      onPressed: _toggle,
+    );
+  }
+}

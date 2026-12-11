@@ -6,6 +6,7 @@ import 'dictionary.dart';
 import 'lane_html.dart';
 import 'perf.dart';
 import 'settings.dart';
+import 'study/entry.dart';
 
 /// Word screen (plan section 2): the word, its segments with root, lemma and
 /// part of speech (QAC; for a hadith word, h02's analysis), then the Lane
@@ -47,7 +48,11 @@ class _WordScreenState extends State<WordScreen> {
               : '${keys[_current]}   ${_current + 1} / ${keys.length}',
           textDirection: TextDirection.ltr,
         ),
-        actions: [textSizeAction(context), ...closeAction(context)],
+        actions: [
+          UnfamiliarButton(key: ValueKey('unfamiliar_${keys[_current]}'), wordKey: keys[_current]),
+          textSizeAction(context),
+          ...closeAction(context),
+        ],
       ),
       body: PageView.builder(
         key: const ValueKey('words'),

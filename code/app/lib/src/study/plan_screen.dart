@@ -1,0 +1,360 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../settings.dart';
+import 'plan_day.dart';
+import 'reading_bar.dart';
+import 'store.dart';
+import 'study.dart';
+
+/// One line of a plan's state: "Day 12 of 302 · 2 days ahead · ends 2027-10-08".
+String progressLine(PlanSnapshot s) {
+  final p = s.progress;
+  if (p.finished) return 'Finished';
+  final day = daysBetween(s.plan.startDate, p.today) + 1;
+  final ahead = p.daysAhead;
+  final pace = ahead == 0
+      ? 'on schedule'
+      : ahead > 0
+      ? '$ahead day${ahead == 1 ? '' : 's'} ahead'
+      : '${-ahead} day${ahead == -1 ? '' : 's'} behind';
+  return '${s.plan.paused ? 'Paused · ' : ''}Day $day of ${s.plan.days + s.plan.pausedDays} · $pace '
+      '· ends ${dayKey(p.endDate)}';
+}
+
+/// A plan's day: today's reading (open detours first), the reviews due,
+/// the detours, and the plan's settings.
+class PlanScreen extends StatefulWidget {
+  const PlanScreen({super.key, required this.env, required this.planId});
+  final StudyEnv env;
+  final String planId;
+
+  @override
+  State<PlanScreen> createState() => _PlanScreenState();
+}
+
+class _PlanScreenState extends State<PlanScreen> {
+  late Future<PlanSnapshot?> _snap = _load();
+
+  StudyEnv get env => widget.env;
+
+  Future<PlanSnapshot?> _load() => env.store.snapshot(widget.planId, env.layout, env.today);
+
+  void _reload() {
+    if (!mounted) return;
+    setState(() {
+      _snap = _load();
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    env.addListener(_reload);
+  }
+
+  @override
+  void dispose() {
+    env.removeListener(_reload);
+    super.dispose();
+  }
+
+  Future<void> _addDetour(PlanSnapshot s) async {
+    final r = await showDialog<_DetourChoice>(
+      context: context,
+      builder: (_) => _DetourDialog(env: env),
+    );
+    if (r == null) return;
+    await env.store.addDetour(s.plan.id, r.firstKey, r.lastKey, env.layout, label: r.label);
+    env.changed();
+  }
+
+  Future<void> _moveUp(List<StoredDetour> open, int i) async {
+    final ids = [for (final d in open) d.id];
+    ids.insert(i - 1, ids.removeAt(i));
+    await env.store.reorderDetours(ids);
+    env.changed();
+  }
+
+  Future<void> _menu(PlanSnapshot s, String action) async {
+    final id = s.plan.id;
+    switch (action) {
+      case 'pause':
+        await env.store.pause(id, env.today);
+      case 'resume':
+        await env.store.resume(id, env.today);
+      case 'archive':
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Archive this plan?'),
+            content: const Text('It leaves the list. Its ratings stay in the study file and in backups.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+              TextButton(
+                key: const ValueKey('archive_yes'),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('Archive'),
+              ),
+            ],
+          ),
+        );
+        if (ok != true) return;
+        await env.store.archive(id);
+        env.changed();
+        if (mounted) Navigator.of(context).pop();
+        return;
+    }
+    env.changed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<PlanSnapshot?>(
+      future: _snap,
+      builder: (context, snap) {
+        final s = snap.data;
+        return Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            title: Text(s?.plan.name ?? '', textDirection: TextDirection.ltr),
+            actions: [
+              if (s != null)
+                PopupMenuButton<String>(
+                  key: const ValueKey('plan_menu'),
+                  onSelected: (a) => _menu(s, a),
+                  itemBuilder: (_) => [
+                    if (s.plan.paused)
+                      const PopupMenuItem(value: 'resume', child: Text('Resume'))
+                    else
+                      const PopupMenuItem(value: 'pause', child: Text('Pause')),
+                    const PopupMenuItem(value: 'archive', child: Text('Archive')),
+                  ],
+                ),
+              ...closeAction(context),
+            ],
+          ),
+          body: s == null
+              ? const SizedBox.shrink()
+              : Directionality(textDirection: TextDirection.ltr, child: _body(context, s)),
+        );
+      },
+    );
+  }
+
+  Widget _body(BuildContext context, PlanSnapshot s) {
+    final pal = Palette.of(context);
+    final theme = Theme.of(context).textTheme;
+    final inDetour = {
+      for (final x in s.today)
+        for (final d in s.detours)
+          if (d.holds(x.range)) x.id: d,
+    };
+    Widget header(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
+      child: Text(text, style: theme.titleSmall?.copyWith(color: pal.accent)),
+    );
+    return ListView(
+      key: const ValueKey('plan_body'),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: LinearProgressIndicator(value: s.progress.fraction, minHeight: 6),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Text(progressLine(s), key: const ValueKey('plan_progress'), style: theme.bodySmall),
+        ),
+        header('Today'),
+        if (s.plan.paused)
+          const ListTile(title: Text('Paused. Resume from the menu to read on.'))
+        else if (s.today.isEmpty)
+          ListTile(
+            key: const ValueKey('today_done'),
+            title: Text(s.progress.finished ? 'The whole plan is read.' : "Today's reading is done."),
+          ),
+        for (final x in s.today)
+          ListTile(
+            key: ValueKey('today_${env.layout.keyAt(x.range.first)}'),
+            leading: Icon(inDetour[x.id] == null ? Icons.menu_book_outlined : Icons.alt_route, color: pal.accent),
+            title: Text(env.rangeLabel(x.range.first, x.range.last)),
+            subtitle: Text(
+              '${env.pageLabel(x.range.first, x.range.last)} · ${(x.lines / 15).toStringAsFixed(1)} pages'
+              '${inDetour[x.id] == null ? '' : ' · detour${inDetour[x.id]!.label.isEmpty ? '' : ': ${inDetour[x.id]!.label}'}'}',
+            ),
+            onTap: () => openReading(context, env, SectionReading(s.plan.id, x)),
+          ),
+        if (s.due.isNotEmpty) header('To review (${s.due.length})'),
+        for (final d in s.due) _dueTile(context, s, d),
+        header('Detours'),
+        for (final (i, d) in s.detours.indexed)
+          ListTile(
+            key: ValueKey('detour_${d.firstKey}'),
+            leading: Icon(Icons.alt_route, color: pal.accent),
+            title: Text(env.rangeLabel(d.first, d.last)),
+            subtitle: d.label.isEmpty ? null : Text(d.label),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (i > 0)
+                  IconButton(
+                    key: ValueKey('detour_up_${d.firstKey}'),
+                    tooltip: 'Read this first',
+                    icon: const Icon(Icons.arrow_upward),
+                    onPressed: () => _moveUp(s.detours, i),
+                  ),
+                IconButton(
+                  key: ValueKey('detour_end_${d.firstKey}'),
+                  tooltip: 'End this detour (its unread part waits for the plan)',
+                  icon: const Icon(Icons.close),
+                  onPressed: () async {
+                    await env.store.endDetour(d.id);
+                    env.changed();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ListTile(
+          key: const ValueKey('add_detour'),
+          leading: const Icon(Icons.add),
+          title: const Text('Study a passage now'),
+          subtitle: const Text('A detour: read it first, then the plan goes on. What you read is skipped later.'),
+          onTap: () => _addDetour(s),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _dueTile(BuildContext context, PlanSnapshot s, DueItem d) {
+    final (a, b) = env.parseRange(d.targetKey);
+    final focus = [
+      for (final k in d.focus)
+        () {
+          final i = env.layout.indexOf(k);
+          return '${env.layout.ayahs[i].ayah}';
+        }(),
+    ];
+    return ListTile(
+      key: ValueKey('due_${d.targetKey}'),
+      leading: Icon(d.lastRating == 'hard' ? Icons.priority_high : Icons.replay, color: Palette.of(context).accent),
+      title: Text(env.rangeLabel(a, b)),
+      subtitle: Text(
+        '${env.pageLabel(a, b)} · ${d.kind == 'ruku' ? 'ruku' : 'reading'} rated ${d.lastRating ?? ''}'
+        '${focus.isEmpty ? '' : ' · hard: ${focus.join(', ')}'}',
+      ),
+      onTap: () => openReading(context, env, ReviewReading(s.plan.id, d, a, b)),
+    );
+  }
+}
+
+class _DetourChoice {
+  const _DetourChoice(this.firstKey, this.lastKey, this.label);
+  final String firstKey, lastKey, label;
+}
+
+/// Picks a passage: a surah and an ayah range in it (the whole surah by default).
+class _DetourDialog extends StatefulWidget {
+  const _DetourDialog({required this.env});
+  final StudyEnv env;
+
+  @override
+  State<_DetourDialog> createState() => _DetourDialogState();
+}
+
+class _DetourDialogState extends State<_DetourDialog> {
+  int _surah = 1;
+  final _from = TextEditingController(text: '1');
+  late final _to = TextEditingController(text: '${_count(1)}');
+  final _label = TextEditingController();
+
+  int _count(int surah) => widget.env.surahs[surah - 1].ayahCount;
+
+  @override
+  void dispose() {
+    _from.dispose();
+    _to.dispose();
+    _label.dispose();
+    super.dispose();
+  }
+
+  (int, int)? get _range {
+    final a = int.tryParse(_from.text.trim()), b = int.tryParse(_to.text.trim());
+    if (a == null || b == null || a < 1 || b < a || b > _count(_surah)) return null;
+    return (a, b);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = _range;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: AlertDialog(
+        title: const Text('Study a passage now'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<int>(
+                key: const ValueKey('detour_surah'),
+                initialValue: _surah,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Surah'),
+                items: [
+                  for (final s in widget.env.surahs)
+                    DropdownMenuItem(value: s.id, child: Text('${s.id}. ${s.nameLatin}')),
+                ],
+                onChanged: (v) => setState(() {
+                  _surah = v ?? 1;
+                  _from.text = '1';
+                  _to.text = '${_count(_surah)}';
+                }),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('detour_from'),
+                      controller: _from,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'From ayah'),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('detour_to'),
+                      controller: _to,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(labelText: 'To ayah (of ${_count(_surah)})'),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                ],
+              ),
+              TextField(
+                key: const ValueKey('detour_label'),
+                controller: _label,
+                decoration: const InputDecoration(labelText: 'Note (optional), e.g. with a friend'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+          TextButton(
+            key: const ValueKey('detour_ok'),
+            onPressed: r == null
+                ? null
+                : () =>
+                      Navigator.of(context)
+                          .pop(_DetourChoice('$_surah:${r.$1}', '$_surah:${r.$2}', _label.text.trim())),
+            child: const Text('Study now'),
+          ),
+        ],
+      ),
+    );
+  }
+}

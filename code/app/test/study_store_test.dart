@@ -126,6 +126,19 @@ void main() {
       expect(await store.hasMark('1:7', 'hard'), isTrue);
     });
 
+    test('reading a section that is exactly a ruku keeps the hard ayah review', () async {
+      final pl = await store.createQuranPlan(layout, name: 'Q', pagesPerDay: 1, startDate: day1);
+      final s = (await store.snapshot(pl.id, layout, day1))!;
+      expect(layout.keyAt(s.today.single.range.last), '1:5', reason: 'the first day is the first ruku');
+      await store.markAyahHard(pl.id, '1:3', layout, day1);
+      await store.rateSection(pl.id, s.today.single, Rating.done, layout, day1);
+      final due = (await store.dueItems(pl.id, DateTime(2026, 12, 15))).single;
+      expect((due.targetKey, due.kind), ('1:1-1:5', 'ruku'));
+      expect(due.focus, ['1:3']);
+      final log = await store.db.query('review_log', orderBy: 'rowid');
+      expect(log.map((r) => (r['rating'], r['interval_days'])), [('hard', 3), ('done', 3)]);
+    });
+
     test('Hard items come before Easy ones', () async {
       final pl = await store.createQuranPlan(
         layout,

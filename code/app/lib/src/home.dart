@@ -4,6 +4,7 @@ import 'app.dart';
 import 'content.dart';
 import 'hadith.dart';
 import 'settings.dart';
+import 'study/entry.dart';
 import 'surah_list.dart';
 
 /// The first screen: the Quran and each hadith collection, named in Arabic.
@@ -66,6 +67,19 @@ class HomeScreen extends StatelessWidget {
             _quranAr,
             'Quran',
             () => Navigator.of(context).push(SlideFromRight((_) => SurahListScreen(content: content))),
+          ),
+          Card(
+            key: const ValueKey('home_study'),
+            elevation: 0,
+            color: pal.accent.withValues(alpha: 0.06),
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              leading: Icon(Icons.event_note_outlined, color: pal.accent),
+              title: const Text('Study plans', textDirection: TextDirection.ltr),
+              subtitle: const Text("Today's reading and reviews", textDirection: TextDirection.ltr),
+              onTap: () => openStudy(context, content),
+            ),
           ),
           for (final c in content.collections)
             tile(

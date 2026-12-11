@@ -365,14 +365,16 @@ class StudyStore {
   // ---- ratings
 
   /// Rates a section read for the first time (or again from Today):
-  /// marks it read and, for Easy or Hard, schedules it to come back.
+  /// marks it read and, for Easy or Hard, schedules it to come back. On a
+  /// first read, a review already waiting on the same ayahs (a ruku with a
+  /// hard ayah, when the day's section is exactly that ruku) is kept as it is.
   Future<void> rateSection(String planId, PlanSection s, Rating rating, QuranLayout layout, DateTime today) async {
     final key = '${layout.keyAt(s.range.first)}-${layout.keyAt(s.range.last)}';
     await db.transaction((t) async {
       if (!s.isRead) {
         await t.update('section', {'read_on': dayKey(today), 'updated_at': _now()}, where: 'id = ?', whereArgs: [s.id]);
       }
-      await _rate(t, planId, key, 'section', rating, today);
+      await _rate(t, planId, key, 'section', rating, today, keepScheduled: !s.isRead);
       await _closeReadDetours(t, planId, layout);
     });
   }
@@ -420,10 +422,24 @@ class StudyStore {
     Rating rating,
     DateTime today, {
     String? focus,
+    bool keepScheduled = false,
   }) async {
     final pl = _plan((await t.query('plan', where: 'id = ?', whereArgs: [planId])).first);
     final rows = await t.query('item', where: 'plan_id = ? AND target_key = ?', whereArgs: [planId, key]);
     final old = rows.isEmpty ? null : rows.first;
+    if (keepScheduled && old != null && old['state'] == 'review' && old['deleted'] == 0) {
+      await t.insert('review_log', {
+        'id': uuidV7(),
+        'plan_id': planId,
+        'item_id': old['id'],
+        'target_key': key,
+        'reviewed_at': _now(),
+        'rating': rating.name,
+        'interval_days': daysBetween(today, parseDay(old['due'] as String)),
+        'device_id': deviceId,
+      });
+      return;
+    }
     final state = old == null
         ? ReviewState.fresh
         : ReviewState(hardStep: old['hard_step'] as int, easyStep: old['easy_step'] as int);
