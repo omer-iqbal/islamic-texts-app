@@ -39,8 +39,8 @@ v1.5's.
 What v1.6 does, by class:
 
 * Classes 1, 2, 3, 4, 6, 8, 11 and 12: as measured in "The fixes together".
-* Class 7: `lane_key` reads `A'` as `A^`. The 14 entries filed under another root's key are now
-  in `data/overrides/lane_entry_roots.csv` (entry id, the source's key, the right root or roots,
+* Class 7: `lane_key` reads `A'` as `A^`. The three misfiled articles (*dwrd*, *HaAja*, *mrA'*)
+  and the 14 entries filed under another root's key are in `data/overrides/lane_entry_roots.csv` (entry id, the source's key, the right root or roots,
   a note). 07 checks each row's source key and stops if the source has changed under it.
 * Class 9: a *bunaY~* stem marked plural or dual is matched as *{bon*.
 * Class 10: a participle or verbal noun that QAC does not mark plural or dual tries its verb

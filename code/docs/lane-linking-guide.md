@@ -43,9 +43,9 @@ letter `Y`; doubled roots once), `weak_variant` (w/y swaps; only when one entry 
 `bare_root_passage` (a passage headed by the root in another entry). 1,622 of the 1,642 QAC
 roots are linked in `lane_root_link`; reuse those rows for any root already there and run
 `link()` on new roots only. Lane's source files some articles under a wrong key (review class 7).
-07 v1.6 handles them: `lane_key` reads the key `A'` as `A^`. The fourteen entries keyed with
-another root, or holding two articles (`Hd` for jHd, `nSb` for nSt, `dbx` for dbx and dbr), are
-listed in `data/overrides/lane_entry_roots.csv`. `t07.load()` applies that file, so any text
+07 v1.6 handles them: `lane_key` reads the key `A'` as `A^`. The three misfiled articles (`dwrd`,
+`HaAja`, `mrA'`) and the fourteen entries keyed with another root or holding two articles (`Hd`
+for jHd, `nSb` for nSt, `dbx` for dbx and dbr) are listed in `data/overrides/lane_entry_roots.csv`. `t07.load()` applies that file, so any text
 linked through 07's functions gets them too. Add a row there when a new text finds another such
 entry; do not patch around it in your own code.
 
