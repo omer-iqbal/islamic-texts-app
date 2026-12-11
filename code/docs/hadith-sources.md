@@ -233,13 +233,13 @@ and links its stem to Lane with 07's own `link` and `link_words`
   | source | tokens | with a Lane passage |
   |---|---:|---:|
   | quran_form | 508,967 | 296,774 |
-  | farahidi 0.4.0 | 483,137 | 410,542 |
+  | farahidi 0.4.0 | 483,246 | 410,962 |
   | lane_headword 1.0 | 2,063 | 2,063 |
-  | camel 1.6.0 + qalsadi 0.5.1 | 2,010 | 1,279 |
+  | camel 1.6.0 + qalsadi 0.5.1 | 1,901 | 1,227 |
   | quran_form_caseless | 184 | 149 |
   | unanalysed (12,483 of them names) | 17,492 | 0 |
 
-  Tokens with a Lane passage: 710,807 (70.1%, was 69.9%).
+  Tokens with a Lane passage: 711,175 (70.1%, was 69.9%). Counts as of v1.5 (below).
   - The reuse normaliser now maps KFGQPC's U+065E, U+0657 and U+0656 to plain dammatan, damma
     and kasra: 10,248 more tokens take a whole Quran form.
   - A token farahidi has no reading for tries the Quran form without the final case vowel or
@@ -247,14 +247,22 @@ and links its stem to Lane with 07's own `link` and `link_words`
     Tried before farahidi it would take 43,411 tokens, mostly names read as the Quran's words
     (Yazid as *yaziidu*), and on particles *awa* (a-wa) became *aw*: so it is a last resort.
   - farahidi's root is put to CAMeL and Qalsadi (`analyser_vote`): where both agree on another
-    root the stem is replaced (1,135 tokens, 344 forms, all listed in the report for review);
-    CAMeL alone disagrees on 4,315 more, kept.
+    root the stem is replaced (1,026 tokens, 322 forms, all listed in the report for review);
+    CAMeL alone disagrees on 4,068 more, kept.
   - Still unanalysed, names skipped (12,483): Lane headword fallback kept 2,063 (overruled 5),
     then CAMeL and Qalsadi agree 875 (one without a lemma, so no word link); 5,009 no match.
   - The app shows "Machine analysed" with the source for farahidi, the fallback and the vote,
     and "the same word, with another case ending, is in the Quran" for the caseless form.
-  - farahidi's counts vary a little between runs (root repairs 52,683 and 53,162 on the same
-    tokens); not yet traced (perhaps the per-worker cache or disambiguator state).
+- **v1.5: repeatable runs.** farahidi's Analyzer returns a token's raw readings partly in set
+  order (candidate roots, clitic splits), which follows the hash seed, so each worker process
+  saw its own order. h02 breaks ties by that order, and so does farahidi's disambiguator when
+  it ranks lemmas. On 400 hadith, two seeds gave different analyses for 676 of 27,646 tokens
+  (2.4%); the order of the hadith made no difference. h02 now sorts the raw readings by their
+  twelve fields (`canonical_analyzer`, a subclass; farahidi itself is not changed). Two full
+  runs on copies of the database now give identical tables, report and sample. The fixed
+  order changes some ties: 711,175 tokens linked (was 710,807), the check's same first
+  passage 98.3% (was 98.2%), farahidi root repairs 49,845 (was about 53,000).
+  `--db` and `--reports` run h02 on a copy.
 
 ### The English problem
 

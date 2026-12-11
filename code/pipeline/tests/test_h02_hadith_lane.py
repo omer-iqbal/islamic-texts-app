@@ -8,6 +8,8 @@ Run from the project root (the project .venv: h02 imports analyser_vote):
 from __future__ import annotations
 
 import importlib.util
+import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -49,6 +51,36 @@ class Caseless(unittest.TestCase):
     def test_case_features(self):
         kept = [x for x in "STEM|POS:N|LEM:kalim|ROOT:klm|MS|GEN|INDEF".split("|") if not h02.CASE_FEATURES.match(x)]
         self.assertEqual(kept, ["STEM", "POS:N", "LEM:kalim", "ROOT:klm", "MS"])
+
+
+# >by, bAb, mAlk, >abiy: farahidi's own order of their readings changes with the hash seed
+ORDER_TOKENS = ["0623 0628 064A", "0628 0627 0628", "0645 0627 0644 0643", "0623 064E 0628 0650 064A"]
+READINGS = """
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("h02", sys.argv[1])
+h = importlib.util.module_from_spec(spec); spec.loader.exec_module(h)
+an = h.canonical_analyzer()
+for t in sys.argv[2:]:
+    w = "".join(chr(int(c, 16)) for c in t.split())
+    print([tuple(getattr(a, f) for f in h.RAW_FIELDS) for a in an._process_token(w)].__repr__().encode().hex())
+"""
+
+
+class CanonicalOrder(unittest.TestCase):
+    def test_same_order_under_two_hash_seeds(self):
+        try:
+            import farahidi  # noqa: F401
+        except ImportError:
+            self.skipTest("farahidi is in the project .venv only")
+        out = []
+        for seed in ("1", "2"):
+            env = dict(os.environ, PYTHONHASHSEED=seed)
+            r = subprocess.run([sys.executable, "-c", READINGS, str(PIPELINE / "h02_hadith_lane.py"), *ORDER_TOKENS],
+                               env=env, capture_output=True, text=True, timeout=600)
+            self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+            out.append(r.stdout)
+        self.assertEqual(out[0], out[1])
+        self.assertEqual(len(out[0].split()), len(ORDER_TOKENS))
 
 
 if __name__ == "__main__":

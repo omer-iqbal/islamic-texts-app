@@ -29,7 +29,9 @@ schema, then each stem with a root is linked to Lane by 07's own functions
     form from the lemma pattern ((II)..(X)); participles PCPL, verbal nouns
     VN (with the verb form of their pattern); number and gender as MS..FP;
     roots in QAC's key (any hamza A, alif maqsura y). Marked "machine
-    analysed" in the app.
+    analysed" in the app. farahidi's raw readings are put in one fixed order
+    first (canonical_analyzer): its own order follows the hash seed, so runs
+    differed (v1.5).
 2b Second opinion on farahidi's root (analyser_vote; guide 2.3b)
     When CAMeL Tools and Qalsadi agree on another root (Voter.overruled),
     the stem is replaced by theirs: root, lemma and V/N, no features,
@@ -61,7 +63,7 @@ Writes (content.sqlite): hadith_morph, hadith_lane_root_link, hadith_lane_word_l
     output/reports/h02_hadith_lane.md (counts), h02_link_sample.tsv (Buckwalter)
 
 Usage (from the project root)
-    .venv\\Scripts\\python.exe -I code/pipeline/h02_hadith_lane.py [--workers N]
+    .venv\\Scripts\\python.exe -I code/pipeline/h02_hadith_lane.py [--workers N] [--db PATH] [--reports DIR]
     (the project .venv: farahidi 0.4.0, camel-tools 1.6.0, qalsadi 0.5.1)
 """
 
@@ -100,9 +102,9 @@ def _load_path(name: str, path: Path):
 hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
 
 SCRIPT = "h02_hadith_lane.py"
-VERSION = "1.4"
-REPORT = common.REPORTS_DIR / "h02_hadith_lane.md"
-SAMPLE = common.REPORTS_DIR / "h02_link_sample.tsv"
+VERSION = "1.5"
+REPORT = "h02_hadith_lane.md"
+SAMPLE = "h02_link_sample.tsv"
 SEED = 20261211
 QURAN, QURAN_CASELESS = "quran_form", "quran_form_caseless"
 
@@ -161,10 +163,29 @@ MARKS = re.compile("[ً-ْٰ]")
 _W: dict = {}
 
 
+RAW_FIELDS = ("voweled_word", "proclitic", "stem", "part_of_speech", "diac_pattern_stem", "pattern_stem", "lemma",
+              "pattern_lemma", "root", "case_or_mood", "enclitic", "priority")
+
+
+def canonical_analyzer():
+    """farahidi's Analyzer with its raw readings in one fixed order. Its own order comes
+    partly from iterating sets of strings (candidate roots, clitic splits), so it changes
+    with the hash seed, which differs in every process; ties in h02's choice and in the
+    disambiguator's lemma order then fell differently from run to run. The disambiguator
+    reads the readings through the same method, so it gets the fixed order too."""
+    import farahidi
+
+    class CanonicalAnalyzer(farahidi.Analyzer):
+        def _process_token(self, word):
+            return sorted(super()._process_token(word),
+                          key=lambda a: (tuple(getattr(a, f) for f in RAW_FIELDS), repr(a.morph), repr(a.inflection)))
+    return CanonicalAnalyzer()
+
+
 def _init_worker(qac_roots: set[str], lane_roots: set[str]) -> None:
     import farahidi
     from farahidi import translit
-    _W.update(farahidi=farahidi, bw=translit.arabic_to_bw, an=farahidi.Analyzer(),
+    _W.update(farahidi=farahidi, bw=translit.arabic_to_bw, an=canonical_analyzer(),
               qac=qac_roots, lane=lane_roots, cache={})
     _W["dis"] = farahidi.Disambiguator(analyzer=_W["an"])
 
@@ -396,7 +417,7 @@ def wilson(x: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return c - h, c + h
 
 
-def run(db: Path, workers: int) -> int:
+def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR) -> int:
     t0 = time.time()
     stats = Counter()
     print(f"{SCRIPT} v{VERSION}")
@@ -648,8 +669,10 @@ def run(db: Path, workers: int) -> int:
                                      [db], root, SCRIPT, VERSION)
     finally:
         con.close()
-    write_sample(link_rows, morph_rows, passages)
-    write_report(stats, agree, link_rows, morph_rows, steps, replaced, time.time() - t0)
+    reports.mkdir(parents=True, exist_ok=True)
+    write_sample(reports / SAMPLE, link_rows, morph_rows, passages)
+    per_coll = Counter(collection(k) for k, _ in word_info)
+    write_report(reports / REPORT, stats, agree, link_rows, morph_rows, steps, replaced, per_coll, time.time() - t0)
     return 0
 
 
@@ -688,7 +711,7 @@ def check_agreement(hadith, quran_tok, q_rows, root_links, passages, bodies, qro
     return len(sample), same, same_entry, sum(1 for key in sample if key in f_first)
 
 
-def write_sample(link_rows, morph_rows, passages) -> None:
+def write_sample(path: Path, link_rows, morph_rows, passages) -> None:
     """Per source and rule, machine-analysed stems only: 40 links (all of a smaller rule), fixed
     seed; Buckwalter."""
     seg = {p.id: p for ps in passages.values() for p in ps}
@@ -708,10 +731,16 @@ def write_sample(link_rows, morph_rows, passages) -> None:
             ps = seg.get(sid)
             lines.append(f"{source[:3]}-{rule[:3]}{i}\t{m[11]}\t{rule}\t{k}\t{p}\t{m[4]}\t{m[10]}\t{m[6]}\t{m[8]}\t"
                          f"{sid}\t{ps.bw if ps else ''}\t{ps.itype if ps else ''}\t\t")
-    SAMPLE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def write_report(stats: Counter, agree, link_rows, morph_rows, steps, replaced, secs: float) -> None:
+def collection(hadith_key: str) -> str:
+    """hadith_collection.id of a hadith key ('bukhari:1' -> 'bukhari')."""
+    return hadith_key.split(":", 1)[0]
+
+
+def write_report(path: Path, stats: Counter, agree, link_rows, morph_rows, steps, replaced, per_coll: Counter,
+                 secs: float) -> None:
     n, same, same_entry, linked = agree
     lo, hi = wilson(same, n)
     lo2, hi2 = wilson(same_entry, n)
@@ -731,6 +760,18 @@ def write_report(stats: Counter, agree, link_rows, morph_rows, steps, replaced, 
     for so, v in per.most_common():
         lines.append(f"| {so} | {v:,} | {per_linked[so]:,} |")
     lines.append(f"| unanalysed | {stats['tokens'] - len(by_source):,} | 0 |")
+    sources = [so for so, _ in per.most_common()]
+    c_src: dict[str, Counter] = defaultdict(Counter)
+    for (k, _), so in by_source.items():
+        c_src[collection(k)][so] += 1
+    c_linked = Counter(collection(k) for k, _ in linked_tok)
+    lines += ["", "## Per collection", "", "| collection | tokens | with a Lane passage | " + " | ".join(sources)
+              + " | unanalysed |", "|---|---:|---:|" + "---:|" * (len(sources) + 1)]
+    for coll in sorted(per_coll):
+        n = per_coll[coll]
+        lines.append(f"| {coll} | {n:,} | {c_linked[coll]:,} ({100 * c_linked[coll] / max(1, n):.1f}%) | "
+                     + " | ".join(f"{c_src[coll][so]:,}" for so in sources)
+                     + f" | {n - sum(c_src[coll].values()):,} |")
     parts = ["isnad", "matn", "other"]
     lines += ["", "## Steps 3-5 by part of the hadith", "", "| step | " + " | ".join(parts) + " | all |",
               "|---" * (len(parts) + 2) + "|"]
@@ -752,15 +793,17 @@ def write_report(stats: Counter, agree, link_rows, morph_rows, steps, replaced, 
               "", "These are the common words the Quran also has; the farahidi path is used only for the other "
               "words, whose agreement is not measured by this check. The per-rule sample for judging by hand "
               "is h02_link_sample.tsv."]
-    REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--db", type=Path, default=common.CONTENT_DB, help="content database (default: the project's)")
+    ap.add_argument("--reports", type=Path, default=common.REPORTS_DIR, help="folder for the report and sample")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     a = ap.parse_args()
-    return run(common.CONTENT_DB, a.workers)
+    return run(a.db, a.workers, a.reports)
 
 
 if __name__ == "__main__":
