@@ -75,7 +75,7 @@ def _load_path(name: str, path: Path):
 hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
 
 SCRIPT = "h02_hadith_lane.py"
-VERSION = "1.1"
+VERSION = "1.2"
 REPORT = common.REPORTS_DIR / "h02_hadith_lane.md"
 SAMPLE = common.REPORTS_DIR / "h02_link_sample.tsv"
 SEED = 20261211
@@ -109,6 +109,21 @@ DERIVED_FORM = {
     "X": ("musotafoEil", "musotafoEal", "AisotifoEaAl", "AsotifoEaAl"),
 }
 PATTERN_FORM = {p: f for f, ps in DERIVED_FORM.items() for p in ps}
+# farahidi's proclitic labels (in Buckwalter) -> QAC part-of-speech tags; a clitic that
+# bundles several (wa + al) gets them joined by "+"
+PROCLITIC_POS = [("AltEryf", "DET"), ("ETf", "CONJ"), ("jr", "P"), ("AbtdA'", "EMPH"), ("twkyd", "EMPH"),
+                 ("l>mr", "IMPV"), ("Al>mr", "IMPV"), ("nSb", "PRP"), ("mstqbl", "FUT"), ("AstfhAm", "INTG")]
+
+
+def proclitic_pos(description: str | None, bw) -> str:
+    tags = []
+    for part in bw(description or "").split("+"):
+        tag = next((t for k, t in PROCLITIC_POS if k in part), None)
+        if tag and tag not in tags:
+            tags.append(tag)
+    return "+".join(tags) or "P"
+
+
 HAMZAS = re.compile("[ءآأؤإئ]")
 MARKS = re.compile("[ً-ْٰ]")
 
@@ -227,7 +242,7 @@ def analyse_hadith(job: tuple[str, list[str], list[bool]]) -> tuple[str, list, C
         pos, feats = features_of(a, bw)
         segs = []
         for af in a.proclitics:
-            segs.append(("PREFIX", "P", af.form, None, None, None, None, []))
+            segs.append(("PREFIX", proclitic_pos(af.description, bw), af.form, None, None, None, None, []))
         root = qac_root(a.root, bw) if pos != "P" else None
         segs.append(("STEM", pos, a.stem or tok, bw(a.lemma), a.lemma, root,
                      MARKS.sub("", a.root or "") if root else None, feats))

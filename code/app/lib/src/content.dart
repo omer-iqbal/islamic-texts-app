@@ -419,7 +419,8 @@ class Content {
       r['segment_type'] as String,
       r['form_ar'] as String,
       pos,
-      labels['pos:$pos'] ?? pos,
+      // a hadith clitic can bundle several parts of speech (wa + al: CONJ+DET)
+      pos.split('+').map((p) => labels['pos:$p'] ?? p).join(' + '),
       feats,
       r['lemma_ar'] as String?,
       r['root_ar'] as String?,

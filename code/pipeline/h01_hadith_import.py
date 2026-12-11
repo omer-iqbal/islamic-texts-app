@@ -65,7 +65,7 @@ chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.1"
+VERSION = "1.4"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -100,6 +100,7 @@ BAB = "باب"
 SAD = "ص"
 PAGE = re.compile(r"PageV(\d+)P(\d+)")
 MILESTONE = re.compile(r"\bms\d+\b")
+TAGS = re.compile(r"</?[A-Za-z][^>]*>")
 TAG = re.compile(r"</?(SANAD|MATN|NAR|IDF)>")
 DECISIONS = {"", "ok", "sanadset", "fawaz", "print", "custom"}
 REVIEW_COLUMNS = ["id", "category", "collection", "hadith", "word", "print", "sanadset", "fawaz", "used",
@@ -203,11 +204,15 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
                 chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, None, clean_line(rest), vol=vol, page=page))
                 target = chapters[-1].intro
                 stats["chapters"] += 1
+            elif not clean_line(rest):
+                stats["bukhari empty headings (part breaks, skipped)"] += 1
             else:
-                books.append(Book(len(books), None, clean_line(rest)))
-                chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, None, "", vol=vol, page=page))
+                # a chapter title the source writes without "baab" (Bukhari 1's chapter);
+                # the digitisation has no kitab headings, so none of these is a book
+                chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, None, clean_line(rest),
+                                        vol=vol, page=page))
                 target = chapters[-1].intro
-                stats["books"] += 1
+                stats["bukhari chapter titles without baab"] += 1
             continue
         if coll == "muslim" and m:
             lvl, rest = m.group(1), m.group(2).strip()
@@ -247,6 +252,19 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
             continue
         if text:
             target.append(text)
+    # A title the source splits: "baab" as the heading, the rest of the title in the next
+    # paragraph up to a stray "</span>" (47 Bukhari chapters). A heading of "baab" alone
+    # without it is one of Bukhari's untitled chapters and stays as it is.
+    for c in chapters:
+        if c.title.strip() == BAB and c.intro and "</span>" in c.intro[0]:
+            head, tail = c.intro[0].split("</span>", 1)
+            c.title = f"{BAB} {head.strip()}"
+            c.intro[0] = tail.strip()
+            c.intro = [x for x in c.intro if x]
+            stats["chapter titles joined across a </span>"] += 1
+    for c in chapters:
+        c.title = TAGS.sub("", c.title).strip()
+        c.intro = [t for t in (re.sub(r"\s+", " ", TAGS.sub("", x)).strip() for x in c.intro) if t]
     return books, chapters, units
 
 
@@ -271,7 +289,7 @@ def align_ordered(src: list[tuple[str, str]], target: list[tuple[str, str]]) -> 
     for k, t in src:
         sh = chk.shingles(t)
         near, far = Counter(), Counter()
-        for g in sh:
+        for g in sorted(sh):  # a fixed order: ties in most_common() go the same way every run
             lst = index.get(g)
             if not lst:
                 continue
@@ -637,6 +655,27 @@ def run(raw: Path, db: Path) -> int:
                     fz_of[i].append(fz_recs[int(n)])
                 else:
                     st["fawaz records not placed in the print"] += 1
+        # ---- Bukhari's books: the digitisation has no kitab headings (its 50 other headings
+        # are empty part breaks), so the books are sunnah.com's 97, whose numbers are the
+        # print's: each hadith goes to the book whose range holds its number. No Arabic
+        # book names yet (no source has them); the English names come from sunnah.com.
+        if coll == "bukhari":
+            ranges = sorted((int(v["hadithnumber_first"]), int(v["hadithnumber_last"]), int(k))
+                            for k, v in fz_ar["metadata"]["section_details"].items() if int(k) > 0)
+            cur = ranges[0][2]
+            for u in units:
+                n = int(u.num)
+                cur = next((k for a, b, k in ranges if a <= n <= b), cur)
+                u.book_no = cur
+            first_book: dict[int, int] = {}
+            for u in units:
+                first_book.setdefault(u.chapter_no, u.book_no)
+            prev = ranges[0][2]
+            for c in chapters:
+                c.book_no = prev = first_book.get(c.chapter_no, prev)
+            books = [Book(0, None, "")] + [Book(k, None, "") for _, _, k in ranges]
+            st["books: sunnah.com division (no kitab headings in the print)"] = len(ranges)
+
         # ---- Sanadset rows -> print units
         s_rows = sanad[coll]
         res = align_ordered([(str(n), t) for n, (_, t) in enumerate(s_rows)],

@@ -6,6 +6,23 @@ import 'settings.dart';
 import 'surah_art.dart';
 import 'word.dart';
 
+/// [text] in the Hafs font, except the Arabic comma, semicolon and question mark,
+/// which Hafs lacks (it draws a dotted circle): those in the default font.
+TextSpan hafsSpan(String text, TextStyle style) {
+  final out = <TextSpan>[];
+  for (final m in RegExp(r'[\u060C\u061B\u061F]+|[^\u060C\u061B\u061F]+').allMatches(text)) {
+    final t = m[0]!;
+    final punct = RegExp(r'^[\u060C\u061B\u061F]').hasMatch(t);
+    out.add(
+      TextSpan(
+        text: t,
+        style: punct ? null : const TextStyle(fontFamily: 'Hafs'),
+      ),
+    );
+  }
+  return TextSpan(style: style, children: out);
+}
+
 /// A hadith collection: its books (kitab) in the order of the print. A book
 /// opens the hadith view at its first hadith.
 class CollectionScreen extends StatefulWidget {
@@ -78,13 +95,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                b.titleAr,
-                                style: TextStyle(fontFamily: 'Hafs', fontSize: 22 * ar, height: 1.6),
-                              ),
+                              // Bukhari's book names are not in Arabic yet (the print digitisation
+                              // has none): the English name leads instead.
+                              if (b.titleAr.isNotEmpty)
+                                Text.rich(hafsSpan(b.titleAr, TextStyle(fontSize: 22 * ar, height: 1.6)))
+                              else if (b.titleEn != null)
+                                Text(b.titleEn!, textDirection: TextDirection.ltr, style: theme.titleMedium),
                               Text(
                                 [
-                                  if (b.titleEn != null) b.titleEn!,
+                                  if (b.titleEn != null && b.titleAr.isNotEmpty) b.titleEn!,
                                   '${b.count} hadith${range.isEmpty ? '' : ' · $range'}',
                                 ].join('\n'),
                                 textDirection: TextDirection.ltr,
@@ -144,7 +163,7 @@ class _HadithScreenState extends State<HadithScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: Text(
-          '${widget.collection.nameEn} $number   ${_current + 1} / ${keys.length}',
+          '${widget.collection.nameEn.replaceFirst('Sahih ', '')} $number  \u00B7  ${_current + 1} / ${keys.length}',
           textDirection: TextDirection.ltr,
         ),
         actions: [textSizeAction(context), ...closeAction(context)],
@@ -223,17 +242,15 @@ class _HadithBodyState extends State<_HadithBody> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         if (d.chapterTitle.isNotEmpty)
-          Text(
-            d.chapterTitle,
+          Text.rich(
+            hafsSpan(d.chapterTitle, TextStyle(fontSize: size.arabicSize * 0.75, height: 1.6, color: pal.accent)),
             key: const ValueKey('chapter_title'),
-            style: TextStyle(fontFamily: 'Hafs', fontSize: size.arabicSize * 0.75, height: 1.6, color: pal.accent),
           ),
         if (d.firstInChapter && d.chapterIntro.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              d.chapterIntro,
-              style: TextStyle(fontFamily: 'Hafs', fontSize: size.arabicSize * 0.7, height: 1.7, color: isnad),
+            child: Text.rich(
+              hafsSpan(d.chapterIntro, TextStyle(fontSize: size.arabicSize * 0.7, height: 1.7, color: isnad)),
             ),
           ),
         if (d.chapterTitle.isNotEmpty) const Divider(height: 20),
@@ -246,13 +263,26 @@ class _HadithBodyState extends State<_HadithBody> {
                 key: ValueKey('hw_${d.key}#${w.position}'),
                 borderRadius: BorderRadius.circular(6),
                 onTap: () => _openWord(d, i),
-                child: Text(
-                  '${w.pre}${w.text}${w.post.isEmpty ? '' : w.post}',
-                  style: TextStyle(
-                    fontFamily: 'Hafs',
-                    fontSize: size.arabicSize * 0.85,
-                    height: 1.8,
-                    color: w.isIsnad ? isnad : pal.ink,
+                // Punctuation in the default font: Hafs has no Arabic comma (it draws a dotted circle).
+                child: Text.rich(
+                  TextSpan(
+                    style: TextStyle(fontSize: size.arabicSize * 0.85, height: 1.8, color: w.isIsnad ? isnad : pal.ink),
+                    children: [
+                      if (w.pre.isNotEmpty)
+                        TextSpan(
+                          text: w.pre,
+                          style: TextStyle(fontSize: size.arabicSize * 0.6),
+                        ),
+                      TextSpan(
+                        text: w.text,
+                        style: const TextStyle(fontFamily: 'Hafs'),
+                      ),
+                      if (w.post.isNotEmpty)
+                        TextSpan(
+                          text: w.post,
+                          style: TextStyle(fontSize: size.arabicSize * 0.6),
+                        ),
+                    ],
                   ),
                 ),
               ),

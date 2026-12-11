@@ -179,8 +179,15 @@ review sheet. Rules (your decisions):
 - Bukhari 1 (v1.1): the print numbers the opening chapter title 1 as well; a near-empty unit whose
   number repeats is now replaced by the hadith of that number.
 - Not yet: the other collections (sources downloaded; reference edition per book to choose),
-  vowels for chapter titles and introductions (no witness has them), books in Bukhari whose
-  title is not a heading in the digitisation (50 of 97 found).
+  vowels for chapter titles and introductions (no witness has them), Arabic names for Bukhari's
+  books.
+- Bukhari's books (v1.3, v1.4): the Shamela digitisation has no kitab headings at all; its 50
+  other headings are 47 empty part breaks and 3 chapter titles written without "baab" (Bukhari 1's
+  chapter among them). So the books are sunnah.com's 97, whose hadith numbers are the print's:
+  each hadith goes to the book whose range holds its number (1-7, 8-58, ...). The app shows the
+  English book name until an Arabic one is found.
+- Deterministic (v1.2): ties in the witness alignment are broken in a fixed order, so two runs
+  give the same text; chapter titles cut at a stray `</span>` are joined back (43).
 
 ### Word analysis and Lane links (h02, 2026-12-11)
 
@@ -201,6 +208,8 @@ and links its stem to Lane with 07's own `link` and `link_words`
   root repair helps them most; the farahidi-only words are not measured yet. A per-rule sample
   to judge by hand is `output/reports/h02_link_sample.tsv`.
 - The app shows "Machine analysed" on every word farahidi analysed.
+- Clitics (v1.2): farahidi's proclitic labels map to QAC tags (wa- CONJ, al- DET, bi-/li- P,
+  la- EMPH, li- of command IMPV, sa- FUT, a- INTG); a bundled clitic gets both (CONJ+DET).
 
 ### The English problem
 
