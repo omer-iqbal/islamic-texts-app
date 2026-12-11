@@ -1,0 +1,831 @@
+{
+ "metadata": {
+  "name": "Sunan Abu Dawud",
+  "sections": {
+   "0": "",
+   "1": "Purification (Kitab Al-Taharah)",
+   "2": "Prayer (Kitab Al-Salat)",
+   "3": "The Book Of The Prayer For Rain (Kitab al-Istisqa')",
+   "4": "Prayer (Kitab Al-Salat): Detailed Rules of Law about the Prayer during Journey",
+   "5": "Prayer (Kitab Al-Salat): Voluntary Prayers",
+   "6": "Prayer (Kitab Al-Salat): Detailed Injunctions about Ramadan",
+   "7": "Prayer (Kitab Al-Salat): Prostration while reciting the Qur'an",
+   "8": "Prayer (Kitab Al-Salat): Detailed Injunctions about Witr",
+   "9": "Zakat (Kitab Al-Zakat)",
+   "10": "The Book of Lost and Found Items",
+   "11": "The Rites of Hajj (Kitab Al-Manasik Wa'l-Hajj)",
+   "12": "Marriage (Kitab Al-Nikah)",
+   "13": "Divorce (Kitab Al-Talaq)",
+   "14": "Fasting (Kitab Al-Siyam)",
+   "15": "Jihad (Kitab Al-Jihad)",
+   "16": "Sacrifice (Kitab Al-Dahaya)",
+   "17": "Game (Kitab Al-Said)",
+   "18": "Wills (Kitab Al-Wasaya)",
+   "19": "Shares of Inheritance (Kitab Al-Fara'id)",
+   "20": "Tribute, Spoils, and Rulership (Kitab Al-Kharaj, Wal-Fai' Wal-Imarah)",
+   "21": "Funerals (Kitab Al-Jana'iz)",
+   "22": "Oaths and Vows (Kitab Al-Aiman Wa Al-Nudhur)",
+   "23": "Commercial Transactions (Kitab Al-Buyu)",
+   "24": "Wages (Kitab Al-Ijarah)",
+   "25": "The Office of the Judge (Kitab Al-Aqdiyah)",
+   "26": "Knowledge (Kitab Al-Ilm)",
+   "27": "Drinks (Kitab Al-Ashribah)",
+   "28": "Foods (Kitab Al-At'imah)",
+   "29": "Medicine (Kitab Al-Tibb)",
+   "30": "Divination and Omens (Kitab Al-Kahanah Wa Al-Tatayyur)",
+   "31": "The Book of Manumission of Slaves",
+   "32": "Dialects and Readings of the Qur'an (Kitab Al-Huruf Wa Al-Qira'at)",
+   "33": "Hot Baths (Kitab Al-Hammam)",
+   "34": "Clothing (Kitab Al-Libas)",
+   "35": "Combing the Hair (Kitab Al-Tarajjul)",
+   "36": "Signet-Rings (Kitab Al-Khatam)",
+   "37": "Trials and Fierce Battles (Kitab Al-Fitan Wa Al-Malahim)",
+   "38": "The Promised Deliverer (Kitab Al-Mahdi)",
+   "39": "Battles (Kitab Al-Malahim)",
+   "40": "Prescribed Punishments (Kitab Al-Hudud)",
+   "41": "Types of Blood-Wit (Kitab Al-Diyat)",
+   "42": "Model Behavior of the Prophet (Kitab Al-Sunnah)",
+   "43": "General Behavior (Kitab Al-Adab)"
+  },
+  "section_details": {
+   "0": {
+    "hadithnumber_first": 0,
+    "hadithnumber_last": 0,
+    "arabicnumber_first": 0,
+    "arabicnumber_last": 0
+   },
+   "1": {
+    "hadithnumber_first": 1,
+    "hadithnumber_last": 390,
+    "arabicnumber_first": 1,
+    "arabicnumber_last": 390
+   },
+   "2": {
+    "hadithnumber_first": 391,
+    "hadithnumber_last": 1160,
+    "arabicnumber_first": 391,
+    "arabicnumber_last": 1160
+   },
+   "3": {
+    "hadithnumber_first": 1161,
+    "hadithnumber_last": 1197,
+    "arabicnumber_first": 1161,
+    "arabicnumber_last": 1197
+   },
+   "4": {
+    "hadithnumber_first": 1198,
+    "hadithnumber_last": 1249,
+    "arabicnumber_first": 1198,
+    "arabicnumber_last": 1249
+   },
+   "5": {
+    "hadithnumber_first": 1250,
+    "hadithnumber_last": 1370,
+    "arabicnumber_first": 1250,
+    "arabicnumber_last": 1370
+   },
+   "6": {
+    "hadithnumber_first": 1371,
+    "hadithnumber_last": 1400,
+    "arabicnumber_first": 1371,
+    "arabicnumber_last": 1400
+   },
+   "7": {
+    "hadithnumber_first": 1401,
+    "hadithnumber_last": 1415,
+    "arabicnumber_first": 1401,
+    "arabicnumber_last": 1415
+   },
+   "8": {
+    "hadithnumber_first": 1416,
+    "hadithnumber_last": 1555,
+    "arabicnumber_first": 1416,
+    "arabicnumber_last": 1555
+   },
+   "9": {
+    "hadithnumber_first": 1556,
+    "hadithnumber_last": 1700,
+    "arabicnumber_first": 1556,
+    "arabicnumber_last": 1700
+   },
+   "10": {
+    "hadithnumber_first": 1701,
+    "hadithnumber_last": 1720,
+    "arabicnumber_first": 1701,
+    "arabicnumber_last": 1720
+   },
+   "11": {
+    "hadithnumber_first": 1721,
+    "hadithnumber_last": 2045,
+    "arabicnumber_first": 1721,
+    "arabicnumber_last": 2045
+   },
+   "12": {
+    "hadithnumber_first": 2046,
+    "hadithnumber_last": 2174,
+    "arabicnumber_first": 2046,
+    "arabicnumber_last": 2174
+   },
+   "13": {
+    "hadithnumber_first": 2175,
+    "hadithnumber_last": 2312,
+    "arabicnumber_first": 2175,
+    "arabicnumber_last": 2312
+   },
+   "14": {
+    "hadithnumber_first": 2313,
+    "hadithnumber_last": 2476,
+    "arabicnumber_first": 2313,
+    "arabicnumber_last": 2476
+   },
+   "15": {
+    "hadithnumber_first": 2477,
+    "hadithnumber_last": 2787,
+    "arabicnumber_first": 2477,
+    "arabicnumber_last": 2787
+   },
+   "16": {
+    "hadithnumber_first": 2788,
+    "hadithnumber_last": 2843,
+    "arabicnumber_first": 2788,
+    "arabicnumber_last": 2843
+   },
+   "17": {
+    "hadithnumber_first": 2844,
+    "hadithnumber_last": 2861,
+    "arabicnumber_first": 2844,
+    "arabicnumber_last": 2861
+   },
+   "18": {
+    "hadithnumber_first": 2862,
+    "hadithnumber_last": 2884,
+    "arabicnumber_first": 2862,
+    "arabicnumber_last": 2884
+   },
+   "19": {
+    "hadithnumber_first": 2885,
+    "hadithnumber_last": 2927,
+    "arabicnumber_first": 2885,
+    "arabicnumber_last": 2927
+   },
+   "20": {
+    "hadithnumber_first": 2928,
+    "hadithnumber_last": 3088,
+    "arabicnumber_first": 2928,
+    "arabicnumber_last": 3088
+   },
+   "21": {
+    "hadithnumber_first": 3089,
+    "hadithnumber_last": 3241,
+    "arabicnumber_first": 3089,
+    "arabicnumber_last": 3241
+   },
+   "22": {
+    "hadithnumber_first": 3242,
+    "hadithnumber_last": 3325,
+    "arabicnumber_first": 3242,
+    "arabicnumber_last": 3325
+   },
+   "23": {
+    "hadithnumber_first": 3326,
+    "hadithnumber_last": 3415,
+    "arabicnumber_first": 3326,
+    "arabicnumber_last": 3415
+   },
+   "24": {
+    "hadithnumber_first": 3416,
+    "hadithnumber_last": 3570,
+    "arabicnumber_first": 3416,
+    "arabicnumber_last": 3570
+   },
+   "25": {
+    "hadithnumber_first": 3571,
+    "hadithnumber_last": 3640,
+    "arabicnumber_first": 3571,
+    "arabicnumber_last": 3640
+   },
+   "26": {
+    "hadithnumber_first": 3641,
+    "hadithnumber_last": 3668,
+    "arabicnumber_first": 3641,
+    "arabicnumber_last": 3668
+   },
+   "27": {
+    "hadithnumber_first": 3669,
+    "hadithnumber_last": 3735,
+    "arabicnumber_first": 3669,
+    "arabicnumber_last": 3735
+   },
+   "28": {
+    "hadithnumber_first": 3736,
+    "hadithnumber_last": 3854,
+    "arabicnumber_first": 3736,
+    "arabicnumber_last": 3854
+   },
+   "29": {
+    "hadithnumber_first": 3855,
+    "hadithnumber_last": 3903,
+    "arabicnumber_first": 3855,
+    "arabicnumber_last": 3903
+   },
+   "30": {
+    "hadithnumber_first": 3904,
+    "hadithnumber_last": 3925,
+    "arabicnumber_first": 3904,
+    "arabicnumber_last": 3925
+   },
+   "31": {
+    "hadithnumber_first": 3926,
+    "hadithnumber_last": 3968,
+    "arabicnumber_first": 3926,
+    "arabicnumber_last": 3968
+   },
+   "32": {
+    "hadithnumber_first": 3969,
+    "hadithnumber_last": 4008,
+    "arabicnumber_first": 3969,
+    "arabicnumber_last": 4008
+   },
+   "33": {
+    "hadithnumber_first": 4009,
+    "hadithnumber_last": 4019,
+    "arabicnumber_first": 4009,
+    "arabicnumber_last": 4019
+   },
+   "34": {
+    "hadithnumber_first": 4020,
+    "hadithnumber_last": 4158,
+    "arabicnumber_first": 4020,
+    "arabicnumber_last": 4158
+   },
+   "35": {
+    "hadithnumber_first": 4159,
+    "hadithnumber_last": 4213,
+    "arabicnumber_first": 4159,
+    "arabicnumber_last": 4213
+   },
+   "36": {
+    "hadithnumber_first": 4214,
+    "hadithnumber_last": 4239,
+    "arabicnumber_first": 4214,
+    "arabicnumber_last": 4239
+   },
+   "37": {
+    "hadithnumber_first": 4240,
+    "hadithnumber_last": 4278,
+    "arabicnumber_first": 4240,
+    "arabicnumber_last": 4278
+   },
+   "38": {
+    "hadithnumber_first": 4279,
+    "hadithnumber_last": 4290,
+    "arabicnumber_first": 4279,
+    "arabicnumber_last": 4290
+   },
+   "39": {
+    "hadithnumber_first": 4291,
+    "hadithnumber_last": 4350,
+    "arabicnumber_first": 4291,
+    "arabicnumber_last": 4350
+   },
+   "40": {
+    "hadithnumber_first": 4351,
+    "hadithnumber_last": 4493,
+    "arabicnumber_first": 4351,
+    "arabicnumber_last": 4493
+   },
+   "41": {
+    "hadithnumber_first": 4494,
+    "hadithnumber_last": 4595,
+    "arabicnumber_first": 4494,
+    "arabicnumber_last": 4595
+   },
+   "42": {
+    "hadithnumber_first": 4596,
+    "hadithnumber_last": 4772,
+    "arabicnumber_first": 4596,
+    "arabicnumber_last": 4772
+   },
+   "43": {
+    "hadithnumber_first": 4773,
+    "hadithnumber_last": 5274,
+    "arabicnumber_first": 4773,
+    "arabicnumber_last": 5274
+   }
+  }
+ },
+ "hadiths": [
+  {
+   "hadithnumber": 1,
+   "arabicnumber": 1,
+   "text": "Narrated Mughirah ibn Shu'bah: When the Prophet (ﷺ) went (outside) to relieve himself, he went to a far-off place",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih Lighairihi"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Hasan"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 1
+   }
+  },
+  {
+   "hadithnumber": 2,
+   "arabicnumber": 2,
+   "text": "Narrated Jabir ibn Abdullah: When the Prophet (ﷺ) felt the need of relieving himself, he went far off where no one could see him",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih Lighairihi"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 2
+   }
+  },
+  {
+   "hadithnumber": 3,
+   "arabicnumber": 3,
+   "text": "Abu al-Tayyah reported on the authority of a shaykh (an old man):When Abdullah ibn Abbas came to Basrah, people narrated to him traditions from AbuMusa. Therefore Ibn Abbas wrote to him asking him about certain things. In reply AbuMusa wrote to him saying: One day I was in the company of the Messenger of Allah (ﷺ). He wanted to urinate. Then he came to a soft ground at the foot of a wall and urinated. He (the Prophet) then said: If any of you wants to urinate, he should look for a place (like this) for his urination",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Daif"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Daif"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Daif"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 3
+   }
+  },
+  {
+   "hadithnumber": 4,
+   "arabicnumber": 4,
+   "text": "Anas b. Malik reported:When the Apostle of Allaah (sal Allahu alayhi wa sallam) entered the toilet, he used to say (before entering): \"O Allaah, I seek refuge in Thee.\" This is according to the version of Hammad. 'Abd al-Warith has another version :\"I seek refuge in Allaah from male and female devils",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Bukhari (142) Sahih Muslim (375)"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 4
+   }
+  },
+  {
+   "hadithnumber": 5,
+   "arabicnumber": 5,
+   "text": "Another tradition on the authority of Anas has:\" O Allaah, I seek refuge in Thee.\" Shu'bah said: Anas sometimes reported the words: \"I take refuge in Allah",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Shadh"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Shadh"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Sahih"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 5
+   }
+  },
+  {
+   "hadithnumber": 6,
+   "arabicnumber": 6,
+   "text": "Narrated Zayd ibn Arqam: The Messenger of Allah (ﷺ) said: These privies are frequented by the jinns and devils. So when anyone amongst you goes there, he should say: \"I seek refuge in Allah from male and female devils",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Sahih"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 6
+   }
+  },
+  {
+   "hadithnumber": 7,
+   "arabicnumber": 7,
+   "text": "Narrated Salman al-Farsi: It was said to Salman: Your Prophet teaches you everything, even about excrement. He replied: Yes. He has forbidden us to face the qiblah at the time of easing or urinating, and cleansing with right hand, and cleansing with less than three stones, or cleansing with dung or bone",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Muslim (262)"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 7
+   }
+  },
+  {
+   "hadithnumber": 8,
+   "arabicnumber": 8,
+   "text": "Narrated Abu Hurairah:The Apostle of Allaah ( sal Allaahu alayhi wa sallam ) as saying: I am like father to you. When any of you goes to privy, he should not face or turn his back towards the qiblah. He should not cleanse with his right hand. He (the Prophet, sal Allaahu alayhi wa sallam) also commanded the Muslims to use three stones and forbade them to use dung or decayed bone",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Hasan"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 8
+   }
+  },
+  {
+   "hadithnumber": 9,
+   "arabicnumber": 9,
+   "text": "Narrated Abu Ayyub :That he (the Holy Prophet, sal Allahu alayhi wa sallam) said:\"When you go to the privy, neither turn your face nor your back towards the qiblah at the time of excretion or urination, but turn towards the east or the west. (Abu Ayyub said): When we came to Syria, we found that the toilets already built there were facing the qiblah, We turned our faces away from them and begged pardon of Allaah",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Bukhari (394) Sahih Muslim (264)"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 9
+   }
+  },
+  {
+   "hadithnumber": 10,
+   "arabicnumber": 10,
+   "text": "Narrated Ma'qil ibn AbuMa'qil al-Asadi: The Messenger of Allah (ﷺ) has forbidden us to face the two qiblahs at the time of urination or excretion",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Daif"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Munkar"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Daif"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 10
+   }
+  },
+  {
+   "hadithnumber": 11,
+   "arabicnumber": 11,
+   "text": "Marwan al-Asfar said:I saw Ibn Umar make his camel kneel down facing the qiblah, then he sat down urinating in its direction. So I said: AbuAbdurRahman, has this not been forbidden? He replied: Why not, that was forbidden only in open country; but when there is something between you and the qiblah that conceals you , then there is no harm",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 11
+   }
+  },
+  {
+   "hadithnumber": 12,
+   "arabicnumber": 12,
+   "text": "Narrated 'Abd Allaah b. 'Umar :I ascended the roof of the house and saw the Apostle of Allaah ( sal Allaahu alayhi wa sallam) sitting on two bricks facing Jerusalem (Bait al-Maqdis) for relieving himself",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Bukhari (145) Sahih Muslim (266)"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 12
+   }
+  },
+  {
+   "hadithnumber": 13,
+   "arabicnumber": 13,
+   "text": "Narrated Jabir ibn Abdullah: The Prophet of Allah (ﷺ) forbade us to face the qiblah at the time of making water. Then I saw him facing it (qiblah) urinating or easing himself one year before his death",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Hasan"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 13
+   }
+  },
+  {
+   "hadithnumber": 14,
+   "arabicnumber": 14,
+   "text": "Narrated Abdullah ibn Umar: When the Prophet (ﷺ) wanted to relieve himself, he would not raise his garment, until he lowered himself near the ground. Abu DAwud said: This tradition has been transmitted by 'Abd al-Salam b. Harb on the authority of al-A'mash from Anas b. Malik. This chain of narrators is weak (because A'mash's hearing tradition from Anas b. Malik is not established)",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Daif"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 14
+   }
+  },
+  {
+   "hadithnumber": 15,
+   "arabicnumber": 15,
+   "text": "Narrated AbuSa'id al-Khudri: I heard the Messenger of Allah (ﷺ) say: When two persons go together for relieving themselves uncovering their private parts and talking together, Allah, the Great and Majestic, becomes wrathful at this (action). Abu Dawud said: This tradition has been narrated only by 'Ikrimah b. 'Ammar",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Daif"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Daif"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Daif"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 15
+   }
+  },
+  {
+   "hadithnumber": 16,
+   "arabicnumber": 16,
+   "text": "Narrated Ibn 'Umar : A man passed by the Prophet (sal Allaahu alayhi wa sallam ) while he was urinating, and saluted him. The Prophet (sal Allaahu alayhi wa sallam) did not return the salutation to him. Abu Dawud said : It is narrated on the authority of Ibn 'Umar that the Prophet (sal Allaahu alayhi wa sallam) performed tayammum, then he returned the salutation to the man",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Muslim (370)"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 16
+   }
+  },
+  {
+   "hadithnumber": 17,
+   "arabicnumber": 17,
+   "text": "Narrated Muhajir ibn Qunfudh: Muhajir came to the Prophet (ﷺ) while he was urinating. He saluted him. The Prophet (ﷺ) did not return the salutation to him until he performed ablution. He then apologised to him, saying: I disliked remembering Allah except in the state of purification",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 17
+   }
+  },
+  {
+   "hadithnumber": 18,
+   "arabicnumber": 18,
+   "text": "Narrated A'ishah:The Apostle of Allaah ( sal Allaahu alayhi wa sallam ) used to remember Allaah, the Great and Majestic, at all moments",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Muslim (373)"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 18
+   }
+  },
+  {
+   "hadithnumber": 19,
+   "arabicnumber": 19,
+   "text": "Narrated Anas ibn Malik: When the Prophet (ﷺ) entered the privy, he removed his ring. Abu Dawud said: This is a munkar tradition, i.e. it contradicts the well-known version reported by reliable narrators. On the authority of Anas the well-known version says: The Prophet (ﷺ) had a silver ring made for him. Then he cast it off. The misunderstanding is on the part of Hammam (who is the narrator of the previous tradition mentioned in the text). This is transmitted only by Hammam",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Daif"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Munkar"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 19
+   }
+  },
+  {
+   "hadithnumber": 20,
+   "arabicnumber": 20,
+   "text": "Narrated Ibn 'Abbas : The Prophet (sal Allaahu alayhi wa sallam ) passed by two graves. He said : Both (the dead) are being punished, but they are not being punished for a major (sin). One did not safeguard himself from urine. The other carried tales. He then called for a fresh twig and split it into two parts and planted one part on each grave and said: Perhaps their punishment may be mitigated as long as the twigs remain fresh. Another version of Hannad has: \"One of them did not cover himself while urinating.\" This version does not have the words: \"He did not safeguard himself from urine",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Muhyi Al-Din Abdul Hamid",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Bukhari (6052) Sahih Muslim (292)"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 20
+   }
+  }
+ ]
+}

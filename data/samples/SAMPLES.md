@@ -26,11 +26,48 @@ Each sample sits at the same relative path as its raw file, so a script can be p
 | `Perseus/Lane/k0.xml` | TEI header + root `ktb` (element with type="root" and n/key = ktb) | root_elements: 1; entry_elements: 24 | `43cbf969a2cb442fbaa725bcb2d2d875bc2c9771f8f5190e71fe9b4d40f79e0b` |
 | `Perseus/Lane/k1.xml` | TEI header + root `ktb` (element with type="root" and n/key = ktb) | root_elements: 1; entry_elements: 1 | `63c2148d2030b433929d0d8740a2c10d49af5ac977ceab8d0822e9c1836b23b6` |
 | `Perseus/Salmone/salmone.xml` | TEI header + root `ktb` (element with type="root" and n/key = ktb) | root_elements: 1; entry_elements: 32 | `d0986e3819779fbb58cd7fd09d8eb1a2cf4ef7a32a48539d8fd86b0303f25096` |
+| `hadith/fawazahmed0/ara-abudawud.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 5274 | `216139c5f40a8147e700d62ffa3b5b2fe45d0e034f86941a193c598c10056189` |
 | `hadith/fawazahmed0/ara-bukhari.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 7589 | `e34a3402889ca378871da3c5984b7875c680920e93f1c8738ac7afe502179562` |
+| `hadith/fawazahmed0/ara-dehlawi.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 40 | `913fa23adf0a7b62bf8a3fd80f8c8a8efc2f66ac9b7ec950443a701285193d54` |
+| `hadith/fawazahmed0/ara-ibnmajah.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 4343 | `b406e6be81588ab0ec1ddbed32f5fd95bbcdda242c460d88331e82eb5c2bc0aa` |
+| `hadith/fawazahmed0/ara-malik.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 1858 | `088b1f354e110211da006d47e37dd8f8837368f318ed683271f0fdb0f09a3ab5` |
 | `hadith/fawazahmed0/ara-muslim.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 7563 | `194073b24090c5368e4d14a3f55c9e0ef144c7437bd7e5aa83aa4d2bc54a8ea0` |
+| `hadith/fawazahmed0/ara-nasai.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 5765 | `c705983c19bb089c87cd6531aff609bd94d862183ed0859115b0ff991826a956` |
+| `hadith/fawazahmed0/ara-nawawi.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 42 | `91f559b90422005b768bb449426d87d2e6fabbb43ac3a31e5c24c50ca77465e6` |
+| `hadith/fawazahmed0/ara-qudsi.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 40 | `8645482e46b9ab145b3a8b740ffc7dc6902cc1cc0a1845da35b2057ec23bb55a` |
+| `hadith/fawazahmed0/ara-tirmidhi.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 3998 | `408028cd56329ed78edbe3ad443beb96b58e16c3e5bd49f9bc7b0eac77c8820f` |
+| `hadith/fawazahmed0/eng-abudawud.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 5274 | `f6bcf73ad96d2f28296232e201e12963e7b3dd5325572fb88365edbbfb0ecd40` |
 | `hadith/fawazahmed0/eng-bukhari.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 7589 | `b3a10b8d50949e86cec82b0d323ce0eae3e2f713fa2f3daa5361638feb795988` |
+| `hadith/fawazahmed0/eng-dehlawi.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 40 | `73136b1b00bf199b830f1033aac09e3144f8ce7188052af60d31e8df09a5ec00` |
+| `hadith/fawazahmed0/eng-ibnmajah.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 4343 | `5e9479efd403e935ddcf746a709b2727d535a41fe1f496deadc8a43f1d103cd7` |
+| `hadith/fawazahmed0/eng-malik.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 1858 | `fb02a0ae16ebba1a658b107da3b93e72ecb59c2acd871819e2b1f3bd2e90d27b` |
 | `hadith/fawazahmed0/eng-muslim.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 7563 | `2ef51a2a1980fb91e395fbf1580cc9c9413297f54bb8cad271e1499417299488` |
-| `hadith/fawazahmed0/info.json` | Bukhari and Muslim entries only; hadith numbered 1..n | collections: 2 | `cf1ced267ada8f606f95eb84e2b6ddfa87bfa2a6a9dd4cb2a5d9a8c1734f10fb` |
+| `hadith/fawazahmed0/eng-nasai.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 5765 | `4f2aaca4229b96210fdaa887915c69ba99dda8726816856cc8660e996b6b3a1f` |
+| `hadith/fawazahmed0/eng-nawawi.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 42 | `3c8124e3f633a576d1fb6e6a9cb352e162436781b15bc78188c28203ff08743d` |
+| `hadith/fawazahmed0/eng-qudsi.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 40 | `4d9a35148af7b04ec41f6cc3dbaf0bdb82d2f2c93d03052ee229e86dd0f6c53c` |
+| `hadith/fawazahmed0/eng-tirmidhi.json` | metadata + hadith numbered 1..n | hadiths: 20; of: 3998 | `f64f1a5e6f2614e164e3b10138412af322d3959011bf84d67f428f79b3858afb` |
+| `hadith/fawazahmed0/info.json` | entries of the imported collections only; hadith numbered 1..n | collections: 7 | `cf1ced267ada8f606f95eb84e2b6ddfa87bfa2a6a9dd4cb2a5d9a8c1734f10fb` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.JK000466-ara1` | META header + body up to hadith n (or 400 lines) | lines: 135; of: 12101 | `2f9ccd97e6bf4eb2994ca169826dca3fa37b2be73639ca914966f62c8e266088` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.JK000466-ara1.yml` | copied whole (metadata) | bytes: 850 | `a44ef862ecf6d102cb93aed332a7010fb1abac6d19263f38432c95bb9f317a1b` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.ShamAY0033921-ara1` | META header + body up to hadith n (or 400 lines) | lines: 464; of: 3874 | `39b9fff42307d179d551eab84b50a8a6fe45bf95f94a4c2d8eba3832003730db` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.ShamAY0033921-ara1.yml` | copied whole (metadata) | bytes: 716 | `a09f75c2934dba8a543d6a752f459c21beee7e750597bfe80dd3681486340498` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.ShamAY0033922-ara1` | META header + body up to hadith n (or 400 lines) | lines: 464; of: 803 | `38502fd00d8bdf16f06625245411fce8aa2422f4c919143656a271a7833e335a` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.ShamAY0033922-ara1.yml` | copied whole (metadata) | bytes: 714 | `3d5f12cd534d69ee3f22a133c5c65c16eb15b3025657f6b07c73d970f8644ac7` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.ShamAY0033923-ara1` | META header + body up to hadith n (or 400 lines) | lines: 464; of: 8548 | `ada5215fea863c4ed658a98e6b6a2d9f1b9aec7db2ea51cbf0c728748d5fc031` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.ShamAY0033923-ara1.yml` | copied whole (metadata) | bytes: 716 | `754cc273d9087aaee8c768557b56984e1bcadc8ebcedabeb1b938c5f0cda9b09` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.ShamAY0033991-ara1` | META header + body up to hadith n (or 400 lines) | lines: 215; of: 1435 | `bd0bde65c8d3db50de57dfcd73c9bdb3d24caeabbee2f3f5711050ef65fdb53b` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.ShamAY0033991-ara1.yml` | copied whole (metadata) | bytes: 715 | `e509d9f50f7a50f9079a5f0bf5f695ef74fbd44f5f9b17bc32afbce371cb8a0f` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.Shamela0001699-ara1.completed` | META header + body up to hadith n (or 400 lines) | lines: 164; of: 17022 | `1402840d20bf094e127d75450d0e77df82ca2f056c9c426300f6758a3ca1d3fb` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.Shamela0001699-ara1.yml` | copied whole (metadata) | bytes: 596 | `57826929cc4bb82498dbb338965ad3e6ff7f04e2480e0bf00d690eabbc448ab0` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.Shamela0008140-ara1.completed` | META header + body up to hadith n (or 400 lines) | lines: 168; of: 19372 | `6a2eeea73fcaaff727c9aba1c888805f8b8074f8ea998f269bfed2684bf47a9a` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.Shamela0008140-ara1.yml` | copied whole (metadata) | bytes: 496 | `a30c0551cc97597ae2172bb8eed1c1dd935982853d9df9b5faf399dd37ca30a0` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.Shamela0016050-ara1.completed` | META header + body up to hadith n (or 400 lines) | lines: 171; of: 8095 | `db80edfb8b6b67809f1f574953adad06a0c3824aecd40d190244bdf644aec9f6` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.Shamela0016050-ara1.yml` | copied whole (metadata) | bytes: 1129 | `fecc7c45d9d46dda366afa73bfaf2e0f4647c595fdfe12992e8f8d67ab452786` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.Shamela0028107-ara1.completed` | META header + body up to hadith n (or 400 lines) | lines: 311; of: 33721 | `1304b951c657f5f69b66051fd9d60be0faafed9d47a9c49da650c7ae629ca34b` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.Shamela0028107-ara1.yml` | copied whole (metadata) | bytes: 630 | `30d3c265596fce9fc8aedbdb9b5982f0ba216687bc01cf6fd38f7b8ce5718078` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.Shia000901Vols-ara1` | META header + body up to hadith n (or 400 lines) | lines: 159; of: 21608 | `0ff13d9aa8c5246863018e64bc9ec3e72c43a35a8814e2c0c8ebe8c22e51308a` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.Shia000901Vols-ara1.yml` | copied whole (metadata) | bytes: 718 | `7fb0c6d70012e29ff30b1c041de32b996d2b928ce61b0372ab363978b062e92b` |
+| `hadith/openiti/0179MalikIbnAnas.Muwatta.yml` | copied whole (metadata) | bytes: 1092 | `78bffdb850ea2024d0aff1784ef1b361a6bdaf4d1bec865c95c6bed8f3765f1f` |
 | `hadith/openiti/0256Bukhari.Sahih.JK000110-ara1.completed` | META header + body up to hadith n (or 400 lines) | lines: 437; of: 48686 | `69e95684acfde24171d29dd7ba43ff2c8f9b54ade5e3ab0a73899c06671082b7` |
 | `hadith/openiti/0256Bukhari.Sahih.JK000110-ara1.yml` | copied whole (metadata) | bytes: 1529 | `cdbf6ba76dfc918d665f6cab2beb5f7f84d1521d63cdce3d06e946baaa51c4be` |
 | `hadith/openiti/0256Bukhari.Sahih.Shamela0001681-ara1` | META header + body up to hadith n (or 400 lines) | lines: 373; of: 66331 | `16f95173b9ea1927b577ff85dc7e2a8351b8287e4ea9863782c4c5fc87ac8132` |
@@ -41,7 +78,47 @@ Each sample sits at the same relative path as its raw file, so a script can be p
 | `hadith/openiti/0261Muslim.Sahih.ShamAY0033938-ara2.yml` | copied whole (metadata) | bytes: 710 | `17f944ec0f721f3a577aa980d3339def01de24fcc110a777aa382619106537b0` |
 | `hadith/openiti/0261Muslim.Sahih.Shamela0001727-ara1.mARkdown` | META header + body up to hadith n (or 400 lines) | lines: 422; of: 54111 | `8126f063f53504b68d6e9e133cec049c10acf498c501f5f4897013efc1e56d9e` |
 | `hadith/openiti/0261Muslim.Sahih.Shamela0001727-ara1.yml` | copied whole (metadata) | bytes: 1552 | `9a1e125a279ce6c218bd27e1334f46e72bb60a2f8f5397a385b7646314c9f24f` |
+| `hadith/openiti/0273IbnMaja.Sunan.JK000141-ara1` | META header + body up to hadith n (or 400 lines) | lines: 437; of: 21219 | `657694d7a863460a53339a429399b54ad0a7c4c564e53e50d847aaab401290f2` |
+| `hadith/openiti/0273IbnMaja.Sunan.JK000141-ara1.yml` | copied whole (metadata) | bytes: 778 | `dcba587e1e59afcd8027aded1a604f726e9d6deb553a1614bc99ebfb9bc90695` |
+| `hadith/openiti/0273IbnMaja.Sunan.ShamAY0033959-ara1` | META header + body up to hadith n (or 400 lines) | lines: 462; of: 27398 | `d21912e7f7b75ba3c7fad5e38269bf4508000b9f575fc93697dbd71b8ff96457` |
+| `hadith/openiti/0273IbnMaja.Sunan.ShamAY0033959-ara1.yml` | copied whole (metadata) | bytes: 710 | `bced901a0d4397c23767cbf32fa71c219d4ca34cf14ce96279de2f2a1a39a016` |
+| `hadith/openiti/0273IbnMaja.Sunan.Shamela0001198-ara1` | META header + body up to hadith n (or 400 lines) | lines: 173; of: 28456 | `a8ca427804457198efc8cb516bb5ad91da500a9d8fe1a697a7e11e5239a07782` |
+| `hadith/openiti/0273IbnMaja.Sunan.Shamela0001198-ara1.yml` | copied whole (metadata) | bytes: 711 | `c89f1a43e59d11e351d4f7d3a22617daeb967f792f0216db55f65586b3bf7802` |
+| `hadith/openiti/0273IbnMaja.Sunan.Shamela0098138-ara1` | META header + body up to hadith n (or 400 lines) | lines: 437; of: 33648 | `36a9c5e94c227627156b4c7a767671f2ef98dbb29e1d27aab44fd8e204b51a2d` |
+| `hadith/openiti/0273IbnMaja.Sunan.Shamela0098138-ara1.yml` | copied whole (metadata) | bytes: 712 | `a42f84cb13311271610b84b4865f1f6c0a8e8f711c6f63716bd7d15fe75a3062` |
+| `hadith/openiti/0273IbnMaja.Sunan.Shia001731Vols-ara1` | META header + body up to hadith n (or 400 lines) | lines: 158; of: 26068 | `5a79bc58c0d40267ba5825943c4675c19febc49046b115dc49daece752d4b5bd` |
+| `hadith/openiti/0273IbnMaja.Sunan.Shia001731Vols-ara1.yml` | copied whole (metadata) | bytes: 712 | `841705866b8db4ef1924ef905340980774c79a132841c6d573f929d1e4a98bdb` |
+| `hadith/openiti/0273IbnMaja.Sunan.yml` | copied whole (metadata) | bytes: 1085 | `523b23f7e3c52d4503cebd8a4dd5762fe9200b448412b08f6c6c48c4e8f22829` |
+| `hadith/openiti/0275AbuDawudSijistani.Sunan.JK000142-ara1` | META header + body up to hadith n (or 400 lines) | lines: 437; of: 28385 | `94d6fe547384efd2f8b369879775f617cb6283053482dc672ff04fbb5454292e` |
+| `hadith/openiti/0275AbuDawudSijistani.Sunan.JK000142-ara1.yml` | copied whole (metadata) | bytes: 819 | `42eaadf61033c3300af8b98d7f9f09d60714a47e9d4a906024b835432ad2fb53` |
+| `hadith/openiti/0275AbuDawudSijistani.Sunan.ShamAY0033960-ara1` | META header + body up to hadith n (or 400 lines) | lines: 178; of: 40871 | `f1912632e2053e600c1416bed4d7b16aa05f5b033fa3f5f3b5ce91fdda53166d` |
+| `hadith/openiti/0275AbuDawudSijistani.Sunan.ShamAY0033960-ara1.yml` | copied whole (metadata) | bytes: 721 | `a07c09bac91880067934ae38652b14f09da008ae319a4b3b3cd92408ebd2ed5d` |
+| `hadith/openiti/0275AbuDawudSijistani.Sunan.Shamela0001726-ara1` | META header + body up to hadith n (or 400 lines) | lines: 168; of: 38018 | `f153a439d58e7fbeded321cd6ba9cba3b5402c5d3b3286ca3dde9b620d6feef6` |
+| `hadith/openiti/0275AbuDawudSijistani.Sunan.Shamela0001726-ara1.yml` | copied whole (metadata) | bytes: 722 | `b3fc4979be0bca3d1af36ac936173fc9d8b846cc5760fa48328972196c7a6c29` |
+| `hadith/openiti/0275AbuDawudSijistani.Sunan.Shamela0117359-ara1` | META header + body up to hadith n (or 400 lines) | lines: 437; of: 45579 | `997e1e700d4969f03251b83d019bb72d3ba2baa2d63f420fe1bfaf7c43b58c32` |
+| `hadith/openiti/0275AbuDawudSijistani.Sunan.Shamela0117359-ara1.yml` | copied whole (metadata) | bytes: 722 | `380c3496e9059586256beb707909e25856d8bc80f2ff26bf71baf410524f9227` |
+| `hadith/openiti/0275AbuDawudSijistani.Sunan.Shia001733Vols-ara1` | META header + body up to hadith n (or 400 lines) | lines: 136; of: 31109 | `4825b8393224f9900b075168447b1c8f8ba9bcab61f1d4e84498b9ecf4d30e86` |
+| `hadith/openiti/0275AbuDawudSijistani.Sunan.Shia001733Vols-ara1.yml` | copied whole (metadata) | bytes: 722 | `f64b6922a4e4820c3f77a188bff59174e7a46122f79d2fa19fdccf725a860a68` |
+| `hadith/openiti/0275AbuDawudSijistani.Sunan.yml` | copied whole (metadata) | bytes: 1095 | `d29452d735fdeb671df4f48f125eaecd49d7aab314246f62aa5ceaba00eeea76` |
+| `hadith/openiti/0279Tirmidhi.Sunan.JK000140-ara1.completed` | META header + body up to hadith n (or 400 lines) | lines: 437; of: 34117 | `5bc99d3d942ceaa729a83c11389016d940ae11fb0b641a4e012c743f9e44b647` |
+| `hadith/openiti/0279Tirmidhi.Sunan.JK000140-ara1.yml` | copied whole (metadata) | bytes: 1449 | `d68b05896cd0be4f711868cd5333045b5073c2664bcbfa34804ff1471b9f500c` |
+| `hadith/openiti/0279Tirmidhi.Sunan.Shamela0001435-ara1` | META header + body up to hadith n (or 400 lines) | lines: 292; of: 51509 | `965e8032d319ca639eebeac0f213a154acb379e3faaf49fd9a46b1f9289ec6e2` |
+| `hadith/openiti/0279Tirmidhi.Sunan.Shamela0001435-ara1.yml` | copied whole (metadata) | bytes: 698 | `04912a5ec9062fd57bebb5f52098be84083cabe59e156b1c37c42474b4e0b5c9` |
+| `hadith/openiti/0279Tirmidhi.Sunan.Shamela0007895-ara2` | META header + body up to hadith n (or 400 lines) | lines: 317; of: 48373 | `8ac7c1a66705c26ab2c968a691c885c008735def6d748995e747dee44375f270` |
+| `hadith/openiti/0279Tirmidhi.Sunan.Shamela0007895-ara2.yml` | copied whole (metadata) | bytes: 631 | `ad0c3181cf59602df9f6308b7284cfc4a40029e12cfe5b62c03b3a545eda2bfa` |
+| `hadith/openiti/0279Tirmidhi.Sunan.Shia001735Vols-ara3` | META header + body up to hadith n (or 400 lines) | lines: 441; of: 31875 | `3be5a973a7f495cb099a855c204c6cc5cab97e445bb9b7ffa753790cd2ed348d` |
+| `hadith/openiti/0279Tirmidhi.Sunan.Shia001735Vols-ara3.yml` | copied whole (metadata) | bytes: 713 | `31ebd0052c374bcc91aeadfb7a15ec5e614aa61d2bfab4ef7e27848c860b2540` |
+| `hadith/openiti/0279Tirmidhi.Sunan.yml` | copied whole (metadata) | bytes: 1265 | `d6677c14be7dc366a0e33d217e81c5528d3f8399f14ee7c8bf71890a24057ede` |
+| `hadith/openiti/0303Nasai.SunanSughra.JK000130-ara1.mARkdown` | META header + body up to hadith n (or 400 lines) | lines: 437; of: 29764 | `5afdd931303a85babd351afd72063cad455327b13263f16c5de2f6df5f30a4d1` |
+| `hadith/openiti/0303Nasai.SunanSughra.JK000130-ara1.yml` | copied whole (metadata) | bytes: 1330 | `2154fa13a4b705c133141f1650d582a1afe2083721482f121038e96145b9de4c` |
+| `hadith/openiti/0303Nasai.SunanSughra.ShamAY0033998-ara1` | META header + body up to hadith n (or 400 lines) | lines: 286; of: 38246 | `3a744e510487087e6a53320900a96a6fdd6851e886b5244a9b49d5cc6d151957` |
+| `hadith/openiti/0303Nasai.SunanSughra.ShamAY0033998-ara1.yml` | copied whole (metadata) | bytes: 715 | `5ab78df35d175a47ca3a9827ba6a9c0c2d3375fe692f01ba5a9f66e8973c66e3` |
+| `hadith/openiti/0303Nasai.SunanSughra.Shamela0000829-ara1` | META header + body up to hadith n (or 400 lines) | lines: 167; of: 38635 | `be25ffbca47a4274c181e8955c1f91e5abaeabcebb826c0ef1997650ea27c50c` |
+| `hadith/openiti/0303Nasai.SunanSughra.Shamela0000829-ara1.yml` | copied whole (metadata) | bytes: 622 | `7e01bb522f191301ee4d287639a3c98b6f1ea6cf564669c7a4c2ff6ade630d9a` |
+| `hadith/openiti/0303Nasai.SunanSughra.Shia001740Vols-ara1` | META header + body up to hadith n (or 400 lines) | lines: 441; of: 26035 | `2fced1f1908dd773ff0c68a861525ead357af411dedb08925af0919aa6c122f9` |
+| `hadith/openiti/0303Nasai.SunanSughra.Shia001740Vols-ara1.yml` | copied whole (metadata) | bytes: 1257 | `2dd83f658800bcfa3cb19ad281afac96bcc8b364fdbef71e9d7b95833f9fede4` |
+| `hadith/openiti/0303Nasai.SunanSughra.yml` | copied whole (metadata) | bytes: 1075 | `281b471f31df367369a3ea75d5fd7b24a634c19fe4bed260ca648767ff584bec` |
 | `hadith/sanadset/books.csv` | copied whole (small file) | bytes: 48209 | `0e6d45ce409e8fb8d9a246f2ed3d773237a1acc779e9f55b0c026efe87757924` |
 | `hadith/sanadset/hadith_samples.csv` | copied whole (small file) | bytes: 16020 | `50873d1c987d4f977d3d1fe0643a98345323ce08d58a6b6c5715b039f02277a6` |
-| `hadith/sanadset/sanadset.csv` | header + first n rows of the Bukhari and Muslim books (largest book per title) | bukhari: 20; muslim: 20 | `bbe4fd3d9ef797a78c9ddfdc7d31a9d2185c2f7efa0ecee75c9fc46b6dcfb5b3` |
+| `hadith/sanadset/sanadset.csv` | header + first n rows of each imported collection's book (Bukhari, Muslim: largest book per title) | bukhari: 20; muslim: 20; abudawud: 20; tirmidhi: 20; nasai: 20; ibnmajah: 20; malik: 20 | `bbe4fd3d9ef797a78c9ddfdc7d31a9d2185c2f7efa0ecee75c9fc46b6dcfb5b3` |
 | `hadith/sanadset/translated_samples.csv` | copied whole (small file) | bytes: 8399 | `e63b06970ce7c3fe5b580042c16be0c302a237c6876cb0f8df3923e139df9f34` |

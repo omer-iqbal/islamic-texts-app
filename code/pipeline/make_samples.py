@@ -379,17 +379,36 @@ def sample_dictionary(files: list[Path], raw: Path, out_dir: Path, key: str,
 # --------------------------------------------------------------------------
 
 DEFAULT_HADITHS = 20
-HADITH_COLLECTIONS = ("bukhari", "muslim")
-# Sanadset book titles (escaped: no Arabic in code). A collection's book is the
-# largest book whose title holds "sahih" and the compiler's name.
-_SAHIH = "صحيح"
-_COMPILER = {"bukhari": "البخاري", "muslim": "مسلم"}
+HADITH_COLLECTIONS = ("bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah", "malik")
+# Sanadset book titles (escaped: no Arabic in code). Bukhari's and Muslim's book is the
+# largest book whose title holds "sahih" and the compiler's name; the others are named
+# exactly (the same titles as h01's SANADSET_BOOK).
+_SAHIH = "\u0635\u062d\u064a\u062d"
+_COMPILER = {"bukhari": "\u0627\u0644\u0628\u062e\u0627\u0631\u064a", "muslim": "\u0645\u0633\u0644\u0645"}
+_EXACT = {
+    "abudawud": "\u0633\u0646\u0646 \u0623\u0628\u064a \u062f\u0627\u0648\u062f",
+    "tirmidhi": "\u062c\u0627\u0645\u0639 \u0627\u0644\u062a\u0631\u0645\u0630\u064a",
+    "nasai": "\u0633\u0646\u0646 \u0627\u0644\u0646\u0633\u0627\u0626\u0649 \u0627\u0644\u0635\u063a\u0631\u0649",
+    "ibnmajah": "\u0633\u0646\u0646 \u0627\u0628\u0646 \u0645\u0627\u062c\u0647",
+    "malik": "\u0645\u0648\u0637\u0623 \u0645\u0627\u0644\u0643 \u0631\u0648\u0627\u064a\u0629 "
+             "\u064a\u062d\u064a\u0649 \u0627\u0644\u0644\u064a\u062b\u064a",
+}
+
+
+def _sanadset_book_of(title: str) -> str | None:
+    for c, t in _EXACT.items():
+        if title == t:
+            return c
+    for c in ("bukhari", "muslim"):
+        if _SAHIH in title and _COMPILER[c] in title and (c != "muslim" or _COMPILER["bukhari"] not in title):
+            return c
+    return None
 
 
 def sample_hadith(hadith: Path, raw: Path, out_dir: Path, n: int) -> list[Sample]:
     """fawazahmed0 editions: metadata + hadith numbered 1..n (Arabic and
     English keep the same numbers). OpenITI: META header + the first n hadith. Sanadset: its small files whole, and the
-    header + first n rows of the Bukhari and Muslim books of sanadset.csv."""
+    header + first n rows of each imported collection's book of sanadset.csv."""
     import csv
     import json
 
@@ -409,7 +428,7 @@ def sample_hadith(hadith: Path, raw: Path, out_dir: Path, n: int) -> list[Sample
             for v in data.values():
                 v["hadiths"] = [h for h in v.get("hadiths", []) if float(h["hadithnumber"]) < n + 1]
             counts = {"collections": len(data)}
-            rule = "Bukhari and Muslim entries only; hadith numbered 1..n"
+            rule = "entries of the imported collections only; hadith numbered 1..n"
         else:
             total = len(data["hadiths"])
             data["hadiths"] = [h for h in data["hadiths"] if float(h["hadithnumber"]) < n + 1]
@@ -459,11 +478,11 @@ def sample_hadith(hadith: Path, raw: Path, out_dir: Path, n: int) -> list[Sample
             header = next(rd)
             b = header.index("Book")
             for row in rd:
-                for c in HADITH_COLLECTIONS:
-                    if _SAHIH in row[b] and _COMPILER[c] in row[b] and (c != "muslim" or _COMPILER["bukhari"] not in row[b]):
-                        sizes[c][row[b]] += 1
-                        if sizes[c][row[b]] <= n:
-                            books[c].append(row)
+                c = _sanadset_book_of(row[b])
+                if c is not None:
+                    sizes[c][row[b]] += 1
+                    if sizes[c][row[b]] <= n:
+                        books[c].append(row)
         with dst.open("w", encoding="utf-8", newline="") as f:
             w = csv.writer(f)
             w.writerow(header)
@@ -473,7 +492,7 @@ def sample_hadith(hadith: Path, raw: Path, out_dir: Path, n: int) -> list[Sample
                 rows = [r for r in books[c] if r[b] == main]
                 w.writerows(rows)
                 counts[c] = len(rows)
-        out.append(sample(src, dst, "header + first n rows of the Bukhari and Muslim books (largest book per title)", counts))
+        out.append(sample(src, dst, "header + first n rows of each imported collection's book (Bukhari, Muslim: largest book per title)", counts))
     return out
 
 

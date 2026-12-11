@@ -1,0 +1,865 @@
+{
+ "metadata": {
+  "name": "Jami At Tirmidhi",
+  "sections": {
+   "0": "",
+   "1": "The Book on Purification",
+   "2": "The Book on Salat (Prayer)",
+   "3": "The Book on Al-Witr",
+   "4": "The Book on the Day of Friday",
+   "5": "The Book on the Two Eids",
+   "6": "The Book on Traveling",
+   "7": "The Book on Zakat",
+   "8": "The Book on Fasting",
+   "9": "The Book on Hajj",
+   "10": "The Book on Jana''iz (Funerals)",
+   "11": "The Book on Marriage",
+   "12": "The Book on Suckling",
+   "13": "The Book on Divorce and Li'an",
+   "14": "The Book on Business",
+   "15": "The Chapters On Judgements From The Messenger of Allah",
+   "16": "The Book on Blood Money",
+   "17": "The Book on Legal Punishments (Al-Hudud)",
+   "18": "The Book on Hunting",
+   "19": "The Book on Sacrifices",
+   "20": "The Book on Vows and Oaths",
+   "21": "The Book on Military Expeditions",
+   "22": "The Book on Virtues of Jihad",
+   "23": "The Book on Jihad",
+   "24": "The Book on Clothing",
+   "25": "The Book on Food",
+   "26": "The Book on Drinks",
+   "27": "Chapters on Righteousness And Maintaining Good Relations With Relatives",
+   "28": "Chapters on Medicine",
+   "29": "Chapters On Inheritance",
+   "30": "Chapters On Wasaya (Wills and Testament)",
+   "31": "Chapters On Wala' And Gifts",
+   "32": "Chapters On Al-Qadar",
+   "33": "Chapters On Al-Fitan",
+   "34": "Chapters On Dreams",
+   "35": "Chapters On Witnesses",
+   "36": "Chapters On Zuhd",
+   "37": "Chapters on the description of the Day of Judgement, Ar-Riqaq, and Al-Wara'",
+   "38": "Chapters on the description of Paradise",
+   "39": "The Book on the Description of Hellfire",
+   "40": "The Book on Faith",
+   "41": "Chapters on Knowledge",
+   "42": "Chapters on Seeking Permission",
+   "43": "Chapters on Manners",
+   "44": "Chapters on Parables",
+   "45": "Chapters on The Virtues of the Qur'an",
+   "46": "Chapters on Recitation",
+   "47": "Chapters on Tafsir",
+   "48": "Chapters on Supplication",
+   "49": "Chapters on Virtues"
+  },
+  "section_details": {
+   "0": {
+    "hadithnumber_first": 0,
+    "hadithnumber_last": 0,
+    "arabicnumber_first": 0,
+    "arabicnumber_last": 0
+   },
+   "1": {
+    "hadithnumber_first": 1,
+    "hadithnumber_last": 148,
+    "arabicnumber_first": 1,
+    "arabicnumber_last": 148
+   },
+   "2": {
+    "hadithnumber_first": 149,
+    "hadithnumber_last": 451,
+    "arabicnumber_first": 149,
+    "arabicnumber_last": 451
+   },
+   "3": {
+    "hadithnumber_first": 452,
+    "hadithnumber_last": 487,
+    "arabicnumber_first": 452,
+    "arabicnumber_last": 487
+   },
+   "4": {
+    "hadithnumber_first": 488,
+    "hadithnumber_last": 529,
+    "arabicnumber_first": 488,
+    "arabicnumber_last": 529
+   },
+   "5": {
+    "hadithnumber_first": 530,
+    "hadithnumber_last": 543,
+    "arabicnumber_first": 530,
+    "arabicnumber_last": 543
+   },
+   "6": {
+    "hadithnumber_first": 544,
+    "hadithnumber_last": 616,
+    "arabicnumber_first": 544,
+    "arabicnumber_last": 616
+   },
+   "7": {
+    "hadithnumber_first": 617,
+    "hadithnumber_last": 681,
+    "arabicnumber_first": 617,
+    "arabicnumber_last": 681
+   },
+   "8": {
+    "hadithnumber_first": 682,
+    "hadithnumber_last": 808,
+    "arabicnumber_first": 682,
+    "arabicnumber_last": 808
+   },
+   "9": {
+    "hadithnumber_first": 809,
+    "hadithnumber_last": 964,
+    "arabicnumber_first": 809,
+    "arabicnumber_last": 964
+   },
+   "10": {
+    "hadithnumber_first": 965,
+    "hadithnumber_last": 1079,
+    "arabicnumber_first": 965,
+    "arabicnumber_last": 1079
+   },
+   "11": {
+    "hadithnumber_first": 1080,
+    "hadithnumber_last": 1145,
+    "arabicnumber_first": 1080,
+    "arabicnumber_last": 1145
+   },
+   "12": {
+    "hadithnumber_first": 1146,
+    "hadithnumber_last": 1174,
+    "arabicnumber_first": 1146,
+    "arabicnumber_last": 1174
+   },
+   "13": {
+    "hadithnumber_first": 1175,
+    "hadithnumber_last": 1204,
+    "arabicnumber_first": 1175,
+    "arabicnumber_last": 1204
+   },
+   "14": {
+    "hadithnumber_first": 1205,
+    "hadithnumber_last": 1321,
+    "arabicnumber_first": 1205,
+    "arabicnumber_last": 1321
+   },
+   "15": {
+    "hadithnumber_first": 1322,
+    "hadithnumber_last": 1385,
+    "arabicnumber_first": 1322,
+    "arabicnumber_last": 1385
+   },
+   "16": {
+    "hadithnumber_first": 1386,
+    "hadithnumber_last": 1422,
+    "arabicnumber_first": 1386,
+    "arabicnumber_last": 1422
+   },
+   "17": {
+    "hadithnumber_first": 1423,
+    "hadithnumber_last": 1463,
+    "arabicnumber_first": 1423,
+    "arabicnumber_last": 1463
+   },
+   "18": {
+    "hadithnumber_first": 1464,
+    "hadithnumber_last": 1492,
+    "arabicnumber_first": 1464,
+    "arabicnumber_last": 1492
+   },
+   "19": {
+    "hadithnumber_first": 1493,
+    "hadithnumber_last": 1523,
+    "arabicnumber_first": 1493,
+    "arabicnumber_last": 1523
+   },
+   "20": {
+    "hadithnumber_first": 1524,
+    "hadithnumber_last": 1547,
+    "arabicnumber_first": 1524,
+    "arabicnumber_last": 1547
+   },
+   "21": {
+    "hadithnumber_first": 1548,
+    "hadithnumber_last": 1618,
+    "arabicnumber_first": 1548,
+    "arabicnumber_last": 1618
+   },
+   "22": {
+    "hadithnumber_first": 1619,
+    "hadithnumber_last": 1669,
+    "arabicnumber_first": 1619,
+    "arabicnumber_last": 1669
+   },
+   "23": {
+    "hadithnumber_first": 1670,
+    "hadithnumber_last": 1719,
+    "arabicnumber_first": 1670,
+    "arabicnumber_last": 1719
+   },
+   "24": {
+    "hadithnumber_first": 1720,
+    "hadithnumber_last": 1787,
+    "arabicnumber_first": 1720,
+    "arabicnumber_last": 1787
+   },
+   "25": {
+    "hadithnumber_first": 1788,
+    "hadithnumber_last": 1860,
+    "arabicnumber_first": 1788,
+    "arabicnumber_last": 1860
+   },
+   "26": {
+    "hadithnumber_first": 1861,
+    "hadithnumber_last": 1896,
+    "arabicnumber_first": 1861,
+    "arabicnumber_last": 1896
+   },
+   "27": {
+    "hadithnumber_first": 1897,
+    "hadithnumber_last": 2035,
+    "arabicnumber_first": 1897,
+    "arabicnumber_last": 2035
+   },
+   "28": {
+    "hadithnumber_first": 2036,
+    "hadithnumber_last": 2089,
+    "arabicnumber_first": 2036,
+    "arabicnumber_last": 2089
+   },
+   "29": {
+    "hadithnumber_first": 2090,
+    "hadithnumber_last": 2115,
+    "arabicnumber_first": 2090,
+    "arabicnumber_last": 2115
+   },
+   "30": {
+    "hadithnumber_first": 2116,
+    "hadithnumber_last": 2124,
+    "arabicnumber_first": 2116,
+    "arabicnumber_last": 2124
+   },
+   "31": {
+    "hadithnumber_first": 2125,
+    "hadithnumber_last": 2132,
+    "arabicnumber_first": 2125,
+    "arabicnumber_last": 2132
+   },
+   "32": {
+    "hadithnumber_first": 2133,
+    "hadithnumber_last": 2298,
+    "arabicnumber_first": 2133,
+    "arabicnumber_last": 2298
+   },
+   "33": {
+    "hadithnumber_first": 2158,
+    "hadithnumber_last": 2269,
+    "arabicnumber_first": 2158,
+    "arabicnumber_last": 2269
+   },
+   "34": {
+    "hadithnumber_first": 2270,
+    "hadithnumber_last": 2294,
+    "arabicnumber_first": 2270,
+    "arabicnumber_last": 2294
+   },
+   "35": {
+    "hadithnumber_first": 2295,
+    "hadithnumber_last": 2303,
+    "arabicnumber_first": 2295,
+    "arabicnumber_last": 2303
+   },
+   "36": {
+    "hadithnumber_first": 2304,
+    "hadithnumber_last": 2414,
+    "arabicnumber_first": 2304,
+    "arabicnumber_last": 2414
+   },
+   "37": {
+    "hadithnumber_first": 2415,
+    "hadithnumber_last": 2522,
+    "arabicnumber_first": 2415,
+    "arabicnumber_last": 2522
+   },
+   "38": {
+    "hadithnumber_first": 2523,
+    "hadithnumber_last": 2735,
+    "arabicnumber_first": 2523,
+    "arabicnumber_last": 2735
+   },
+   "39": {
+    "hadithnumber_first": 2573,
+    "hadithnumber_last": 2795,
+    "arabicnumber_first": 2573,
+    "arabicnumber_last": 2795
+   },
+   "40": {
+    "hadithnumber_first": 2606,
+    "hadithnumber_last": 2644,
+    "arabicnumber_first": 2606,
+    "arabicnumber_last": 2644
+   },
+   "41": {
+    "hadithnumber_first": 2645,
+    "hadithnumber_last": 2687,
+    "arabicnumber_first": 2645,
+    "arabicnumber_last": 2687
+   },
+   "42": {
+    "hadithnumber_first": 2688,
+    "hadithnumber_last": 2734,
+    "arabicnumber_first": 2688,
+    "arabicnumber_last": 2734
+   },
+   "43": {
+    "hadithnumber_first": 2736,
+    "hadithnumber_last": 2858,
+    "arabicnumber_first": 2736,
+    "arabicnumber_last": 2858
+   },
+   "44": {
+    "hadithnumber_first": 2859,
+    "hadithnumber_last": 2874,
+    "arabicnumber_first": 2859,
+    "arabicnumber_last": 2874
+   },
+   "45": {
+    "hadithnumber_first": 2875,
+    "hadithnumber_last": 2926,
+    "arabicnumber_first": 2875,
+    "arabicnumber_last": 2926
+   },
+   "46": {
+    "hadithnumber_first": 2927,
+    "hadithnumber_last": 2949,
+    "arabicnumber_first": 2927,
+    "arabicnumber_last": 2949
+   },
+   "47": {
+    "hadithnumber_first": 2950,
+    "hadithnumber_last": 3723,
+    "arabicnumber_first": 2950,
+    "arabicnumber_last": 3723
+   },
+   "48": {
+    "hadithnumber_first": 3370,
+    "hadithnumber_last": 3604.1,
+    "arabicnumber_first": 3370,
+    "arabicnumber_last": 3604.1
+   },
+   "49": {
+    "hadithnumber_first": 3605,
+    "hadithnumber_last": 3956,
+    "arabicnumber_first": 3605,
+    "arabicnumber_last": 3956
+   }
+  }
+ },
+ "hadiths": [
+  {
+   "hadithnumber": 1,
+   "arabicnumber": 1,
+   "text": "Ibn `Umar narrated that:the Prophet said: \"Salat will not be accepted without purification, nor Charity from Ghulul.\" Hannad said in his narration, \"except with purification\" [Abu `Eisa said: This Hadith is the most correct thing on this topic, and the best. There are also narrations on this topic from Abu Al-Malih, from his father; and Abu Hurairah and Anas. And Abu Al-Malih bin Usamah's name is `Amir, and they also say it was Zaid bin Usamah bin `Umair Al-Hudhali]",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Bukhari And Muslim"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 1
+   }
+  },
+  {
+   "hadithnumber": 2,
+   "arabicnumber": 2,
+   "text": "Abu Hurairah narrated that :Allah's Messenger said: \"When a Muslim, or believer, performs Wudu', washing his face, every evil that he looked at with his eyes leaves with the water - or with the last drop of water, or an expression similar to that - and when he washes his hands, every evil he did with his hands leaves with the water - or with the last drop of water - until he becomes free of sin",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Bashar Awad Maarouf",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Muslim"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 2
+   }
+  },
+  {
+   "hadithnumber": 3,
+   "arabicnumber": 3,
+   "text": "Ali narrated that :the Prophet, said: \"The key to Salat is the purification, its Tahrlm is the Takblr, and its Tahlil is the Taslim",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Bashar Awad Maarouf",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Hasan"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 3
+   }
+  },
+  {
+   "hadithnumber": 4,
+   "arabicnumber": 4,
+   "text": "Jabir bin 'Abdullah, may Allah be pleased with them, narrated that :Allah's Messenger said: \"The key to Paradise is Salat, and the key to Salat is Wudu",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih Lighairihi"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 4
+   }
+  },
+  {
+   "hadithnumber": 5,
+   "arabicnumber": 5,
+   "text": "Anas bin Malik said:\"When the Prophet entered the toilet he would say: 'O Allah Indeed I seek refuge in You.'\" Shu'bah (one of the narrators) said: \"Another time he said: 'I seek refuge in You from AI-Khubthi and al-Khablth.' Or: 'Al-Khubthi and Al-Khaba'ith",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Sahih Bukhari And Muslim"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 5
+   }
+  },
+  {
+   "hadithnumber": 6,
+   "arabicnumber": 6,
+   "text": "Anas bin Malik said:\"When the Prophet would enter the toilet 'He said: \"O Allah! Indeed I seek refuge in You from Al-Khubith and Al- Khaba'ith",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Bashar Awad Maarouf",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 6
+   }
+  },
+  {
+   "hadithnumber": 7,
+   "arabicnumber": 7,
+   "text": "Aishah, [may Allah be pleased with her] said:\"When the Prophet would exit the toilet he would say: 'Ghufranak",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Sahih"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 7
+   }
+  },
+  {
+   "hadithnumber": 8,
+   "arabicnumber": 8,
+   "text": "Abu Ayyub Al-Ansari narrated that :Allah's Messenger said: \"When one of you arrives to defecate, then let none of you face the Qiblah while defecating, nor while urinating. And do not have your back towards it, but have it east of you or west of you",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 8
+   }
+  },
+  {
+   "hadithnumber": 9,
+   "arabicnumber": 9,
+   "text": "Jabir bin Abdullah said:\"The Prophet prohibited us from facing the Qiblah while urinating. Then i saw him facing it a year before he died",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Bashar Awad Maarouf",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Hasan"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 9
+   }
+  },
+  {
+   "hadithnumber": 10,
+   "arabicnumber": 10,
+   "text": "Abu Qatadah narrated that :he saw the Prophet urinating while facing the Qiblah. Qutaibah narrated that to us, he said: \"Ibn Lahi'ah informed us.\" Jabir's Hadlth about the Prophet is more correct than the Hadith of Ibn Lahi'ah. Ibn Lahi'ah is weak according to the scholars of Hadith. He was graded weak by Yahya bin Sa'eed Al-Qattan, and others, [due to his memorization]",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Daif Isnaad"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Daif Isnaad"
+    },
+    {
+     "name": "Bashar Awad Maarouf",
+     "grade": "Daif"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 10
+   }
+  },
+  {
+   "hadithnumber": 11,
+   "arabicnumber": 11,
+   "text": "Ibn 'Umar said:\"One day I climbed on Hafsah's house, and I saw the Prophet relieving himself while facing Ash-Sham, with his back toward the Ka'bah",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Bashar Awad Maarouf",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 11
+   }
+  },
+  {
+   "hadithnumber": 12,
+   "arabicnumber": 12,
+   "text": "Aishah said:\"Whoever narrated to you that the Prophet would urinate while standing; then do not believe him. He would not urinate except while squatting.\" [He said:] There are narrations on this topic from Umar, Buraidah, [and Abdur-Rahman bin Hasanah]",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Daif"
+    },
+    {
+     "name": "Bashar Awad Maarouf",
+     "grade": "Daif"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 12
+   }
+  },
+  {
+   "hadithnumber": 13,
+   "arabicnumber": 13,
+   "text": "Hudhaifah narrated:\"Allah's Messenger came to a waste area used by people, so he urinated on it while standing. I brought him the (water for) Wudu. Then I left to be away from him, but he called me until I was behind him. So he performed Wudu and wiped (Masaba) over his Khuff",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 13
+   }
+  },
+  {
+   "hadithnumber": 14,
+   "arabicnumber": 14,
+   "text": "Anas, may Allah Most High be pleased with him, said:\"When the Prophet wanted to relieve himself, he would not raise his garment until he was close to the ground",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 14
+   }
+  },
+  {
+   "hadithnumber": 15,
+   "arabicnumber": 15,
+   "text": "Abdullah bin Abu Qatadah narrated from his father:\"The Prophet prohibited that a man should touch his penis with his right hand",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Bashar Awad Maarouf",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 15
+   }
+  },
+  {
+   "hadithnumber": 16,
+   "arabicnumber": 16,
+   "text": "Abdur-Rahman bin Yazld said, :\"They said to Salman, 'Your Prophet taught you about everything, even defecating?' So Salman said, 'Yes. He prohibited us from facing the Qiblah when defecating and urinating, performing Istinja with the right hand, using less than three stones for Istinja, and using dung or bones for Istinja",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Bashar Awad Maarouf",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Muslim"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 16
+   }
+  },
+  {
+   "hadithnumber": 17,
+   "arabicnumber": 17,
+   "text": "Abdullah said:\"Allah's Messenger went out to relieve himself. So he said: 'Bring me tree stones.'\" He said, \"So I came with two stones and a piece of dung. So he took the two stones, and left the dung. He said: 'It is Riks (a degenerative or filthy thing)",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 17
+   }
+  },
+  {
+   "hadithnumber": 18,
+   "arabicnumber": 18,
+   "text": "Abdullah bin Mas'ud narrated that :Allah's Messenger said: \"Do not perform Istinja, with dung, nor with bones. For indeed it is provisions for your brothers among the Jinn",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Daif"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Bukhari And Muslim"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 18
+   }
+  },
+  {
+   "hadithnumber": 19,
+   "arabicnumber": 19,
+   "text": "Aishah said:\"Encourage your Husbands to clean themselves with water, for I am too shy of them, and Allah's Messenger would do that",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Bashar Awad Maarouf",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 19
+   }
+  },
+  {
+   "hadithnumber": 20,
+   "arabicnumber": 20,
+   "text": "Al-Mughirah bin Shu'bah said:I was with the Prophet on a journey. The Prophet had to relieve himself, so he went far away",
+   "grades": [
+    {
+     "name": "Ahmad Muhammad Shakir",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Bashar Awad Maarouf",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Hasan"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 20
+   }
+  }
+ ]
+}

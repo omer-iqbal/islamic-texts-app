@@ -1,0 +1,835 @@
+{
+ "metadata": {
+  "name": "Sunan an Nasai",
+  "sections": {
+   "0": "",
+   "1": "The Book of Purification",
+   "2": "The Book of Water",
+   "3": "The Book of Menstruation and Istihadah",
+   "4": "The Book of Ghusl and Tayammum",
+   "5": "The Book of Salah",
+   "6": "The Book of the Times (of Prayer)",
+   "7": "The Book of the Adhan (The Call to Prayer)",
+   "8": "The Book of the Masjids",
+   "9": "The Book of the Qiblah",
+   "10": "The Book of Leading the Prayer (Al-Imamah)",
+   "11": "The Book of the Commencement of the Prayer",
+   "12": "The Book of The At-Tatbiq (Clasping One's Hands Together)",
+   "13": "The Book of Forgetfulness (In Prayer)",
+   "14": "The Book of Jumu'ah (Friday Prayer)",
+   "15": "The Book of Shortening the Prayer When Traveling",
+   "16": "The Book of Eclipses",
+   "17": "The Book of Praying for Rain (Al-Istisqa')",
+   "18": "The Book of the Fear Prayer",
+   "19": "The Book of the Prayer for the Two 'Eids",
+   "20": "The Book of Qiyam Al-Lail (The Night Prayer) and Voluntary Prayers During the Day",
+   "21": "The Book of Funerals",
+   "22": "The Book of Fasting",
+   "23": "The Book of Zakah",
+   "24": "The Book of Hajj",
+   "25": "The Book of Jihad",
+   "26": "The Book of Marriage",
+   "27": "The Book of Divorce",
+   "28": "The Book of Horses, Races and Shooting",
+   "29": "The Book of Endowments",
+   "30": "The Book of Wills",
+   "31": "The Book of Presents",
+   "32": "The Book of Gifts",
+   "33": "The Book of ar-Ruqba",
+   "34": "The Book of 'Umra",
+   "35": "The Book of Agriculture",
+   "36": "The Book of the Kind Treatment of Women",
+   "37": "The Book of Fighting [The Prohibition of Bloodshed]",
+   "38": "The Book of Distribution of Al-Fay'",
+   "39": "The Book of al-Bay'ah",
+   "40": "The Book of al-'Aqiqah",
+   "41": "The Book of al-Fara' and al-'Atirah",
+   "42": "The Book of Hunting and Slaughtering",
+   "43": "The Book of ad-Dahaya (Sacrifices)",
+   "44": "The Book of Financial Transactions",
+   "45": "The Book of Oaths (qasamah), Retaliation and Blood Money",
+   "46": "The Book of Cutting off the Hand of the Thief",
+   "47": "The Book Of Faith and its Signs",
+   "48": "The Book of Adornment",
+   "49": "The Book of the Etiquette of Judges",
+   "50": "The Book of Seeking Refuge with Allah",
+   "51": "The Book of Drinks"
+  },
+  "section_details": {
+   "0": {
+    "hadithnumber_first": 0,
+    "hadithnumber_last": 0,
+    "arabicnumber_first": 0,
+    "arabicnumber_last": 0
+   },
+   "1": {
+    "hadithnumber_first": 1,
+    "hadithnumber_last": 324,
+    "arabicnumber_first": 1,
+    "arabicnumber_last": 324
+   },
+   "2": {
+    "hadithnumber_first": 325,
+    "hadithnumber_last": 347,
+    "arabicnumber_first": 325,
+    "arabicnumber_last": 347
+   },
+   "3": {
+    "hadithnumber_first": 348,
+    "hadithnumber_last": 395,
+    "arabicnumber_first": 348,
+    "arabicnumber_last": 395
+   },
+   "4": {
+    "hadithnumber_first": 396,
+    "hadithnumber_last": 447,
+    "arabicnumber_first": 396,
+    "arabicnumber_last": 447
+   },
+   "5": {
+    "hadithnumber_first": 448,
+    "hadithnumber_last": 493,
+    "arabicnumber_first": 448,
+    "arabicnumber_last": 493
+   },
+   "6": {
+    "hadithnumber_first": 494,
+    "hadithnumber_last": 625,
+    "arabicnumber_first": 494,
+    "arabicnumber_last": 625
+   },
+   "7": {
+    "hadithnumber_first": 626,
+    "hadithnumber_last": 687,
+    "arabicnumber_first": 626,
+    "arabicnumber_last": 687
+   },
+   "8": {
+    "hadithnumber_first": 688,
+    "hadithnumber_last": 741,
+    "arabicnumber_first": 688,
+    "arabicnumber_last": 741
+   },
+   "9": {
+    "hadithnumber_first": 742,
+    "hadithnumber_last": 776,
+    "arabicnumber_first": 742,
+    "arabicnumber_last": 776
+   },
+   "10": {
+    "hadithnumber_first": 777,
+    "hadithnumber_last": 875,
+    "arabicnumber_first": 777,
+    "arabicnumber_last": 875
+   },
+   "11": {
+    "hadithnumber_first": 876,
+    "hadithnumber_last": 1028,
+    "arabicnumber_first": 876,
+    "arabicnumber_last": 1028
+   },
+   "12": {
+    "hadithnumber_first": 1029,
+    "hadithnumber_last": 1178,
+    "arabicnumber_first": 1029,
+    "arabicnumber_last": 1178
+   },
+   "13": {
+    "hadithnumber_first": 1179,
+    "hadithnumber_last": 1366,
+    "arabicnumber_first": 1179,
+    "arabicnumber_last": 1366
+   },
+   "14": {
+    "hadithnumber_first": 1367,
+    "hadithnumber_last": 1432,
+    "arabicnumber_first": 1367,
+    "arabicnumber_last": 1432
+   },
+   "15": {
+    "hadithnumber_first": 1433,
+    "hadithnumber_last": 1458,
+    "arabicnumber_first": 1433,
+    "arabicnumber_last": 1458
+   },
+   "16": {
+    "hadithnumber_first": 1459,
+    "hadithnumber_last": 1503,
+    "arabicnumber_first": 1459,
+    "arabicnumber_last": 1503
+   },
+   "17": {
+    "hadithnumber_first": 1504,
+    "hadithnumber_last": 1528,
+    "arabicnumber_first": 1504,
+    "arabicnumber_last": 1528
+   },
+   "18": {
+    "hadithnumber_first": 1529,
+    "hadithnumber_last": 1555,
+    "arabicnumber_first": 1529,
+    "arabicnumber_last": 1555
+   },
+   "19": {
+    "hadithnumber_first": 1556,
+    "hadithnumber_last": 1597,
+    "arabicnumber_first": 1556,
+    "arabicnumber_last": 1597
+   },
+   "20": {
+    "hadithnumber_first": 1598,
+    "hadithnumber_last": 1817,
+    "arabicnumber_first": 1598,
+    "arabicnumber_last": 1817
+   },
+   "21": {
+    "hadithnumber_first": 1818,
+    "hadithnumber_last": 2089,
+    "arabicnumber_first": 1818,
+    "arabicnumber_last": 2089
+   },
+   "22": {
+    "hadithnumber_first": 2090,
+    "hadithnumber_last": 2434,
+    "arabicnumber_first": 2090,
+    "arabicnumber_last": 2434
+   },
+   "23": {
+    "hadithnumber_first": 2435,
+    "hadithnumber_last": 2618,
+    "arabicnumber_first": 2435,
+    "arabicnumber_last": 2618
+   },
+   "24": {
+    "hadithnumber_first": 2619,
+    "hadithnumber_last": 3084,
+    "arabicnumber_first": 2619,
+    "arabicnumber_last": 3084
+   },
+   "25": {
+    "hadithnumber_first": 3085,
+    "hadithnumber_last": 3195,
+    "arabicnumber_first": 3085,
+    "arabicnumber_last": 3195
+   },
+   "26": {
+    "hadithnumber_first": 3196,
+    "hadithnumber_last": 3388,
+    "arabicnumber_first": 3196,
+    "arabicnumber_last": 3388
+   },
+   "27": {
+    "hadithnumber_first": 3389,
+    "hadithnumber_last": 3560,
+    "arabicnumber_first": 3389,
+    "arabicnumber_last": 3560
+   },
+   "28": {
+    "hadithnumber_first": 3561,
+    "hadithnumber_last": 3593,
+    "arabicnumber_first": 3561,
+    "arabicnumber_last": 3593
+   },
+   "29": {
+    "hadithnumber_first": 3594,
+    "hadithnumber_last": 3610,
+    "arabicnumber_first": 3594,
+    "arabicnumber_last": 3610
+   },
+   "30": {
+    "hadithnumber_first": 3611,
+    "hadithnumber_last": 3671,
+    "arabicnumber_first": 3611,
+    "arabicnumber_last": 3671
+   },
+   "31": {
+    "hadithnumber_first": 3672,
+    "hadithnumber_last": 3687,
+    "arabicnumber_first": 3672,
+    "arabicnumber_last": 3687
+   },
+   "32": {
+    "hadithnumber_first": 3688,
+    "hadithnumber_last": 3705,
+    "arabicnumber_first": 3688,
+    "arabicnumber_last": 3705
+   },
+   "33": {
+    "hadithnumber_first": 3706,
+    "hadithnumber_last": 3719,
+    "arabicnumber_first": 3706,
+    "arabicnumber_last": 3719
+   },
+   "34": {
+    "hadithnumber_first": 3720,
+    "hadithnumber_last": 3760,
+    "arabicnumber_first": 3720,
+    "arabicnumber_last": 3760
+   },
+   "35": {
+    "hadithnumber_first": 3761,
+    "hadithnumber_last": 3856,
+    "arabicnumber_first": 3761,
+    "arabicnumber_last": 3856
+   },
+   "36": {
+    "hadithnumber_first": 3939,
+    "hadithnumber_last": 3965,
+    "arabicnumber_first": 3939,
+    "arabicnumber_last": 3965
+   },
+   "37": {
+    "hadithnumber_first": 3966,
+    "hadithnumber_last": 4132,
+    "arabicnumber_first": 3966,
+    "arabicnumber_last": 4132
+   },
+   "38": {
+    "hadithnumber_first": 4133,
+    "hadithnumber_last": 4148,
+    "arabicnumber_first": 4133,
+    "arabicnumber_last": 4148
+   },
+   "39": {
+    "hadithnumber_first": 4149,
+    "hadithnumber_last": 4211,
+    "arabicnumber_first": 4149,
+    "arabicnumber_last": 4211
+   },
+   "40": {
+    "hadithnumber_first": 4212,
+    "hadithnumber_last": 4221,
+    "arabicnumber_first": 4212,
+    "arabicnumber_last": 4221
+   },
+   "41": {
+    "hadithnumber_first": 4222,
+    "hadithnumber_last": 4262,
+    "arabicnumber_first": 4222,
+    "arabicnumber_last": 4262
+   },
+   "42": {
+    "hadithnumber_first": 4263,
+    "hadithnumber_last": 4360,
+    "arabicnumber_first": 4263,
+    "arabicnumber_last": 4360
+   },
+   "43": {
+    "hadithnumber_first": 4361,
+    "hadithnumber_last": 4448,
+    "arabicnumber_first": 4361,
+    "arabicnumber_last": 4448
+   },
+   "44": {
+    "hadithnumber_first": 4449,
+    "hadithnumber_last": 4705,
+    "arabicnumber_first": 4449,
+    "arabicnumber_last": 4705
+   },
+   "45": {
+    "hadithnumber_first": 4706,
+    "hadithnumber_last": 4869,
+    "arabicnumber_first": 4706,
+    "arabicnumber_last": 4869
+   },
+   "46": {
+    "hadithnumber_first": 4870,
+    "hadithnumber_last": 4984,
+    "arabicnumber_first": 4870,
+    "arabicnumber_last": 4984
+   },
+   "47": {
+    "hadithnumber_first": 4985,
+    "hadithnumber_last": 5039,
+    "arabicnumber_first": 4985,
+    "arabicnumber_last": 5039
+   },
+   "48": {
+    "hadithnumber_first": 5040,
+    "hadithnumber_last": 5378,
+    "arabicnumber_first": 5040,
+    "arabicnumber_last": 5378
+   },
+   "49": {
+    "hadithnumber_first": 5379,
+    "hadithnumber_last": 5427,
+    "arabicnumber_first": 5379,
+    "arabicnumber_last": 5427
+   },
+   "50": {
+    "hadithnumber_first": 5428,
+    "hadithnumber_last": 5539,
+    "arabicnumber_first": 5428,
+    "arabicnumber_last": 5539
+   },
+   "51": {
+    "hadithnumber_first": 5540,
+    "hadithnumber_last": 5758,
+    "arabicnumber_first": 5540,
+    "arabicnumber_last": 5758
+   }
+  }
+ },
+ "hadiths": [
+  {
+   "hadithnumber": 1,
+   "arabicnumber": 1,
+   "text": "It was narrated from Abu Hurairah that the Prophet (ﷺ) said:\"When any one of you wakes from sleep, let him not dip his hand in (the water he uses for) his Wudu' until he has washed it three times, for none of you knows where his hand spent the night",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Muslim"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 1
+   }
+  },
+  {
+   "hadithnumber": 2,
+   "arabicnumber": 2,
+   "text": "It was narrated that Huthaifah said:\"When the Messenger of Allah (ﷺ) got up at night, he would brush his mouth with the Siwak",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 2
+   }
+  },
+  {
+   "hadithnumber": 3,
+   "arabicnumber": 3,
+   "text": "It was narrated that Abu Musa said:\"I came to the Messenger of Allah (ﷺ) when he was using the Siwak, and the end of the Siwak was on his toungue, and he was saying, \"'A','a",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 3
+   }
+  },
+  {
+   "hadithnumber": 4,
+   "arabicnumber": 4,
+   "text": "It was narrated from Abu Burdah that Abu Musa said:\"I came to the Prophet (ﷺ) when he was using the Siwak and with me were two men of the Ash'aris - one on my right and the other on my left - who were seeking to be appointed as officials. I said: 'By the One Who sent you as a Prophet with the truth, they did not tell me why they wanted to come with me and I did not realize that they were seeking to be appointed as officials.' And I could see his Siwak beneath his lip, then it slipped and he said: 'We do not' - or; 'We will never appoint as an official anyone who seeks that. Rather you should go.'\" So he sent his (Abu Musa) to Yemen, then he sent Mu'adh bin Jabal to go after him - may Allah be pleased with them",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 4
+   }
+  },
+  {
+   "hadithnumber": 5,
+   "arabicnumber": 5,
+   "text": "Abdur-Rahman bin Abu 'Atiq said:\"My father told me: 'I heard 'Aishah say, (narrating) from the Prophet (ﷺ): \"Siwak is a means of purification for the mouth and is pleasing to the Lord",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 5
+   }
+  },
+  {
+   "hadithnumber": 6,
+   "arabicnumber": 6,
+   "text": "It was narrated that Anas bin Malik said:\"The Messenger of Allah (ﷺ) said: 'I have indeed urged you with regard to the Siwak",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Bukhari"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 6
+   }
+  },
+  {
+   "hadithnumber": 7,
+   "arabicnumber": 7,
+   "text": "It was narrated from Abu Hurairah that the Messenger of Allah (ﷺ) said:\"Were it not that it would be too difficult for my Ummah, I would have commanded them to use the Siwak at (the time of) every Salah",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 7
+   }
+  },
+  {
+   "hadithnumber": 8,
+   "arabicnumber": 8,
+   "text": "It was narrated from Al-Miqdam - Abu Shuraih - that his father said:\"I said to 'Aishah: 'What did the Prophet (ﷺ) start with when he entered his house?' She said: 'The Siwak",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Muslim"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 8
+   }
+  },
+  {
+   "hadithnumber": 9,
+   "arabicnumber": 9,
+   "text": "It was narrated from Abu Hurairah that the Messenger of Allah (ﷺ) said:\"The Fitrah are five: Circumcision, removing the pubes, trimming the mustache, clipping the nails, and plucking the armpit hairs",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 9
+   }
+  },
+  {
+   "hadithnumber": 10,
+   "arabicnumber": 10,
+   "text": "It was narrated that Abu Hurairah said:\"The Messenger of Allah (ﷺ) said: 'The Fitrah are five: Trimming the mustache, plucking the armpit hairs, clipping the nails, removing the pubes, and circumcision",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Hasan"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 10
+   }
+  },
+  {
+   "hadithnumber": 11,
+   "arabicnumber": 11,
+   "text": "It was narrated from Abu Hurairah that the Prophet (ﷺ) said:\"The Fitrah are five: Circumcision, shaving the pubes, plucking the armpit hairs, clipping the nails and taking from the mustache",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 11
+   }
+  },
+  {
+   "hadithnumber": 12,
+   "arabicnumber": 12,
+   "text": "It was narrated from Ibn 'Umar that the Messenger of Allah (ﷺ) said:\"The deeds connected to the Fitrah are: Clipping the nails, removing the mustache and shaving the pubes",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Bukhari"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 12
+   }
+  },
+  {
+   "hadithnumber": 13,
+   "arabicnumber": 13,
+   "text": "It was narrated that Zaid bin Arqam said:\"The Messenger of Allah (ﷺ) said: 'Whoever does not trim his mustache, he is not from one of us",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 13
+   }
+  },
+  {
+   "hadithnumber": 14,
+   "arabicnumber": 14,
+   "text": "It was narrated that Anas bin Malik said:\"A time limit was set for us, by the Messenger of Allah (ﷺ), regarding trimming the mustache, clipping the nails and plucking the pubes; we were not to leave that for more than forty days,\" on one occasion he said: \"Forty nights",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Muslim"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 14
+   }
+  },
+  {
+   "hadithnumber": 15,
+   "arabicnumber": 15,
+   "text": "It was narrated from Ibn 'Umar that the Prophet (ﷺ) said:\"Trim the mustache and let the beard grow",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 15
+   }
+  },
+  {
+   "hadithnumber": 16,
+   "arabicnumber": 16,
+   "text": "It was narrated that 'Abdur-Rahman bin Abi Qurad said:\"I went out with the Messenger of Allah (ﷺ) to an isolated area, and when he wanted to relieve himself he moved far away",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Hasan"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 16
+   }
+  },
+  {
+   "hadithnumber": 17,
+   "arabicnumber": 17,
+   "text": "It was narrated from Al-Mughirah bin Shu'bah that when the Prophet (ﷺ) would go away (to relieve himself) he would go far away. He went to relieve himself when he was on one of his journeys, and said:\"Bring me (water for) Wudu'.\" So I brought him (water for) Wudu', and he performed Wudu' and wiped over his Khuffs. The Shaikh [1] said: \"Isma'il (one of the narrators) is Ibn Ja'far bin Abi Kathir Al-Qari. [1] Meaning the author, and it appears that Ibn As-Sunni who heard the text, said this",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 17
+   }
+  },
+  {
+   "hadithnumber": 18,
+   "arabicnumber": 18,
+   "text": "It was narrated that Hudhaifah said:\"I was walking with the Messenger of Allah (ﷺ) and he came to some people's garbage dump and urinated while standing up. I turned to go away, but he called me back (to conceal him), and I was just behind him. Then when he had finished, he performed Wudu' and wiped over his Khuffs",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 18
+   }
+  },
+  {
+   "hadithnumber": 19,
+   "arabicnumber": 19,
+   "text": "It was narrated that Anas bin Malik said:\"The Messenger of Allah (ﷺ) entered Al-Khala' (the toilet) and said: 'Allahumma inni a'uthu bika min al-khubuthi wal-khaba'ith (O Allah, I seek refuge with You from male and female devils).\"[1] [1] See Ma'alam As-Sunan by Al-Khattabi. And Al-Khala' is the area one relieves oneself in. It refers to outside or other than that, it should not be understood to mean toilet only",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 19
+   }
+  },
+  {
+   "hadithnumber": 20,
+   "arabicnumber": 20,
+   "text": "It was narrated from Rafi' bin Ishaq that he heard Abu Ayyub Al-Ansari say - when he was in Egypt:\"By Allah, I do not know what I should do with these Karais (toilets). The Messenger of Allah (ﷺ) said: 'When any one of you goes to defecate or urinate, let him not face toward the Qiblah, nor turn his back towards it",
+   "grades": [
+    {
+     "name": "Abu Ghuddah",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Sahih"
+    }
+   ],
+   "reference": {
+    "book": 1,
+    "hadith": 20
+   }
+  }
+ ]
+}

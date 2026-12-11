@@ -10,4 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-11 | Hadith import and Lane linking (h01, h02) | `code/pipeline/h01_hadith_import.py`, `h02_hadith_lane.py`, `make_samples.py`, the `test_app_bundle` hadith fixture, `data/samples/hadith/`, `code/app/lib/src/content.dart` (uncommitted edits) |
+| 2026-12-11 | Hadith collections import: phone check of the five new collections (session "Hadith collections import pipeline") | none until the phone is reconnected; then "phone" |

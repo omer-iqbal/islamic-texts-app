@@ -178,8 +178,8 @@ review sheet. Rules (your decisions):
   number not printed, number: text differs, no sunnah.com match.
 - Bukhari 1 (v1.1): the print numbers the opening chapter title 1 as well; a near-empty unit whose
   number repeats is now replaced by the hadith of that number.
-- Not yet: the other collections (sources downloaded; reference edition per book to choose),
-  vowels for chapter titles and introductions (no witness has them),.
+- The other collections: see "The Sunan and the Muwatta" below.
+- Not yet: vowels for chapter titles and introductions (no witness has them).
 - Bukhari's books (v1.3, v1.4): the Shamela digitisation has no kitab headings at all; its 50
   other headings are 47 empty part breaks and 3 chapter titles written without "baab" (Bukhari 1's
   chapter among them). So the books are sunnah.com's 97, whose hadith numbers are the print's:
@@ -200,6 +200,85 @@ review sheet. Rules (your decisions):
   book number (Muslim's Iman is 1; the introduction has none).
 - Deterministic (v1.2): ties in the witness alignment are broken in a fixed order, so two runs
   give the same text; chapter titles cut at a stray `</span>` are joined back (43).
+
+### The Sunan and the Muwatta (h01 v1.8, 2026-12-11)
+
+Five more collections, each imported like Bukhari: the print's letters, vowels from Sanadset
+then fawazahmed0, Sanadset's isnad/matn split, English from fawazahmed0 `eng-*`. One collection
+was taken end to end (h01, h02, app, phone) before the next. All OpenITI copies carry no vowel
+marks (0.000 marks per letter in every copy, counted).
+
+**Format "sunan"** (h01 `sunan_heading`): a Shamela copy whose hadith are headed
+`### <level> N - ` with the number as printed, `baab` chapters, and kitab / abwab divisions.
+Each collection's config gives the hadith level, the division levels and the page-marker
+style ("heading": `PageVxxPyyy` follows a heading and gives its page, `[sad: N]` starts page N
+inside the text; "end": the usual OpenITI end-of-page marker). A number printed twice in a row
+is one hadith; a long heading title that Shamela wrapped onto the next line is joined back.
+Hadith keys are `<collection>:<printed number>`; fawazahmed0 records are matched by number.
+
+**Books**: sunnah.com's ranges (fawazahmed0 `section_details`), as for Bukhari, since the
+print's numbers are sunnah.com's. Each book takes the Arabic title of the print division
+whose first hadith is the book's first (nearest within 2; a kitab before its abwab); a book
+with none takes the print's chapter title at its first hadith. Divisions that start no
+sunnah.com book (abwab inside a kitab) keep their title as a chapter title. The badge is
+sunnah.com's book number.
+
+#### Sunan Abi Dawud
+
+| | |
+|---|---|
+| Base print copy | `0275AbuDawudSijistani.Sunan.Shamela0001726-ara1`: ed. Muhammad Muhyi al-Din Abd al-Hamid, al-Maktaba al-'Asriyya, Sidon-Beirut, 4 vols (Shamela 1726) |
+| Why | Numbered kitab headings (`### $ N - kitab`, 40), 1,867 `baab` chapters, every hadith headed with its printed number, volume/page. Shamela 117359 (al-Arna'ut, al-Risala 2009, 7 vols) is a copyrighted modern edition with apparatus; JK000142 and Shia001733 have no headings |
+| Numbering | Muhyi al-Din's numbers = sunnah.com's: 5,274 printed (10 printed twice in a row), all 1-5,274 present, every fawazahmed0 number printed; print N vs fawazahmed0 N: 4,227 pairs at >= 0.99 similarity, 971 at >= 0.95, 9 below 0.5 |
+| Books | sunnah.com's 43 (its Salat is split in six, as the print's tafri' abwab): 42 start at a print division (40 `$` headings and 2 `| abwab`), named from it; Divination and Omens (3904) takes the chapter title at its first hadith |
+| Sanadset | book "Sunan Abi Dawud" (exact title), 4,569 rows: 4,559 placed, so 4,555 hadith have the isnad/matn split |
+| English | fawazahmed0 `eng-abudawud`: Ahmad Hasan (sunnah.com's credit; fawazahmed0 says "Unknown"). 5,272 hadith (2 empty in fawazahmed0). Copyright as for Bukhari: private build only |
+
+#### Jami' al-Tirmidhi
+
+| | |
+|---|---|
+| Base print copy | `0279Tirmidhi.Sunan.Shamela0001435-ara1`: ed. Ahmad Shakir (vols 1-2), Muhammad Fu'ad Abd al-Baqi (3), Ibrahim 'Atwah 'Awad (4-5), Mustafa al-Babi al-Halabi, Cairo, 2nd ed. 1395/1975 (Shamela 1435) |
+| Why | Levels `|` division (`N - abwab ...`, Arabic-Indic digits, 51), `||` baab (2,217), `|||` hadith numbered as printed; volume/page (end-of-page markers). JK000140 is the same edition (Dar Ihya' al-Turath reprint) without Shamela's page layout; Shia001735 (another edition) has no headings |
+| Numbering | The edition's = sunnah.com's: 3,937 printed (1-3,955; 14 printed twice in a row; 18 sunnah.com numbers not printed, in the review sheet). Print N vs fawazahmed0 N: 2,706 at >= 0.95, 8 below 0.5 |
+| Books | sunnah.com's 49, all starting at a print division and named from it; 2 divisions start no sunnah.com book and stay chapter titles. fawazahmed0's `section_details` last numbers overlap (book 32 "2133-2298"); a book now runs to the next one's first hadith (Bukhari and Abu Dawud unchanged by this) |
+| Sanadset | "Jami' al-Tirmidhi": 3,752 rows placed, 62 not; 3,702 hadith with the split |
+| English | fawazahmed0 `eng-tirmidhi`: Abu Khaliyl (sunnah.com's credit), 3,871 hadith |
+| Note | Shamela 1435 marks the matn with `@MATN@`; the tag is removed (Sanadset's split is used) |
+
+#### Sunan al-Nasa'i (al-Mujtaba, al-Sunan al-Sughra)
+
+| | |
+|---|---|
+| Base print copy | `0303Nasai.SunanSughra.Shamela0000829-ara1`: ed. 'Abd al-Fattah Abu Ghudda, Maktab al-Matbu'at al-Islamiyya, Aleppo, 2nd ed. 1406/1986, 8 vols (Shamela 829) |
+| Why | Levels `|` kitab (numbered), `||` chapter (1,872 of 2,530 written without "baab", as al-Nasa'i's tarajim are), `|||` hadith numbered as printed; volume/page. JK000130 is the same edition with fewer markers; ShamAY0033998 has no headings |
+| Numbering | Abu Ghudda's = sunnah.com's: 5,757 printed (1-5,758; 11 twice in a row; 1 not printed). Print N vs fawazahmed0 N: 4,477 at >= 0.99, 1,106 at >= 0.95, 2 below 0.5 |
+| Books | sunnah.com's 51, all named from the print's kitab headings |
+| Sanadset | "Sunan al-Nasa'i al-Sughra": 5,648 placed, 20 not; 5,622 hadith with the split |
+| English | fawazahmed0 `eng-nasai`: Nasiruddin al-Khattab (sunnah.com's credit), 5,671 hadith |
+| Note | The copy ends 5,679 paragraphs with a "0" glued to the last word (a digitisation artefact, no other copy has it): removed |
+
+#### Sunan Ibn Majah
+
+| | |
+|---|---|
+| Base print copy | `0273IbnMaja.Sunan.Shamela0001198-ara1`: ed. Muhammad Fu'ad Abd al-Baqi, Dar Ihya' al-Kutub al-'Arabiyya (Faysal 'Isa al-Babi al-Halabi), 2 vols (Shamela 1198) |
+| Why | The same layout as Abu Dawud (`| N -` hadith, `| baab`, `| kitab`); Abd al-Baqi's numbers are the standard. Shamela 98138 is al-Arna'ut's (al-Risala 2009, copyrighted apparatus); JK000141 (Dar al-Fikr) and Shia001731 have no headings |
+| Numbering | Abd al-Baqi's = sunnah.com's: all 4,341. One number is printed a second time out of sequence (..., n, n+12, n+1, ...): that heading's text joins the hadith before it (hadith are keyed by number). Print N vs fawazahmed0 N: 3,316 at >= 0.95, 1 below 0.5 |
+| Books | sunnah.com's 38, including its book 0 (1-266), which is the print's opening division *Iftitah al-kitab*; all named from the print's divisions |
+| Sanadset | "Sunan Ibn Majah": 4,331 placed, 5 not; 4,324 hadith with the split |
+| English | fawazahmed0 `eng-ibnmajah`: Nasiruddin al-Khattab (sunnah.com's credit), 4,336 hadith |
+
+#### Muwatta Malik
+
+| | |
+|---|---|
+| Recension | **Yahya ibn Yahya al-Laythi's**, in all three: the print copy chosen, fawazahmed0 (sunnah.com) and Sanadset ("Muwatta Malik, riwayat Yahya al-Laythi"). Checked by content: 1,776 of the 1,829 non-empty fawazahmed0 records place in the print (1,433 at >= 0.99), 1,753 of them in the kitab of the same number; sunnah.com's 61 books are the print's 61 kitab. The other OpenITI copies: Shamela 16050 is al-Shaybani's recension (not used); 28107 is al-A'zami's edition (Zayed Foundation 2004, copyrighted apparatus, its own numbering); 8140 is Bashshar 'Awwad's (al-Risala); JK000466 has no headings |
+| Base print copy | `0179MalikIbnAnas.Muwatta.Shamela0001699-ara1.completed`: ed. Muhammad Fu'ad Abd al-Baqi, Dar Ihya' al-Turath al-'Arabi, Beirut (Shamela 1699) |
+| Numbering | Abd al-Baqi numbers hadith **within each kitab** (`# N - ` paragraphs, not headings): 1,826 hadith (6 numbers printed twice in a row). sunnah.com numbers within books differently (only 749 of the placed records share the in-book number: it counts Malik's own statements apart, among others). So the keys are `malik:<order in the print>` (as Muslim's), `print_number` is Abd al-Baqi's in-book number, and fawazahmed0 is matched by content (`sunnah_com`, `sunnah_com_inbook` kept as refs). The app shows the in-book number; book ranges are per kitab (1-31 ...) |
+| Books | The print's 61 kitab (it has headings), English names by the majority of their sunnah.com records |
+| Sanadset | 1,766 placed, 54 not; 1,703 hadith with the split |
+| English | fawazahmed0 `eng-malik`: Aisha Abdurrahman Bewley (sunnah.com's credit), 1,696 hadith |
 
 ### Word analysis and Lane links (h02, 2026-12-11)
 

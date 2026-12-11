@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -33,6 +34,14 @@ def build_content(out: Path) -> Path:
             code = common.load_script(script).run(common.SAMPLES_DIR, db, out / "r", partial=True)
             assert code == 0, script
         assert common.load_script("07_lane_links.py").run(db, out / "r", partial=True) == 0, "07_lane_links.py"
+        h01 = common.load_script("h01_hadith_import.py")
+        code = h01.run(common.SAMPLES_DIR, db, review_csv=out / "hadith_review.csv", report=out / "r" / "h01.md")
+        assert code == 0, "h01_hadith_import.py"
+        assert (out / "hadith_review.csv").exists(), "h01 writes the review sheet it is given"
+    # h02's analyser workers import it by name, so it runs as its own process
+    h02 = subprocess.run([sys.executable, "-I", str(PIPELINE / "h02_hadith_lane.py"), "--db", str(db),
+                          "--reports", str(out / "r"), "--workers", "1"], capture_output=True)
+    assert h02.returncode == 0, "h02_hadith_lane.py"
     return db
 
 
@@ -101,8 +110,16 @@ class Bundle(unittest.TestCase):
         finally:
             lane.close()
         manifest = json.loads((self.assets / "bundle.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(manifest["outputs"]), {"content.sqlite", "lane.sqlite"})
+        self.assertEqual(set(manifest["outputs"]), {"content.sqlite", "lane.sqlite", "hadith.sqlite"})
         self.assertEqual(manifest["tables"]["word"], 6439)
+        hadith = sqlite3.connect(self.assets / "hadith.sqlite")
+        try:
+            colls = {r[0] for r in hadith.execute("SELECT collection FROM hadith")}
+            self.assertEqual(colls, {"bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah", "malik"})
+            self.assertEqual(hadith.execute("SELECT count(*) FROM hadith h LEFT JOIN hadith_text t "
+                                            "ON t.hadith_key = h.key WHERE t.hadith_key IS NULL").fetchone(), (0,))
+        finally:
+            hadith.close()
 
     def test_no_lane(self):
         make_raw(self.raw, ALL_PAGES)

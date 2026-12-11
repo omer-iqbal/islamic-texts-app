@@ -1,0 +1,225 @@
+{
+ "metadata": {
+  "name": "Forty Hadith of Shah Waliullah Dehlawi",
+  "sections": {
+   "0": "",
+   "1": "Forty Hadith of Shah Waliullah Dehlawi"
+  },
+  "section_details": {
+   "0": {
+    "hadithnumber_first": 0,
+    "hadithnumber_last": 0,
+    "arabicnumber_first": 0,
+    "arabicnumber_last": 0
+   },
+   "1": {
+    "hadithnumber_first": 1,
+    "hadithnumber_last": 40,
+    "arabicnumber_first": 1,
+    "arabicnumber_last": 40
+   }
+  }
+ },
+ "hadiths": [
+  {
+   "hadithnumber": 1,
+   "arabicnumber": 1,
+   "text": "لَیْسَ الْخَبَرُ کَالْمُعَایَنَةِ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 1
+   }
+  },
+  {
+   "hadithnumber": 2,
+   "arabicnumber": 2,
+   "text": "الْحَرْبُ خُدَعَةٌ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 2
+   }
+  },
+  {
+   "hadithnumber": 3,
+   "arabicnumber": 3,
+   "text": "الْمُسْلِمُ مِرْآةُ الْمُسْلِمِ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 3
+   }
+  },
+  {
+   "hadithnumber": 4,
+   "arabicnumber": 4,
+   "text": "الْمُسْتَشَارُ مُؤتَمَنٌ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 4
+   }
+  },
+  {
+   "hadithnumber": 5,
+   "arabicnumber": 5,
+   "text": "الدَّالُّ عَلَی الْخَیْرِ کَفَاعِلِهِ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 5
+   }
+  },
+  {
+   "hadithnumber": 6,
+   "arabicnumber": 6,
+   "text": "إِسْتَعِیْنُوْا عَلَی الْحَوَائِجِ بِالْکِتْمَانِ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 6
+   }
+  },
+  {
+   "hadithnumber": 7,
+   "arabicnumber": 7,
+   "text": "إِتَّقُوْا النَّارَ وَلَوْ بِشِقِّ تَمْرَةٍ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 7
+   }
+  },
+  {
+   "hadithnumber": 8,
+   "arabicnumber": 8,
+   "text": "الدُّنْیَا سِجْنُ الْمُؤمِنِ وَ جَنَّةُ الْکَافِرِ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 8
+   }
+  },
+  {
+   "hadithnumber": 9,
+   "arabicnumber": 9,
+   "text": "الْحَیَاءُ خَیْرٌ کُلُّهُ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 9
+   }
+  },
+  {
+   "hadithnumber": 10,
+   "arabicnumber": 10,
+   "text": "عِدَةُ الْمُؤمِنِ کَاَخْذِ الْکَفِّ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 10
+   }
+  },
+  {
+   "hadithnumber": 11,
+   "arabicnumber": 11,
+   "text": "لَا یَحِلُّ لِمُؤمِنٍ اَنْ یَّجُهْرَ أخَاهُ فَوقَ ثَلَاثَةِ أیَّامٍ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 11
+   }
+  },
+  {
+   "hadithnumber": 12,
+   "arabicnumber": 12,
+   "text": "لَیْسَ مِنَّا مَنْ غَشَّنَا",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 12
+   }
+  },
+  {
+   "hadithnumber": 13,
+   "arabicnumber": 13,
+   "text": "مَا قَلَّ وَكَفَى خَيْرٌ مِمَّا كَثُرَ وَأَلْهَى",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 13
+   }
+  },
+  {
+   "hadithnumber": 14,
+   "arabicnumber": 14,
+   "text": "الرَّاجِعُ فِيْ هِبَتِهِ کَالرَّاجِعِ فِيْ قَیْئِهِ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 14
+   }
+  },
+  {
+   "hadithnumber": 15,
+   "arabicnumber": 15,
+   "text": "الْبَلَاءُ مُوَکِّلٌ بِالْمَنْطِقِ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 15
+   }
+  },
+  {
+   "hadithnumber": 16,
+   "arabicnumber": 16,
+   "text": "النَّاسُ کَأسْنَانِ الْمُشْطِ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 16
+   }
+  },
+  {
+   "hadithnumber": 17,
+   "arabicnumber": 17,
+   "text": "الْغِنَى غِنَى النَّفْسِ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 17
+   }
+  },
+  {
+   "hadithnumber": 18,
+   "arabicnumber": 18,
+   "text": "الْسَّعِیْدُ مَنْ وُّعِظَ بِغَیْرِهِ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 18
+   }
+  },
+  {
+   "hadithnumber": 19,
+   "arabicnumber": 19,
+   "text": "وَ إِنَّ مِنَ الشِّعْرِ لَحِکْمَةً وَاِنَّ مِنَ الْبَیَانِ لَسِحْرًا",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 19
+   }
+  },
+  {
+   "hadithnumber": 20,
+   "arabicnumber": 20,
+   "text": "عَفْوُ الْمُلُوْكِ إِبْقَاءٌ لِلْمُلْكِ",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 20
+   }
+  }
+ ]
+}

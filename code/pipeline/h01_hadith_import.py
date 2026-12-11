@@ -1,4 +1,4 @@
-"""h01 - Hadith import: Sahih al-Bukhari and Sahih Muslim (plan 9.2, step 3).
+"""h01 - Hadith import: Bukhari, Muslim and the Sunan (plan 9.2, step 3).
 
 Our text is the printed edition's text (decided 2026-12-11): the letters come
 from the print (OpenITI/Shamela digitisation), the vowels from the two
@@ -6,6 +6,8 @@ vowelled digital witnesses, and every numbering scheme is kept.
 
     print   Bukhari: al-Sultaniyya / Dar Tawq al-Najat (Shamela 1681)
             Muslim:  Abd al-Baqi, Dar Ihya' al-Turath (Shamela 1727)
+            Abu Dawud: Muhyi al-Din Abd al-Hamid, al-Maktaba al-'Asriyya (Shamela 1726)
+            (the other collections: see COLLECTIONS and docs/hadith-sources.md)
             letters, books, chapters, chapter introductions, volume/page,
             print numbers (Bukhari number; Muslim in-book and Abd al-Baqi)
     Sanadset  vowels (first choice), isnad / matn split, narrator names
@@ -17,7 +19,7 @@ letters (print letters always win). Differences go to the review sheet.
 
 Reads
     data/raw/hadith/openiti/<print files>, data/raw/hadith/sanadset/sanadset.csv,
-    data/raw/hadith/fawazahmed0/{ara,eng}-{bukhari,muslim}.json
+    data/raw/hadith/fawazahmed0/{ara,eng}-<collection>.json
     data/overrides/hadith_review.csv    your decisions (kept across runs)
 
 Writes (output/content/content.sqlite)
@@ -41,7 +43,7 @@ Output rules: counts only on the console and in the report. The review sheet
 holds Arabic words (that is its purpose); it is for you, not for the agent.
 
 Usage (from the project root)
-    python code/pipeline/h01_hadith_import.py
+    .venv\\Scripts\\python.exe -I code/pipeline/h01_hadith_import.py [--db PATH]
 """
 
 from __future__ import annotations
@@ -66,7 +68,7 @@ chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.7"
+VERSION = "1.8"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -76,7 +78,7 @@ COLLECTIONS = {
     "bukhari": {
         "print": "0256Bukhari.Sahih.Shamela0001681-ara1",
         "name_en": "Sahih al-Bukhari",
-        "name_ar": "صحيح البخاري",
+        "name_ar": "\u0635\u062d\u064a\u062d \u0627\u0644\u0628\u062e\u0627\u0631\u064a",
         "compiler": "Muhammad ibn Isma'il al-Bukhari", "death_ah": 256,
         "edition": "al-Sultaniyya (Bulaq 1311 AH), reprint Dar Tawq al-Najat 1422 AH, ed. Muhammad Zuhayr al-Nasir; "
                    "digitisation Shamela 1681 via OpenITI",
@@ -85,20 +87,121 @@ COLLECTIONS = {
     "muslim": {
         "print": "0261Muslim.Sahih.Shamela0001727-ara1.mARkdown",
         "name_en": "Sahih Muslim",
-        "name_ar": "صحيح مسلم",
+        "name_ar": "\u0635\u062d\u064a\u062d \u0645\u0633\u0644\u0645",
         "compiler": "Muslim ibn al-Hajjaj al-Naysaburi", "death_ah": 261,
         "edition": "ed. Muhammad Fu'ad Abd al-Baqi, Dar Ihya' al-Turath al-'Arabi; digitisation Shamela 1727 via OpenITI",
         "numbering": "in-book number per kitab and Abd al-Baqi number, as printed; sunnah.com numbers kept as refs",
     },
+    # The Sunan (2026-12-11). format "sunan": a Shamela copy whose hadith are headed
+    # "### <hadith_level> N - " with the number as printed (= sunnah.com's), with "baab"
+    # chapters and kitab/abwab divisions (every heading at a division level is one); the
+    # books are sunnah.com's ranges, named from the print's divisions. pages: "heading" =
+    # "PageVxxPyyy" follows a heading and gives its page, "[sad: N]" starts page N inside the
+    # text; "end" = the usual OpenITI marker at the end of each page.
+    "abudawud": {
+        "print": "0275AbuDawudSijistani.Sunan.Shamela0001726-ara1",
+        "format": "sunan",
+        "name_en": "Sunan Abi Dawud",
+        "name_ar": "\u0633\u0646\u0646 \u0623\u0628\u064a \u062f\u0627\u0648\u062f",
+        "compiler": "Abu Dawud Sulayman ibn al-Ash'ath al-Sijistani", "death_ah": 275,
+        "edition": "ed. Muhammad Muhyi al-Din Abd al-Hamid, al-Maktaba al-'Asriyya, Sidon-Beirut (4 vols); "
+                   "digitisation Shamela 1726 via OpenITI",
+        "numbering": "Muhyi al-Din Abd al-Hamid's numbers, as printed; = sunnah.com",
+        "hadith_level": "|", "division_levels": ("$",), "pages": "heading",
+    },
+    "tirmidhi": {
+        "print": "0279Tirmidhi.Sunan.Shamela0001435-ara1",
+        "format": "sunan",
+        "name_en": "Jami' al-Tirmidhi",
+        "name_ar": "\u062c\u0627\u0645\u0639 \u0627\u0644\u062a\u0631\u0645\u0630\u064a",
+        "compiler": "Abu 'Isa Muhammad ibn 'Isa al-Tirmidhi", "death_ah": 279,
+        "edition": "ed. Ahmad Muhammad Shakir (vols 1-2), Muhammad Fu'ad Abd al-Baqi (3), Ibrahim 'Atwah 'Awad (4-5), "
+                   "Mustafa al-Babi al-Halabi, Cairo, 2nd ed. 1395/1975; digitisation Shamela 1435 via OpenITI",
+        "numbering": "the edition's numbers, as printed; = sunnah.com",
+        "hadith_level": "|||", "division_levels": ("|",), "pages": "end",
+    },
+    "nasai": {
+        "print": "0303Nasai.SunanSughra.Shamela0000829-ara1",
+        "format": "sunan",
+        "name_en": "Sunan al-Nasa'i",
+        "name_ar": "\u0633\u0646\u0646 \u0627\u0644\u0646\u0633\u0627\u0626\u064a",
+        "compiler": "Abu 'Abd al-Rahman Ahmad ibn Shu'ayb al-Nasa'i", "death_ah": 303,
+        "edition": "al-Mujtaba min al-Sunan (al-Sunan al-Sughra), ed. 'Abd al-Fattah Abu Ghudda, Maktab al-Matbu'at "
+                   "al-Islamiyya, Aleppo, 2nd ed. 1406/1986 (8 vols); digitisation Shamela 829 via OpenITI",
+        "numbering": "Abu Ghudda's numbers, as printed; = sunnah.com",
+        "hadith_level": "|||", "division_levels": ("|",), "pages": "heading", "trailing_zero": True,
+    },
+    "ibnmajah": {
+        "print": "0273IbnMaja.Sunan.Shamela0001198-ara1",
+        "format": "sunan",
+        "name_en": "Sunan Ibn Majah",
+        "name_ar": "\u0633\u0646\u0646 \u0627\u0628\u0646 \u0645\u0627\u062c\u0647",
+        "compiler": "Abu 'Abd Allah Muhammad ibn Yazid Ibn Majah al-Qazwini", "death_ah": 273,
+        "edition": "ed. Muhammad Fu'ad Abd al-Baqi, Dar Ihya' al-Kutub al-'Arabiyya (Faysal 'Isa al-Babi al-Halabi), "
+                   "Cairo (2 vols); digitisation Shamela 1198 via OpenITI",
+        "numbering": "Abd al-Baqi's numbers, as printed; = sunnah.com",
+        "hadith_level": "|", "division_levels": (), "pages": "heading",
+    },
+    # The Muwatta: Yahya ibn Yahya al-Laythi's recension, as sunnah.com and fawazahmed0 (same 61
+    # books); the print numbers hadith within each kitab, differently from sunnah.com, so the
+    # keys follow the print's order and fawazahmed0 is matched by content
+    "malik": {
+        "print": "0179MalikIbnAnas.Muwatta.Shamela0001699-ara1.completed",
+        "format": "sunan",
+        "name_en": "Muwatta Malik",
+        "name_ar": "\u0645\u0648\u0637\u0623 \u0645\u0627\u0644\u0643",
+        "compiler": "Malik ibn Anas", "death_ah": 179,
+        "edition": "recension of Yahya ibn Yahya al-Laythi, ed. Muhammad Fu'ad Abd al-Baqi, Dar Ihya' al-Turath "
+                   "al-'Arabi, Beirut; digitisation Shamela 1699 via OpenITI",
+        "numbering": "Abd al-Baqi's number within each kitab, as printed; sunnah.com numbers kept as refs",
+        "hadith_level": "#", "division_levels": ("|",), "pages": "heading",
+        "hadith_paragraphs": True, "number_scope": "kitab",
+    },
 }
+# Sanadset's book for each collection, by exact title (Bukhari and Muslim: the largest book
+# whose title holds "sahih" and the compiler's name, as in hadith_print_check)
+SANADSET_BOOK = {
+    "abudawud": "\u0633\u0646\u0646 \u0623\u0628\u064a \u062f\u0627\u0648\u062f",
+    "tirmidhi": "\u062c\u0627\u0645\u0639 \u0627\u0644\u062a\u0631\u0645\u0630\u064a",
+    "nasai": "\u0633\u0646\u0646 \u0627\u0644\u0646\u0633\u0627\u0626\u0649 \u0627\u0644\u0635\u063a\u0631\u0649",
+    "ibnmajah": "\u0633\u0646\u0646 \u0627\u0628\u0646 \u0645\u0627\u062c\u0647",
+    "malik": "\u0645\u0648\u0637\u0623 \u0645\u0627\u0644\u0643 \u0631\u0648\u0627\u064a\u0629 "
+             "\u064a\u062d\u064a\u0649 \u0627\u0644\u0644\u064a\u062b\u064a",
+}
+# English: fawazahmed0 eng-*, the translations sunnah.com shows. fawazahmed0 names only
+# Bukhari's translator ("Unknown" for the others); the names are sunnah.com's credits.
 TRANSLATIONS = {
     "bukhari": ("en.muhsinkhan.bukhari", "Muhammad Muhsin Khan"),
     "muslim": ("en.siddiqui.muslim", "Abdul Hamid Siddiqui"),
+    "abudawud": ("en.ahmadhasan.abudawud", "Ahmad Hasan"),
+    "tirmidhi": ("en.abukhaliyl.tirmidhi", "Abu Khaliyl"),
+    "nasai": ("en.khattab.nasai", "Nasiruddin al-Khattab"),
+    "ibnmajah": ("en.khattab.ibnmajah", "Nasiruddin al-Khattab"),
+    "malik": ("en.bewley.malik", "Aisha Abdurrahman Bewley"),
 }
 
-KITAB = "كتاب"
-BAB = "باب"
-SAD = "ص"
+
+def book_ranges(section_details: dict) -> list[tuple[int, int, int]]:
+    """sunnah.com's books as (first, last, book) in hadith-number order. A book runs from its
+    first hadith to the hadith before the next book's first: fawazahmed0's last numbers
+    overlap in places (Tirmidhi's book 32 is given as 2133-2298, its book 33 starts at 2158),
+    its first numbers do not. Section 0 is a book only where it has hadith (Ibn Majah's
+    introduction); elsewhere it is an empty 0-0 entry."""
+    firsts = sorted((int(float(v["hadithnumber_first"])), int(float(v["hadithnumber_last"])), int(k))
+                    for k, v in section_details.items() if float(v["hadithnumber_first"]) > 0)
+    return [(a, (firsts[i + 1][0] - 1) if i + 1 < len(firsts) else last, k)
+            for i, (a, last, k) in enumerate(firsts)]
+
+
+def keyed_by_number(coll: str) -> bool:
+    """Hadith keys and fawazahmed0 matching by the printed number (= sunnah.com's). Not the
+    Muwatta, whose numbers start again in each kitab: keyed by order, matched by content."""
+    cfg = COLLECTIONS[coll]
+    return coll == "bukhari" or (cfg.get("format") == "sunan" and cfg.get("number_scope") != "kitab")
+
+KITAB = "\u0643\u062a\u0627\u0628"
+BAB = "\u0628\u0627\u0628"
+SAD = "\u0635"
 PAGE = re.compile(r"PageV(\d+)P(\d+)")
 MILESTONE = re.compile(r"\bms\d+\b")
 TAGS = re.compile(r"</?[A-Za-z][^>]*>")
@@ -147,8 +250,12 @@ class Book:
     title: str
 
 
+INDIC_DIGITS = str.maketrans("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669", "0123456789")
+
+
 def clean_line(s: str) -> str:
     s = PAGE.sub(" ", s)
+    s = s.replace("@MATN@", " ")     # Shamela 1435 (Tirmidhi) marks the matn; Sanadset's split is used
     s = MILESTONE.sub(" ", s)
     s = re.sub(r"^#+\s*\|*\s*", "", s)
     s = s.replace("~~", " ")
@@ -162,6 +269,79 @@ def next_page(text: str, pos: int) -> tuple[int, int] | tuple[None, None]:
     return None, None
 
 
+ABWAB = ("\u0623\u0628\u0648\u0627\u0628", "\u0627\u0628\u0648\u0627\u0628", "\u062a\u0641\u0631\u064a\u0639")
+IFTITAH = "\u0627\u0641\u062a\u062a\u0627\u062d"   # iftitah al-kitab: Ibn Majah's opening division
+DIVISION_WORDS = (KITAB, IFTITAH) + ABWAB    # kitab, abwab, tafri' (abwab): a division of the book
+
+
+def sunan_heading(cfg: dict, level: str, rest: str, books: list[Book], chapters: list[Chapter], units: list[Unit],
+                  target: list[str] | None, vp: tuple, stats: Counter) -> tuple[list[str] | None, int | None]:
+    """One heading line of a sunan-format Shamela copy -> (where the following text goes,
+    the page a "[sad: N]" break starts, else None).
+
+        ### | N -            a hadith, numbered as printed (text on the following lines);
+                             the level is cfg["hadith_level"]
+        ### $ N - kitab ...  a division: every heading at a level in cfg["division_levels"]
+                             (Abu Dawud: kitab, abwab, tafri')
+        ### | kitab / abwab  a division at another level
+        ### | baab ...       a chapter
+        ### | [sad: N]       a page break inside the text: the text goes on
+    A hadith number printed twice in a row (the heading repeated after a break) continues
+    the hadith."""
+    vol, page = vp
+    if rest.startswith("["):
+        sad = re.match(r"\[\s*" + SAD + r"\s*:\s*(\d+)", rest)
+        stats["sunan bracket: page break" if sad else "sunan bracket: other (dropped)"] += 1
+        return target, int(sad.group(1)) if sad else None
+    h = re.fullmatch(r"(\d+)\s*-\s*(.*)", rest.translate(INDIC_DIGITS))
+    words = (h.group(2) if h else rest).split()
+    first = words[0] if words else ""
+    if level in cfg["division_levels"] or first.startswith(DIVISION_WORDS):
+        title = h.group(2) if h else rest
+        books.append(Book(len(books), h.group(1) if h else None, title.strip()))
+        # the division's title also heads its chapter: the books become sunnah.com's, and a
+        # division that starts none (abwab inside a kitab) keeps its title here
+        chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, None, title.strip(), vol=vol, page=page))
+        stats["sunan divisions (kitab / abwab)"] += 1
+        return chapters[-1].intro, None
+    if h and level == cfg["hadith_level"]:
+        if units and units[-1].num == h.group(1) and units[-1].book_no == books[-1].book_no:
+            stats["sunan hadith numbers printed twice in a row (one hadith)"] += 1
+        else:
+            units.append(Unit(len(units) + 1, h.group(1), books[-1].book_no,
+                              chapters[-1].chapter_no if chapters else 0, vol=vol, page=page))
+            stats["sunan hadith headings"] += 1
+        if h.group(2).strip():
+            units[-1].lines.append(h.group(2).strip())
+        return units[-1].lines, None
+    if not rest:
+        stats["sunan empty headings (skipped)"] += 1
+        return target, None
+    chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, None, rest, vol=vol, page=page))
+    stats["chapters" if first.startswith(BAB) else "sunan chapter titles without baab"] += 1
+    return chapters[-1].intro, None
+
+
+def drop_stray_numbers(units: list[Unit], stats: Counter) -> list[Unit]:
+    """A number printed twice, once out of sequence (Ibn Majah: ..., n, n+12, n+1, ...): the
+    heading out of sequence is not a hadith of its own, so its text joins the hadith before
+    it. Hadith are keyed by number, so each number must be one hadith."""
+    seen = Counter(u.num for u in units)
+    out: list[Unit] = []
+    for i, u in enumerate(units):
+        if seen[u.num] > 1 and out:
+            nxt = int(units[i + 1].num) if i + 1 < len(units) else None
+            if not (int(out[-1].num) < int(u.num) and (nxt is None or int(u.num) < nxt)):
+                out[-1].lines += u.lines
+                seen[u.num] -= 1
+                stats["sunan number printed again out of sequence (joined to the hadith before)"] += 1
+                continue
+        out.append(u)
+    for i, u in enumerate(out, 1):
+        u.seq = i
+    return out
+
+
 def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list[Chapter], list[Unit]]:
     raw = path.read_text(encoding="utf-8")
     body = raw[raw.find("#META#Header#End#") + len("#META#Header#End#"):]
@@ -170,14 +350,50 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
     chapters: list[Chapter] = []
     units: list[Unit] = []
     target: list[str] | None = None  # where paragraph text goes
+    cfg = COLLECTIONS[coll]
+    fmt = cfg.get("format")
+    cur_vp: tuple[int | None, int | None] = (None, None)   # sunan: the page being read
+    wrapped: Chapter | None = None   # sunan: a heading whose title goes on in the next paragraph
     offset = 0
     for line in body.split("\n"):
         start = offset
         offset += len(line) + 1
         if not line.strip():
             continue
-        vol, page = next_page(body, start)
         m = re.match(r"### (\|+|\$) ?(.*)", line)
+        if fmt == "sunan":
+            # pages "heading": "PageVxxPyyy" after a heading (the page the heading is on),
+            # "[sad: N]" where a new page starts inside the text
+            for pm in PAGE.finditer(line if cfg.get("pages") == "heading" else ""):
+                if int(pm.group(1)) > 0:
+                    cur_vp = (int(pm.group(1)), int(pm.group(2)))
+            # the Muwatta: hadith numbers ("# N - ") and page breaks ("# [sad: N]") are
+            # paragraphs; they are read as headings at level "#"
+            if cfg.get("hadith_paragraphs") and not m:
+                para = clean_line(line)
+                if re.fullmatch(r"\d+\s*-", para) or para.startswith("["):
+                    m = re.match(r"(#) (.*)", f"# {para}")
+            if m:
+                if cfg.get("pages") == "end":
+                    cur_vp = next_page(body, start)
+                target, new_page = sunan_heading(cfg, m.group(1), clean_line(m.group(2)), books, chapters,
+                                                 units, target, cur_vp, stats)
+                if new_page is not None:
+                    cur_vp = (cur_vp[0], new_page)
+                # Shamela wraps a long title (about 70 characters a line): the heading line is long,
+                # ends in a space, and the rest of the title is the next (short) paragraph
+                wrapped = chapters[-1] if (chapters and target is chapters[-1].intro and line.endswith(" ")
+                                           and len(line.rstrip()) >= 55) else None
+                continue
+            text = clean_line(line)
+            if wrapped is not None and text and not line.startswith("#META#"):
+                if not wrapped.intro and len(text.split()) <= 12:
+                    wrapped.title = f"{wrapped.title} {text}"
+                    stats["sunan titles wrapped onto the next line (joined)"] += 1
+                    wrapped = None
+                    continue
+                wrapped = None
+        vol, page = next_page(body, start) if fmt != "sunan" else cur_vp
         if coll == "bukhari" and m and m.group(1) == "|":
             rest = m.group(2).strip()
             h = re.match(r"(\d+) ?(?:ms\d+ )?- ?(.*)", rest)
@@ -240,6 +456,10 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
         if line.startswith("#META#") or line.startswith("######OpenITI"):
             continue
         text = clean_line(line)
+        if cfg.get("trailing_zero") and re.search(r"[^\d\s]0$", text):
+            # Nasa'i's copy ends almost every paragraph with a "0" glued to the last word
+            text = text[:-1]
+            stats["sunan stray 0 at the end of a paragraph (removed)"] += 1
         if not text:
             continue
         if coll == "muslim" and target is not None and units and target is units[-1].lines and \
@@ -253,6 +473,8 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
             continue
         if text:
             target.append(text)
+    if fmt == "sunan" and keyed_by_number(coll):
+        units = drop_stray_numbers(units, stats)
     # A title the source splits: "baab" as the heading, the rest of the title in the next
     # paragraph up to a stray "</span>" (47 Bukhari chapters). A heading of "baab" alone
     # without it is one of Bukhari's untitled chapters and stays as it is.
@@ -273,9 +495,38 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
 # Witnesses
 # --------------------------------------------------------------------------
 
-def load_sanadset_rows(raw: Path) -> dict[str, list[tuple[str, str]]]:
-    pc = common.load_script("hadith_print_check.py")
-    return pc.load_sanadset(raw)
+def sanadset_collection(title: str, colls) -> str | None:
+    for c in colls:
+        if SANADSET_BOOK.get(c) == title:
+            return c
+    if "bukhari" in colls and chk.SAHIH in title and chk.BUKHARI in title:
+        return "bukhari"
+    if "muslim" in colls and chk.SAHIH in title and chk.MUSLIM in title and chk.BUKHARI not in title:
+        return "muslim"
+    return None
+
+
+def load_sanadset_rows(raw: Path, colls) -> dict[str, list[tuple[str, str]]]:
+    """collection -> [(Sanadset number, tagged text)] in file order, in one pass over the
+    file. Bukhari and Muslim: the largest matching book (as hadith_print_check.load_sanadset);
+    the others: the book of SANADSET_BOOK's exact title."""
+    csv.field_size_limit(1 << 30)
+    by = {c: Counter() for c in colls}
+    rows: dict[str, dict[str, list]] = {c: {} for c in colls}
+    seen: dict[str, str | None] = {}
+    with (raw / "hadith" / "sanadset" / "sanadset.csv").open(encoding="utf-8", newline="") as f:
+        rd = csv.reader(f)
+        h = next(rd)
+        H, B, N = h.index("Hadith"), h.index("Book"), h.index("Num_hadith")
+        for r in rd:
+            b = r[B]
+            if b not in seen:
+                seen[b] = sanadset_collection(b, colls)
+            c = seen[b]
+            if c is not None:
+                by[c][b] += 1
+                rows[c].setdefault(b, []).append((chk.num_key(r[N]), r[H]))
+    return {c: rows[c][by[c].most_common(1)[0][0]] if by[c] else [] for c in colls}
 
 
 def align_ordered(src: list[tuple[str, str]], target: list[tuple[str, str]]) -> list[tuple[str, int | None, float]]:
@@ -337,7 +588,7 @@ def tagged_tokens(text: str) -> list[tuple[str, str, int, int]]:
             continue
         else:
             for tok in piece.split():
-                if any("ء" <= c <= "ي" for c in tok):
+                if any("\u0621" <= c <= "\u064a" for c in tok):
                     out.append((tok, part or ("isnad" if in_nar else ""), chain, nar if in_nar else 0))
     return out
 
@@ -414,6 +665,36 @@ def bukhari_book_names(path: Path, units: list, ranges: list[tuple[int, int, int
     return {k: re.sub(r"\s+", " ", v.replace("\u0640", "")).strip() for k, v in name.items()}
 
 
+def division_book_names(divisions: list[tuple[int, str]], units: list, ranges: list[tuple[int, int, int]],
+                        chapter_title: dict[int, str], stats: Counter) -> dict[int, str]:
+    """sunnah.com book -> Arabic name, for a print with its own divisions (kitab, abwab)
+    numbered like sunnah.com: a book takes the title of the division whose first hadith is
+    the book's first (within 2); a book with none takes the print's chapter title at its
+    first hadith, as for Bukhari."""
+    name: dict[int, str] = {}
+    starts = {a for a, _, _ in ranges}
+    for a, _, k in ranges:
+        # the nearest division (exact first; between equals the first: a kitab before its
+        # abwab); a division at another book's first hadith names that book, not this one
+        hit = sorted((abs(n - a), i, t) for i, (n, t) in enumerate(divisions)
+                     if abs(n - a) <= 2 and (n == a or n not in starts))
+        if hit:
+            name[k] = hit[0][2]
+    stats["books named from the print's divisions"] = len(name)
+    first_chapter = {}
+    for u in units:
+        first_chapter.setdefault(u.book_no, u.chapter_no)
+    for _, _, k in ranges:
+        if k not in name and chapter_title.get(first_chapter.get(k, -1)):
+            title = chapter_title[first_chapter[k]]
+            title = re.split("\\s\u0648\u0642\u0648\u0644 \u0627\u0644\u0644\u0647|\\s\u0648\u0642\u0648\u0644\u0647", title)[0]
+            name[k] = title.rstrip(" :\u060c.")
+            stats["books named from the print's chapter title (no division at their start)"] += 1
+    stats["print divisions not at a sunnah.com book start (kept as chapters)"] = sum(
+        1 for n, _ in divisions if not any(abs(n - a) <= 2 for a, _, _ in ranges))
+    return {k: re.sub(r"\s+", " ", v.replace("\u0640", "")).strip() for k, v in name.items()}
+
+
 # --------------------------------------------------------------------------
 # Words
 # --------------------------------------------------------------------------
@@ -422,7 +703,7 @@ def split_token(tok: str) -> tuple[str, str, str]:
     """(leading punctuation, word core, trailing punctuation)."""
     i, j = 0, len(tok)
     def is_core(c: str) -> bool:
-        return ("ء" <= c <= "ْ") or c in ("ٱ", "ٰ", "ـ")
+        return ("\u0621" <= c <= "\u0652") or c in ("\u0671", "\u0670", "\u0640")
     while i < j and not is_core(tok[i]):
         i += 1
     while j > i and not is_core(tok[j - 1]):
@@ -492,7 +773,7 @@ def build_words(unit_text: str, s_tok: list[tuple[str, str, int, int]], f_tok: l
     words: list[Word] = []
     for t in toks:
         pre, core, post = split_token(t)
-        if not core or not any("ء" <= c <= "ي" or c == "ٱ" for c in core):
+        if not core or not any("\u0621" <= c <= "\u064a" or c == "\u0671" for c in core):
             if words:
                 words[-1].post += " " + t
             continue
@@ -691,11 +972,11 @@ CREATE TABLE hadith_translation_text (translation_id TEXT NOT NULL, hadith_key T
 """
 
 
-def run(raw: Path, db: Path) -> int:
+def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPORT) -> int:
     stats: dict[str, Counter] = {}
     review: list[dict] = []
-    decisions = load_review(REVIEW_CSV)
-    sanad = load_sanadset_rows(raw)
+    decisions = load_review(review_csv)
+    sanad = load_sanadset_rows(raw, list(COLLECTIONS))
     sources: list[Path] = [raw / "hadith" / "sanadset" / "sanadset.csv"]
     rows_hadith, rows_ref, rows_word, rows_nar, rows_book, rows_chap, rows_tr = [], [], [], [], [], [], []
     rows_coll, rows_trmeta = [], []
@@ -715,11 +996,11 @@ def run(raw: Path, db: Path) -> int:
         fz_recs = [h for h in fz_ar["hadiths"] if h["text"].strip()]
 
         def ukey(u: Unit) -> str:
-            return f"{coll}:{u.num}" if coll == "bukhari" else f"{coll}:{u.seq}"
+            return f"{coll}:{u.num}" if keyed_by_number(coll) else f"{coll}:{u.seq}"
 
         # ---- fawazahmed0 records -> print units
         fz_of: dict[int, list[dict]] = defaultdict(list)
-        if coll == "bukhari":
+        if keyed_by_number(coll):
             by_num = {int(u.num): i for i, u in enumerate(units)}
             for h in fz_recs:
                 i = by_num.get(int(float(h["hadithnumber"])))
@@ -735,13 +1016,22 @@ def run(raw: Path, db: Path) -> int:
                     fz_of[i].append(fz_recs[int(n)])
                 else:
                     st["fawaz records not placed in the print"] += 1
-        # ---- Bukhari's books: the digitisation has no kitab headings (its 50 other headings
-        # are empty part breaks), so the books are sunnah.com's 97, whose numbers are the
-        # print's: each hadith goes to the book whose range holds its number. The Arabic
-        # names come from JK000110's headings (bukhari_book_names).
-        if coll == "bukhari":
-            ranges = sorted((int(v["hadithnumber_first"]), int(v["hadithnumber_last"]), int(k))
-                            for k, v in fz_ar["metadata"]["section_details"].items() if int(k) > 0)
+        # ---- Books of Bukhari and the Sunan: sunnah.com's, whose hadith numbers are the
+        # print's: each hadith goes to the book whose range holds its number. Bukhari's
+        # digitisation has no kitab headings (its 50 other headings are empty part breaks):
+        # the Arabic names come from JK000110's headings (bukhari_book_names). The Sunan
+        # have their own divisions; a sunnah.com book takes the name of the one at its start.
+        if keyed_by_number(coll):
+            ranges = book_ranges(fz_ar["metadata"]["section_details"])
+            # sunan: the print's divisions, by the number of their first hadith (before the
+            # hadith move to sunnah.com's books)
+            # (a division's first hadith is the first after its heading: a kitab heading
+            # followed at once by an abwab heading starts at the same hadith, and comes first)
+            divisions = []
+            for b in books:
+                n = next((int(u.num) for u in units if u.book_no >= b.book_no), None)
+                if b.title and n is not None:
+                    divisions.append((n, b.title))
             cur = ranges[0][2]
             for u in units:
                 n = int(u.num)
@@ -753,11 +1043,17 @@ def run(raw: Path, db: Path) -> int:
             prev = ranges[0][2]
             for c in chapters:
                 c.book_no = prev = first_book.get(c.chapter_no, prev)
-            names = bukhari_book_names(raw / "hadith" / "openiti" / BUKHARI_TITLES, units, ranges,
-                                       {c.chapter_no: c.title for c in chapters}, st)
+            chapter_title = {c.chapter_no: c.title for c in chapters}
+            if coll == "bukhari":
+                names = bukhari_book_names(raw / "hadith" / "openiti" / BUKHARI_TITLES, units, ranges,
+                                           chapter_title, st)
+            else:
+                names = division_book_names(divisions, units, ranges, chapter_title, st)
             # sunnah.com's book numbers = the print's kitab order
-            books = [Book(0, None, "")] + [Book(k, str(k), names.get(k, "")) for _, _, k in ranges]
-            st["books: sunnah.com division (no kitab headings in the print)"] = len(ranges)
+            # (Ibn Majah's introduction is sunnah.com's book 0: then there is no empty book 0)
+            books = ([Book(0, None, "")] if all(k for _, _, k in ranges) else []) + \
+                [Book(k, str(k), names.get(k, "")) for _, _, k in ranges]
+            st["books: sunnah.com division" + (" (no kitab headings in the print)" if coll == "bukhari" else "")] = len(ranges)
 
         # ---- Sanadset rows -> print units
         s_rows = sanad[coll]
@@ -839,7 +1135,7 @@ def run(raw: Path, db: Path) -> int:
                 review.append(review_row("no sunnah.com match", coll, key, None,
                                          detail="no fawazahmed0 record placed here (numbering / boundary)"))
                 st["hadith without a fawaz record"] += 1
-            if coll == "bukhari" and fz_of.get(i):
+            if keyed_by_number(coll) and fz_of.get(i):
                 sim = chk.compare(u.text, " ".join(h["text"] for h in fz_of[i]))[0]
                 if sim < 0.5:
                     review.append(review_row("number: text differs", coll, key, None,
@@ -857,11 +1153,11 @@ def run(raw: Path, db: Path) -> int:
             rows_book.append((coll, b.book_no, b.number, b.title, sections.get(str(sec)) if sec is not None else None, sec))
         for c in chapters:
             rows_chap.append((coll, c.chapter_no, c.book_no, c.number, c.title, " ".join(c.intro), c.vol, c.page))
-        st["books (print)"] = len(books) - 1
+        st["books (print)"] = sum(1 for b in books if b.title or b.number)
         st["chapters (print)"] = len(chapters)
 
-        # numbering: printed numbers that are missing (Bukhari)
-        if coll == "bukhari":
+        # numbering: printed numbers that are missing (Bukhari, the Sunan)
+        if keyed_by_number(coll):
             have = {int(u.num) for u in units}
             for n in range(1, max(have) + 1):
                 if n not in have:
@@ -893,12 +1189,12 @@ def run(raw: Path, db: Path) -> int:
     finally:
         con.close()
     rv = Counter()
-    write_review(REVIEW_CSV, review, decisions, rv)
-    write_report(stats, rv, Counter(r["category"] for r in review), rows_ref)
+    write_review(review_csv, review, decisions, rv)
+    write_report(stats, rv, Counter(r["category"] for r in review), rows_ref, report)
     return 0
 
 
-def write_report(stats: dict[str, Counter], rv: Counter, cats: Counter, rows_ref: list) -> None:
+def write_report(stats: dict[str, Counter], rv: Counter, cats: Counter, rows_ref: list, report: Path = REPORT) -> None:
     lines = ["# h01 hadith import (counts only)", "",
              f"Built {dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} by {SCRIPT} {VERSION}.", ""]
     for coll, st in stats.items():
@@ -914,13 +1210,17 @@ def write_report(stats: dict[str, Counter], rv: Counter, cats: Counter, rows_ref
         lines.append(f"- {k}: {v:,}")
     for k, v in sorted(rv.items()):
         lines.append(f"- {k}: {v:,}")
-    REPORT.parent.mkdir(parents=True, exist_ok=True)
-    REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
 
 def main() -> int:
-    return run(common.RAW_DIR, common.CONTENT_DB)
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--db", type=Path, default=common.CONTENT_DB, help="content database (default: the project's)")
+    a = ap.parse_args()
+    return run(common.RAW_DIR, a.db)
 
 
 if __name__ == "__main__":

@@ -74,6 +74,10 @@ class WordData {
   final String? note; // where the analysis comes from, for words outside the Quran
 }
 
+/// The numbering a collection is cited by: Muslim by Abd al-Baqi's numbers; Bukhari and the
+/// Sunan by the number printed at each hadith (the same as sunnah.com's).
+String hadithNumberScheme(String collection) => collection == 'muslim' ? 'abd_al_baqi' : 'print_number';
+
 /// A word key of a hadith token: the hadith key, `#` and the position, e.g. "bukhari:1#5".
 bool isHadithWord(String key) => key.contains('#');
 
@@ -391,7 +395,12 @@ class Content {
     final roots = [
       for (final r in rows)
         if (r['segment_type'] == 'STEM' && r['root_bw'] != null)
-          (r['root_bw'] as String, (r['root_ar'] as String?) ?? '', source?.startsWith('quran_form') == true ? 'QAC' : 'analyser', true),
+          (
+            r['root_bw'] as String,
+            (r['root_ar'] as String?) ?? '',
+            source?.startsWith('quran_form') == true ? 'QAC' : 'analyser',
+            true,
+          ),
     ];
     final note = hadithSourceNote(source);
     return WordData(key, w?.text ?? '', segments, roots, note: note);
@@ -505,7 +514,7 @@ class Content {
     // A book's range is its first and last numbered hadith in reading order: the print's
     // Abd al-Baqi numbers have a few strays inside books (a cross-reference), so min/max
     // would mislead. Where the print has no number (Muslim 8-99), sunnah.com's is used.
-    final scheme = collection == 'bukhari' ? 'print_number' : 'abd_al_baqi';
+    final scheme = hadithNumberScheme(collection);
     final range = <int, (String, String)>{};
     for (final r in await h.rawQuery(
       'SELECT x.book_no, coalesce(p.value, f.value) v FROM hadith x '
@@ -566,9 +575,9 @@ class Content {
     ];
     String ref(String scheme) => refs.firstWhere((r) => r.$1 == scheme, orElse: () => ('', '')).$2;
     final collection = x['collection'] as String;
-    final number = collection == 'bukhari'
-        ? ref('print_number')
-        : (ref('abd_al_baqi').isNotEmpty ? ref('abd_al_baqi') : ref('print_number'));
+    final number = ref(hadithNumberScheme(collection)).isNotEmpty
+        ? ref(hadithNumberScheme(collection))
+        : ref('print_number');
     return HadithData(
       key: key,
       collection: collection,

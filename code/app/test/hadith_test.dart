@@ -9,6 +9,12 @@ void main() {
     final m = HadithWord.parse(1, '\u0642\u0627\u0644\t\t\t\t');
     expect((m.part, m.analysis), (null, null));
   });
+  test('hadith numbers: Muslim by Abd al-Baqi, the others as printed', () {
+    expect(hadithNumberScheme('muslim'), 'abd_al_baqi');
+    for (final c in ['bukhari', 'abudawud', 'tirmidhi', 'nasai', 'ibnmajah', 'malik']) {
+      expect(hadithNumberScheme(c), 'print_number');
+    }
+  });
   test('hadith word keys', () {
     expect(isHadithWord('bukhari:1#5'), isTrue);
     expect(isHadithWord('2:255:1'), isFalse);

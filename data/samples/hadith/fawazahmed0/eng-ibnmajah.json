@@ -1,0 +1,797 @@
+{
+ "metadata": {
+  "name": "Sunan Ibn Majah",
+  "sections": {
+   "0": "The Book of the Sunnah",
+   "1": "The Book of Purification and its Sunnah",
+   "2": "The Book of the Prayer",
+   "3": "The Book of the Adhan and the Sunnah Regarding It",
+   "4": "The Book On The Mosques And The Congregations",
+   "5": "Establishing the Prayer and the Sunnah Regarding Them",
+   "6": "Chapters Regarding Funerals",
+   "7": "Fasting",
+   "8": "The Chapters Regarding Zakat",
+   "9": "The Chapters on Marriage",
+   "10": "The Chapters on Divorce",
+   "11": "The Chapters on Expiation",
+   "12": "The Chapters on Business Transactions",
+   "13": "The Chapters on Rulings",
+   "14": "The Chapters on Gifts",
+   "15": "The Chapters on Charity",
+   "16": "The Chapters on Pawning",
+   "17": "The Chapters on Pre-emption",
+   "18": "The Chapters on Lost Property",
+   "19": "The Chapters on Manumission (of Slaves)",
+   "20": "The Chapters on Legal Punishments",
+   "21": "The Chapters on Blood Money",
+   "22": "The Chapters on Wills",
+   "23": "Chapters on Shares of Inheritance",
+   "24": "The Chapters on Jihad",
+   "25": "Chapters on Hajj Rituals",
+   "26": "Chapters on Sacrifices",
+   "27": "Chapters on Slaughtering",
+   "28": "Chapters on Hunting",
+   "29": " Chapters on Food",
+   "30": "Chapters on Drinks",
+   "31": "Chapters on Medicine",
+   "32": "Chapters on Dress",
+   "33": "Etiquette",
+   "34": "Supplication",
+   "35": "Interpretation of Dreams",
+   "36": "Tribulations",
+   "37": "Zuhd"
+  },
+  "section_details": {
+   "0": {
+    "hadithnumber_first": 1,
+    "hadithnumber_last": 266,
+    "arabicnumber_first": 1,
+    "arabicnumber_last": 266
+   },
+   "1": {
+    "hadithnumber_first": 267,
+    "hadithnumber_last": 666,
+    "arabicnumber_first": 267,
+    "arabicnumber_last": 666
+   },
+   "2": {
+    "hadithnumber_first": 667,
+    "hadithnumber_last": 705,
+    "arabicnumber_first": 667,
+    "arabicnumber_last": 705
+   },
+   "3": {
+    "hadithnumber_first": 706,
+    "hadithnumber_last": 734,
+    "arabicnumber_first": 706,
+    "arabicnumber_last": 734
+   },
+   "4": {
+    "hadithnumber_first": 735,
+    "hadithnumber_last": 802,
+    "arabicnumber_first": 735,
+    "arabicnumber_last": 802
+   },
+   "5": {
+    "hadithnumber_first": 803,
+    "hadithnumber_last": 1432,
+    "arabicnumber_first": 803,
+    "arabicnumber_last": 1432
+   },
+   "6": {
+    "hadithnumber_first": 1433,
+    "hadithnumber_last": 1637,
+    "arabicnumber_first": 1433,
+    "arabicnumber_last": 1637
+   },
+   "7": {
+    "hadithnumber_first": 1638,
+    "hadithnumber_last": 1782,
+    "arabicnumber_first": 1638,
+    "arabicnumber_last": 1782
+   },
+   "8": {
+    "hadithnumber_first": 1783,
+    "hadithnumber_last": 1844,
+    "arabicnumber_first": 1783,
+    "arabicnumber_last": 1844
+   },
+   "9": {
+    "hadithnumber_first": 1845,
+    "hadithnumber_last": 2015,
+    "arabicnumber_first": 1845,
+    "arabicnumber_last": 2015
+   },
+   "10": {
+    "hadithnumber_first": 2016,
+    "hadithnumber_last": 2477,
+    "arabicnumber_first": 2016,
+    "arabicnumber_last": 2477
+   },
+   "11": {
+    "hadithnumber_first": 2090,
+    "hadithnumber_last": 2136,
+    "arabicnumber_first": 2090,
+    "arabicnumber_last": 2136
+   },
+   "12": {
+    "hadithnumber_first": 2137,
+    "hadithnumber_last": 2307,
+    "arabicnumber_first": 2137,
+    "arabicnumber_last": 2307
+   },
+   "13": {
+    "hadithnumber_first": 2308,
+    "hadithnumber_last": 2374,
+    "arabicnumber_first": 2308,
+    "arabicnumber_last": 2374
+   },
+   "14": {
+    "hadithnumber_first": 2375,
+    "hadithnumber_last": 2389,
+    "arabicnumber_first": 2375,
+    "arabicnumber_last": 2389
+   },
+   "15": {
+    "hadithnumber_first": 2390,
+    "hadithnumber_last": 2528,
+    "arabicnumber_first": 2390,
+    "arabicnumber_last": 2528
+   },
+   "16": {
+    "hadithnumber_first": 2436,
+    "hadithnumber_last": 2491,
+    "arabicnumber_first": 2436,
+    "arabicnumber_last": 2491
+   },
+   "17": {
+    "hadithnumber_first": 2492,
+    "hadithnumber_last": 2501,
+    "arabicnumber_first": 2492,
+    "arabicnumber_last": 2501
+   },
+   "18": {
+    "hadithnumber_first": 2502,
+    "hadithnumber_last": 2511,
+    "arabicnumber_first": 2502,
+    "arabicnumber_last": 2511
+   },
+   "19": {
+    "hadithnumber_first": 2512,
+    "hadithnumber_last": 2532,
+    "arabicnumber_first": 2512,
+    "arabicnumber_last": 2532
+   },
+   "20": {
+    "hadithnumber_first": 2533,
+    "hadithnumber_last": 2614,
+    "arabicnumber_first": 2533,
+    "arabicnumber_last": 2614
+   },
+   "21": {
+    "hadithnumber_first": 2615,
+    "hadithnumber_last": 2694,
+    "arabicnumber_first": 2615,
+    "arabicnumber_last": 2694
+   },
+   "22": {
+    "hadithnumber_first": 2695,
+    "hadithnumber_last": 2718,
+    "arabicnumber_first": 2695,
+    "arabicnumber_last": 2718
+   },
+   "23": {
+    "hadithnumber_first": 2719,
+    "hadithnumber_last": 2752,
+    "arabicnumber_first": 2719,
+    "arabicnumber_last": 2752
+   },
+   "24": {
+    "hadithnumber_first": 2753,
+    "hadithnumber_last": 2881,
+    "arabicnumber_first": 2753,
+    "arabicnumber_last": 2881
+   },
+   "25": {
+    "hadithnumber_first": 2882,
+    "hadithnumber_last": 3119,
+    "arabicnumber_first": 2882,
+    "arabicnumber_last": 3119
+   },
+   "26": {
+    "hadithnumber_first": 3120,
+    "hadithnumber_last": 3161,
+    "arabicnumber_first": 3120,
+    "arabicnumber_last": 3161
+   },
+   "27": {
+    "hadithnumber_first": 3162,
+    "hadithnumber_last": 3199,
+    "arabicnumber_first": 3162,
+    "arabicnumber_last": 3199
+   },
+   "28": {
+    "hadithnumber_first": 3200,
+    "hadithnumber_last": 3250,
+    "arabicnumber_first": 3200,
+    "arabicnumber_last": 3250
+   },
+   "29": {
+    "hadithnumber_first": 3251,
+    "hadithnumber_last": 3370,
+    "arabicnumber_first": 3251,
+    "arabicnumber_last": 3370
+   },
+   "30": {
+    "hadithnumber_first": 3371,
+    "hadithnumber_last": 3435,
+    "arabicnumber_first": 3371,
+    "arabicnumber_last": 3435
+   },
+   "31": {
+    "hadithnumber_first": 3436,
+    "hadithnumber_last": 3549,
+    "arabicnumber_first": 3436,
+    "arabicnumber_last": 3549
+   },
+   "32": {
+    "hadithnumber_first": 3550,
+    "hadithnumber_last": 3656,
+    "arabicnumber_first": 3550,
+    "arabicnumber_last": 3656
+   },
+   "33": {
+    "hadithnumber_first": 3657,
+    "hadithnumber_last": 3826,
+    "arabicnumber_first": 3657,
+    "arabicnumber_last": 3826
+   },
+   "34": {
+    "hadithnumber_first": 3827,
+    "hadithnumber_last": 3892,
+    "arabicnumber_first": 3827,
+    "arabicnumber_last": 3892
+   },
+   "35": {
+    "hadithnumber_first": 3893,
+    "hadithnumber_last": 3926,
+    "arabicnumber_first": 3893,
+    "arabicnumber_last": 3926
+   },
+   "36": {
+    "hadithnumber_first": 3927,
+    "hadithnumber_last": 4099,
+    "arabicnumber_first": 3927,
+    "arabicnumber_last": 4099
+   },
+   "37": {
+    "hadithnumber_first": 4100,
+    "hadithnumber_last": 4341,
+    "arabicnumber_first": 4100,
+    "arabicnumber_last": 4341
+   }
+  }
+ },
+ "hadiths": [
+  {
+   "hadithnumber": 1,
+   "arabicnumber": 1,
+   "text": "Abu Hurairah narrated that:The Prophet said: \"Whatever I have commanded you do it, and whatever I have forbidden you, refrain from it",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 1
+   }
+  },
+  {
+   "hadithnumber": 2,
+   "arabicnumber": 2,
+   "text": "Abu Hurairah narrated that:The Prophet said: \"Leave me as I have left you (Don't ask me the minor things that I have avoided to tell you). For those who came before you were doomed because of their questions and differences with their Prophets. If I commanded you to do something, then do as much of it as you can, and if I forbid you from doing something, then refrain from it",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Muslim"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 2
+   }
+  },
+  {
+   "hadithnumber": 3,
+   "arabicnumber": 3,
+   "text": "Abu Hurairah narrated that:The Prophet said: \"Whoever obeys me, obeys Allah; and whoever disobeys me, disobeys Allah",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 3
+   }
+  },
+  {
+   "hadithnumber": 4,
+   "arabicnumber": 4,
+   "text": "Abu Ja'far said:\"Whenever Ibn 'Umar heard a Hadith from the Messanger of Allah (ﷺ), he would not do more than it said, and he would not do less",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Sahih"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 4
+   }
+  },
+  {
+   "hadithnumber": 5,
+   "arabicnumber": 5,
+   "text": "Abu Darda' said:\"The Messenger of Allah (ﷺ) came out to us when we were speaking of poverty and how we feared it. He said: 'Is it poverty that you fear? By the One in Whose Hand is my soul, (the delights and luxuries of) this world will come to you in plenty, and nothing will cause the heart of anyone of you to deviate except that. By Allah, I am leaving you upon something like Bayda (white, bright, clear path) the night and day of which are the same",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Hasan"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 5
+   }
+  },
+  {
+   "hadithnumber": 6,
+   "arabicnumber": 6,
+   "text": "Mu'awiyah bin Qurrah narrated that his father said:The Messenger of Allah (ﷺ) said: \"A group of my Ummah will continue to prevail and they will never be harmed by those who forsake them, until the Hour begins",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Sahih"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 6
+   }
+  },
+  {
+   "hadithnumber": 7,
+   "arabicnumber": 7,
+   "text": "Abu Hurairah narrated that:The Messenger of Allah (ﷺ) said: \"A group of my Ummah will continue to adhere steadfastly to the command of Allah and those who oppose them will not be able to harm them",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Hasan"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 7
+   }
+  },
+  {
+   "hadithnumber": 8,
+   "arabicnumber": 8,
+   "text": "Abu 'Inabah Al-Khawlani said that:The Messenger of Allah (ﷺ) said: \"Allah will continue to plant new people in this religion and use them in His obedience",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Hasan"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 8
+   }
+  },
+  {
+   "hadithnumber": 9,
+   "arabicnumber": 9,
+   "text": "Amr bin Shu'aib narrated that:His father said: \"Mu'awiyah stood up to deliver a sermon and said: 'Where are your scholars? Where are your scholars? For I heard the Messenger of Allah (ﷺ) say: The Hour will not begin until a group of my Ummah will prevail over the people, and they will not care who lets them down and who supports them",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 9
+   }
+  },
+  {
+   "hadithnumber": 10,
+   "arabicnumber": 10,
+   "text": "It was narrated from Thawban that:The Messenger of Allah (ﷺ) said: \"A group among my Ummah will continue to follow the truth and prevail, and those who oppose them will not be able to harm them, until the command of Allah comes to pass",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Muslim"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 10
+   }
+  },
+  {
+   "hadithnumber": 11,
+   "arabicnumber": 11,
+   "text": "Jabir bin 'Abdullah said that:We were with the Prophet (ﷺ), and he drew a line (in the sand), then he drew two lines to its right and two to its left. Then he put his hand on the middle line and said : 'This is the path of Allah. Then he recited the Verse: And verily, this (i.e. Allah's Commandments) is My straight path, so follow it and follow not (other) paths, for they will separate you from His path",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 11
+   }
+  },
+  {
+   "hadithnumber": 12,
+   "arabicnumber": 12,
+   "text": "Miqdam bin Ma'dikarib Al-Kindi narrated that:The Messenger of Allah (ﷺ) said: \"Soon there will come a time that a man will be reclining on his pillow, and when one of my Ahadith is narrated he will say: 'The Book of Allah is (sufficient) between us and you. Whatever it states is permissible, we will take as permissible, and whatever it states is forbidden, we will take as forbidden.' Verily, whatever the Messenger of Allah (ﷺ) has forbidden is like that which Allah has forbidden",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Hasan"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Hasan"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 12
+   }
+  },
+  {
+   "hadithnumber": 13,
+   "arabicnumber": 13,
+   "text": "It was narrated from Ubaidullah bin Abu Rafi from his father, that:The Messenger of Allah (ﷺ) said: \"I do not want to find anyone of you reclining on his pillow, and when bad news comes to him of something that I have commanded or forbidden, he says, 'I do not know, whatever we find in the Book of Allah, we will follow",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Hasan Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Sahih"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 13
+   }
+  },
+  {
+   "hadithnumber": 14,
+   "arabicnumber": 14,
+   "text": "Aishah narrated that:The Messenger of Allah (ﷺ) said: \"Whoever innovates something in this matter of ours (i.e. Islam) that is not part of it, will have it rejected",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Bukhari And Muslim"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 14
+   }
+  },
+  {
+   "hadithnumber": 15,
+   "arabicnumber": 15,
+   "text": "It was narrated from Urwah bin Zubair that 'Abdullah bin Zubair told him that:A man from the Ansar had a dispute with Zubair in the presence of the Messenger of Allah (ﷺ) concerning a stream in the Harrah which they used to irrigate the date-palm trees. The Ansari said: \"Let the water flow\" but Zubair refused. So they referred that dispute to the Messenger of Allah (ﷺ) who said: \"Irrigate (your land), O Zubair., and then let the water flow to your neighbor.\" The Ansari became angry and said \"O Messenger of Allah, is it because he is your cousin?\" The face of the Messenger of Allah (ﷺ) changed color (because of anger) and he said: \"O Zubair, irrigate (your land) then block the water until it flows back to the walls around the date-palm trees.\" Zubair said: \"By Allah, I think that this verse was revealed concerning this matter. ' But no, by your Lord, they can have no Faith, until they make you (O Muhammad) judge in all disputes between them, and find in themselves no resistance against your decisions, and accept (them) with full submission",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih - Agreed Upon"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 15
+   }
+  },
+  {
+   "hadithnumber": 16,
+   "arabicnumber": 16,
+   "text": "It was narrated from Ibn Umar that:The Messenger of Allah (ﷺ) said:\" Do not prevent the female slaves of Allah from praying in the mosque.\" A son of his said: We will indeed prevent them!\" He got very angry and said: \"I tell you a Hadith from the Messenger of Allah (ﷺ) and you say, we will indeed prevent them?",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Bukhari"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 16
+   }
+  },
+  {
+   "hadithnumber": 17,
+   "arabicnumber": 17,
+   "text": "It was narrated from Sa'eed bin Jubair that :Abdullah bin Mughaffal was sitting beside a nephew of his, the nephew hurled a pebble and he told him not to do that, and he said: \"The Messenger of Allah (ﷺ) had forbidden that. He (the Prophet) said: 'It cannot be used for hunting and it cannot harm an enemy, but it may break a tooth or put an eye out.\" He said.\" His nephew hurled another pebble and he (\"Abdullah bin Mughaffal) said: 'I tell you that the Messenger of Allah forbade that (and you go hurl another pebble)? I will never speak to you again",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Sahih Muslim"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 17
+   }
+  },
+  {
+   "hadithnumber": 18,
+   "arabicnumber": 18,
+   "text": "It was narrated from Ishaq bin Qabisah from his father that :Ubadah bin Samit Al-Ansari, head of the army unit, the Companion of the Messenger of Allah (ﷺ), went on a military campaign with Mu'awiyah in the land of the Byzantines. He saw people trading pieces of gold for Dinar and pieces of silver for Dirham. He said: \"O people, you are consuming Riba (usury)! For I heard the Messenger of Allah (ﷺ) say: 'Do not sell gold for gold unless it is like for like; there should be no increase and no delay (between the two transactions).'\" Mu'awiyah said to him: \"O Abu Walid, I do not think there is any Riba involved in this , except in cases where there is a delay.\" 'Ubadah said to him: \"I tell you a Hadith from the Messenger of Allah (ﷺ) and you tell me your opinion! If Allah brings me back safely I will never live in a land in which you have authority over me.\" When he returned, he stayed in Al-Madinah, and 'Umar bin Khattab said to him: \"What brought you here, O Abu Walid?\" So he told him the story, and what he had said about not living in the same land as Mu'awiyah. 'Umar said: \"Go back to your land, O Abu Walid, for what a bad land is the land from where you and people like you are absent.\" Then he wrote to Mu'awiyah and said: \"You have no authority over him; make the people follow what he says , for he is right",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih Hadith"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Hasan"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 18
+   }
+  },
+  {
+   "hadithnumber": 19,
+   "arabicnumber": 19,
+   "text": "Abdullah bin Mas'ud said:\"When I tell you of a Hadith from the Messenger of Alllah (ﷺ), then think of the Messenger of Allah (ﷺ) as being the best, the utmost rightly guided and the one with the utmost Taqwa (piety, righteousness)",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Daif"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Daif"
+    },
+    {
+     "name": "Shuaib Al Arnaut",
+     "grade": "Daif"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Daif"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 19
+   }
+  },
+  {
+   "hadithnumber": 20,
+   "arabicnumber": 20,
+   "text": "It was narrated that Ali bin Abu Talib said :\"When I narrate a Hadith from the Messenger of Allah (ﷺ), to you, then think of him as being the best, the most rightly guided and the one with the utmost Taqwa (piety, righteousness)",
+   "grades": [
+    {
+     "name": "Al-Albani",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Muhammad Fouad Abd al-Baqi",
+     "grade": "Sahih"
+    },
+    {
+     "name": "Zubair Ali Zai",
+     "grade": "Isnaad Sahih"
+    }
+   ],
+   "reference": {
+    "book": 0,
+    "hadith": 20
+   }
+  }
+ ]
+}
