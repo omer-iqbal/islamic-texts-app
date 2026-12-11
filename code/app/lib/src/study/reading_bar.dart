@@ -111,7 +111,7 @@ class ReadingBar extends StatelessWidget {
     final pal = Palette.of(context);
     final r = reading;
     final last = env.layout.endPage(r.last);
-    final where = page < last ? 'Reads to p. $last' : 'Last page of this reading';
+    final where = page < last ? 'to p. $last' : 'ends on this page';
     Widget rate(String key, String label, Rating rating) => Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3),

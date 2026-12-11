@@ -56,7 +56,9 @@ if ($Phone) {
         Write-Host '== phone: no device on adb (connect USB, allow debugging)'
         $results.Add([pscustomobject]@{ Step = 'phone connected'; Result = 'FAIL'; Seconds = 0 })
     } else {
-        Invoke-Step "integration tests on $serial" { cmd /c "flutter test integration_test -d $serial < NUL" }
+        # --no-uninstall: the test build updates the installed app in place (same signing key) and
+        # leaves it there; uninstalling would erase the reader's study.sqlite and settings.
+        Invoke-Step "integration tests on $serial" { cmd /c "flutter test integration_test --no-uninstall -d $serial < NUL" }
         Invoke-Step 'release APK build' {
             cmd /c 'flutter build apk --release --target-platform android-arm64 < NUL'
         }

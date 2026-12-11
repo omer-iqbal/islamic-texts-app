@@ -6,9 +6,12 @@ import 'quran_sections.dart';
 /// once from content.sqlite. Plans store ayah keys ('2:255'); the layout
 /// turns them into indices for [cutSections] and back.
 class QuranLayout {
-  QuranLayout(this.ayahs) : _index = {for (var i = 0; i < ayahs.length; i++) ayahs[i].key: i};
+  /// [startPages]: the page each ayah's first word is on; without it (tests), the page after the
+  /// previous ayah's last line.
+  QuranLayout(this.ayahs, {this.startPages}) : _index = {for (var i = 0; i < ayahs.length; i++) ayahs[i].key: i};
 
   final List<QuranAyah> ayahs;
+  final List<int>? startPages;
   final Map<String, int> _index;
   late final List<int> lines = ayahLines(ayahs);
   late final int totalLines = lines.fold(0, (a, b) => a + b);
@@ -27,8 +30,8 @@ class QuranLayout {
   /// Page of the line an ayah ends on.
   int endPage(int i) => (ayahs[i].endLine - 1) ~/ 15 + 1;
 
-  /// Page an ayah starts on: the page after the previous ayah's end line, unless it ends mid-page.
-  int startPage(int i) => i == 0 ? 1 : (ayahs[i - 1].endLine) ~/ 15 + 1;
+  /// Page an ayah's first word is on.
+  int startPage(int i) => startPages?[i] ?? (i == 0 ? 1 : ayahs[i - 1].endLine ~/ 15 + 1);
 
   /// Indices of the first and last ayah of surah [surah].
   (int, int) surahRange(int surah) {
@@ -41,15 +44,16 @@ class QuranLayout {
   }
 
   static Future<QuranLayout> load(Database content) async {
-    final end = <String, int>{
+    final words = {
       for (final r in await content.rawQuery(
-        "SELECT surah || ':' || ayah k, max((page - 1) * 15 + line) e FROM word GROUP BY surah, ayah",
+        "SELECT surah || ':' || ayah k, min(page) s, max((page - 1) * 15 + line) e FROM word GROUP BY surah, ayah",
       ))
-        r['k'] as String: r['e'] as int,
+        r['k'] as String: (r['s'] as int, r['e'] as int),
     };
-    return QuranLayout([
+    final ayahs = [
       for (final r in await content.rawQuery('SELECT surah, ayah, ruku FROM ayah ORDER BY surah, ayah'))
-        QuranAyah(r['surah'] as int, r['ayah'] as int, end['${r['surah']}:${r['ayah']}']!, r['ruku'] as int),
-    ]);
+        QuranAyah(r['surah'] as int, r['ayah'] as int, words['${r['surah']}:${r['ayah']}']!.$2, r['ruku'] as int),
+    ];
+    return QuranLayout(ayahs, startPages: [for (final a in ayahs) words[a.key]!.$1]);
   }
 }

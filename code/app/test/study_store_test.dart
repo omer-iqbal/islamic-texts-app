@@ -219,11 +219,33 @@ void main() {
     final copy = await StudyStore.open(out, factory: databaseFactoryFfi);
     expect((await copy.plans()).single.name, 'Backed up');
     await copy.close();
+    // A second backup that day never replaces the first.
+    expect(p.basename(await store.exportTo(dir.path, day1)), 'study-2026-12-12-2.sqlite');
+    expect(p.basename(await store.exportTo(dir.path, day1)), 'study-2026-12-12-3.sqlite');
+  });
+
+  test('layout from content.sqlite: end lines, rukus and first pages', () async {
+    final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+    await db.execute('CREATE TABLE ayah (surah INTEGER, ayah INTEGER, ruku INTEGER)');
+    await db.execute('CREATE TABLE word (surah INTEGER, ayah INTEGER, page INTEGER, line INTEGER)');
+    // 1:1 on page 1 lines 1-15; 1:2 starts on that same line 15, ends on page 2 line 3.
+    for (final (s, a, r) in [(1, 1, 1), (1, 2, 1), (2, 1, 2)]) {
+      await db.insert('ayah', {'surah': s, 'ayah': a, 'ruku': r});
+    }
+    for (final (s, a, pg, l) in [(1, 1, 1, 1), (1, 1, 1, 15), (1, 2, 1, 15), (1, 2, 2, 3), (2, 1, 2, 4)]) {
+      await db.insert('word', {'surah': s, 'ayah': a, 'page': pg, 'line': l});
+    }
+    final l = await QuranLayout.load(db);
+    await db.close();
+    expect(l.ayahs.map((a) => (a.key, a.endLine, a.ruku)), [('1:1', 15, 1), ('1:2', 18, 1), ('2:1', 19, 2)]);
+    expect([for (var i = 0; i < 3; i++) (l.startPage(i), l.endPage(i))], [(1, 1), (1, 2), (2, 2)]);
   });
 
   test('layout helpers', () {
     expect(layout.surahRange(2), (50, 99));
     expect((layout.startPage(0), layout.endPage(4), layout.startPage(5)), (1, 1, 2));
     expect(layout.totalLines, 300);
+    final given = QuranLayout(layout.ayahs, startPages: [for (var i = 0; i < 100; i++) 7]);
+    expect(given.startPage(5), 7, reason: 'the first word\'s page, when content.sqlite gives it');
   });
 }

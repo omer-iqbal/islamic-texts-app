@@ -637,11 +637,15 @@ class StudyStore {
   // ---- backup
 
   /// Copies the whole store to [dir] (for example the phone's Downloads
-  /// folder) as study-YYYY-MM-DD.sqlite, and returns the file's path.
+  /// folder) as study-YYYY-MM-DD.sqlite, and returns the file's path. An
+  /// existing file is never replaced (on Android the app may not own it, as
+  /// after a reinstall): the next free name is used, study-YYYY-MM-DD-2.sqlite.
   Future<String> exportTo(String dir, DateTime today) async {
-    final out = p.join(dir, 'study-${dayKey(today)}.sqlite');
-    final f = File(out);
-    if (f.existsSync()) f.deleteSync();
+    final base = p.join(dir, 'study-${dayKey(today)}');
+    var out = '$base.sqlite';
+    for (var n = 2; File(out).existsSync(); n++) {
+      out = '$base-$n.sqlite';
+    }
     await db.execute('VACUUM INTO ?', [out]);
     return out;
   }
