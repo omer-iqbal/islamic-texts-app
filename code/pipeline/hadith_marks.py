@@ -38,13 +38,17 @@ def quotes(text: str) -> str:
     non-space or one is open; with spaces on both sides it opens if none is open. If that
     leaves an even number of quotes unbalanced, they alternate (open, close, ...) instead."""
     out, depth = [], 0
+    end = len(text.rstrip()) - 1
     for i, c in enumerate(text):
         if c != '"':
             out.append(c)
+            depth += 1 if c == OPEN else -1 if (c == CLOSE and depth) else 0
             continue
         p = text[i - 1] if i > 0 else " "
         n = text[i + 1] if i + 1 < len(text) else " "
-        if n.isalnum():
+        if i == end and i > 0:   # the text's last mark closes a quote
+            kind = CLOSE
+        elif n.isalnum():
             kind = CLOSE if (p.isalnum() and depth) else OPEN
         elif not p.isspace() and p not in _OPENERS:
             kind = CLOSE
@@ -56,6 +60,8 @@ def quotes(text: str) -> str:
     if text.count('"') % 2 == 0 and not _balanced(res) and _balanced(text.replace('"', "")):
         it = iter([OPEN, CLOSE] * (text.count('"') // 2))
         res = "".join(next(it) if c == '"' else c for c in text)
+    if '"' in text:   # no space inside the marks: '" word "' was a quote standing apart
+        res = re.sub(OPEN + "[ \t]+", OPEN, re.sub("[ \t]+" + CLOSE, CLOSE, res))
     return res
 
 

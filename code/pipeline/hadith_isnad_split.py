@@ -32,6 +32,47 @@ def key(letters: str) -> str:
     return letters[1:] if letters[:1] in ("\u0648", "\u0641") and len(letters) > 3 else letters
 
 
+def _norm(letters: str) -> str:
+    return letters.translate(_NORM)
+
+
+_NORM = str.maketrans({"\u0649": "\u064A", "\u0623": "\u0627", "\u0625": "\u0627", "\u0622": "\u0627"})
+_RADIYA, _ALLAH, _TAALA = "\u0631\u0636\u064A", "\u0627\u0644\u0644\u0647", "\u062A\u0639\u0627\u0644\u064A"
+_SALLA = ["\u0635\u0644\u064A", _ALLAH, "\u0639\u0644\u064A\u0647", "\u0648\u0633\u0644\u0645"]
+_ANHU = ["\u0639\u0646\u0647", "\u0639\u0646\u0647\u0627", "\u0639\u0646\u0647\u0645\u0627", "\u0639\u0646\u0647\u0645"]
+_UMM, _MUMININ = "\u0627\u0645", "\u0627\u0644\u0645\u0624\u0645\u0646\u064A\u0646"
+_ZAWJ, _NABI = "\u0632\u0648\u062C", "\u0627\u0644\u0646\u0628\u064A"
+# longest first: radiya Allahu ['ta'ala] 'anhu / 'anha / 'anhuma / 'anhum; umm al-mu'minin;
+# zawj al-nabi [salla Allahu 'alayhi wa-sallam]
+HONORIFICS = sorted(
+    [[_RADIYA, _ALLAH, a] for a in _ANHU] + [[_RADIYA, _ALLAH, _TAALA, a] for a in _ANHU]
+    + [[_UMM, _MUMININ], [_ZAWJ, _NABI] + _SALLA, [_ZAWJ, _NABI]], key=len, reverse=True)
+
+
+def join_honorifics(letters: list[str], parts: list) -> tuple[list, int]:
+    """Where the isnad ends at a narrator's name and the matn starts with an honorific of
+    that narrator (radiya Allahu 'anhu, umm al-mu'minin, zawj al-nabi), the honorific joins
+    the isnad, also when Sanadset cut it in the middle. Returns the new parts and the number
+    of words moved."""
+    ws, out, moved = [_norm(w) for w in letters], list(parts), 0
+    for m in range(1, len(out)):
+        if not (out[m - 1] == "isnad" and out[m] == "matn"):
+            continue
+        k = m
+        while True:
+            hit = next((n for p in HONORIFICS for o in range(len(p))
+                        if all(out[j] == "isnad" for j in range(k - o, k)) and k - o >= 1
+                        and ws[k - o:k] == p[:o] and ws[k:k + len(p) - o] == p[o:]
+                        and all(out[j] == "matn" for j in range(k, k + len(p) - o))
+                        for n in [len(p) - o]), 0)
+            if not hit:
+                break
+            for j in range(k, k + hit):
+                out[j] = "isnad"
+            moved, k = moved + hit, k + hit
+    return out, moved
+
+
 class IsnadModel:
     def __init__(self) -> None:
         self.isnad, self.matn = Counter(), Counter()

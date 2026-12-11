@@ -50,6 +50,31 @@ class Model(unittest.TestCase):
         self.assertEqual(model().boundary(ws, end=4, matn_after=True), 4)
 
 
+RADIYA, ANHA, ANHU = "\u0631\u0636\u0649", "\u0639\u0646\u0647\u0627", "\u0639\u0646\u0647"
+UMM, MUMININ = "\u0623\u0645", "\u0627\u0644\u0645\u0624\u0645\u0646\u064A\u0646"
+AISHA = "\u0639\u0627\u0626\u0634\u0629"
+
+
+class Honorifics(unittest.TestCase):
+    def test_titles_after_the_last_name_join_the_isnad(self):
+        ws = [HDTHNA, ZAYD, AN, AISHA, UMM, MUMININ, RADIYA, ALLAH, ANHA, QALA, KHAYR]
+        parts = ["isnad"] * 4 + ["matn"] * 7
+        out, moved = isp.join_honorifics(ws, parts)
+        self.assertEqual(out, ["isnad"] * 9 + ["matn"] * 2)
+        self.assertEqual(moved, 5)
+
+    def test_one_cut_in_the_middle_is_completed(self):
+        ws = [AN, AISHA, RADIYA, ALLAH, ANHA, QALA]
+        out, moved = isp.join_honorifics(ws, ["isnad"] * 4 + ["matn"] * 2)
+        self.assertEqual((out, moved), (["isnad"] * 5 + ["matn"], 1))
+
+    def test_elsewhere_in_the_matn_untouched(self):
+        ws = [AN, AISHA, QALA, RADIYA, ALLAH, ANHU]
+        parts = ["isnad"] * 2 + ["matn"] * 4
+        self.assertEqual(isp.join_honorifics(ws, parts), (parts, 0))
+        self.assertEqual(isp.join_honorifics([RADIYA, ALLAH, ANHU], ["matn"] * 3), (["matn"] * 3, 0))
+
+
 class Quotes(unittest.TestCase):
     O, C = "\u00AB", "\u00BB"
 
@@ -57,8 +82,14 @@ class Quotes(unittest.TestCase):
         self.assertEqual(hm.quotes(f'{QALA}: "{KHAYR} {SALAT}" {AN}'), f"{QALA}: {self.O}{KHAYR} {SALAT}{self.C} {AN}")
         self.assertEqual(hm.quotes(f'{QALA}:"{KHAYR}"'), f"{QALA}:{self.O}{KHAYR}{self.C}")
 
-    def test_closing_quote_with_a_space_before_a_comma(self):
-        self.assertEqual(hm.quotes(f'"{KHAYR} "\u060C {AN}'), f"{self.O}{KHAYR} {self.C}\u060C {AN}")
+    def test_closing_quote_before_a_comma(self):
+        self.assertEqual(hm.quotes(f'"{KHAYR} "\u060C {AN}'), f"{self.O}{KHAYR}{self.C}\u060C {AN}")
+
+    def test_no_space_inside_the_marks(self):
+        self.assertEqual(hm.quotes(f'{QALA}: " {KHAYR} {SALAT} " {AN}'), f"{QALA}: {self.O}{KHAYR} {SALAT}{self.C} {AN}")
+
+    def test_last_mark_closes_a_quote_opened_by_a_guillemet(self):
+        self.assertEqual(hm.quotes(f'{QALA}: {self.O}{KHAYR} {SALAT} "'), f"{QALA}: {self.O}{KHAYR} {SALAT}{self.C}")
 
     def test_guillemets_and_unpaired_quote(self):
         self.assertEqual(hm.quotes(f"{self.O}{KHAYR}{self.C}"), f"{self.O}{KHAYR}{self.C}")

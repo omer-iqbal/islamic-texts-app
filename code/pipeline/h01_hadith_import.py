@@ -43,7 +43,8 @@ Isnad and matn (v1.9): Sanadset's tags, carried to our words; up to 12 untagged 
 before Sanadset's first isnad word (the transmission verb, a recension's own chain:
 wa-haddathani yahya 'an malik) join the isnad; hadith Sanadset does not split
 (hadith.has_isnad_split = 2), and longer or pre-matn openings, are split by
-hadith_isnad_split.IsnadModel, trained on the hadith Sanadset splits. Straight double quotes in the Arabic become guillemets and
+hadith_isnad_split.IsnadModel, trained on the hadith Sanadset splits; a narrator's honorific
+just after the isnad (radiya Allahu 'anhu, umm al-mu'minin) joins it. Straight double quotes in the Arabic become guillemets and
 the English gets back its final full stop (hadith_marks); text_print keeps the print as
 digitised.
 
@@ -911,6 +912,18 @@ def split_by_model(rows_hadith: list[tuple], rows_word: list[tuple], spans: list
             r = rows_word[a + j]
             rows_word[a + j] = r[:7] + (part,) + r[8:]
     stats.setdefault("all", Counter())["isnad model: hadith trained on"] = model.hadith
+    # a narrator's honorific right after the isnad (radiya Allahu 'anhu, umm al-mu'minin):
+    # Sanadset mostly starts the matn with it; it belongs with the name
+    for hi, a, b in spans:
+        parts = [r[7] for r in rows_word[a:b]]
+        new, moved = isp.join_honorifics(letters(a, b), parts)
+        if moved:
+            st = stats[rows_hadith[hi][1]]
+            st["hadith whose narrator's honorific joined the isnad"] += 1
+            st["words of honorifics joined to the isnad"] += moved
+            for j, part in enumerate(new):
+                if part != parts[j]:
+                    rows_word[a + j] = rows_word[a + j][:7] + (part,) + rows_word[a + j][8:]
     return model
 
 
