@@ -205,6 +205,37 @@ tanween, hamza seats, Lane's vowel on a wasl alif and its tanween on headwords (
 3 and 4). Words in duas and poetry may also carry the pausal or poetic forms; give the analyser
 the word as written and let it return the lemma.
 
+### 2.3a Words no analyser knows: Lane's headwords
+
+An analyser built from modern or partial lexicons misses classical words: farahidi has no
+*xul~ap* (friendship) and returns nothing for *xul~apu* in bukhari:467, though the Quran links
+the same word (2:254). For such tokens `code/pipeline/lane_headword_lookup.py` looks the token
+up among Lane's own headwords. It is a fallback, not an analyser: no verb form, no participle or
+number flags, and it links the token directly to the passages it matched.
+
+- **How it reads a token.** It strips prefixes (*wa/fa*, *bi/li/ka/la/sa*, the article) and
+  pronoun suffixes, also tries verb endings and sound plurals, reads the token's own vowels to
+  tell a noun from a verb, then compares each stem with every passage's headwords by 07's
+  `headword_form`. All matches must lie under one root (else "ambiguous", no link). The rules
+  and their reasons are in the module's docstring.
+- **Only exact headwords.** The letters-only match (`allow_letters=True`) gives one of 07's
+  passages for only 15% of Quran words, so it is off.
+- **Names.** Lane explains the word a name comes from, not the person: *qutayobapu* would link
+  to a passage on a small *qitb*. Skip tokens the text marks as names, and tokens with the same
+  letters (`is_name(token, name_forms(...))`). A bare *-a* on a word Lane gives with tanween
+  is read as a name (a diptote), and gets no link. Tribe and place names the text does not mark
+  (Ghifaar, al-Rabadha) still get through.
+- **Measured (2026-12-11, `code/pipeline/review/lane_lookup_check.py`).** On the Quran, from the
+  text alone: 17,359 of 48,780 linked words match a headword, and the first passage is one of
+  07's for 93.2% [92.8-93.6]. On hadith: of 20,616 tokens h02 left unanalysed, 12,488 are names;
+  of the other 8,128, 2,162 match (26.6%) and 280 are ambiguous. A random 100 of those matches
+  (seed 31) judged by hand: 84 right or acceptable, 6 partly right, 10 wrong, 5 of them the
+  tribe Ghifaar.
+- **Storing it.** Write the analysis with `source = 'lane_headword 1.0'` (`SOURCE`), `pos`,
+  `lemma_ar` (the first passage's headword) and `root_bw` from the `Match`, and the links from
+  `Match.passages` with `Match.rule` (`headword`), ranked in that order. Mark them machine
+  analysed, as for any analyser.
+
 ## 3. Step by step
 
 1. **Record the sources.** Each new text, translation, analyser and analyser database goes into
