@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'content.dart';
+import 'hadith_index.dart';
 import 'settings.dart';
-import 'surah_art.dart';
 import 'word.dart';
 
 /// [text] in the Hafs font, except the Arabic comma, semicolon and question mark,
@@ -24,7 +24,8 @@ TextSpan hafsSpan(String text, TextStyle style) {
 }
 
 /// A hadith collection: its books (kitab) in the order of the print. A book
-/// opens the hadith view at its first hadith.
+/// opens the hadith view at its first hadith; its arrow lists its chapters (baab),
+/// each opening the book at the chapter's first hadith.
 class CollectionScreen extends StatefulWidget {
   const CollectionScreen({super.key, required this.content, required this.collection});
   final Content content;
@@ -50,12 +51,18 @@ class _CollectionScreenState extends State<CollectionScreen> {
         );
   }
 
-  Future<void> _open(HadithBook b) async {
+  Future<void> _open(HadithBook b, int index) async {
     final keys = await widget.content.hadithKeys(widget.collection.id, b.bookNo);
     if (!mounted || keys.isEmpty) return;
     await Navigator.of(context).push(
       SlideFromRight(
-        (_) => HadithScreen(content: widget.content, collection: widget.collection, book: b, keys: keys, index: 0),
+        (_) => HadithScreen(
+          content: widget.content,
+          collection: widget.collection,
+          book: b,
+          keys: keys,
+          index: index.clamp(0, keys.length - 1),
+        ),
       ),
     );
   }
@@ -63,8 +70,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
   @override
   Widget build(BuildContext context) {
     final books = _books;
-    final theme = Theme.of(context).textTheme;
-    final ar = Settings.of(context).arabicScale;
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -75,53 +80,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
           ? Center(child: Text('Could not open the hadith database:\n$_error', textDirection: TextDirection.ltr))
           : books == null
           ? const Center(child: CircularProgressIndicator())
-          : ListView.separated(
-              key: const ValueKey('books'),
-              itemCount: books.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, i) {
-                final b = books[i];
-                final range = b.first == null ? '' : (b.first == b.last ? '${b.first}' : '${b.first}–${b.last}');
-                return InkWell(
-                  key: ValueKey('book_${b.bookNo}'),
-                  onTap: () => _open(b),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    child: Row(
-                      children: [
-                        // the print's own book number (Muslim's Iman is 1; its introduction has none)
-                        if (int.tryParse(b.number ?? '') case final n?)
-                          SurahNumber(n)
-                        else
-                          const SizedBox.square(dimension: 36),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (b.titleAr.isNotEmpty)
-                                Text.rich(hafsSpan(b.titleAr, TextStyle(fontSize: 22 * ar, height: 1.6))),
-                              // English reads from the left edge, under the Arabic on the right
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  [
-                                    if (b.titleEn != null) b.titleEn!,
-                                    '${b.count} hadith${range.isEmpty ? '' : ' · $range'}',
-                                  ].join('\n'),
-                                  textDirection: TextDirection.ltr,
-                                  textAlign: TextAlign.left,
-                                  style: theme.bodySmall?.copyWith(height: 1.35),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+          : BookIndex(
+              books: books,
+              chapters: (b) => widget.content.hadithChapters(widget.collection.id, b.bookNo),
+              onOpen: _open,
             ),
     );
   }

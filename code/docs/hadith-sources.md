@@ -204,13 +204,17 @@ review sheet. Rules (your decisions):
   61 come out all matn, 10 all isnad),
   and untagged openings: before Sanadset's isnad, up to 12 words are all isnad (the
   Muwatta's "wa-haddathani Yahya 'an Malik": 1,278 hadith), longer ones (a hadith the print
-  joined to this one) are split; before Sanadset's matn they are split. Words with no part
-  181,663 -> 18,636 (what is left is after the last tag: chapter notes, Tirmidhi's
+  joined to this one) are split; before Sanadset's matn they are split. A narrator's
+  honorific right after the isnad ("radiya Allahu 'anhu/'anha/'anhuma/'anhum", "umm
+  al-mu'minin", "zawj al-nabi") joins it: Sanadset started the matn with "radiya Allahu"
+  4,274 times and kept it in the isnad 223 times (4,570 hadith, 15,033 words; 2 left at a
+  matn start). Words with no part 181,663 -> 18,636 (what is left is after the last tag: chapter notes, Tirmidhi's
   gradings). Sanadset's own split is kept as it is: Muwatta 1's story of 'Umar ibn 'Abd
   al-'Aziz and 'Urwa stays in the isnad up to "fa-qala".
 - Quotes and full stops (v1.9): 6,314 hadith used straight double quotes where the others
-  use guillemets; they become guillemets (`hadith_marks.quotes`: by their neighbours, or
-  alternating where that leaves them unbalanced; 1,481 hadith with an odd count keep one
+  use guillemets; they become guillemets (`hadith_marks.quotes`: by their neighbours, counting
+  guillemets already open, the text's last mark closing, or alternating where that leaves
+  them unbalanced; no space just inside the marks; 1,481 hadith with an odd count keep one
   unpaired). fawazahmed0's English drops the final full stop: it is added unless the text
   ends in `.?!:;` or an ellipsis, optionally before a closing quote or bracket (31,711 of
   35,264 texts now end in "."). `text_print` keeps the print as digitised.
@@ -308,6 +312,10 @@ and word pages with Lane. Left for review:
 
 - Words before the isnad that were not marked as isnad (Muwatta 1's opening
   chain, "haddathani Yahya ibn Yahya al-Laythi 'an Malik"): fixed in h01 v1.9.
+- Chapters (2026-12-12): each book's arrow lists its chapters (baab) under it;
+  tapping one opens the book at the chapter's first hadith (`hadith_index.dart`).
+  A chapter with no hadith of its own (Bukhari 96: a title, verses or a note) is
+  listed greyed; Muslim's 56 untitled chapters show "baab" and their number.
 - Nasa'i has "salla Allahumma 'alayhi" twice (7,260 "salla Allah"): a slip
   in the source text.
 
