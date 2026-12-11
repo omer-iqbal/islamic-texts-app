@@ -31,6 +31,7 @@ Uses
     contradicts(token, root)
                          True when CAMeL has one root and it is not `root` (weak
                          letters and '#' as equal, bx as bxx, DHDH as DHH)
+    proper_noun(token)   every CAMeL reading is a proper noun: a name (hadith_gap_rules)
     overruled(token, root)
                          an Opinion when CAMeL and Qalsadi agree on a root that is
                          not `root`, else None
@@ -198,6 +199,13 @@ class Voter:
 
     def qalsadi_root(self, token: str) -> str | None:
         return self._one(self.qalsadi_readings(token))
+
+    def proper_noun(self, token: str) -> bool:
+        """Every CAMeL reading of the token's letters (its vowels not used) is a proper
+        noun. On 60,000 Quran-analysed hadith tokens: a proper noun in QAC for 7,246
+        of 7,294 (99.3%); hadith_gap_rules uses it to mark names."""
+        found = self._camel.analyze(token)
+        return bool(found) and all(a.get("pos") == "noun_prop" for a in found)
 
     def contradicts(self, token: str, root_bw: str | None) -> bool:
         c = self.camel_root(token)

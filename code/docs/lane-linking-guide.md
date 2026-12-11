@@ -309,6 +309,45 @@ rules by size would be: names (about 1,100 tokens; the *ibn / abuu / banuu / dhu
 precise, the bare *-a* is not), duals in the Lane lookup (about 400), and a short hand list of
 particles and *zaAla* forms (about 450 tokens from a dozen forms).
 
+### 2.3d Names by context, and a reviewed word list
+
+`code/pipeline/hadith_gap_rules.py`, measured with `code/pipeline/review/gap_rules_check.py`
+(2026-12-11, the project `.venv`). Run in this order, after the steps of 2.3a-2.3c:
+
+1. **The word list** (`data/overrides/hadith_word_list.csv`): 23 frequent forms nothing reads,
+   each reviewed by hand with QAC's pos, lemma, root and features: *zaAla*'s imperfect (*lam
+   yazal*, *lam >azal*, *lan tazaAluwA*), *>ay~umaA*, *<iHodaAhun~a*, *qaTo*, *>uwluw*,
+   *siwaAhun~a*, *taT~aw~aEa*, *janaAzap*, *Ald~ub~aA'*, and the duals *laAbatayohaA*,
+   *vinotayo*, *>u*unaAya*, *>abawaAya*, *AloyamaAniyayoni*. 07's `link_words` links each one to
+   the passage a reader would want (verb_form *zaAla*, headword *qaT~u*, *dub~aA='N*, *laAbapN*);
+   *vinotayo* gets the whole entry, and *>ay~umaA* and *Eanohun~a* get no link, as in the Quran.
+   Exact forms: 387 tokens.
+2. **Form reuse again**, its index now also holding the list's rows, so *fa>ay~umaA*,
+   *bijanaAzapK* and other case endings follow: 1,405 tokens (1,331 without the list).
+3. **Names**, stored as pos PN with no root and no Lane link (Lane explains the word a name comes
+   from, not the person or the place):
+   - *after an introducer*: the previous token, without *wa-/fa-*, is *ibn, bin, bint, abuu,
+     abii, abaa, umm* (a person), *banuu, banii, aal* (a tribe) or *dhuu, dhii, dhaat* (a place).
+     After *dhuu* the word must have no tanween and no dual ending: *dhii Humatin* ("any creature
+     with venom") and *dhuu l-Tufyatayn* ("the snake with two stripes") describe; names there are
+     definite or diptote (*dhuu l-Hulayfa*, *bi'r dhii Arwaana*). 271 tokens. Benchmark in the
+     isnad, where h01 marks narrators: the next token is a marked name after *bin* 96.4%,
+     *abuu* 94.7%, *ibn* 92.5%, *abii* 82.5% (the rest are mostly names h01 leaves unmarked,
+     *abii hurayrata*). Judged by hand: all 30 of a sample of person introducers, all 42 tribe
+     hits, and all place hits once the guard dropped 11 (6 descriptions, 5 epithets).
+   - *the name list*: a vowelled form (case ending, *wa-/fa-* and *bi-/li-/ka-* evened) seen
+     after a person or tribe introducer anywhere in the text, unless the Quran's analysis of some
+     occurrence is not a proper noun, is a name everywhere (*qurayoZapa* alone, after *banii
+     qurayoZapa*). Place introducers do not feed it: *Humap* would then spread. 29 tokens, 29 of 29
+     judged names.
+   - *CAMeL proper noun* (`analyser_vote.Voter.proper_noun`): every CAMeL reading of the letters
+     is a proper noun. On 60,000 Quran-analysed hadith tokens it agrees with QAC 7,246 of 7,294
+     (99.3%). 72 tokens (*HiraA'*, *EukaAZ*, *HaDoramawot*, *qaHoTaAn*); 48 of 50 judged names
+     (not: *fidFA*, *AlobawaAqiy*).
+
+Of the 5,009, these steps handle 2,164; 2,845 stay unanalysed. The next rules by size would be
+duals in the Lane lookup (about 400) and names with no introducer (*hawaAzin*, *EukolK*).
+
 ## 3. Step by step
 
 1. **Record the sources.** Each new text, translation, analyser and analyser database goes into
