@@ -186,6 +186,12 @@ review sheet. Rules (your decisions):
   chapter among them). So the books are sunnah.com's 97, whose hadith numbers are the print's:
   each hadith goes to the book whose range holds its number (1-7, 8-58, ...). The app shows the
   English book name until an Arabic one is found.
+- Isnad start (v1.6): Sanadset's isnad begins at the first narrator, so the opening
+  transmission words (haddathana, up to 3) had no part; they join the isnad (11,930 hadith).
+- Book ranges in the app are the first and last numbered hadith in reading order: the
+  print's Abd al-Baqi numbers have strays inside books, so min/max gave overlapping ranges.
+  Where Muslim's print has no number (8-99) sunnah.com's is used. The badge is the print's
+  book number (Muslim's Iman is 1; the introduction has none).
 - Deterministic (v1.2): ties in the witness alignment are broken in a fixed order, so two runs
   give the same text; chapter titles cut at a stray `</span>` are joined back (43).
 
@@ -208,6 +214,10 @@ and links its stem to Lane with 07's own `link` and `link_words`
   root repair helps them most; the farahidi-only words are not measured yet. A per-rule sample
   to judge by hand is `output/reports/h02_link_sample.tsv`.
 - The app shows "Machine analysed" on every word farahidi analysed.
+- Lemma spelling (v1.3): a farahidi lemma that differs from a Quran lemma only by ya for
+  alif maqsura or the hamza seat takes the Quran's (waHoy -> waHoY): 856 tokens. Lane's waw
+  section is abridged (posthumous), so some such words (waHoY) still have no passage, in the
+  Quran too: a source gap.
 - Clitics (v1.2): farahidi's proclitic labels map to QAC tags (wa- CONJ, al- DET, bi-/li- P,
   la- EMPH, li- of command IMPV, sa- FUT, a- INTG); a bundled clitic gets both (CONJ+DET).
 

@@ -89,7 +89,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     child: Row(
                       children: [
-                        SurahNumber(b.bookNo),
+                        // the print's own book number (Muslim's Iman is 1; its introduction has none)
+                        if (int.tryParse(b.number ?? '') case final n?)
+                          SurahNumber(n)
+                        else
+                          const SizedBox.square(dimension: 36),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
@@ -100,7 +104,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
                               if (b.titleAr.isNotEmpty)
                                 Text.rich(hafsSpan(b.titleAr, TextStyle(fontSize: 22 * ar, height: 1.6)))
                               else if (b.titleEn != null)
-                                Text(b.titleEn!, textDirection: TextDirection.ltr, style: theme.titleMedium),
+                                Text(
+                                  b.titleEn!,
+                                  textDirection: TextDirection.ltr,
+                                  textAlign: TextAlign.right,
+                                  style: theme.titleMedium,
+                                ),
                               Text(
                                 [
                                   if (b.titleEn != null && b.titleAr.isNotEmpty) b.titleEn!,

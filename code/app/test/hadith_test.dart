@@ -13,4 +13,21 @@ void main() {
     expect(isHadithWord('bukhari:1#5'), isTrue);
     expect(isHadithWord('2:255:1'), isFalse);
   });
+  test('feature labels: compound codes put together', () {
+    const labels = {
+      'feature:3MP': 'third person masculine plural',
+      'feature:IV': 'Fourth form',
+      'feature:SUBJ': 'Subjunctive mood',
+      'feature:ACT PCPL': 'Active participle',
+      'feature:MS': 'masculine singular',
+    };
+    expect(Content.featureLabels(['(IV)', 'MOOD:SUBJ', 'PRON:3MP', 'SP:kaAn'], labels), [
+      'Fourth form',
+      'Subjunctive mood',
+      'pronoun: third person masculine plural',
+      'k\u0101na and its sisters',
+    ]);
+    expect(Content.featureLabels(['ACT', 'PCPL', 'MS'], labels), ['Active participle', 'masculine singular']);
+    expect(Content.featureLabels(['3', 'S', 'XYZ'], labels), ['third person', 'singular', 'XYZ']);
+  });
 }

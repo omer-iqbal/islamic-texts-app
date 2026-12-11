@@ -65,7 +65,7 @@ chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.4"
+VERSION = "1.6"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -485,6 +485,13 @@ def build_words(unit_text: str, s_tok: list[tuple[str, str, int, int]], f_tok: l
             right = next((x.part for x in words[i + 1:] if x.part), None)
             if left and left == right:
                 w.part = left
+    # Sanadset's isnad starts at the first narrator; the transmission verb before it
+    # (haddathana, wa-haddathani: up to 3 words) belongs to the isnad too
+    first = next((i for i, w in enumerate(words) if w.part), None)
+    if first is not None and 0 < first <= 3 and words[first].part == "isnad":
+        for w in words[:first]:
+            w.part = "isnad"
+        stats["words: opening transmission words joined to the isnad (hadith)"] += 1
     return words
 
 
@@ -673,7 +680,7 @@ def run(raw: Path, db: Path) -> int:
             prev = ranges[0][2]
             for c in chapters:
                 c.book_no = prev = first_book.get(c.chapter_no, prev)
-            books = [Book(0, None, "")] + [Book(k, None, "") for _, _, k in ranges]
+            books = [Book(0, None, "")] + [Book(k, str(k), "") for _, _, k in ranges]  # sunnah.com's = the print's kitab order
             st["books: sunnah.com division (no kitab headings in the print)"] = len(ranges)
 
         # ---- Sanadset rows -> print units

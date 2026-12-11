@@ -40,7 +40,11 @@ class _WordScreenState extends State<WordScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: Text(
-          '${keys[_current].replaceFirst('#', ' \u00B7 ')}   ${_current + 1} / ${keys.length}',
+          // a hadith word's key (bukhari:1#48) means little to a reader: the hadith is one
+          // screen back, so the title gives the word's place in it
+          isHadithWord(keys[_current])
+              ? 'Word ${_current + 1} / ${keys.length}'
+              : '${keys[_current]}   ${_current + 1} / ${keys.length}',
           textDirection: TextDirection.ltr,
         ),
         actions: [textSizeAction(context), ...closeAction(context)],
@@ -135,7 +139,7 @@ class _WordBodyState extends State<_WordBody> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text('${s.posLabel} (${s.type.toLowerCase()})', style: theme.titleSmall),
+                                      Text(_segmentTitle(s), style: theme.titleSmall),
                                       if (s.rootAr != null) _pair('Root', s.rootAr!, ar),
                                       if (s.lemmaAr != null) _pair('Lemma', s.lemmaAr!, ar),
                                       if (s.features.isNotEmpty) Text(s.features.join(' · '), style: theme.bodySmall),
@@ -211,10 +215,14 @@ class _WordBodyState extends State<_WordBody> {
                                 ),
                               ),
                             ),
+                            // "Full entry  wHy" reads left to right; in the page's RTL the root
+                            // came first and the trailing spaces collapsed ("wHyFull entry")
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
+                              textDirection: TextDirection.ltr,
                               children: [
-                                const Text('Full entry  ', textDirection: TextDirection.ltr),
+                                const Text('Full entry', textDirection: TextDirection.ltr),
+                                const SizedBox(width: 10),
                                 Text(
                                   r.$2,
                                   style: TextStyle(fontFamily: 'Hafs', fontSize: 20 * ar),
@@ -274,4 +282,12 @@ class _WordBodyState extends State<_WordBody> {
       ],
     ),
   );
+}
+
+/// "Determiner prefix ("the")", not "determiner prefix ("the") (prefix)": QAC's labels
+/// start lower case for some parts of speech and a few already name the segment type.
+String _segmentTitle(Segment s) {
+  final label = s.posLabel.isEmpty ? s.posLabel : s.posLabel[0].toUpperCase() + s.posLabel.substring(1);
+  final type = s.type.toLowerCase();
+  return label.toLowerCase().contains(type) ? label : '$label ($type)';
 }

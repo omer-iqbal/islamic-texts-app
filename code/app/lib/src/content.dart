@@ -413,7 +413,6 @@ class Content {
               !f.startsWith('LEM:') &&
               !f.startsWith('ROOT:'),
         )
-        .map((f) => labels['feature:$f'] ?? f)
         .toList();
     return Segment(
       r['segment_type'] as String,
@@ -421,10 +420,54 @@ class Content {
       pos,
       // a hadith clitic can bundle several parts of speech (wa + al: CONJ+DET)
       pos.split('+').map((p) => labels['pos:$p'] ?? p).join(' + '),
-      feats,
+      featureLabels(feats, labels),
       r['lemma_ar'] as String?,
       r['root_ar'] as String?,
     );
+  }
+
+  /// QAC's feature codes in words. The label table has the simple codes; compound ones
+  /// (ACT + PCPL, (IV), MOOD:SUBJ, PRON:3MP, SP:kaAn) and the analyser's person or number
+  /// without gender (3, S) are put together from their parts.
+  static List<String> featureLabels(List<String> feats, Map<String, String> labels) {
+    String? person(String code) {
+      final m = RegExp(r'^([123])?([MF])?([SDP])?$').firstMatch(code);
+      if (m == null || code.isEmpty) return null;
+      return [
+        if (m[1] != null) const {'1': 'first person', '2': 'second person', '3': 'third person'}[m[1]]!,
+        if (m[2] != null) m[2] == 'M' ? 'masculine' : 'feminine',
+        if (m[3] != null) const {'S': 'singular', 'D': 'dual', 'P': 'plural'}[m[3]]!,
+      ].join(' ');
+    }
+
+    String label(String f) {
+      if (labels['feature:$f'] case final l?) return l;
+      if (RegExp(r'^\(([IVX]+)\)$').firstMatch(f) case final m?) return labels['feature:${m[1]}'] ?? 'Form ${m[1]}';
+      if (f.startsWith('MOOD:')) return labels['feature:${f.substring(5)}'] ?? f;
+      if (f.startsWith('PRON:')) {
+        final p = labels['feature:${f.substring(5)}'] ?? person(f.substring(5));
+        return p == null ? f : 'pronoun: $p';
+      }
+      if (f.startsWith('SP:')) {
+        const family = {'kaAn': 'k\u0101na', '<in~': 'inna', 'kaAd': 'k\u0101da'};
+        final name = family[f.substring(3)];
+        return name == null ? f : '$name and its sisters';
+      }
+      return person(f) ?? f;
+    }
+
+    final out = <String>[];
+    final pcpl = feats.contains('PCPL');
+    for (final f in feats) {
+      if (pcpl && f == 'PCPL') continue;
+      if (pcpl && (f == 'ACT' || f == 'PASS')) {
+        out.add(labels['feature:$f PCPL'] ?? (f == 'ACT' ? 'Active participle' : 'Passive participle'));
+        continue;
+      }
+      out.add(label(f));
+    }
+    if (pcpl && !feats.contains('ACT') && !feats.contains('PASS')) out.add('Participle');
+    return out;
   }
 
   /// Copies Lane out of the APK once (in the background) and opens it.
@@ -444,15 +487,22 @@ class Content {
   /// The books (kitab) of a collection, in the order of the print.
   Future<List<HadithBook>> hadithBooks(String collection) async {
     final h = (await hadith())!;
+    // A book's range is its first and last numbered hadith in reading order: the print's
+    // Abd al-Baqi numbers have a few strays inside books (a cross-reference), so min/max
+    // would mislead. Where the print has no number (Muslim 8-99), sunnah.com's is used.
     final scheme = collection == 'bukhari' ? 'print_number' : 'abd_al_baqi';
-    final range = {
-      for (final r in await h.rawQuery(
-        'SELECT x.book_no, min(CAST(r.value AS INTEGER)) a, max(CAST(r.value AS INTEGER)) b FROM hadith x '
-        'JOIN hadith_ref r ON r.hadith_key = x.key AND r.scheme = ? WHERE x.collection = ? GROUP BY x.book_no',
-        [scheme, collection],
-      ))
-        r['book_no'] as int: (r['a']?.toString(), r['b']?.toString()),
-    };
+    final range = <int, (String, String)>{};
+    for (final r in await h.rawQuery(
+      'SELECT x.book_no, coalesce(p.value, f.value) v FROM hadith x '
+      'LEFT JOIN hadith_ref p ON p.hadith_key = x.key AND p.scheme = ? '
+      'LEFT JOIN hadith_ref f ON f.hadith_key = x.key AND f.scheme = ? '
+      'WHERE x.collection = ? AND coalesce(p.value, f.value) IS NOT NULL ORDER BY x.seq',
+      [scheme, '${scheme}_fawaz', collection],
+    )) {
+      final book = r['book_no'] as int;
+      final v = (r['v'] as String).split('.').first;
+      range[book] = (range[book]?.$1 ?? v, v);
+    }
     return [
       for (final r in await h.rawQuery(
         'SELECT b.book_no, b.number, b.title_ar, b.title_en, count(x.key) n FROM hadith_book b '

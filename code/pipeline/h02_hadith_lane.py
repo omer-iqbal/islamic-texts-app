@@ -75,7 +75,7 @@ def _load_path(name: str, path: Path):
 hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
 
 SCRIPT = "h02_hadith_lane.py"
-VERSION = "1.2"
+VERSION = "1.3"
 REPORT = common.REPORTS_DIR / "h02_hadith_lane.md"
 SAMPLE = common.REPORTS_DIR / "h02_link_sample.tsv"
 SEED = 20261211
@@ -281,6 +281,7 @@ def load_quran(con: sqlite3.Connection):
 
 
 WEAK = str.maketrans("wyA", "###")
+SPELLING = str.maketrans({"Y": "y", ">": "'", "<": "'", "&": "'", "}": "'"})
 
 
 class QuranLemmas:
@@ -309,14 +310,25 @@ class QuranLemmas:
         if len(roots) != 1:
             return stem
         q = next(iter(roots))
-        if rb == q or (rb and rb.translate(WEAK) != q.translate(WEAK)):
+        if rb and rb != q and rb.translate(WEAK) != q.translate(WEAK):
             return stem
-        if stats is not None:
-            stats["tokens: farahidi root repaired from the Quran's lemma" + (" (it had none)" if not rb else "")] += 1
-        if not MARKS.search(la) and len(found) == 1:
-            lb = next(iter(found))[0]
-            la = _LEMMAS.get(lb, la)
-        return (st, pos, form, lb, la, q, self.qroots.get(q, ra), feats)
+        if rb != q:
+            if stats is not None:
+                stats["tokens: farahidi root repaired from the Quran's lemma" + (" (it had none)" if not rb else "")] += 1
+            if not MARKS.search(la) and len(found) == 1:
+                lb = next(iter(found))[0]
+                la = _LEMMAS.get(lb, la)
+            rb, ra = q, self.qroots.get(q, ra)
+        # the Quran's lemma when farahidi spells the same one with ya for alif maqsura or
+        # another hamza seat (waHoy: QAC waHoY), so 07 finds the Quran's headword for it
+        if lb and lb not in {l for l, _ in found}:
+            same = {l for l, _ in found if l.translate(SPELLING) == lb.translate(SPELLING)}
+            if len(same) == 1:
+                lb = next(iter(same))
+                la = _LEMMAS.get(lb, la)
+                if stats is not None:
+                    stats["tokens: farahidi lemma spelt as the Quran's (ya/alif maqsura, hamza seat)"] += 1
+        return (st, pos, form, lb, la, rb, ra, feats)
 
 
 _LEMMAS: dict[str, str] = {}
