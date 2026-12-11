@@ -41,9 +41,13 @@ schema, then each stem with a root is linked to Lane by 07's own functions
 2c Tokens still unanalysed (names skipped: h01's narrator > 0, and tokens
     with a marked name's letters; Lane explains the word, not the person)
     First Lane's own headwords (lane_headword_lookup; guide 2.3a), kept
-    unless CAMeL and Qalsadi agree on another root: one STEM row,
-    `source = 'lane_headword 1.0'`, linked straight to the passages it
-    matched (rule `headword`). Else, when CAMeL and Qalsadi agree
+    unless CAMeL and Qalsadi agree on another root: the stripped prefixes
+    (PREFIX, tagged as farahidi's), the stem and a pronoun suffix (SUFFIX
+    PRON), `source = 'lane_headword 1.0'`, linked straight to the passages it
+    matched (rule `headword`). The passages depend on the affixes, so they
+    are stored: the app keeps one link set per distinct analysis (v1.6; any
+    tokens left sharing an analysis with other passages are given one set,
+    counted in the report). Else, when CAMeL and Qalsadi agree
     (Voter.agreed), their stem as in 2b, linked through link_words.
 3 Lane
     Roots: QAC roots reuse lane_root_link; new roots go through t07.link()
@@ -102,7 +106,7 @@ def _load_path(name: str, path: Path):
 hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
 
 SCRIPT = "h02_hadith_lane.py"
-VERSION = "1.5"
+VERSION = "1.6"
 REPORT = "h02_hadith_lane.md"
 SAMPLE = "h02_link_sample.tsv"
 SEED = 20261211
@@ -400,6 +404,59 @@ class QuranLemmas:
 _LEMMAS: dict[str, str] = {}
 
 
+# the lookup's prefixes (lane_headword_lookup's own pieces) -> QAC tags, as for farahidi's clitics
+PREFIX_TAGS = [(lhl.BI, "P"), (lhl.LI, "P"), (lhl.KA, "P"), (lhl.LA, "EMPH"), (lhl.SA, "FUT")]
+
+
+def prefix_pos(pre: str) -> str:
+    """QAC tags of the prefixes the headword lookup stripped (wa-bi-l- -> CONJ+P+DET)."""
+    for c in lhl.CONJ:
+        for p, tag in [("", "")] + PREFIX_TAGS:
+            for a in ("", lhl.ARTICLE, lhl.ARTICLE_AFTER_LI):
+                if re.fullmatch(c + p + a, pre):
+                    return "+".join(t for t in ("CONJ" if c else "", tag, "DET" if a else "") if t) or "P"
+    return "P"
+
+
+def fallback_segments(m, bw) -> list[tuple]:
+    """A headword-lookup match as segments: its prefixes, the stem it matched, a pronoun suffix.
+    The lookup's passages depend on these (ka-anna-hum and anna-hunna share the stem anna but
+    not the passages), so they are part of the stored analysis."""
+    segs = []
+    if m.prefixes:
+        segs.append(("PREFIX", prefix_pos(m.prefixes), m.prefixes, None, None, None, None, []))
+    segs.append(("STEM", m.pos, m.stem, bw(m.lemma_ar) if m.lemma_ar else None, m.lemma_ar or None,
+                 m.root_bw, m.root_ar, []))
+    pron = m.suffix.split("|")[0]
+    if pron:
+        segs.append(("SUFFIX", "PRON", pron, None, None, None, None, []))
+    return segs
+
+
+def one_link_set(links: dict[tuple[str, int], list[tuple]], morph_rows: list[tuple], stats: Counter) -> list[tuple]:
+    """The app stores each distinct analysis once with its links, so every token with the same
+    analysis must have the same passages. A fallback token whose analysis another token has with
+    other passages takes theirs (the set most tokens have; then the first in key order)."""
+    seg: dict[tuple[str, int], list] = defaultdict(list)
+    for r in morph_rows:
+        if (r[0], r[1]) in links:
+            seg[(r[0], r[1])].append(r[3:])
+    groups: dict[tuple, list[tuple[str, int]]] = defaultdict(list)
+    for t in sorted(links):
+        groups[tuple(seg[t])].append(t)
+    out = []
+    for toks in groups.values():
+        sets = Counter(tuple((r[3], r[4]) for r in links[t]) for t in toks)
+        best = max(sets, key=lambda s: (sets[s], -min(i for i, t in enumerate(toks)
+                                                      if tuple((r[3], r[4]) for r in links[t]) == s)))
+        for t in toks:
+            if tuple((r[3], r[4]) for r in links[t]) != best:
+                stats["tokens: Lane headword fallback, passages unified with others of the same analysis"] += 1
+            n = links[t][0][2]
+            out += [(t[0], t[1], n, sid, rule, r) for r, (sid, rule) in enumerate(best, 1)]
+    return out
+
+
 def lemma_for_stem(lemmas: dict, lb: str, features: list[str]) -> str | None:
     """07's lemma for a QAC stem (its plural-lemma rule included)."""
     if lb in t07.QAC_PLURAL_LEMMA and t07.plural_or_dual(features) and t07.QAC_PLURAL_LEMMA[lb] in lemmas:
@@ -548,7 +605,7 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR) -> int:
     print(f"  {len(unanalysed):,} tokens unanalysed: Lane headwords, then CAMeL and Qalsadi ({time.time() - t0:,.0f} s)")
     idx = lhl.HeadwordIndex(passages, lane_ar, headword_ar)
     forms = lhl.name_forms([t for t, _, nar in word_info.values() if nar > 0])
-    fallback_links: list[tuple] = []
+    fallback_links: dict[tuple[str, int], list[tuple]] = {}
     for k, p in unanalysed:
         text, part, nar = word_info[(k, p)]
         if nar > 0 or lhl.is_name(text, forms):
@@ -558,9 +615,10 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR) -> int:
         if m:
             if vote.overruled(text, m.root_bw) is None:
                 steps["4 Lane headword fallback kept"][part] += 1
-                add(k, p, [("STEM", m.pos, m.stem, bw(m.lemma_ar) if m.lemma_ar else None, m.lemma_ar or None,
-                            m.root_bw, m.root_ar, [])], lhl.SOURCE)
-                fallback_links += [(k, p, 1, sid, m.rule, r) for r, sid in enumerate(m.passages, 1)]
+                segs = fallback_segments(m, bw)
+                add(k, p, segs, lhl.SOURCE)
+                n = next(i for i, sg in enumerate(segs, 1) if sg[0] == "STEM")
+                fallback_links[(k, p)] = [(k, p, n, sid, m.rule, r) for r, sid in enumerate(m.passages, 1)]
                 continue
             steps["4 Lane headword fallback overruled"][part] += 1
         o = vote.agreed(text)
@@ -612,11 +670,11 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR) -> int:
     for key, n, sid, rule, rank in q_rows + f_rows + v_rows:
         k, p = key.rsplit("#", 1)
         link_rows.append((k, int(p), n, sid, rule, rank))
-    link_rows += fallback_links
+    link_rows += one_link_set(fallback_links, morph_rows, stats)
     for name, st_ in (("Quran form", q_stats), ("farahidi", f_stats), ("CAMeL + Qalsadi", v_stats)):
         for rule, v in st_.items():
             stats[f"stems ({name}): {rule}"] += v
-    stats["stems (Lane headword fallback): headword"] = len({(r[0], r[1]) for r in fallback_links})
+    stats["stems (Lane headword fallback): headword"] = len(fallback_links)
 
     # ---- check: farahidi path on Quran-form tokens (whole form only)
     stats["tokens: without a whole Quran form but with a caseless one (used only when farahidi has none)"] = len(caseless_tok)

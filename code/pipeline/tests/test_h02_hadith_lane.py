@@ -53,6 +53,15 @@ class Caseless(unittest.TestCase):
         self.assertEqual(kept, ["STEM", "POS:N", "LEM:kalim", "ROOT:klm", "MS"])
 
 
+class FallbackPrefixes(unittest.TestCase):
+    def test_tags(self):
+        self.assertEqual(h02.prefix_pos(A("0648 064E 0628 0650 0627 0644 0652")), "CONJ+P+DET")   # wa-bi-l-
+        self.assertEqual(h02.prefix_pos(A("0643 064E")), "P")                                    # ka-
+        self.assertEqual(h02.prefix_pos(A("0641 064E 0644 064E")), "CONJ+EMPH")                  # fa-la-
+        self.assertEqual(h02.prefix_pos(A("0644 0650 0644 0652")), "P+DET")                      # li-l-
+        self.assertEqual(h02.prefix_pos(A("0633 064E")), "FUT")                                  # sa-
+
+
 # >by, bAb, mAlk, >abiy: farahidi's own order of their readings changes with the hash seed
 ORDER_TOKENS = ["0623 0628 064A", "0628 0627 0628", "0645 0627 0644 0643", "0623 064E 0628 0650 064A"]
 READINGS = """
