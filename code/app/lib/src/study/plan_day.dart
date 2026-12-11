@@ -107,8 +107,16 @@ class PlanProgress {
 
   double get fraction => totalLines == 0 ? 1 : readLines / totalLines;
 
-  /// Whole days ahead of the schedule (negative: behind).
-  int get daysAhead => target <= 0 ? 0 : ((readLines - expectedLines) / target).truncate();
+  /// Whole days ahead of the schedule, beyond today's share; negative: the
+  /// days' shares before today still unread. Today's own share, unread,
+  /// is neither.
+  int get daysAhead {
+    if (target <= 0) return 0;
+    if (readLines >= expectedLines) return ((readLines - expectedLines) / target).floor();
+    final throughYesterday = expectedLines - target;
+    if (readLines >= throughYesterday) return 0;
+    return -((throughYesterday - readLines) / target).ceil();
+  }
 
   bool get finished => readLines >= totalLines;
 

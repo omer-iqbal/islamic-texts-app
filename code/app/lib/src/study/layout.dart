@@ -1,0 +1,55 @@
+import 'package:sqflite/sqflite.dart';
+
+import 'quran_sections.dart';
+
+/// The Quran's ayahs with where each ends on the mushaf and its ruku, read
+/// once from content.sqlite. Plans store ayah keys ('2:255'); the layout
+/// turns them into indices for [cutSections] and back.
+class QuranLayout {
+  QuranLayout(this.ayahs) : _index = {for (var i = 0; i < ayahs.length; i++) ayahs[i].key: i};
+
+  final List<QuranAyah> ayahs;
+  final Map<String, int> _index;
+  late final List<int> lines = ayahLines(ayahs);
+  late final int totalLines = lines.fold(0, (a, b) => a + b);
+
+  int get length => ayahs.length;
+
+  /// Index of ayah [key] ('2:255'); throws for an unknown key.
+  int indexOf(String key) {
+    final i = _index[key];
+    if (i == null) throw ArgumentError.value(key, 'key', 'not an ayah');
+    return i;
+  }
+
+  String keyAt(int i) => ayahs[i].key;
+
+  /// Page of the line an ayah ends on.
+  int endPage(int i) => (ayahs[i].endLine - 1) ~/ 15 + 1;
+
+  /// Page an ayah starts on: the page after the previous ayah's end line, unless it ends mid-page.
+  int startPage(int i) => i == 0 ? 1 : (ayahs[i - 1].endLine) ~/ 15 + 1;
+
+  /// Indices of the first and last ayah of surah [surah].
+  (int, int) surahRange(int surah) {
+    final a = _index['$surah:1']!;
+    var b = a;
+    while (b + 1 < ayahs.length && ayahs[b + 1].surah == surah) {
+      b++;
+    }
+    return (a, b);
+  }
+
+  static Future<QuranLayout> load(Database content) async {
+    final end = <String, int>{
+      for (final r in await content.rawQuery(
+        "SELECT surah || ':' || ayah k, max((page - 1) * 15 + line) e FROM word GROUP BY surah, ayah",
+      ))
+        r['k'] as String: r['e'] as int,
+    };
+    return QuranLayout([
+      for (final r in await content.rawQuery('SELECT surah, ayah, ruku FROM ayah ORDER BY surah, ayah'))
+        QuranAyah(r['surah'] as int, r['ayah'] as int, end['${r['surah']}:${r['ayah']}']!, r['ruku'] as int),
+    ]);
+  }
+}

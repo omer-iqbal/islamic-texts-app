@@ -100,7 +100,7 @@ void main() {
         days: 10,
         today: DateTime(2026, 12, 3),
       );
-      expect(behind.daysAhead, -2);
+      expect(behind.daysAhead, -1, reason: "yesterday's share is unread; today's is still to come");
       expect(behind.endDate, DateTime(2026, 12, 11), reason: 'nine sections left, today included');
     });
     test('paused days do not count against the plan', () {

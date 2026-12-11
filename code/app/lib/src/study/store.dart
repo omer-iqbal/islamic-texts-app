@@ -1,0 +1,632 @@
+/// The reader's study data in study.sqlite (design: code/docs/study-module-ideas.md,
+/// "Data model"): plans, their daily sections, review items, the log of
+/// every rating, detours and marks. The file is the app's own: the pipeline
+/// never writes it and a new bundle never replaces it.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import 'ids.dart';
+import 'intervals.dart';
+import 'layout.dart';
+import 'plan_day.dart';
+import 'quran_sections.dart';
+
+/// Schema migrations: entry i takes the file from version i to i + 1. Never
+/// edit a shipped entry; add a new one. Each has a test in study_store_test.
+const List<List<String>> migrations = [
+  [
+    'CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    '''CREATE TABLE plan (id TEXT PRIMARY KEY, name TEXT NOT NULL,
+         kind TEXT NOT NULL,              -- quran (later: hadith)
+         scope TEXT NOT NULL,             -- JSON: {"start": "6:1"}
+         days INTEGER NOT NULL,           -- sections the plan was cut into
+         pace TEXT NOT NULL,              -- JSON: {"days": 300} or {"pages": 2}
+         division TEXT NOT NULL,          -- strict | ruku
+         tolerance INTEGER NOT NULL,      -- lines a section may move to end on a ruku
+         rule TEXT NOT NULL,              -- JSON: intervals for Easy and Hard
+         start_date TEXT NOT NULL,
+         status TEXT NOT NULL,            -- active | paused | archived
+         paused_since TEXT, paused_days INTEGER NOT NULL DEFAULT 0,
+         created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
+         device_id TEXT NOT NULL)''',
+    '''CREATE TABLE section (id TEXT PRIMARY KEY, plan_id TEXT NOT NULL,
+         seq INTEGER NOT NULL,            -- position of its first ayah in plan order
+         first_key TEXT NOT NULL, last_key TEXT NOT NULL, lines INTEGER NOT NULL,
+         read_on TEXT,                    -- the day it was first rated
+         updated_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, device_id TEXT NOT NULL)''',
+    'CREATE INDEX section_plan ON section(plan_id, seq)',
+    '''CREATE TABLE item (id TEXT PRIMARY KEY, plan_id TEXT NOT NULL,
+         target_key TEXT NOT NULL,        -- 2:203-2:219: a section or a ruku
+         kind TEXT NOT NULL,              -- section | ruku
+         focus TEXT NOT NULL DEFAULT '[]',-- JSON: ayahs marked Hard, highlighted on return
+         state TEXT NOT NULL,             -- review | done
+         due TEXT, hard_step INTEGER NOT NULL DEFAULT 0, easy_step INTEGER NOT NULL DEFAULT 0,
+         reps INTEGER NOT NULL DEFAULT 0, last_rating TEXT,
+         created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
+         device_id TEXT NOT NULL, UNIQUE (plan_id, target_key))''',
+    '''CREATE TABLE review_log (id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, item_id TEXT,
+         target_key TEXT NOT NULL, reviewed_at TEXT NOT NULL,
+         rating TEXT NOT NULL,            -- done | easy | hard
+         interval_days INTEGER NOT NULL, device_id TEXT NOT NULL)''',
+    '''CREATE TABLE detour (id TEXT PRIMARY KEY, plan_id TEXT NOT NULL,
+         first_key TEXT NOT NULL, last_key TEXT NOT NULL, label TEXT NOT NULL,
+         ord INTEGER NOT NULL,            -- order in Today, lowest first
+         status TEXT NOT NULL,            -- open | read | ended
+         created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
+         device_id TEXT NOT NULL)''',
+    '''CREATE TABLE mark (id TEXT PRIMARY KEY, target_key TEXT NOT NULL,
+         mark TEXT NOT NULL,              -- unfamiliar | hard | bookmark
+         note TEXT NOT NULL DEFAULT '',
+         created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
+         device_id TEXT NOT NULL, UNIQUE (target_key, mark))''',
+  ],
+];
+
+/// The file is newer than this app (an older APK was installed over a newer one).
+class StudyStoreTooNew implements Exception {
+  StudyStoreTooNew(this.fileVersion);
+  final int fileVersion;
+  @override
+  String toString() =>
+      'study.sqlite is version $fileVersion; this app knows up to ${migrations.length}. '
+      'Install the newer app, or restore a backup.';
+}
+
+/// A plan as listed on Home and on its own screen.
+class StudyPlan {
+  const StudyPlan({
+    required this.id,
+    required this.name,
+    required this.startKey,
+    required this.days,
+    required this.pace,
+    required this.division,
+    required this.tolerance,
+    required this.intervals,
+    required this.startDate,
+    required this.status,
+    required this.pausedDays,
+    this.pausedSince,
+  });
+
+  final String id, name, startKey, status;
+  final int days, tolerance, pausedDays;
+  final Map<String, dynamic> pace;
+  final Division division;
+  final Intervals intervals;
+  final DateTime startDate;
+  final String? pausedSince;
+
+  bool get paused => status == 'paused';
+}
+
+/// A review item that is due: a section or a ruku to read again.
+class DueItem {
+  const DueItem(this.id, this.targetKey, this.kind, this.focus, this.lastRating, this.due);
+  final String id, targetKey, kind;
+  final List<String> focus;
+  final String? lastRating;
+  final String due;
+}
+
+/// Everything a plan's day needs, read in one go.
+class PlanSnapshot {
+  const PlanSnapshot(this.plan, this.sections, this.detours, this.due, this.progress, this.today);
+  final StudyPlan plan;
+  final List<PlanSection> sections; // plan order
+  final List<StoredDetour> detours; // open ones, Today order
+  final List<DueItem> due;
+  final PlanProgress progress;
+  final List<PlanSection> today;
+
+  int get dueCount => due.length;
+}
+
+class StoredDetour extends Detour {
+  const StoredDetour(super.id, super.first, super.last, super.ord, this.firstKey, this.lastKey, {super.label});
+  final String firstKey, lastKey;
+}
+
+class StudyStore {
+  StudyStore._(this.db, this.deviceId, this.path);
+
+  final Database db;
+  final String deviceId, path;
+
+  /// Opens (or creates) the store at [path], running any migrations.
+  /// [factory] lets tests use an in-memory database on the PC.
+  static Future<StudyStore> open(String path, {DatabaseFactory? factory}) async {
+    final f = factory ?? databaseFactory;
+    final db = await f.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: migrations.length,
+        onCreate: (db, _) => _migrate(db, 0, migrations.length),
+        onUpgrade: (db, from, to) => _migrate(db, from, to),
+        onDowngrade: (db, from, _) => throw StudyStoreTooNew(from),
+      ),
+    );
+    final row = await db.rawQuery("SELECT value FROM meta WHERE key = 'device_id'");
+    var device = row.isEmpty ? null : row.first['value'] as String;
+    if (device == null) {
+      device = uuidV7();
+      await db.insert('meta', {'key': 'device_id', 'value': device});
+    }
+    return StudyStore._(db, device, path);
+  }
+
+  /// The app's own store, next to the content databases.
+  static Future<StudyStore> openDefault() async => open(p.join(await getDatabasesPath(), 'study.sqlite'));
+
+  static Future<void> _migrate(Database db, int from, int to) async {
+    for (var v = from; v < to; v++) {
+      for (final sql in migrations[v]) {
+        await db.execute(sql);
+      }
+    }
+  }
+
+  Future<void> close() => db.close();
+
+  String _now() => DateTime.now().toUtc().toIso8601String();
+
+  // ---- plans
+
+  /// Creates a Quran plan: cuts the whole Quran from [startKey] into daily
+  /// sections and stores them. Give [days], or [pagesPerDay].
+  Future<StudyPlan> createQuranPlan(
+    QuranLayout layout, {
+    required String name,
+    String startKey = '1:1',
+    int? days,
+    double? pagesPerDay,
+    Division division = Division.ruku,
+    int tolerance = 8,
+    Intervals intervals = Intervals.standard,
+    required DateTime startDate,
+  }) async {
+    assert((days == null) != (pagesPerDay == null), 'give days or pagesPerDay');
+    final start = layout.indexOf(startKey);
+    final n = days ?? daysForPages(layout.totalLines, pagesPerDay!);
+    final cut = cutSections(layout.ayahs, days: n, start: start, division: division, tolerance: tolerance);
+    final id = uuidV7(), now = _now();
+    await db.transaction((t) async {
+      await t.insert('plan', {
+        'id': id,
+        'name': name,
+        'kind': 'quran',
+        'scope': jsonEncode({'start': startKey}),
+        'days': cut.length,
+        'pace': jsonEncode(days != null ? {'days': days} : {'pages': pagesPerDay}),
+        'division': division.name,
+        'tolerance': tolerance,
+        'rule': intervals.toJson(),
+        'start_date': dayKey(startDate),
+        'status': 'active',
+        'created_at': now,
+        'updated_at': now,
+        'device_id': deviceId,
+      });
+      final b = t.batch();
+      for (final s in cut) {
+        b.insert('section', _sectionRow(id, s, layout, start, now));
+      }
+      await b.commit(noResult: true);
+    });
+    return (await plan(id))!;
+  }
+
+  Map<String, Object?> _sectionRow(String planId, QuranSection s, QuranLayout layout, int start, String now) => {
+    'id': uuidV7(),
+    'plan_id': planId,
+    'seq': (s.first - start) % layout.length,
+    'first_key': layout.keyAt(s.first),
+    'last_key': layout.keyAt(s.last),
+    'lines': s.lines,
+    'updated_at': now,
+    'device_id': deviceId,
+  };
+
+  StudyPlan _plan(Map<String, Object?> r) => StudyPlan(
+    id: r['id'] as String,
+    name: r['name'] as String,
+    startKey: (jsonDecode(r['scope'] as String) as Map)['start'] as String,
+    days: r['days'] as int,
+    pace: (jsonDecode(r['pace'] as String) as Map).cast<String, dynamic>(),
+    division: Division.values.byName(r['division'] as String),
+    tolerance: r['tolerance'] as int,
+    intervals: Intervals.fromJson(r['rule'] as String),
+    startDate: parseDay(r['start_date'] as String),
+    status: r['status'] as String,
+    pausedDays: r['paused_days'] as int,
+    pausedSince: r['paused_since'] as String?,
+  );
+
+  Future<List<StudyPlan>> plans() async => [
+    for (final r in await db.query('plan', where: "deleted = 0 AND status != 'archived'", orderBy: 'created_at'))
+      _plan(r),
+  ];
+
+  Future<StudyPlan?> plan(String id) async {
+    final r = await db.query('plan', where: 'id = ? AND deleted = 0', whereArgs: [id]);
+    return r.isEmpty ? null : _plan(r.first);
+  }
+
+  Future<void> rename(String planId, String name) =>
+      db.update('plan', {'name': name, 'updated_at': _now()}, where: 'id = ?', whereArgs: [planId]);
+
+  Future<void> setIntervals(String planId, Intervals iv) =>
+      db.update('plan', {'rule': iv.toJson(), 'updated_at': _now()}, where: 'id = ?', whereArgs: [planId]);
+
+  /// Pauses a plan: nothing is due, and the days paused move its end date out.
+  Future<void> pause(String planId, DateTime today) => db.update(
+    'plan',
+    {'status': 'paused', 'paused_since': dayKey(today), 'updated_at': _now()},
+    where: "id = ? AND status = 'active'",
+    whereArgs: [planId],
+  );
+
+  Future<void> resume(String planId, DateTime today) async {
+    final pl = await plan(planId);
+    if (pl == null || !pl.paused) return;
+    final since = pl.pausedSince == null ? today : parseDay(pl.pausedSince!);
+    await db.update(
+      'plan',
+      {
+        'status': 'active',
+        'paused_since': null,
+        'paused_days': pl.pausedDays + daysBetween(since, today),
+        'updated_at': _now(),
+      },
+      where: 'id = ?',
+      whereArgs: [planId],
+    );
+  }
+
+  Future<void> archive(String planId) =>
+      db.update('plan', {'status': 'archived', 'updated_at': _now()}, where: 'id = ?', whereArgs: [planId]);
+
+  // ---- a plan's day
+
+  Future<List<PlanSection>> _sections(String planId, QuranLayout layout) async => [
+    for (final r in await db.query(
+      'section',
+      where: 'plan_id = ? AND deleted = 0',
+      whereArgs: [planId],
+      orderBy: 'seq',
+    ))
+      PlanSection(
+        r['id'] as String,
+        QuranSection(
+          layout.indexOf(r['first_key'] as String),
+          layout.indexOf(r['last_key'] as String),
+          r['lines'] as int,
+        ),
+        readOn: r['read_on'] as String?,
+      ),
+  ];
+
+  Future<List<StoredDetour>> _openDetours(String planId, QuranLayout layout) async => [
+    for (final r in await db.query(
+      'detour',
+      where: "plan_id = ? AND deleted = 0 AND status = 'open'",
+      whereArgs: [planId],
+      orderBy: 'ord',
+    ))
+      StoredDetour(
+        r['id'] as String,
+        layout.indexOf(r['first_key'] as String),
+        layout.indexOf(r['last_key'] as String),
+        r['ord'] as int,
+        r['first_key'] as String,
+        r['last_key'] as String,
+        label: r['label'] as String,
+      ),
+  ];
+
+  /// Review items due on [today], Hard ones first, then the longest overdue.
+  Future<List<DueItem>> dueItems(String planId, DateTime today) async => [
+    for (final r in await db.query(
+      'item',
+      where: "plan_id = ? AND deleted = 0 AND state = 'review' AND due <= ?",
+      whereArgs: [planId, dayKey(today)],
+      orderBy: "last_rating = 'hard' DESC, due, target_key",
+    ))
+      DueItem(
+        r['id'] as String,
+        r['target_key'] as String,
+        r['kind'] as String,
+        (jsonDecode(r['focus'] as String) as List).cast<String>(),
+        r['last_rating'] as String?,
+        r['due'] as String,
+      ),
+  ];
+
+  Future<PlanSnapshot?> snapshot(String planId, QuranLayout layout, DateTime today) async {
+    final pl = await plan(planId);
+    if (pl == null) return null;
+    final sections = await _sections(planId, layout);
+    final detours = await _openDetours(planId, layout);
+    // Days paused so far, including a pause still running.
+    final paused = pl.pausedDays + (pl.pausedSince == null ? 0 : daysBetween(parseDay(pl.pausedSince!), today));
+    final progress = planProgress(sections, start: pl.startDate, days: pl.days, today: today, pausedDays: paused);
+    final todays = pl.paused
+        ? const <PlanSection>[]
+        : todaysReading(sections, detours, target: progress.target, today: dayKey(today));
+    final due = pl.paused ? const <DueItem>[] : await dueItems(planId, today);
+    return PlanSnapshot(pl, sections, detours, due, progress, todays);
+  }
+
+  // ---- ratings
+
+  /// Rates a section read for the first time (or again from Today):
+  /// marks it read and, for Easy or Hard, schedules it to come back.
+  Future<void> rateSection(String planId, PlanSection s, Rating rating, QuranLayout layout, DateTime today) async {
+    final key = '${layout.keyAt(s.range.first)}-${layout.keyAt(s.range.last)}';
+    await db.transaction((t) async {
+      if (!s.isRead) {
+        await t.update('section', {'read_on': dayKey(today), 'updated_at': _now()}, where: 'id = ?', whereArgs: [s.id]);
+      }
+      await _rate(t, planId, key, 'section', rating, today);
+      await _closeReadDetours(t, planId, layout);
+    });
+  }
+
+  /// Rates a due review item.
+  Future<void> rateItem(String planId, DueItem item, Rating rating, DateTime today) =>
+      db.transaction((t) => _rate(t, planId, item.targetKey, item.kind, rating, today));
+
+  /// Marks one ayah Hard while reading: its whole ruku comes back on the
+  /// Hard intervals with the ayah highlighted. [note] says why.
+  /// A ruku already waiting for review only gains the ayah, and comes back
+  /// no later than a first Hard would bring it.
+  Future<void> markAyahHard(String planId, String ayahKey, QuranLayout layout, DateTime today, {String note = ''}) {
+    final (a, b) = rukuRange(layout.ayahs, layout.indexOf(ayahKey));
+    final key = '${layout.keyAt(a)}-${layout.keyAt(b)}';
+    return db.transaction((t) async {
+      final rows = await t.query(
+        'item',
+        where: "plan_id = ? AND target_key = ? AND state = 'review' AND deleted = 0",
+        whereArgs: [planId, key],
+      );
+      if (rows.isEmpty) {
+        await _rate(t, planId, key, 'ruku', Rating.hard, today, focus: ayahKey);
+      } else {
+        final pl = _plan((await t.query('plan', where: 'id = ?', whereArgs: [planId])).first);
+        final soon = dayKey(addDays(today, pl.intervals.hard.first));
+        final due = rows.first['due'] as String;
+        final focus = {...(jsonDecode(rows.first['focus'] as String) as List).cast<String>(), ayahKey}.toList();
+        await t.update(
+          'item',
+          {'focus': jsonEncode(focus), 'due': due.compareTo(soon) <= 0 ? due : soon, 'updated_at': _now()},
+          where: 'id = ?',
+          whereArgs: [rows.first['id']],
+        );
+      }
+      await _mark(t, ayahKey, 'hard', true, note: note);
+    });
+  }
+
+  Future<void> _rate(
+    Transaction t,
+    String planId,
+    String key,
+    String kind,
+    Rating rating,
+    DateTime today, {
+    String? focus,
+  }) async {
+    final pl = _plan((await t.query('plan', where: 'id = ?', whereArgs: [planId])).first);
+    final rows = await t.query('item', where: 'plan_id = ? AND target_key = ?', whereArgs: [planId, key]);
+    final old = rows.isEmpty ? null : rows.first;
+    final state = old == null
+        ? ReviewState.fresh
+        : ReviewState(hardStep: old['hard_step'] as int, easyStep: old['easy_step'] as int);
+    final next = pl.intervals.next(state, rating);
+    final focusList = <String>{
+      ...?(old == null ? null : (jsonDecode(old['focus'] as String) as List).cast<String>()),
+      ?focus,
+    }.toList();
+    final now = _now();
+    final values = {
+      'state': next.done ? 'done' : 'review',
+      'due': next.done ? null : dayKey(addDays(today, next.days)),
+      'hard_step': next.hardStep,
+      'easy_step': next.easyStep,
+      'reps': (old?['reps'] as int? ?? 0) + 1,
+      'last_rating': rating.name,
+      'focus': jsonEncode(focusList),
+      'deleted': 0,
+      'updated_at': now,
+    };
+    String itemId;
+    if (old == null) {
+      itemId = uuidV7();
+      // A first Done needs no item: the log keeps it.
+      if (!next.done) {
+        await t.insert('item', {
+          ...values,
+          'id': itemId,
+          'plan_id': planId,
+          'target_key': key,
+          'kind': kind,
+          'created_at': now,
+          'device_id': deviceId,
+        });
+      }
+    } else {
+      itemId = old['id'] as String;
+      await t.update('item', values, where: 'id = ?', whereArgs: [itemId]);
+    }
+    await t.insert('review_log', {
+      'id': uuidV7(),
+      'plan_id': planId,
+      'item_id': next.done && old == null ? null : itemId,
+      'target_key': key,
+      'reviewed_at': now,
+      'rating': rating.name,
+      'interval_days': next.days,
+      'device_id': deviceId,
+    });
+  }
+
+  // ---- detours
+
+  /// Adds a detour over ayahs [firstKey]..[lastKey] ("Study now"): the
+  /// plan's unread sections are re-cut at its edges, and it comes first in
+  /// Today, ahead of the detours already open.
+  Future<StoredDetour> addDetour(
+    String planId,
+    String firstKey,
+    String lastKey,
+    QuranLayout layout, {
+    String label = '',
+  }) async {
+    final pl = (await plan(planId))!;
+    final start = layout.indexOf(pl.startKey);
+    final first = layout.indexOf(firstKey), last = layout.indexOf(lastKey);
+    if (first > last) throw ArgumentError('detour runs backwards: $firstKey..$lastKey');
+    final id = uuidV7();
+    await db.transaction((t) async {
+      final rows = await t.query('section', where: 'plan_id = ? AND deleted = 0', whereArgs: [planId]);
+      final byRange = <QuranSection, Map<String, Object?>>{
+        for (final r in rows)
+          QuranSection(
+            layout.indexOf(r['first_key'] as String),
+            layout.indexOf(r['last_key'] as String),
+            r['lines'] as int,
+          ): r,
+      };
+      final read = {
+        for (final e in byRange.entries)
+          if (e.value['read_on'] != null) e.key,
+      };
+      final cut = cutForDetour(byRange.keys.toList(), first, last, layout.lines, keep: read);
+      final now = _now();
+      final kept = cut.toSet();
+      for (final e in byRange.entries) {
+        if (!kept.contains(e.key)) {
+          await t.update('section', {'deleted': 1, 'updated_at': now}, where: 'id = ?', whereArgs: [e.value['id']]);
+        }
+      }
+      for (final s in cut) {
+        if (!byRange.containsKey(s)) await t.insert('section', _sectionRow(planId, s, layout, start, now));
+      }
+      final low = (await t.rawQuery(
+        "SELECT min(ord) m FROM detour WHERE plan_id = ? AND deleted = 0 AND status = 'open'",
+        [planId],
+      )).first['m'];
+      await t.insert('detour', {
+        'id': id,
+        'plan_id': planId,
+        'first_key': firstKey,
+        'last_key': lastKey,
+        'label': label,
+        'ord': low == null ? 0 : (low as int) - 1,
+        'status': 'open',
+        'created_at': now,
+        'updated_at': now,
+        'device_id': deviceId,
+      });
+      await _closeReadDetours(t, planId, layout);
+    });
+    return (await _openDetours(
+      planId,
+      layout,
+    )).firstWhere((d) => d.id == id, orElse: () => StoredDetour(id, first, last, 0, firstKey, lastKey, label: label));
+  }
+
+  /// Ends a detour early: its unread sections wait for the main plan.
+  Future<void> endDetour(String detourId) =>
+      db.update('detour', {'status': 'ended', 'updated_at': _now()}, where: 'id = ?', whereArgs: [detourId]);
+
+  /// Puts a plan's open detours in the order given.
+  Future<void> reorderDetours(List<String> detourIds) => db.transaction((t) async {
+    for (var i = 0; i < detourIds.length; i++) {
+      await t.update('detour', {'ord': i, 'updated_at': _now()}, where: 'id = ?', whereArgs: [detourIds[i]]);
+    }
+  });
+
+  /// Closes open detours whose sections are all read.
+  Future<void> _closeReadDetours(Transaction t, String planId, QuranLayout layout) async {
+    final open = await t.query('detour', where: "plan_id = ? AND deleted = 0 AND status = 'open'", whereArgs: [planId]);
+    if (open.isEmpty) return;
+    final unread = [
+      for (final r in await t.query(
+        'section',
+        where: 'plan_id = ? AND deleted = 0 AND read_on IS NULL',
+        whereArgs: [planId],
+      ))
+        (layout.indexOf(r['first_key'] as String), layout.indexOf(r['last_key'] as String)),
+    ];
+    for (final d in open) {
+      final a = layout.indexOf(d['first_key'] as String), b = layout.indexOf(d['last_key'] as String);
+      if (!unread.any((u) => a <= u.$1 && u.$2 <= b)) {
+        await t.update('detour', {'status': 'read', 'updated_at': _now()}, where: 'id = ?', whereArgs: [d['id']]);
+      }
+    }
+  }
+
+  // ---- marks
+
+  Future<bool> hasMark(String targetKey, String mark) async => (await db.query(
+    'mark',
+    where: 'target_key = ? AND mark = ? AND deleted = 0',
+    whereArgs: [targetKey, mark],
+  )).isNotEmpty;
+
+  /// Sets or clears a mark ("unfamiliar" on a word, "hard" on an ayah).
+  Future<void> setMark(String targetKey, String mark, bool on, {String note = ''}) =>
+      db.transaction((t) => _mark(t, targetKey, mark, on, note: note));
+
+  Future<void> _mark(Transaction t, String key, String mark, bool on, {String note = ''}) async {
+    final now = _now();
+    final rows = await t.query('mark', where: 'target_key = ? AND mark = ?', whereArgs: [key, mark]);
+    if (rows.isEmpty) {
+      if (!on) return;
+      await t.insert('mark', {
+        'id': uuidV7(),
+        'target_key': key,
+        'mark': mark,
+        'note': note,
+        'created_at': now,
+        'updated_at': now,
+        'device_id': deviceId,
+      });
+    } else {
+      await t.update(
+        'mark',
+        {'deleted': on ? 0 : 1, if (note.isNotEmpty) 'note': note, 'updated_at': now},
+        where: 'id = ?',
+        whereArgs: [rows.first['id']],
+      );
+    }
+  }
+
+  Future<List<String>> marked(String mark) async => [
+    for (final r in await db.query(
+      'mark',
+      where: 'mark = ? AND deleted = 0',
+      whereArgs: [mark],
+      orderBy: 'created_at, rowid',
+    ))
+      r['target_key'] as String,
+  ];
+
+  // ---- backup
+
+  /// Copies the whole store to [dir] (for example the phone's Downloads
+  /// folder) as study-YYYY-MM-DD.sqlite, and returns the file's path.
+  Future<String> exportTo(String dir, DateTime today) async {
+    final out = p.join(dir, 'study-${dayKey(today)}.sqlite');
+    final f = File(out);
+    if (f.existsSync()) f.deleteSync();
+    await db.execute('VACUUM INTO ?', [out]);
+    return out;
+  }
+}
