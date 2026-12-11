@@ -1,10 +1,15 @@
 // Prototype pass criteria (plan 3.2), run on a phone in profile mode:
 //
 //   flutter drive --profile --driver=test_driver/perf_driver.dart \
-//       --target=integration_test/perf_test.dart
+//       --target=integration_test/perf_test.dart --dart-define=PERF_TIMELINE=true
 //
 // Frame timings per step go to build/perf.json; the app's own PERF lines
 // (surah list since main, verse_open, word_open) are printed in the console.
+//
+// The quality gate runs the same flow with `flutter test integration_test -d <phone>`
+// (check.ps1 -Phone), without PERF_TIMELINE: recording a timeline makes the app connect
+// to its own VM service, which `flutter test` on a phone does not let it reach ("Failed
+// to connect to VM Service ... Connection refused"), so the steps run without timings.
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -119,6 +124,13 @@ Future<void> closeTop(WidgetTester tester) async {
   await settle(tester);
 }
 
+/// Frame timings are recorded only under the perf command above (see the header).
+const recordTimeline = bool.fromEnvironment('PERF_TIMELINE');
+
+/// Runs [action], recording its frame timings under [reportKey] when [recordTimeline].
+Future<void> measure(IntegrationTestWidgetsFlutterBinding binding, String reportKey, Future<void> Function() action) =>
+    recordTimeline ? binding.watchPerformance(action, reportKey: reportKey) : action();
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
@@ -132,25 +144,25 @@ void main() {
     await pumpUntil(tester, find.byKey(const ValueKey('surah_1')));
     await settle(tester);
 
-    await binding.watchPerformance(() async {
+    await measure(binding, 'surah_list_scroll', () async {
       final list = find.byKey(const ValueKey('surah_list'));
       await tester.fling(list, const Offset(0, -2000), 4000);
       await settle(tester);
       await tester.fling(list, const Offset(0, 2000), 4000);
       await settle(tester);
-    }, reportKey: 'surah_list_scroll');
+    });
 
     // Pages 1 and 2: open al-Fatiha, turn to page 2 and on to 4, then back.
     await tester.tap(find.byKey(const ValueKey('surah_1')));
     await pumpUntilWord(tester, '1:1:1');
     await settle(tester);
-    await binding.watchPerformance(() async {
+    await measure(binding, 'page_turns_1_to_4', () async {
       await turn(tester, 3);
       await turn(tester, -2);
-    }, reportKey: 'page_turns_1_to_4');
+    });
 
     // Tap a verse on page 2, then a word, and close both.
-    await binding.watchPerformance(() async {
+    await measure(binding, 'verse_and_word_page_2', () async {
       await tapWord(tester, '2:2:2');
       await pumpUntil(tester, find.byKey(const ValueKey('vw_2:2:2')));
       await settle(tester);
@@ -159,23 +171,23 @@ void main() {
       await settle(tester);
       await closeTop(tester);
       await closeTop(tester);
-    }, reportKey: 'verse_and_word_page_2');
+    });
     await closeTop(tester); // back to the surah list
 
     // Page 50 (start of Al Imran) and page 604 (al-Ikhlas to an-Nas).
     await openSurah(tester, 3, '3:1:1'); // page 50
-    await binding.watchPerformance(() async {
+    await measure(binding, 'page_50', () async {
       await turn(tester, 2);
       await turn(tester, -2);
       await tapWord(tester, '3:1:1');
       await pumpUntil(tester, find.byKey(const ValueKey('vw_3:1:1')));
       await settle(tester);
       await closeTop(tester);
-    }, reportKey: 'page_50');
+    });
     await closeTop(tester);
 
     await openSurah(tester, 112, '112:1:1'); // page 604
-    await binding.watchPerformance(() async {
+    await measure(binding, 'page_604', () async {
       await turn(tester, -2);
       await turn(tester, 2);
       await tapWord(tester, '114:1:1');
@@ -186,6 +198,6 @@ void main() {
       await settle(tester);
       await closeTop(tester);
       await closeTop(tester);
-    }, reportKey: 'page_604');
+    });
   });
 }
