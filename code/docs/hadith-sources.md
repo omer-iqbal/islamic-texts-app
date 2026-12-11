@@ -226,6 +226,35 @@ and links its stem to Lane with 07's own `link` and `link_words`
   Quran too: a source gap.
 - Clitics (v1.2): farahidi's proclitic labels map to QAC tags (wa- CONJ, al- DET, bi-/li- P,
   la- EMPH, li- of command IMPV, sa- FUT, a- INTG); a bundled clitic gets both (CONJ+DET).
+- **v1.4 (2026-12-11)**, run with the project venv
+  (`.venv\Scripts\python.exe -I code/pipeline/h02_hadith_lane.py`; farahidi, camel-tools 1.6.0,
+  qalsadi 0.5.1). Report: `output/reports/h02_hadith_lane.md`. Tokens by source:
+
+  | source | tokens | with a Lane passage |
+  |---|---:|---:|
+  | quran_form | 508,967 | 296,774 |
+  | farahidi 0.4.0 | 483,137 | 410,542 |
+  | lane_headword 1.0 | 2,063 | 2,063 |
+  | camel 1.6.0 + qalsadi 0.5.1 | 2,010 | 1,279 |
+  | quran_form_caseless | 184 | 149 |
+  | unanalysed (12,483 of them names) | 17,492 | 0 |
+
+  Tokens with a Lane passage: 710,807 (70.1%, was 69.9%).
+  - The reuse normaliser now maps KFGQPC's U+065E, U+0657 and U+0656 to plain dammatan, damma
+    and kasra: 10,248 more tokens take a whole Quran form.
+  - A token farahidi has no reading for tries the Quran form without the final case vowel or
+    tanween (both sides; nouns, adjectives and verbs only; one analysis and one link set): 184.
+    Tried before farahidi it would take 43,411 tokens, mostly names read as the Quran's words
+    (Yazid as *yaziidu*), and on particles *awa* (a-wa) became *aw*: so it is a last resort.
+  - farahidi's root is put to CAMeL and Qalsadi (`analyser_vote`): where both agree on another
+    root the stem is replaced (1,135 tokens, 344 forms, all listed in the report for review);
+    CAMeL alone disagrees on 4,315 more, kept.
+  - Still unanalysed, names skipped (12,483): Lane headword fallback kept 2,063 (overruled 5),
+    then CAMeL and Qalsadi agree 875 (one without a lemma, so no word link); 5,009 no match.
+  - The app shows "Machine analysed" with the source for farahidi, the fallback and the vote,
+    and "the same word, with another case ending, is in the Quran" for the caseless form.
+  - farahidi's counts vary a little between runs (root repairs 52,683 and 53,162 on the same
+    tokens); not yet traced (perhaps the per-worker cache or disambiguator state).
 
 ### The English problem
 

@@ -391,14 +391,29 @@ class Content {
     final roots = [
       for (final r in rows)
         if (r['segment_type'] == 'STEM' && r['root_bw'] != null)
-          (r['root_bw'] as String, (r['root_ar'] as String?) ?? '', source == 'quran_form' ? 'QAC' : 'analyser', true),
+          (r['root_bw'] as String, (r['root_ar'] as String?) ?? '', source?.startsWith('quran_form') == true ? 'QAC' : 'analyser', true),
     ];
-    final note = source == null
-        ? 'Not analysed: the analyser found no reading for this word.'
-        : source == 'quran_form'
-        ? 'Analysis from the Quranic Arabic Corpus: the same word form is in the Quran.'
-        : 'Machine analysed ($source, a port of AlKhalil Morpho Sys 2); not checked by hand.';
+    final note = hadithSourceNote(source);
     return WordData(key, w?.text ?? '', segments, roots, note: note);
+  }
+
+  /// What the word page says about where a hadith token's analysis comes from (h02's sources).
+  static String hadithSourceNote(String? source) {
+    if (source == null) return 'Not analysed: no analyser found a reading for this word.';
+    if (source == 'quran_form') return 'Analysis from the Quranic Arabic Corpus: the same word form is in the Quran.';
+    if (source == 'quran_form_caseless') {
+      return 'Analysis from the Quranic Arabic Corpus: the same word, with another case ending, is in the Quran.';
+    }
+    if (source.startsWith('farahidi')) {
+      return 'Machine analysed ($source, a port of AlKhalil Morpho Sys 2); not checked by hand.';
+    }
+    if (source.startsWith('lane_headword')) {
+      return "Machine analysed: matched to a headword in Lane's Lexicon ($source); not checked by hand.";
+    }
+    if (source.startsWith('camel')) {
+      return 'Machine analysed: CAMeL Tools and Qalsadi agree on the root ($source); not checked by hand.';
+    }
+    return 'Machine analysed ($source); not checked by hand.';
   }
 
   Segment _segment(Map<String, Object?> r, Map<String, String> labels) {

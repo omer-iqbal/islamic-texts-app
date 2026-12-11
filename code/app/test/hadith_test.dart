@@ -30,4 +30,13 @@ void main() {
     expect(Content.featureLabels(['ACT', 'PCPL', 'MS'], labels), ['Active participle', 'masculine singular']);
     expect(Content.featureLabels(['3', 'S', 'XYZ'], labels), ['third person', 'singular', 'XYZ']);
   });
+
+  test('hadith source notes: every h02 source says where its analysis comes from', () {
+    expect(Content.hadithSourceNote(null), startsWith('Not analysed'));
+    expect(Content.hadithSourceNote('quran_form'), contains('same word form is in the Quran'));
+    expect(Content.hadithSourceNote('quran_form_caseless'), contains('another case ending'));
+    for (final s in ['farahidi 0.4.0', 'lane_headword 1.0', 'camel 1.6.0 + qalsadi 0.5.1']) {
+      expect(Content.hadithSourceNote(s), allOf(startsWith('Machine analysed'), contains(s)));
+    }
+  });
 }

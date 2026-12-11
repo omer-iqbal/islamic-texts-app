@@ -10,7 +10,15 @@ schema, then each stem with a root is linked to Lane by 07's own functions
     (review/hadith_lane_reuse.norm), is a Quran word's form that the Quran
     analyses one way and links to one set of passages: the token takes that
     word's QAC segments. Its Lane links then come out as the Quran word's,
-    07's per-lemma overrides included.
+    07's per-lemma overrides included. norm() maps KFGQPC's own marks
+    (U+065E, U+0657, U+0656) to the plain ones a standard text writes.
+1b Quran form without the case ending (`source = 'quran_form_caseless'`)
+    A token farahidi has no reading for tries again with the final case
+    vowel or tanween dropped on both sides, under the same rule (one
+    analysis, one link set), and only for nouns, adjectives and verbs (a
+    particle's last vowel is not a case ending). The Quran word's case, mood
+    and tanween features are dropped. (Tried before farahidi it takes about 45,000
+    tokens, mostly names read as the Quran's words: Yazid as yaziidu.)
 2 farahidi (`source = 'farahidi 0.4.0'`, GPL-3.0; only its output is stored)
     AlKhalil Morpho Sys 2 ported to Python. Each hadith is first run through
     its in-context disambiguator (an HMM over the hadith), which picks a
@@ -22,6 +30,19 @@ schema, then each stem with a root is linked to Lane by 07's own functions
     VN (with the verb form of their pattern); number and gender as MS..FP;
     roots in QAC's key (any hamza A, alif maqsura y). Marked "machine
     analysed" in the app.
+2b Second opinion on farahidi's root (analyser_vote; guide 2.3b)
+    When CAMeL Tools and Qalsadi agree on another root (Voter.overruled),
+    the stem is replaced by theirs: root, lemma and V/N, no features,
+    `source = 'camel 1.6.0 + qalsadi 0.5.1'`; farahidi's clitics stay. Every
+    replacement is listed in the report. CAMeL alone disagreeing is only
+    counted.
+2c Tokens still unanalysed (names skipped: h01's narrator > 0, and tokens
+    with a marked name's letters; Lane explains the word, not the person)
+    First Lane's own headwords (lane_headword_lookup; guide 2.3a), kept
+    unless CAMeL and Qalsadi agree on another root: one STEM row,
+    `source = 'lane_headword 1.0'`, linked straight to the passages it
+    matched (rule `headword`). Else, when CAMeL and Qalsadi agree
+    (Voter.agreed), their stem as in 2b, linked through link_words.
 3 Lane
     Roots: QAC roots reuse lane_root_link; new roots go through t07.link()
     and are stored in hadith_lane_root_link. Stems: t07.link_words(), with
@@ -40,7 +61,8 @@ Writes (content.sqlite): hadith_morph, hadith_lane_root_link, hadith_lane_word_l
     output/reports/h02_hadith_lane.md (counts), h02_link_sample.tsv (Buckwalter)
 
 Usage (from the project root)
-    python -I code/pipeline/h02_hadith_lane.py [--workers N]
+    .venv\\Scripts\\python.exe -I code/pipeline/h02_hadith_lane.py [--workers N]
+    (the project .venv: farahidi 0.4.0, camel-tools 1.6.0, qalsadi 0.5.1)
 """
 
 from __future__ import annotations
@@ -61,6 +83,9 @@ from pathlib import Path
 PIPELINE = Path(__file__).resolve().parent
 sys.path.insert(0, str(PIPELINE))
 import common  # noqa: E402
+import analyser_vote as av  # noqa: E402
+import lane_headword_lookup as lhl  # noqa: E402
+from arabic import BUCKWALTER  # noqa: E402
 
 t07 = common.load_script("07_lane_links.py")
 
@@ -75,10 +100,11 @@ def _load_path(name: str, path: Path):
 hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
 
 SCRIPT = "h02_hadith_lane.py"
-VERSION = "1.3"
+VERSION = "1.4"
 REPORT = common.REPORTS_DIR / "h02_hadith_lane.md"
 SAMPLE = common.REPORTS_DIR / "h02_link_sample.tsv"
 SEED = 20261211
+QURAN, QURAN_CASELESS = "quran_form", "quran_form_caseless"
 
 # farahidi's Arabic labels, as escapes (the console is cp1252)
 VERB, NOUN, PARTICLE = "فعل", "اسم", "حرف"
@@ -267,17 +293,36 @@ def load_quran(con: sqlite3.Connection):
     links: dict[tuple[str, int], tuple] = defaultdict(tuple)
     for k, n, sid in con.execute("SELECT word_key, segment_no, segment_id FROM lane_word_link ORDER BY rank"):
         links[(k, n)] += (sid,)
-    by_form: dict[str, set] = defaultdict(set)
-    link_sets: dict[str, set] = defaultdict(set)
-    first_word: dict[str, str] = {}
-    for k, text in con.execute("SELECT key, text FROM word WHERE kind = 'word' ORDER BY rowid"):
-        f = hlr.norm(text)
-        st = [s for s in segs.get(k, []) if s[1] == "STEM"]
-        by_form[f].add(tuple((s[4], s[5]) for s in st))
-        link_sets[f].add(tuple(frozenset(links.get((k, s[0]), ())) for s in st))
-        first_word.setdefault(f, k)
-    usable = {f: first_word[f] for f in by_form if len(by_form[f]) == 1 and len(link_sets[f]) == 1}
-    return lemmas, roots, segs, usable
+    usable = []
+    for strip in (False, True):
+        by_form: dict[str, set] = defaultdict(set)
+        link_sets: dict[str, set] = defaultdict(set)
+        first_word: dict[str, str] = {}
+        for k, text in con.execute("SELECT key, text FROM word WHERE kind = 'word' ORDER BY rowid"):
+            f = caseless(hlr.norm(text)) if strip else hlr.norm(text)
+            st = [s for s in segs.get(k, []) if s[1] == "STEM"]
+            if strip and not all(s[2] in DECLINABLE for s in st):
+                continue   # a particle's final vowel is not a case ending (awa is a-wa, not aw)
+            by_form[f].add(tuple((s[4], s[5]) for s in st))
+            link_sets[f].add(tuple(frozenset(links.get((k, s[0]), ())) for s in st))
+            first_word.setdefault(f, k)
+        usable.append({f: first_word[f] for f in by_form if len(by_form[f]) == 1 and len(link_sets[f]) == 1})
+    return lemmas, roots, segs, usable[0], usable[1]
+
+
+# a normalised form's final case vowel or tanween (a shadda before it stays: NFD puts the
+# vowel first); QAC features that name the case, mood or tanween of the Quran word
+CASE_END = re.compile("[\u064B-\u0650](\u0651?)$")
+DECLINABLE = {"N", "PN", "ADJ", "IMPN", "V"}   # QAC tags whose final vowel can be a case or mood ending
+CASE_FEATURES = re.compile("^(NOM|ACC|GEN|INDEF|MOOD:.*)$")
+
+
+def caseless(form: str) -> str:
+    return CASE_END.sub(r"\1", form)
+
+
+def bw_to_ar(key: str) -> str:
+    return "".join(chr(BUCKWALTER[c]) for c in key if c in BUCKWALTER)
 
 
 WEAK = str.maketrans("wyA", "###")
@@ -367,37 +412,51 @@ def run(db: Path, workers: int) -> int:
             if t not in have:
                 print(f"  FAIL missing table {t} (run h01 and 07 first)")
                 return 1
-        lemmas, qroots, qsegs, usable = load_quran(con)
+        lemmas, qroots, qsegs, usable, usable_caseless = load_quran(con)
         _LEMMAS.update(lemmas)
         ql = QuranLemmas(con, lemmas, qroots)
         root_links: dict[str, list[tuple[int, int | None]]] = defaultdict(list)
         for r, e, s in con.execute("SELECT root_bw, entry_id, segment_id FROM lane_root_link"):
             root_links[r].append((e, s))
         hadith: dict[str, list[tuple[int, str]]] = defaultdict(list)
-        for k, p, text in con.execute("SELECT hadith_key, position, text FROM hadith_word ORDER BY hadith_key, position"):
+        word_info: dict[tuple[str, int], tuple[str, str, int]] = {}
+        for k, p, text, part, nar in con.execute(
+                "SELECT hadith_key, position, text, part, narrator FROM hadith_word ORDER BY hadith_key, position"):
             hadith[k].append((p, text))
+            word_info[(k, p)] = (text, part or "other", nar or 0)
+        headword_ar = dict(con.execute("SELECT id, headword_ar FROM dict_segment"))
     finally:
         con.close()
     lane_roots = set(lane)  # Lane keys; a QAC key is tested through t07.candidates()
 
-    # ---- 1 Quran forms
+    # ---- 1 Quran forms: the whole vowelled form (without the final case vowel or tanween only
+    # for tokens farahidi then has no reading for: below)
     morph_rows: list[tuple] = []
     quran_tok: dict[tuple[str, int], str] = {}
+    caseless_tok: dict[tuple[str, int], str] = {}
     jobs = []
     for k, toks in hadith.items():
         need = []
         for p, text in toks:
-            w = usable.get(hlr.norm(text))
+            f = hlr.norm(text)
+            w = usable.get(f)
             if w:
                 quran_tok[(k, p)] = w
+            elif (c := usable_caseless.get(caseless(f))):
+                caseless_tok[(k, p)] = c   # a candidate until farahidi has had its turn
             need.append(w is None)
         jobs.append((k, [t for _, t in toks], need))
     stats["tokens"] = sum(len(v) for v in hadith.values())
     stats["tokens: Quran form"] = len(quran_tok)
-    for (k, p), w in quran_tok.items():
+
+    def add_quran(k: str, p: int, w: str, src: str) -> None:
         for n, st, pos, form, lb, rb, f in qsegs[w]:
+            if src == QURAN_CASELESS:   # the token's case or mood is not the Quran word's
+                f = "|".join(x for x in f.split("|") if not CASE_FEATURES.match(x))
             morph_rows.append((k, p, n, st, pos, form, lb, lemmas.get(lb) if lb else None, rb,
-                               qroots.get(rb) if rb else None, f, "quran_form"))
+                               qroots.get(rb) if rb else None, f, src))
+    for (k, p), w in quran_tok.items():
+        add_quran(k, p, w, QURAN)
 
     # ---- 2 farahidi, in parallel
     print(f"  {len(quran_tok):,} of {stats['tokens']:,} tokens take a Quran word's analysis; farahidi for the rest "
@@ -414,19 +473,81 @@ def run(db: Path, workers: int) -> int:
             if done % 2000 == 0:
                 print(f"  ... {done:,} of {len(jobs):,} hadith ({time.time() - t0:,.0f} s)")
     import farahidi
+    from farahidi.translit import arabic_to_bw as bw
     src = f"farahidi {farahidi.__version__}"
-    for (k, p), val in fa_rows.items():
+    print(f"  loading CAMeL Tools and Qalsadi ({time.time() - t0:,.0f} s)")
+    vote = av.Voter()
+    steps: dict[str, Counter] = defaultdict(Counter)   # step outcome -> part -> tokens
+    replaced: Counter = Counter()                      # (form, farahidi root, new root) -> tokens
+    unanalysed: list[tuple[str, int]] = []
+
+    def opinion_stem(o: av.Opinion, form: str) -> tuple:
+        la = o.lemma_ar or None
+        return ("STEM", o.pos, form, bw(la) if la else None, la, o.root_bw,
+                qroots.get(o.root_bw) or bw_to_ar(o.root_bw), [])
+
+    def add(k: str, p: int, segs: list[tuple], source_of: str, stem_source: str | None = None) -> None:
+        for n, (st, pos, form, lb, la, rb, ra, feats) in enumerate(segs, 1):
+            f = "|".join([st, f"POS:{pos}"] + feats)
+            morph_rows.append((k, p, n, st, pos, form, lb, la, rb, ra, f,
+                               stem_source if stem_source and st == "STEM" else source_of))
+
+    # ---- 2 farahidi, and 3 its root put to CAMeL and Qalsadi
+    for (k, p), val in sorted(fa_rows.items()):
+        text, part, _ = word_info[(k, p)]
         if val is None:
             stats["tokens: farahidi has no analysis"] += 1
+            if (k, p) in caseless_tok:
+                stats["tokens: ... a Quran form without the case ending"] += 1
+                add_quran(k, p, caseless_tok[(k, p)], QURAN_CASELESS)
+            else:
+                unanalysed.append((k, p))
             continue
         segs, left = val
         stats["tokens: farahidi"] += 1
         if left > 1:
             stats["tokens: farahidi, more than one reading left after the context"] += 1
-        for n, seg in enumerate(segs, 1):
-            st, pos, form, lb, la, rb, ra, feats = ql.repair(seg, stats)
-            f = "|".join([st, f"POS:{pos}"] + feats)
-            morph_rows.append((k, p, n, st, pos, form, lb, la, rb, ra, f, src))
+        segs = [ql.repair(seg, stats) for seg in segs]
+        stem_source = None
+        i = next(i for i, s in enumerate(segs) if s[0] == "STEM")
+        rb = segs[i][5]
+        # overruled() is None whenever CAMeL agrees (weak letters as equal), so ask Qalsadi only then
+        if rb and vote.contradicts(text, rb):
+            o = vote.overruled(text, rb)
+            if o is None:
+                steps["3 farahidi: CAMeL alone gives another root (kept)"][part] += 1
+            else:
+                steps["3 farahidi: overruled by CAMeL and Qalsadi (stem replaced)"][part] += 1
+                replaced[(bw(text), rb, o.root_bw)] += 1
+                segs[i] = opinion_stem(o, segs[i][2])
+                stem_source = av.SOURCE   # farahidi's prefixes and suffixes stay
+        add(k, p, segs, src, stem_source)
+
+    # ---- 4 Lane headword fallback, 5 CAMeL and Qalsadi agree; names skipped
+    print(f"  {len(unanalysed):,} tokens unanalysed: Lane headwords, then CAMeL and Qalsadi ({time.time() - t0:,.0f} s)")
+    idx = lhl.HeadwordIndex(passages, lane_ar, headword_ar)
+    forms = lhl.name_forms([t for t, _, nar in word_info.values() if nar > 0])
+    fallback_links: list[tuple] = []
+    for k, p in unanalysed:
+        text, part, nar = word_info[(k, p)]
+        if nar > 0 or lhl.is_name(text, forms):
+            steps["4 names skipped"][part] += 1
+            continue
+        m = idx.lookup(text)
+        if m:
+            if vote.overruled(text, m.root_bw) is None:
+                steps["4 Lane headword fallback kept"][part] += 1
+                add(k, p, [("STEM", m.pos, m.stem, bw(m.lemma_ar) if m.lemma_ar else None, m.lemma_ar or None,
+                            m.root_bw, m.root_ar, [])], lhl.SOURCE)
+                fallback_links += [(k, p, 1, sid, m.rule, r) for r, sid in enumerate(m.passages, 1)]
+                continue
+            steps["4 Lane headword fallback overruled"][part] += 1
+        o = vote.agreed(text)
+        if o is None:
+            steps["5 no match (left unanalysed)"][part] += 1
+            continue
+        steps["5 CAMeL and Qalsadi agree" + ("" if o.lemma_ar else " (no lemma: no word link)")][part] += 1
+        add(k, p, [opinion_stem(o, text)], av.SOURCE)
 
     # ---- 3 Lane: roots
     new_roots = {r[8]: r[9] for r in morph_rows if r[8] and r[8] not in root_links and r[3] == "STEM"}
@@ -452,31 +573,35 @@ def run(db: Path, workers: int) -> int:
     if err:
         print(f"  FAIL {err}")
         return 1
-    q_stems, f_stems = [], []
+    q_stems, f_stems, v_stems = [], [], []
     for k, p, n, st, pos, form, lb, la, rb, ra, f, source in morph_rows:
-        if st != "STEM" or not rb:
+        if st != "STEM" or not rb or source == lhl.SOURCE:   # the fallback links its own passages
             continue
         feats = f.split("|")
-        if source == "quran_form":
+        if source in (QURAN, QURAN_CASELESS):
             lar = lemma_for_stem(lemmas, lb, feats)
             if lar:
                 q_stems.append(t07.Stem(f"{k}#{p}", n, pos, feats, lb or "", lar, rb))
         elif la:
-            f_stems.append(t07.Stem(f"{k}#{p}", n, pos, feats, lb or "", la, rb))
+            (v_stems if source == av.SOURCE else f_stems).append(t07.Stem(f"{k}#{p}", n, pos, feats, lb or "", la, rb))
     q_rows, q_stats, _ = t07.link_words(q_stems, root_links, passages, bodies, overrides)
     f_rows, f_stats, _ = t07.link_words(f_stems, root_links, passages, bodies)
+    v_rows, v_stats, _ = t07.link_words(v_stems, root_links, passages, bodies)
     link_rows = []
-    for key, n, sid, rule, rank in q_rows + f_rows:
+    for key, n, sid, rule, rank in q_rows + f_rows + v_rows:
         k, p = key.rsplit("#", 1)
         link_rows.append((k, int(p), n, sid, rule, rank))
-    for rule, v in q_stats.items():
-        stats[f"stems (Quran form): {rule}"] += v
-    for rule, v in f_stats.items():
-        stats[f"stems (farahidi): {rule}"] += v
+    link_rows += fallback_links
+    for name, st_ in (("Quran form", q_stats), ("farahidi", f_stats), ("CAMeL + Qalsadi", v_stats)):
+        for rule, v in st_.items():
+            stats[f"stems ({name}): {rule}"] += v
+    stats["stems (Lane headword fallback): headword"] = len({(r[0], r[1]) for r in fallback_links})
 
-    # ---- check: farahidi path on Quran-form tokens
-    agree = check_agreement(hadith, quran_tok, q_rows, root_links, passages, bodies, set(qroots), lane_roots,
-                            ql)
+    # ---- check: farahidi path on Quran-form tokens (whole form only)
+    stats["tokens: without a whole Quran form but with a caseless one (used only when farahidi has none)"] = len(caseless_tok)
+    exact = {f"{k}#{p}" for k, p in quran_tok}
+    agree = check_agreement(hadith, quran_tok, [r for r in q_rows if r[0] in exact], root_links, passages, bodies,
+                            set(qroots), lane_roots, ql)
 
     # ---- write
     con = common.connect(db)
@@ -524,7 +649,7 @@ def run(db: Path, workers: int) -> int:
     finally:
         con.close()
     write_sample(link_rows, morph_rows, passages)
-    write_report(stats, agree, link_rows, time.time() - t0)
+    write_report(stats, agree, link_rows, morph_rows, steps, replaced, time.time() - t0)
     return 0
 
 
@@ -564,27 +689,29 @@ def check_agreement(hadith, quran_tok, q_rows, root_links, passages, bodies, qro
 
 
 def write_sample(link_rows, morph_rows, passages) -> None:
-    """Per rule, farahidi stems only: 40 links (all of a smaller rule), fixed seed; Buckwalter."""
+    """Per source and rule, machine-analysed stems only: 40 links (all of a smaller rule), fixed
+    seed; Buckwalter."""
     seg = {p.id: p for ps in passages.values() for p in ps}
     stem = {(r[0], r[1], r[2]): r for r in morph_rows if r[3] == "STEM"}
     by_rule = defaultdict(list)
     for k, p, n, sid, rule, rank in link_rows:
         m = stem.get((k, p, n))
-        if m and m[11] != "quran_form" and rank == 1:
-            by_rule[rule].append((k, p, n, sid))
-    lines = ["id\trule\thadith_key\tposition\tpos\tfeatures\tlemma_bw\troot_bw\tsegment_id\theadword_bw\titype\tjudgment\tnote"]
+        if m and m[11] not in (QURAN, QURAN_CASELESS) and rank == 1:
+            by_rule[(m[11].split(" ")[0], rule)].append((k, p, n, sid))
+    lines = ["id\tsource\trule\thadith_key\tposition\tpos\tfeatures\tlemma_bw\troot_bw\tsegment_id\theadword_bw\t"
+             "itype\tjudgment\tnote"]
     rnd = random.Random(SEED)
-    for rule in sorted(by_rule):
-        items = sorted(by_rule[rule])
+    for source, rule in sorted(by_rule):
+        items = sorted(by_rule[(source, rule)])
         for i, (k, p, n, sid) in enumerate(rnd.sample(items, min(40, len(items))), 1):
             m = stem[(k, p, n)]
             ps = seg.get(sid)
-            lines.append(f"{rule[:3]}{i}\t{rule}\t{k}\t{p}\t{m[4]}\t{m[10]}\t{m[6]}\t{m[8]}\t{sid}\t"
-                         f"{ps.bw if ps else ''}\t{ps.itype if ps else ''}\t\t")
+            lines.append(f"{source[:3]}-{rule[:3]}{i}\t{m[11]}\t{rule}\t{k}\t{p}\t{m[4]}\t{m[10]}\t{m[6]}\t{m[8]}\t"
+                         f"{sid}\t{ps.bw if ps else ''}\t{ps.itype if ps else ''}\t\t")
     SAMPLE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def write_report(stats: Counter, agree, link_rows, secs: float) -> None:
+def write_report(stats: Counter, agree, link_rows, morph_rows, steps, replaced, secs: float) -> None:
     n, same, same_entry, linked = agree
     lo, hi = wilson(same, n)
     lo2, hi2 = wilson(same_entry, n)
@@ -594,6 +721,27 @@ def write_report(stats: Counter, agree, link_rows, secs: float) -> None:
     for k, v in sorted(stats.items()):
         lines.append(f"- {k}: {v:,}")
     tokens_linked = len({(r[0], r[1]) for r in link_rows})
+    linked_tok = {(r[0], r[1]) for r in link_rows}
+    by_source: dict[tuple[str, int], str] = {}
+    for r in morph_rows:
+        if r[3] == "STEM" or (r[0], r[1]) not in by_source:
+            by_source[(r[0], r[1])] = r[11]
+    per, per_linked = Counter(by_source.values()), Counter(s for t, s in by_source.items() if t in linked_tok)
+    lines += ["", "## Tokens by source (the stem's)", "", "| source | tokens | with a Lane passage |", "|---|---:|---:|"]
+    for so, v in per.most_common():
+        lines.append(f"| {so} | {v:,} | {per_linked[so]:,} |")
+    lines.append(f"| unanalysed | {stats['tokens'] - len(by_source):,} | 0 |")
+    parts = ["isnad", "matn", "other"]
+    lines += ["", "## Steps 3-5 by part of the hadith", "", "| step | " + " | ".join(parts) + " | all |",
+              "|---" * (len(parts) + 2) + "|"]
+    for step in sorted(steps):
+        c = steps[step]
+        lines.append(f"| {step} | " + " | ".join(f"{c[x]:,}" for x in parts) + f" | {sum(c.values()):,} |")
+    lines += ["", f"## farahidi roots replaced (CAMeL and Qalsadi agree on another), {len(replaced):,} forms, "
+                  f"{sum(replaced.values()):,} tokens", "", "| form (Buckwalter) | farahidi root | new root | tokens |",
+              "|---|---|---|---:|"]
+    for (form, old, new), v in sorted(replaced.items(), key=lambda x: (-x[1], x[0])):
+        lines.append(f"| {form.replace('|', '/')} | {old} | {new} | {v:,} |")
     lines += ["", f"- tokens with a Lane passage: {tokens_linked:,} of {stats['tokens']:,} "
                   f"({100 * tokens_linked / max(1, stats['tokens']):.1f}%)", "",
               "## Check: farahidi path against the Quran analysis", "",

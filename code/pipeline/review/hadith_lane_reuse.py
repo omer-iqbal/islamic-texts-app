@@ -26,11 +26,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lane_review_data import ascii_console, connect_ro, db_argument  # noqa: E402
 
 MARKS = "[\u064B-\u0652]"
+# KFGQPC's own vowel marks for a reading rule -> the plain mark a standard text writes
+KFGQPC_MARKS = str.maketrans({
+    "\u065E": "\u064C",   # dammatan before idgham or ikhfa
+    "\u0657": "\u064F",   # inverted damma: the -hu of silah
+    "\u0656": "\u0650",   # subscript alif: the -hi of silah
+})
 
 
 def norm(s: str, letters_only: bool = False) -> str:
     """A whole word in one spelling, Uthmani and standard alike."""
     s = unicodedata.normalize("NFD", s or "").strip()
+    s = s.translate(KFGQPC_MARKS)
     s = re.sub("\u0640(" + MARKS + "*)[\u0654\u0655]", "\u0621\\1", s)                        # hamza on tatweel
     s = re.sub("[\u0627\u0648\u064A\u0649](" + MARKS + "*)[\u0654\u0655]", "\u0621\\1", s)    # hamza seats
     s = re.sub("[\u0640\u06D6-\u06ED]", "", s).replace("\u0671", "\u0627")                     # tatweel, Quran signs, wasl

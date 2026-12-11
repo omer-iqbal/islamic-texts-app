@@ -160,7 +160,8 @@ def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, i
                 "SELECT hadith_key, position, segment_type, pos, form_ar, lemma_ar, root_bw, root_ar, features, source "
                 "FROM hadith_morph ORDER BY hadith_key, position, segment_no"):
             segs[(k, p)].append("\t".join((st, pos, form, la or "", rb or "", ra or "", f)))
-            source[(k, p)] = so
+            if st == "STEM" or (k, p) not in source:   # a token's source is its stem's (h02 may replace
+                source[(k, p)] = so                       # farahidi's stem and keep its clitics)
         links: dict[tuple[str, int], list[tuple]] = defaultdict(list)
         for k, p, n, sid, rule, rank in con.execute(
                 "SELECT hadith_key, position, segment_no, segment_id, rule, rank FROM hadith_lane_word_link"):
