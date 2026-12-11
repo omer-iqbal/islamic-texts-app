@@ -1,0 +1,129 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mushaf_study/src/study/ids.dart';
+import 'package:mushaf_study/src/study/intervals.dart';
+import 'package:mushaf_study/src/study/plan_day.dart';
+import 'package:mushaf_study/src/study/quran_sections.dart';
+
+/// Ten sections of 30 lines over ayahs 0..99 (10 ayahs each).
+List<PlanSection> sections({Map<int, String> read = const {}}) => [
+  for (var i = 0; i < 10; i++) PlanSection('s$i', QuranSection(i * 10, i * 10 + 9, 30), readOn: read[i]),
+];
+
+void main() {
+  group('intervals', () {
+    const iv = Intervals(hard: [3, 7], easy: [30, 90]);
+    test('each rating moves one step along its own list, then repeats the last', () {
+      var s = ReviewState.fresh;
+      final days = <int>[];
+      for (final r in [Rating.hard, Rating.hard, Rating.hard]) {
+        s = iv.next(s, r);
+        days.add(s.days);
+      }
+      expect(days, [3, 7, 7]);
+      s = iv.next(s, Rating.easy);
+      expect((s.days, s.hardStep, s.easyStep), (30, 0, 1));
+      s = iv.next(s, Rating.easy);
+      expect(s.days, 90);
+      s = iv.next(s, Rating.hard);
+      expect((s.days, s.easyStep), (3, 0), reason: 'Hard starts the Easy list over');
+    });
+    test('Done ends it', () {
+      final s = iv.next(ReviewState.fresh, Rating.done);
+      expect((s.done, s.days), (true, 0));
+    });
+    test('stored as JSON; bad or empty lists fall back to the standard ones', () {
+      expect(Intervals.fromJson(iv.toJson()).hard, [3, 7]);
+      expect(Intervals.fromJson('{"hard": [], "easy": [0, 10]}').hard, Intervals.standard.hard);
+      expect(Intervals.fromJson('{"hard": [], "easy": [0, 10]}').easy, [10]);
+    });
+  });
+
+  group('reading order and today', () {
+    test('without detours: unread sections in plan order', () {
+      final order = readingOrder(sections(read: {0: '2026-12-01', 2: '2026-12-02'}), const []);
+      expect(order.map((s) => s.id), ['s1', 's3', 's4', 's5', 's6', 's7', 's8', 's9']);
+    });
+
+    test('several detours: lowest ord first, then the main plan; a shared section comes once', () {
+      const hajj = Detour('d1', 60, 79, 1); // sections 6, 7
+      const kahf = Detour('d2', 70, 89, 0); // sections 7, 8 (newer, first)
+      final order = readingOrder(sections(read: {0: '2026-12-01'}), [hajj, kahf]);
+      expect(order.map((s) => s.id), ['s7', 's8', 's6', 's1', 's2', 's3', 's4', 's5', 's9']);
+    });
+
+    test('today: one section a day; nothing more once it is read', () {
+      final s = sections();
+      expect(todaysReading(s, const [], target: 30, today: '2026-12-12').map((x) => x.id), ['s0']);
+      final after = sections(read: {0: '2026-12-12'});
+      expect(todaysReading(after, const [], target: 30, today: '2026-12-12'), isEmpty);
+    });
+
+    test('today: small pieces (from detour cuts) are joined up to the day', () {
+      final s = [
+        const PlanSection('a', QuranSection(0, 4, 12)),
+        const PlanSection('b', QuranSection(5, 9, 12)),
+        const PlanSection('c', QuranSection(10, 14, 12)),
+        const PlanSection('d', QuranSection(15, 19, 30)),
+      ];
+      expect(todaysReading(s, const [], target: 30, today: '2026-12-12').map((x) => x.id), ['a', 'b', 'c']);
+    });
+
+    test('today: a detour comes first', () {
+      final s = sections();
+      final t = todaysReading(s, const [Detour('d', 50, 59, 0)], target: 30, today: '2026-12-12');
+      expect(t.map((x) => x.id), ['s5']);
+    });
+  });
+
+  group('progress', () {
+    final start = DateTime(2026, 12, 1);
+    test('on schedule, ahead and behind', () {
+      final p = planProgress(
+        sections(read: {0: 'x', 1: 'x', 2: 'x'}),
+        start: start,
+        days: 10,
+        today: DateTime(2026, 12, 3),
+      );
+      expect((p.readLines, p.totalLines, p.daysAhead), (90, 300, 0));
+      expect(p.endDate, DateTime(2026, 12, 10));
+      final ahead = planProgress(
+        sections(read: {0: 'x', 1: 'x', 2: 'x'}),
+        start: start,
+        days: 10,
+        today: start,
+      );
+      expect(ahead.daysAhead, 2);
+      expect(ahead.endDate, DateTime(2026, 12, 8));
+      final behind = planProgress(
+        sections(read: {0: 'x'}),
+        start: start,
+        days: 10,
+        today: DateTime(2026, 12, 3),
+      );
+      expect(behind.daysAhead, -2);
+      expect(behind.endDate, DateTime(2026, 12, 11), reason: 'nine sections left, today included');
+    });
+    test('paused days do not count against the plan', () {
+      final p = planProgress(
+        sections(read: {0: 'x'}),
+        start: start,
+        days: 10,
+        today: DateTime(2026, 12, 6),
+        pausedDays: 5,
+      );
+      expect(p.daysAhead, 0);
+    });
+    test('calendar days, not 24-hour days', () {
+      expect(daysBetween(DateTime(2026, 3, 28), DateTime(2026, 3, 30)), 2);
+      expect(addDays(DateTime(2026, 3, 28), 2), DateTime(2026, 3, 30));
+      expect(dayKey(DateTime(2026, 1, 5)), '2026-01-05');
+      expect(parseDay('2026-01-05'), DateTime(2026, 1, 5));
+    });
+  });
+
+  test('UUID v7: version, variant, and later ids sort later', () {
+    final a = uuidV7(DateTime.utc(2026, 12, 12)), b = uuidV7(DateTime.utc(2026, 12, 13));
+    expect(a, matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
+    expect(a.compareTo(b), lessThan(0));
+  });
+}

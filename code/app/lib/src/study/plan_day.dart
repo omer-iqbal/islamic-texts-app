@@ -1,0 +1,146 @@
+/// A plan's day: what to read today, in which order (detours first), and
+/// how far along the plan is (design: code/docs/study-module-ideas.md,
+/// "A plan's day" and "Where to start, and detours").
+library;
+
+import 'quran_sections.dart';
+
+/// A local calendar date as stored: 'YYYY-MM-DD'.
+String dayKey(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+DateTime parseDay(String key) {
+  final p = key.split('-').map(int.parse).toList();
+  return DateTime(p[0], p[1], p[2]);
+}
+
+/// [d] moved by [n] calendar days.
+DateTime addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
+
+/// Whole days from [a] to [b] (calendar days, so daylight saving does not count).
+int daysBetween(DateTime a, DateTime b) =>
+    DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+
+/// A section of a plan as the day sees it.
+class PlanSection {
+  const PlanSection(this.id, this.range, {this.readOn});
+  final String id;
+  final QuranSection range;
+
+  /// The day it was first rated, or null while unread.
+  final String? readOn;
+
+  bool get isRead => readOn != null;
+  int get lines => range.lines;
+}
+
+/// An open detour: ayahs [first]..[last] (Quran order), shown in Today by
+/// [ord], lowest first (a new detour takes the lowest ord, so it comes first).
+class Detour {
+  const Detour(this.id, this.first, this.last, this.ord, {this.label = ''});
+  final String id, label;
+  final int first, last, ord;
+
+  bool holds(QuranSection s) => first <= s.first && s.last <= last;
+}
+
+/// Unread sections in the order Today offers them: each open detour's in
+/// turn, then the rest in plan order. [sections] are in plan order. A
+/// section in two detours comes with the first of them.
+List<PlanSection> readingOrder(List<PlanSection> sections, List<Detour> detours) {
+  final unread = sections.where((s) => !s.isRead).toList();
+  final seen = <String>{};
+  final out = <PlanSection>[];
+  for (final d in [...detours]..sort((a, b) => a.ord.compareTo(b.ord))) {
+    for (final s in unread) {
+      if (d.holds(s.range) && seen.add(s.id)) out.add(s);
+    }
+  }
+  for (final s in unread) {
+    if (seen.add(s.id)) out.add(s);
+  }
+  return out;
+}
+
+/// Today's new reading: the next sections in [readingOrder] that make up
+/// the day's [target] lines, less what was already read [today]. The first
+/// is always included while anything is due; more are added while the day
+/// stays within a quarter over its target. Empty once today's reading is
+/// within a quarter of the target.
+List<PlanSection> todaysReading(
+  List<PlanSection> sections,
+  List<Detour> detours, {
+  required double target,
+  required String today,
+}) {
+  final done = sections.where((s) => s.readOn == today).fold<int>(0, (a, s) => a + s.lines);
+  final need = target - done;
+  if (need <= target * 0.25) return const [];
+  final out = <PlanSection>[];
+  var sum = 0;
+  for (final s in readingOrder(sections, detours)) {
+    if (out.isNotEmpty && sum + s.lines > need * 1.25) break;
+    out.add(s);
+    sum += s.lines;
+  }
+  return out;
+}
+
+/// How far along a plan is on [today].
+class PlanProgress {
+  const PlanProgress({
+    required this.readLines,
+    required this.totalLines,
+    required this.expectedLines,
+    required this.target,
+    required this.today,
+  });
+
+  final int readLines, totalLines;
+
+  /// Lines the schedule expects read by the end of today.
+  final double expectedLines;
+
+  /// Lines a day.
+  final double target;
+  final DateTime today;
+
+  double get fraction => totalLines == 0 ? 1 : readLines / totalLines;
+
+  /// Whole days ahead of the schedule (negative: behind).
+  int get daysAhead => target <= 0 ? 0 : ((readLines - expectedLines) / target).truncate();
+
+  bool get finished => readLines >= totalLines;
+
+  /// The day the plan ends at this pace. Today still counts while the
+  /// schedule's share for today is unread; once it is read, reading resumes
+  /// tomorrow.
+  DateTime get endDate {
+    final left = totalLines - readLines;
+    if (left <= 0) return today;
+    final fromTomorrow = readLines >= expectedLines;
+    return addDays(today, (left / target).ceil() - (fromTomorrow ? 0 : 1));
+  }
+}
+
+/// Progress of a plan that started on [start] with [days] days, after
+/// [pausedDays] days spent paused.
+PlanProgress planProgress(
+  List<PlanSection> sections, {
+  required DateTime start,
+  required int days,
+  required DateTime today,
+  int pausedDays = 0,
+}) {
+  final total = sections.fold<int>(0, (a, s) => a + s.lines);
+  final read = sections.where((s) => s.isRead).fold<int>(0, (a, s) => a + s.lines);
+  final target = days <= 0 ? total.toDouble() : total / days;
+  final active = (daysBetween(start, today) + 1 - pausedDays).clamp(0, days);
+  return PlanProgress(
+    readLines: read,
+    totalLines: total,
+    expectedLines: (active * target).clamp(0, total.toDouble()),
+    target: target,
+    today: DateTime(today.year, today.month, today.day),
+  );
+}
