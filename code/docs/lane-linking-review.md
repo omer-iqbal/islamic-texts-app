@@ -96,9 +96,13 @@ n=40, a rule with no wrong link in the sample could still be up to 9% wrong.
 
 Known wrong links that remain:
 
-* *maA^'* "water", 63 stems, linked by `in_passage_text` to 31076, a Form IV passage of another
-  root sense. The sample did not draw it. No general rule separates it from the right mentions,
-  so the fix would be a per-lemma override.
+* *maA^'* "water", 63 stems, linked by `in_passage_text` to 31076, a Form IV passage ("he got
+  out water"). The sample did not draw it. No general rule separates it from the right mentions.
+  Lane's *mwh* article (page 3026, posthumous) has only its Form II and Form IV passages. **Fixed in
+  v1.7** by `data/overrides/lane_word_overrides.csv`: one row per QAC lemma and part of speech,
+  giving the passages in order (rule `override`), or none for the whole entry. *maA^'* now gets the
+  whole entry. 07 checks that each row names a Quran lemma, and passages of its root's entries.
+  The run changed exactly those 63 stems.
 * *SiyaAm*, 9 stems: `listed_in_text` takes it as the plural of *SaAy^imN*. QAC does not mark it
   as a verbal noun, so the class 10 rule does not apply. 2 of the 4 non-right listed links in the
   sample are of this kind: words QAC does not mark plural or dual. `lane_link_checks.py` counts

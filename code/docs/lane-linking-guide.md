@@ -92,7 +92,8 @@ rows `(key, segment_no, passage id, rule, rank)`. The first rule that finds a pa
 | `participle_verb_form` | `PCPL` or `VN` in `features`, not plural or dual | verb form tag | the verb form's passage | 100% acceptable (n=40) |
 | `listed_in_text` | non-verbs | `lemma_ar` | a noun passage that lists the lemma after "pl." | 97.5%, 7.5% partly (n=40) |
 | `headword_letters` | non-verbs | `lemma_ar` without vowels | a headword with the same letters, no vowel contradicting | 100% (n=40) |
-| `in_passage_text` | non-verbs | `lemma_ar` | the passage whose text mentions the lemma most; a particle or adverb not a verb-form passage | 100% (n=40; *maA^'* 63 stems is wrong, not drawn) |
+| `in_passage_text` | non-verbs | `lemma_ar` | the passage whose text mentions the lemma most; a particle or adverb not a verb-form passage | 100% (n=40) |
+| `override` | lemmas listed in `data/overrides/lane_word_overrides.csv` | `lemma_bw`, `pos` | the passages the file names, or none (whole entry); checked first | reviewed by hand |
 | (none) | | `root` | the whole entry | - |
 
 The table is in v1.6's order: a participle or verbal noun that is not plural or dual tries its
@@ -267,9 +268,9 @@ From the review's problem classes; each was found in the Quran links and would r
 - [ ] A long a only one side writes: forgive it only where the other side writes no mark at
       all, and a Lane-only long a only when Lane writes it as a small alif (*Allah*) (class 11).
 - [ ] "Mentioned in the text" is a fallback: in a thin entry the most-mentioning passage can be
-      about something else (*kayfa* to a Form II verb passage; v1.6 still sends *maA^'* "water" to
-      a Form IV passage). Two cue filters were tried and lost more right links than they fixed
-      (class 5).
+      about something else (*kayfa* to a Form II verb passage; *maA^'* "water" to a Form IV passage). Two cue filters
+      were tried and lost more right links than they fixed (class 5). Fix single lemmas in
+      `data/overrides/lane_word_overrides.csv` instead (07 v1.7).
 - [ ] "pl. X" also lists homographs: a verbal noun can be another word's plural (*$iqaAq*,
       *kufuwr*) (class 10).
 - [ ] Analyser conventions: QAC lemmatises "sons" as *bunaY~* (the diminutive) and gives some

@@ -516,6 +516,27 @@ class ReviewFixesV16(unittest.TestCase):
             f.write_text("entry_id,source_key,roots,note,reviewed_on\n1782,dwrd,d-r,x,2026-12-11\n",
                          encoding="utf-8")
             self.assertIn("bad roots", t07.entry_roots(f)[1])
+    def test_word_override(self):                              # maA^': passages named, or the whole entry
+        st = t07.Stem("2:22:20", 1, "N", ["STEM", "POS:N"], "maA^'", A("0645 064E 0627 0653 0621"), "mwh")
+        p = t07.make_passage(31076, 9, 2, "4", A("0623 064E 0645 064E 0627 0647 064E"), "A^amaAha")
+        body = {31076: '<span class="ar" data-bw="maA^\'">' + A("0645 064E 0627 0621") + '</span>'}
+        rows, stats, _ = t07.link_words([st], {"mwh": [(9, None)]}, {9: [p]}, body, {("maA^'", "N"): []})
+        self.assertEqual((rows, stats["override (whole entry)"]), ([], 1))
+        rows, _, _ = t07.link_words([st], {"mwh": [(9, None)]}, {9: [p]}, body, {("maA^'", "N"): [31076]})
+        self.assertEqual(rows, [("2:22:20", 1, 31076, "override", 1)])
+        self.assertIn("outside the entries", t07.check_word_overrides(
+            {("maA^'", "N"): [5]}, [st], {"mwh": [(9, None)]}, {9: [p]}))
+        self.assertIn("no stem has", t07.check_word_overrides(
+            {("maA^'", "V"): []}, [st], {"mwh": [(9, None)]}, {9: [p]}))
+        self.assertIsNone(t07.check_word_overrides(
+            {("maA^'", "V"): []}, [st], {"mwh": [(9, None)]}, {9: [p]}, partial=True))
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "lane_word_overrides.csv"
+            f.write_text("lemma_bw,pos,segment_ids,note,reviewed_on\nmaA^',N,,x,2026-12-11\nmaA^',N,1,x,2026-12-11\n",
+                         encoding="utf-8")
+            self.assertIn("repeated", t07.word_overrides(f)[1])
+            f.write_text("lemma_bw,pos,segment_ids,note,reviewed_on\nmaA^',N,31076 18,x,2026-12-11\n", encoding="utf-8")
+            self.assertEqual(t07.word_overrides(f), ({("maA^'", "N"): [31076, 18]}, None))
 
 
 class FullBuild(unittest.TestCase):
@@ -536,6 +557,9 @@ class FullBuild(unittest.TestCase):
                                 "JOIN dict_segment s ON s.id = w.segment_id "
                                 "WHERE w.word_key IN ('74:6:2', '72:15:2') ORDER BY 1").fetchall()
             self.assertEqual(words, [("72:15:2", "qaAsiTN", "headword"), ("74:6:2", "man~a Ealayohi", "verb_form")])
+            water = con.execute("SELECT count(*) FROM lane_word_link w JOIN morph m ON m.word_key = w.word_key "
+                                "AND m.segment_no = w.segment_no WHERE m.lemma_bw = ?", ("maA^'",)).fetchone()
+            self.assertEqual(water, (0,))                      # lane_word_overrides.csv: the whole entry
         finally:
             con.close()
 

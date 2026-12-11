@@ -73,6 +73,11 @@ that finds one:
                           after "pl." first (the app says so). Not a verb
                           form passage for a particle (kayfa)
 
+Before all of these, data/overrides/lane_word_overrides.csv decides for the
+lemmas it lists (QAC lemma and part of speech): the passages it names, in
+order (rule "override"), or none, so the app shows the whole entry (maa',
+water: Lane's mwh article has only its verb passages).
+
 When the hits come from two Lane entries under one key, only the entry with
 more passages (Lane's main article) is kept. QAC gives "sons" the lemma
 bunayy, Lane's diminutive; its plural stems are compared as ibn.
@@ -107,7 +112,8 @@ Reads (content.sqlite, built by 03 and 05)
     dict_segment(id, entry_id, seq, itype, headword_bw, headword_ar, body_html)
     morph(word_key, segment_no, segment_type, pos, features, lemma_bw, root_bw)
     lemma(lemma_bw, lemma_ar)
-and data/overrides/lane_entry_roots.csv (reviewed roots of misfiled entries)
+and data/overrides/lane_entry_roots.csv (reviewed roots of misfiled entries),
+    data/overrides/lane_word_overrides.csv (reviewed passages of some lemmas)
 
 Checks (any failure: exit code 1, nothing written)
     inputs    all tables present and not empty
@@ -117,6 +123,8 @@ Checks (any failure: exit code 1, nothing written)
               doubled letters are normalised (an independent check of the
               spelling rules)
     lemmas    every stem's lemma is in the lemma table
+    overrides each word override names a lemma and part of speech the Quran
+              has, and passages of an entry linked to that lemma's root
 
 Writes
     lane_root_link(root_bw, entry_id, segment_id, rule, lane_key)
@@ -152,8 +160,9 @@ import common  # noqa: E402
 from arabic import BUCKWALTER  # noqa: E402
 
 SCRIPT = "07_lane_links.py"
-VERSION = "1.6"
+VERSION = "1.7"
 ENTRY_ROOTS_FILE = common.OVERRIDES_DIR / "lane_entry_roots.csv"
+WORD_OVERRIDES_FILE = common.OVERRIDES_DIR / "lane_word_overrides.csv"
 
 QAC_CONSONANTS = set("$*ADEHSTZbdfghjklmnqrstvwxyz")
 HAMZA_SEATS = re.compile("[\u0621\u0622\u0623\u0624\u0625\u0626\u0627]")  # QAC writes hamza as alif
@@ -518,7 +527,10 @@ def text_words(body: str) -> list[tuple[str, bool]]:
 
 def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | None]]],
                passages: dict[int, list[Passage]],
-               bodies: dict[int, str] | None = None) -> tuple[list[tuple], Counter, Counter]:
+               bodies: dict[int, str] | None = None,
+               overrides: dict[tuple[str, str], list[int]] | None = None) -> tuple[list[tuple], Counter, Counter]:
+    """overrides: (lemma_bw, pos) -> passage ids, from word_overrides(); an empty
+    list means no passage (the app shows the whole entry)."""
     rows, stats, unmatched = [], Counter(), Counter()
     words_of: dict[int, list[tuple[str, bool]]] = {}
 
@@ -542,6 +554,11 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
         links = root_links.get(st.root)
         if not links:
             stats["root not linked"] += 1
+            continue
+        if overrides and (st.lemma_bw, st.pos) in overrides:
+            ids = overrides[(st.lemma_bw, st.pos)]
+            rows += [(st.key, st.segment_no, sid, "override", i + 1) for i, sid in enumerate(ids)]
+            stats["override" if ids else "override (whole entry)"] += 1
             continue
         cand = [p for e, s in links for p in passages.get(e, []) if s is None or p.id == s]
         form, la = verb_form(st.features), headword_form(st.lemma_ar)
@@ -703,6 +720,45 @@ def entry_roots(path: Path = ENTRY_ROOTS_FILE) -> tuple[dict[int, tuple[str, lis
     return out, None
 
 
+def word_overrides(path: Path = WORD_OVERRIDES_FILE) -> tuple[dict[tuple[str, str], list[int]], str | None]:
+    """data/overrides/lane_word_overrides.csv: (QAC lemma_bw, pos) -> Lane passage
+    ids in order; an empty segment_ids cell means the whole entry."""
+    if not path.exists():
+        return {}, None
+    out: dict[tuple[str, str], list[int]] = {}
+    with path.open(encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            key = (r["lemma_bw"], r["pos"])
+            ids = r["segment_ids"].split()
+            if not key[0] or not key[1] or key in out or not all(i.isdigit() for i in ids):
+                return {}, f"overrides: {path.name}: bad or repeated row {key} {r['segment_ids']!r}"
+            out[key] = [int(i) for i in ids]
+    return out, None
+
+
+def check_word_overrides(overrides: dict[tuple[str, str], list[int]], stems: list[Stem],
+                         root_links: dict[str, list[tuple[int, int | None]]],
+                         passages: dict[int, list[Passage]], partial: bool = False) -> str | None:
+    """Each override must name a lemma the stems have (a sample build may lack it),
+    and passages of an entry linked to its root (a rebuilt 03 or 05 could leave a
+    row pointing elsewhere)."""
+    entry_of = {p.id: e for e, ps in passages.items() for p in ps}
+    roots: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for st in stems:
+        roots[(st.lemma_bw, st.pos)].add(st.root)
+    for key, ids in overrides.items():
+        if key not in roots:
+            if partial:
+                continue
+            return f"overrides: {WORD_OVERRIDES_FILE.name}: no stem has lemma {key[0]!r} with pos {key[1]!r}"
+        entries = {e for r in roots[key] for e, _ in root_links.get(r, [])}
+        bad = [i for i in ids if entry_of.get(i) not in entries]
+        if bad:
+            return (f"overrides: {WORD_OVERRIDES_FILE.name}: {key[0]!r} names passages {bad} "
+                    f"outside the entries of its root")
+    return None
+
+
 def load(db: Path, overrides: Path = ENTRY_ROOTS_FILE):
     fixed, err = entry_roots(overrides)
     if err:
@@ -788,8 +844,15 @@ def run(db: Path, reports: Path, partial: bool) -> int:
     root_links: dict[str, list[tuple[int, int | None]]] = defaultdict(list)
     for root, e, s, *_ in res.links:
         root_links[root].append((e, s))
-    word_rows, word_stats, unmatched = link_words(stems, root_links, passages, bodies)
+    overrides, err = word_overrides()
+    err = err or check_word_overrides(overrides, stems, root_links, passages, partial)
+    if err:
+        print(f"  FAIL {err}\nNothing written.")
+        return 1
+    word_rows, word_stats, unmatched = link_words(stems, root_links, passages, bodies, overrides)
     res.checks.append("lemmas: every stem's lemma is in the lemma table")
+    if overrides:
+        res.checks.append(f"overrides: the {len(overrides)} word overrides name Quran lemmas and passages of their roots")
     ref_rows, ref_stats = find_refs(passages, bodies, lane)
     source_hash = common.sha256_of(db)
     con = common.connect(db)
@@ -813,7 +876,7 @@ def run(db: Path, reports: Path, partial: bool) -> int:
                     segment_id INTEGER NOT NULL,   -- dict_segment.id, the passage
                     rule       TEXT NOT NULL CHECK (rule IN ('verb_form', 'verb_headword', 'headword',
                                'listed_in_text', 'participle_verb_form', 'headword_letters',
-                               'in_passage_text')),
+                               'in_passage_text', 'override')),
                     rank       INTEGER NOT NULL,   -- 1 = first of several passages
                     PRIMARY KEY (word_key, segment_no, segment_id));
                 CREATE INDEX lane_word_link_word ON lane_word_link(word_key);
@@ -831,7 +894,8 @@ def run(db: Path, reports: Path, partial: bool) -> int:
             con.executemany("INSERT INTO lane_word_link VALUES (?,?,?,?,?)", word_rows)
             con.executemany("INSERT INTO lane_passage_ref VALUES (?,?,?,?,?)", ref_rows)
             root = common.PROJECT_ROOT if db.resolve().is_relative_to(common.PROJECT_ROOT) else db.parent
-            sources = [db] + [f for f in [ENTRY_ROOTS_FILE] if f.exists() and f.resolve().is_relative_to(root)]
+            sources = [db] + [f for f in [ENTRY_ROOTS_FILE, WORD_OVERRIDES_FILE]
+                              if f.exists() and f.resolve().is_relative_to(root)]
             common.record_provenance(con, ["lane_root_link", "lane_word_link", "lane_passage_ref"], sources, root,
                                      SCRIPT, VERSION)
     finally:
@@ -903,8 +967,8 @@ def write_report(reports: Path, res: Result, words: Counter, source_hash: str, p
         f"Stored: {len(ref_rows):,} (passage, referenced passage) pairs.", "",
         "## Source", "", "| File | SHA-256 (before this run) |", "| --- | --- |",
         f"| content.sqlite | `{source_hash}` |",
-        *([f"| data/overrides/{ENTRY_ROOTS_FILE.name} | `{common.sha256_of(ENTRY_ROOTS_FILE)}` |"]
-          if ENTRY_ROOTS_FILE.exists() else []),
+        *[f"| data/overrides/{f.name} | `{common.sha256_of(f)}` |"
+          for f in (ENTRY_ROOTS_FILE, WORD_OVERRIDES_FILE) if f.exists()],
     ]
     (reports / "07_lane_links.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
