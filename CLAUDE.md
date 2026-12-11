@@ -1,0 +1,110 @@
+# Quran & Hadith study app: rules for every session
+
+Several Claude sessions work in this one folder, often at the same time, on
+the `main` branch. These rules keep them from breaking each other's work.
+
+## Layout
+
+- `code/pipeline/`: Python build scripts (`01`..`10`, `h01`, `h02`,
+  `app_bundle.py`), with tests in `code/pipeline/tests/`.
+- `code/app/`: the Flutter app (`lib/src/`), with tests in `test/` and
+  on-phone tests in `integration_test/`.
+- `code/docs/`: decisions and source notes. `code/docs/active-work.md` is the
+  shared work board.
+- **Generated, not committed:** `output/` (databases, reports, APK) and
+  `code/app/assets/` (written by `app_bundle.py`). Untouched downloads are
+  in `data/raw/` (never committed); only `data/samples/` and
+  `data/overrides/` are tracked.
+- **The plan** is a Claude Doc:
+  https://claude.ai/artifact/SMfdZPEMfLQ9DvVSnbpQFj
+
+## Source text and the console (always)
+
+- Read only `data/samples/`, code, and count-only reports. Never read or
+  print raw source text: write scripts that print counts, keys, Buckwalter
+  and code points.
+- Never print Arabic. The Windows console is cp1252. Write Arabic constants
+  in code as `\u` escapes or `chr()`, never as literal Arabic.
+- Run Python with the project venv, `.venv\Scripts\python.exe -I`. Install
+  nothing without asking the user.
+
+## Working alongside other sessions
+
+1. **Claim before you edit.**
+   - Read `code/docs/active-work.md`.
+   - Add one line with your session's task, the files or area you will
+     change, and the date.
+   - Do not edit files that another active line claims. Ask the user, or
+     the session that holds the claim, instead.
+2. **Shared files** are touched by every feature:
+   - `code/app/lib/src/app.dart`, `content.dart`, `settings.dart`;
+   - `code/app/pubspec.yaml`;
+   - `code/pipeline/app_bundle.py`, `common.py`, `arabic.py`;
+   - `CLAUDE.md`.
+
+   Claim them only for the few minutes of a small edit, run the check,
+   commit at once, and release the claim.
+3. **New features go in their own files,** for example
+   `code/app/lib/src/study/`, so that they rarely collide with others.
+4. **Git:**
+   - Commit often, and only the files you changed: `git add <paths>`, never
+     `git add -A` or `git add .`.
+   - Never stash, reset, revert, check out or switch branches. Never
+     rewrite or format another session's uncommitted file.
+   - End commit messages with
+     `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+5. **When you finish,** remove your line from `active-work.md`. Write
+   decisions in `code/docs/` or the plan, so that the next session can find
+   them without your conversation.
+
+## Quality gate (definition of done)
+
+Run this before every commit:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File code\check.ps1
+
+It runs the pipeline unit tests, the Dart format check (page width 120, set
+in `analysis_options.yaml`), `flutter analyze` (must report no issues) and
+the Flutter widget tests.
+
+- **Every step must pass.** The only exception is a failure that is entirely
+  inside files claimed by another active session in `active-work.md`. Say
+  so in your commit message, and do not touch those files.
+- **New behaviour needs a test:** a unit test in `code/pipeline/tests/` or a
+  widget test in `code/app/test/`. Fixing a bug means first adding a test
+  that would have caught it.
+- **Pipeline changes** must run the changed script(s) on the full data and
+  then `app_bundle.py`. Compare the counts in the script's report with the
+  previous run, and explain every change in the commit message.
+- **App changes a reader can see** must also be checked on the phone:
+
+      powershell -NoProfile -ExecutionPolicy Bypass -File code\check.ps1 -Phone
+
+  This runs `integration_test/` on the phone, builds the release APK, copies
+  it to `output/app/mushaf-study-prototype.apk` and installs it. Then look
+  at the changed screens, using the phone rules below.
+- **Never weaken a test or the gate** to make a change pass. If a test is
+  wrong, say why in the commit message.
+
+## The phone (Galaxy A16, adb serial RF8Y40N5P3X)
+
+- **One session at a time.** Claim "phone" in `active-work.md` and release it
+  when you are done.
+- **Taps:**
+  - Before any `adb` tap, check that the app is the foreground activity.
+  - Never tap outside the app.
+  - Never enter a PIN or password.
+  - Don't take over the phone if the user may be using it.
+- **If no device shows up,** ask the user to reconnect it. Don't retry in a
+  loop.
+
+## The user
+
+- Ignore messages that are only a YubiKey one-time password (`cccccb...`).
+- **Parked until the user raises them:**
+  - the Lane review CSV;
+  - the Yusuf Ali edition;
+  - Arabic commentaries and dictionary;
+  - interface language;
+  - page-turn smoothness.
+- **The user installs tools,** Flutter and the Android SDK included.

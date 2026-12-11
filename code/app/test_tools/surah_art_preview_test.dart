@@ -36,16 +36,26 @@ Widget panel(Palette p, Brightness b) => Theme(
                       const SizedBox(width: 14),
                       SurahName(n, '', size: 40),
                       const SizedBox(width: 12),
-                      const Expanded(child: Text('Al-Fatiha\nThe Opening\n7 ayahs', textDirection: TextDirection.ltr, maxLines: 3, style: TextStyle(fontSize: 12))),
+                      const Expanded(
+                        child: Text(
+                          'Al-Fatiha\nThe Opening\n7 ayahs',
+                          textDirection: TextDirection.ltr,
+                          maxLines: 3,
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
             for (final n in [1, 2, 9, 112])
-              Material(type: MaterialType.transparency, child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                child: SizedBox(height: 44, child: SurahHeaderBand(n, '')),
-              )),
+              Material(
+                type: MaterialType.transparency,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  child: SizedBox(height: 44, child: SurahHeaderBand(n, '')),
+                ),
+              ),
           ],
         ),
       ),

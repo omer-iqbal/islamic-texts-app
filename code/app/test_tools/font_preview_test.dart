@@ -80,8 +80,6 @@ void main() {
     await tester.runAsync(() async {
       await load('v1', 'surah-name-v1.ttf');
     });
-    await shoot(tester, 'flutter_v1', [
-      for (var n = 1; n <= 114; n++) ('$n', 'surah${'$n'.padLeft(3, '0')}'),
-    ], 'v1');
+    await shoot(tester, 'flutter_v1', [for (var n = 1; n <= 114; n++) ('$n', 'surah${'$n'.padLeft(3, '0')}')], 'v1');
   });
 }

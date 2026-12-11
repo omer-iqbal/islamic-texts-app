@@ -58,7 +58,10 @@ void main() {
               itemCount: 3,
               itemBuilder: (context, i) => ZoomablePage(
                 onZoomed: (z) => setState(() => zoomed = z),
-                child: ColoredBox(color: Colors.white, child: Center(child: Text('page $i'))),
+                child: ColoredBox(
+                  color: Colors.white,
+                  child: Center(child: Text('page $i')),
+                ),
               ),
             ),
           ),
