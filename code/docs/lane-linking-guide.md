@@ -149,11 +149,12 @@ needs its own precision sample before it is used.
 | Analyser (per hadith-sources.md) | Licence | Root | Notes for linking |
 |---|---|---|---|
 | AlKhalil Morpho Sys 2 / farahidi | GPL-3.0 (port) | yes, with lemma and vowelled forms | built from classical dictionaries; first candidate |
-| CAMeL Tools, calima-msa-r13 | code MIT, DBs GPL v2 | yes (`root`, `lex`) | MSA only, no classical DB; second opinion |
+| CAMeL Tools, calima-msa-r13 | code MIT, DBs GPL v2 | yes (`root`, `lex`), weak radicals as `#` | MSA only; second opinion (2.3b) |
 | Buckwalter BAMA 1.0 | GPL v2 | no | lemmas in Buckwalter like QAC; roots would have to come from our tables |
-| Qalsadi | not verified | yes | second opinion only |
+| Qalsadi | not verified | yes | second opinion (2.3b) |
 
-None of them has been run here. Whether each gives the verb form, the participle and
+farahidi is h02's analyser; CAMeL Tools and Qalsadi are measured as second opinions in 2.3b
+(2026-12-11). BAMA has not been run. Whether each gives the verb form, the participle and
 verbal-noun flags, and a vowelled lemma in a spelling `headword_form` can compare was not
 checked; that is the first thing to test on a sample. Whatever the analyser, store its output in
 the `morph` schema (below), with Buckwalter converted to QAC's, so the linker and the app read
@@ -235,6 +236,35 @@ number flags, and it links the token directly to the passages it matched.
   `lemma_ar` (the first passage's headword) and `root_bw` from the `Match`, and the links from
   `Match.passages` with `Match.rule` (`headword`), ranked in that order. Mark them machine
   analysed, as for any analyser.
+
+### 2.3b Second opinions: CAMeL Tools and Qalsadi
+
+`code/pipeline/analyser_vote.py` runs CAMeL Tools (calima-msa-r13) and Qalsadi on one token
+each, drops the readings the token's vowels contradict (neither analyser reads them), and counts
+an analyser's root only when one root is left. It needs the project `.venv`
+(`code/docs/source-files.md`). Measured with `code/pipeline/review/analyser_vote_check.py`
+(2026-12-11) on 3,000 hadith tokens analysed from the Quran (the QAC root as the answer):
+
+| | farahidi (no context) | CAMeL | Qalsadi |
+|---|---|---|---|
+| one root left | 42.8% | 90.0% | 62.0% |
+| ... right | 99.8% | 99.7% (its `#` matching any weak letter) | 95.6% |
+
+Any two that agree are right 1,905 times in 1,906. CAMeL writes a weak or hamza radical as `#`
+(*qaala*: `q.#.l`), so its root alone cannot name a Lane entry; when CAMeL and Qalsadi agree
+(`agreed()`), Qalsadi's letters are the QAC root exactly for 98.3%, the rest differ in a weak
+letter. Uses, as measured:
+
+- **Tokens no analyser knows.** Of 8,128 (names left out), `agreed()` answers for 879 that the
+  Lane headword fallback (2.3a) does not match; about 57 of 60 judged by hand are right. They
+  carry a lemma, so they go through `link_words` like any analysed stem.
+- **A check on the fallback.** `overruled()` (CAMeL and Qalsadi agree on another root) hits 5
+  of the fallback's 2,162 matches, all fallback errors. CAMeL alone contradicts 25, about as
+  many right as wrong: do not drop on CAMeL alone.
+- **A check on farahidi.** On 5,000 of h02's farahidi tokens (with context), CAMeL contradicts
+  2.3%; CAMeL and Qalsadi agree on another root for 11, of which 8 are right (*karaEnaA*,
+  *fariyDatiy*, *AlHaAjap*) and 3 farahidi's (*saliyniy*, *saluwhu*: sa'ala; *walasotu*: laysa).
+  A small sample: replace only on `overruled()`, and list every replacement in the report.
 
 ## 3. Step by step
 
