@@ -91,9 +91,11 @@ class ReadingBar extends StatelessWidget {
         ),
       ),
     );
-    if (picked == null) return;
+    if (picked == null || !context.mounted) return;
     final key = env.layout.keyAt(picked);
-    await env.store.markAyahHard(reading.planId, key, env.layout, env.today);
+    final note = await showDialog<String>(context: context, builder: (_) => const _HardNoteDialog());
+    if (note == null) return;
+    await env.store.markAyahHard(reading.planId, key, env.layout, env.today, note: note);
     env.changed();
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -160,4 +162,44 @@ class ReadingBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks why an ayah is hard (optional); pops with the note, or null to cancel.
+class _HardNoteDialog extends StatefulWidget {
+  const _HardNoteDialog();
+
+  @override
+  State<_HardNoteDialog> createState() => _HardNoteDialogState();
+}
+
+class _HardNoteDialogState extends State<_HardNoteDialog> {
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: AlertDialog(
+      title: const Text('Mark hard'),
+      content: TextField(
+        key: const ValueKey('hard_note'),
+        controller: _note,
+        autofocus: true,
+        decoration: const InputDecoration(labelText: 'Why? (optional)', hintText: 'a word, the grammar, the meaning'),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(
+          key: const ValueKey('hard_note_ok'),
+          onPressed: () => Navigator.of(context).pop(_note.text.trim()),
+          child: const Text('Mark hard'),
+        ),
+      ],
+    ),
+  );
 }

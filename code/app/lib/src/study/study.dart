@@ -70,6 +70,21 @@ class Study {
   /// The store alone (the Word screen's "Unfamiliar" mark needs no layout).
   static Future<StudyStore> store() => _store ??= StudyStore.openDefault();
 
+  /// Replaces study.sqlite with the backup at [source] (see [StudyStore.restoreInto]);
+  /// screens holding the old [StudyEnv] must close, and the next [env] reads the new file.
+  static Future<StudyStore> restore(String source, String safetyDir, DateTime today, {List<String>? saved}) async {
+    try {
+      final next = await StudyStore.restoreInto(await store(), source, safetyDir, today, saved: saved);
+      _store = Future.value(next);
+      return next;
+    } catch (_) {
+      _store = null; // reopened on next use, whatever state the failure left
+      rethrow;
+    } finally {
+      _env = null;
+    }
+  }
+
   static Future<StudyEnv> env(Content content, OpenPage openPage) => _env ??= () async {
     final store = await Study.store();
     final layout = await QuranLayout.load(content.db);

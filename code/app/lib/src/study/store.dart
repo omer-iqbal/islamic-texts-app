@@ -116,13 +116,24 @@ class DueItem {
 
 /// Everything a plan's day needs, read in one go.
 class PlanSnapshot {
-  const PlanSnapshot(this.plan, this.sections, this.detours, this.due, this.progress, this.today);
+  const PlanSnapshot(
+    this.plan,
+    this.sections,
+    this.detours,
+    this.due,
+    this.progress,
+    this.today, {
+    this.notes = const {},
+  });
   final StudyPlan plan;
   final List<PlanSection> sections; // plan order
   final List<StoredDetour> detours; // open ones, Today order
   final List<DueItem> due;
   final PlanProgress progress;
   final List<PlanSection> today;
+
+  /// Notes on the hard ayahs of the reviews due, by ayah key.
+  final Map<String, String> notes;
 
   int get dueCount => due.length;
 }
@@ -158,6 +169,40 @@ class StudyStore {
       await db.insert('meta', {'key': 'device_id', 'value': device});
     }
     return StudyStore._(db, device, path);
+  }
+
+  /// Replaces [current]'s file with the backup at [source] and returns the
+  /// store reopened. Checks first that [source] opens as a study store from
+  /// this app or an older one (a newer one throws [StudyStoreTooNew]);
+  /// anything else throws and changes nothing. If [current] holds any plan,
+  /// it is saved to [safetyDir] first, and that copy's path is in [saved].
+  static Future<StudyStore> restoreInto(
+    StudyStore current,
+    String source,
+    String safetyDir,
+    DateTime today, {
+    DatabaseFactory? factory,
+    List<String>? saved,
+  }) async {
+    final f = factory ?? databaseFactory;
+    // Open the backup alone first: it migrates to this version, and must read as a store.
+    final check = await open(source, factory: f);
+    try {
+      await check.db.query('plan', limit: 1);
+    } finally {
+      await check.close();
+    }
+    if ((await current.db.query('plan', limit: 1)).isNotEmpty) {
+      saved?.add(await current.exportTo(safetyDir, today));
+    }
+    final path = current.path;
+    await current.close();
+    await File(source).copy(path);
+    for (final extra in ['-journal', '-wal', '-shm']) {
+      final x = File('$path$extra');
+      if (x.existsSync()) x.deleteSync();
+    }
+    return open(path, factory: f);
   }
 
   /// The app's own store, next to the content databases.
@@ -359,7 +404,18 @@ class StudyStore {
         ? const <PlanSection>[]
         : todaysReading(sections, detours, target: progress.target, today: dayKey(today));
     final due = pl.paused ? const <DueItem>[] : await dueItems(planId, today);
-    return PlanSnapshot(pl, sections, detours, due, progress, todays);
+    final focus = {for (final d in due) ...d.focus};
+    final notes = <String, String>{
+      if (focus.isNotEmpty)
+        for (final r in await db.query(
+          'mark',
+          where:
+              "mark = 'hard' AND deleted = 0 AND note != '' AND target_key IN (${List.filled(focus.length, '?').join(',')})",
+          whereArgs: focus.toList(),
+        ))
+          r['target_key'] as String: r['note'] as String,
+    };
+    return PlanSnapshot(pl, sections, detours, due, progress, todays, notes: notes);
   }
 
   // ---- ratings
@@ -509,30 +565,8 @@ class StudyStore {
     if (first > last) throw ArgumentError('detour runs backwards: $firstKey..$lastKey');
     final id = uuidV7();
     await db.transaction((t) async {
-      final rows = await t.query('section', where: 'plan_id = ? AND deleted = 0', whereArgs: [planId]);
-      final byRange = <QuranSection, Map<String, Object?>>{
-        for (final r in rows)
-          QuranSection(
-            layout.indexOf(r['first_key'] as String),
-            layout.indexOf(r['last_key'] as String),
-            r['lines'] as int,
-          ): r,
-      };
-      final read = {
-        for (final e in byRange.entries)
-          if (e.value['read_on'] != null) e.key,
-      };
-      final cut = cutForDetour(byRange.keys.toList(), first, last, layout.lines, keep: read);
+      await _recut(t, planId, first, last, layout, start);
       final now = _now();
-      final kept = cut.toSet();
-      for (final e in byRange.entries) {
-        if (!kept.contains(e.key)) {
-          await t.update('section', {'deleted': 1, 'updated_at': now}, where: 'id = ?', whereArgs: [e.value['id']]);
-        }
-      }
-      for (final s in cut) {
-        if (!byRange.containsKey(s)) await t.insert('section', _sectionRow(planId, s, layout, start, now));
-      }
       final low = (await t.rawQuery(
         "SELECT min(ord) m FROM detour WHERE plan_id = ? AND deleted = 0 AND status = 'open'",
         [planId],
@@ -555,6 +589,72 @@ class StudyStore {
       planId,
       layout,
     )).firstWhere((d) => d.id == id, orElse: () => StoredDetour(id, first, last, 0, firstKey, lastKey, label: label));
+  }
+
+  /// Re-cuts the plan's unread sections at ayahs [first] and [last], so that
+  /// sections fall wholly inside or outside them; read sections stay whole.
+  Future<void> _recut(Transaction t, String planId, int first, int last, QuranLayout layout, int start) async {
+    final rows = await t.query('section', where: 'plan_id = ? AND deleted = 0', whereArgs: [planId]);
+    final byRange = <QuranSection, Map<String, Object?>>{
+      for (final r in rows)
+        QuranSection(
+          layout.indexOf(r['first_key'] as String),
+          layout.indexOf(r['last_key'] as String),
+          r['lines'] as int,
+        ): r,
+    };
+    final read = {
+      for (final e in byRange.entries)
+        if (e.value['read_on'] != null) e.key,
+    };
+    final cut = cutForDetour(byRange.keys.toList(), first, last, layout.lines, keep: read);
+    final now = _now();
+    final kept = cut.toSet();
+    for (final e in byRange.entries) {
+      if (!kept.contains(e.key)) {
+        await t.update('section', {'deleted': 1, 'updated_at': now}, where: 'id = ?', whereArgs: [e.value['id']]);
+      }
+    }
+    for (final s in cut) {
+      if (!byRange.containsKey(s)) await t.insert('section', _sectionRow(planId, s, layout, start, now));
+    }
+  }
+
+  /// Rates a passage read outside the plan (in a class, with a friend):
+  /// the plan's unread sections inside it count as read today, and Easy or
+  /// Hard bring the passage back like any reading.
+  Future<void> ratePassage(
+    String planId,
+    String firstKey,
+    String lastKey,
+    Rating rating,
+    QuranLayout layout,
+    DateTime today,
+  ) async {
+    final pl = (await plan(planId))!;
+    final first = layout.indexOf(firstKey), last = layout.indexOf(lastKey);
+    if (first > last) throw ArgumentError('passage runs backwards: $firstKey..$lastKey');
+    await db.transaction((t) async {
+      await _recut(t, planId, first, last, layout, layout.indexOf(pl.startKey));
+      final now = _now();
+      for (final r in await t.query(
+        'section',
+        where: 'plan_id = ? AND deleted = 0 AND read_on IS NULL',
+        whereArgs: [planId],
+      )) {
+        final a = layout.indexOf(r['first_key'] as String), b = layout.indexOf(r['last_key'] as String);
+        if (first <= a && b <= last) {
+          await t.update(
+            'section',
+            {'read_on': dayKey(today), 'updated_at': now},
+            where: 'id = ?',
+            whereArgs: [r['id']],
+          );
+        }
+      }
+      await _rate(t, planId, '$firstKey-$lastKey', 'passage', rating, today);
+      await _closeReadDetours(t, planId, layout);
+    });
   }
 
   /// Ends a detour early: its unread sections wait for the main plan.

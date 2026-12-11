@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../settings.dart';
+import 'intervals.dart';
 import 'plan_day.dart';
 import 'reading_bar.dart';
 import 'store.dart';
@@ -66,6 +67,16 @@ class _PlanScreenState extends State<PlanScreen> {
     );
     if (r == null) return;
     await env.store.addDetour(s.plan.id, r.firstKey, r.lastKey, env.layout, label: r.label);
+    env.changed();
+  }
+
+  Future<void> _ratePassage(PlanSnapshot s) async {
+    final r = await showDialog<_DetourChoice>(
+      context: context,
+      builder: (_) => _DetourDialog(env: env, rate: true),
+    );
+    if (r == null || r.rating == null) return;
+    await env.store.ratePassage(s.plan.id, r.firstKey, r.lastKey, r.rating!, env.layout, env.today);
     env.changed();
   }
 
@@ -222,6 +233,13 @@ class _PlanScreenState extends State<PlanScreen> {
           subtitle: const Text('A detour: read it first, then the plan goes on. What you read is skipped later.'),
           onTap: () => _addDetour(s),
         ),
+        ListTile(
+          key: const ValueKey('rate_passage'),
+          leading: const Icon(Icons.check),
+          title: const Text('Rate a passage you read'),
+          subtitle: const Text('Read outside the plan, in a class or with a friend: it counts as read.'),
+          onTap: () => _ratePassage(s),
+        ),
         const SizedBox(height: 24),
       ],
     );
@@ -233,7 +251,8 @@ class _PlanScreenState extends State<PlanScreen> {
       for (final k in d.focus)
         () {
           final i = env.layout.indexOf(k);
-          return '${env.layout.ayahs[i].ayah}';
+          final note = s.notes[k];
+          return '${env.layout.ayahs[i].ayah}${note == null ? '' : ' ($note)'}';
         }(),
     ];
     return ListTile(
@@ -250,14 +269,17 @@ class _PlanScreenState extends State<PlanScreen> {
 }
 
 class _DetourChoice {
-  const _DetourChoice(this.firstKey, this.lastKey, this.label);
+  const _DetourChoice(this.firstKey, this.lastKey, this.label, {this.rating});
   final String firstKey, lastKey, label;
+  final Rating? rating;
 }
 
 /// Picks a passage: a surah and an ayah range in it (the whole surah by default).
+/// With [rate], it asks how the passage went instead of for a note.
 class _DetourDialog extends StatefulWidget {
-  const _DetourDialog({required this.env});
+  const _DetourDialog({required this.env, this.rate = false});
   final StudyEnv env;
+  final bool rate;
 
   @override
   State<_DetourDialog> createState() => _DetourDialogState();
@@ -291,7 +313,7 @@ class _DetourDialogState extends State<_DetourDialog> {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: AlertDialog(
-        title: const Text('Study a passage now'),
+        title: Text(widget.rate ? 'Rate a passage you read' : 'Study a passage now'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -334,25 +356,50 @@ class _DetourDialogState extends State<_DetourDialog> {
                   ),
                 ],
               ),
-              TextField(
-                key: const ValueKey('detour_label'),
-                controller: _label,
-                decoration: const InputDecoration(labelText: 'Note (optional), e.g. with a friend'),
-              ),
+              if (!widget.rate)
+                TextField(
+                  key: const ValueKey('detour_label'),
+                  controller: _label,
+                  decoration: const InputDecoration(labelText: 'Note (optional), e.g. with a friend'),
+                )
+              else ...[
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    for (final rating in Rating.values)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: FilledButton.tonal(
+                            key: ValueKey('passage_${rating.name}'),
+                            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
+                            onPressed: r == null
+                                ? null
+                                : () =>
+                                      Navigator.of(context)
+                                          .pop(_DetourChoice('$_surah:${r.$1}', '$_surah:${r.$2}', '', rating: rating)),
+                            child: Text('${rating.name[0].toUpperCase()}${rating.name.substring(1)}'),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-          TextButton(
-            key: const ValueKey('detour_ok'),
-            onPressed: r == null
-                ? null
-                : () =>
-                      Navigator.of(context)
-                          .pop(_DetourChoice('$_surah:${r.$1}', '$_surah:${r.$2}', _label.text.trim())),
-            child: const Text('Study now'),
-          ),
+          if (!widget.rate)
+            TextButton(
+              key: const ValueKey('detour_ok'),
+              onPressed: r == null
+                  ? null
+                  : () =>
+                        Navigator.of(context)
+                            .pop(_DetourChoice('$_surah:${r.$1}', '$_surah:${r.$2}', _label.text.trim())),
+              child: const Text('Study now'),
+            ),
         ],
       ),
     );

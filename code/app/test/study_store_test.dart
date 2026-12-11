@@ -124,6 +124,8 @@ void main() {
       expect((due.targetKey, due.kind), ('1:6-1:10', 'ruku'));
       expect(due.focus, ['1:7', '1:8']);
       expect(await store.hasMark('1:7', 'hard'), isTrue);
+      final snap = (await store.snapshot(pl.id, layout, DateTime(2026, 12, 15)))!;
+      expect(snap.notes, {'1:7': 'which antecedent?'});
     });
 
     test('reading a section that is exactly a ruku keeps the hard ayah review', () async {
@@ -180,6 +182,19 @@ void main() {
       expect(layout.keyAt(s.today.first.range.first), '1:1');
       final order = s.sections.where((x) => !x.isRead).map((x) => layout.keyAt(x.range.first)).toList();
       expect(order, ['1:1', '1:11', '1:25', '1:31', '1:41', '2:11', '2:21', '2:31', '2:41']);
+    });
+
+    test('a passage read outside the plan: its sections are read, the passage is rated', () async {
+      final pl = await store.createQuranPlan(layout, name: 'Q', days: 10, division: Division.strict, startDate: day1);
+      await store.ratePassage(pl.id, '1:15', '1:24', Rating.hard, layout, day1);
+      var s = (await store.snapshot(pl.id, layout, day1))!;
+      expect(s.sections, hasLength(12), reason: 're-cut at the passage edges');
+      expect(s.sections.where((x) => x.isRead).map((x) => layout.keyAt(x.range.first)), ['1:15', '1:21']);
+      expect(s.today, isEmpty, reason: "a day's worth of reading was done");
+      s = (await store.snapshot(pl.id, layout, DateTime(2026, 12, 13)))!;
+      expect(layout.keyAt(s.today.first.range.first), '1:1');
+      final due = (await store.dueItems(pl.id, DateTime(2026, 12, 15))).single;
+      expect((due.targetKey, due.kind), ('1:15-1:24', 'passage'));
     });
 
     test('ending a detour early leaves its sections to the main plan', () async {
@@ -239,6 +254,47 @@ void main() {
     await db.close();
     expect(l.ayahs.map((a) => (a.key, a.endLine, a.ruku)), [('1:1', 15, 1), ('1:2', 18, 1), ('2:1', 19, 2)]);
     expect([for (var i = 0; i < 3; i++) (l.startPage(i), l.endPage(i))], [(1, 1), (1, 2), (2, 2)]);
+  });
+
+  group('restore', () {
+    test('a backup replaces the store; the plans it replaced are saved first', () async {
+      await store.createQuranPlan(layout, name: 'In the backup', days: 10, startDate: day1);
+      final backup = await store.exportTo(dir.path, day1);
+      await store.archive((await store.plans()).single.id);
+      await store.createQuranPlan(layout, name: 'Made since', days: 10, startDate: day1);
+      final device = store.deviceId;
+      final saved = <String>[];
+      final safety = p.join(dir.path, 'safety');
+      Directory(safety).createSync();
+      store = await StudyStore.restoreInto(store, backup, safety, day1, factory: databaseFactoryFfi, saved: saved);
+      expect((await store.plans()).map((x) => x.name), ['In the backup']);
+      expect(store.deviceId, device, reason: 'the same phone made the backup');
+      final copy = await StudyStore.open(saved.single, factory: databaseFactoryFfi);
+      expect((await copy.plans()).map((x) => x.name), ['Made since']);
+      await copy.close();
+    });
+
+    test('a file that is not a study backup changes nothing', () async {
+      await store.createQuranPlan(layout, name: 'Kept', days: 10, startDate: day1);
+      final junk = File(p.join(dir.path, 'junk.sqlite'))..writeAsStringSync('not a database');
+      await expectLater(
+        StudyStore.restoreInto(store, junk.path, dir.path, day1, factory: databaseFactoryFfi),
+        throwsA(anything),
+      );
+      expect((await store.plans()).single.name, 'Kept');
+    });
+
+    test('a backup from a newer app is refused', () async {
+      final newer = p.join(dir.path, 'newer.sqlite');
+      final db = await databaseFactoryFfi.openDatabase(newer);
+      await db.setVersion(migrations.length + 1);
+      await db.close();
+      await expectLater(
+        StudyStore.restoreInto(store, newer, dir.path, day1, factory: databaseFactoryFfi),
+        throwsA(isA<StudyStoreTooNew>()),
+      );
+      expect(await store.plans(), isEmpty);
+    });
   });
 
   test('layout helpers', () {

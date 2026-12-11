@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -24,8 +25,23 @@ Future<void> openStudy(BuildContext context, Content content) async {
     }
     return;
   }
-  if (context.mounted) await Navigator.of(context).push(SlideFromRight((_) => PlansScreen(env: env)));
+  if (context.mounted) {
+    await Navigator.of(context).push(
+      SlideFromRight(
+        (_) => PlansScreen(
+          env: env,
+          pickFile: pickFile,
+          restore: (source, saved) => Study.restore(source, backupDir, env.today, saved: saved),
+        ),
+      ),
+    );
+  }
 }
+
+const _files = MethodChannel('mushaf_study/files');
+
+/// The system file picker (MainActivity.kt): the path of a copy of the chosen file, or null.
+Future<String?> pickFile() => _files.invokeMethod<String>('pickFile');
 
 /// "Unfamiliar" on a word, for a vocabulary plan later. Hidden if the
 /// study file cannot be opened (as in widget tests without SQLite).

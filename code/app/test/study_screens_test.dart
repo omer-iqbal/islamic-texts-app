@@ -122,12 +122,14 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('hard_ayah')));
     expect(find.byKey(const ValueKey('hard_1:5')), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('hard_1:3')));
+    await tester.enterText(find.byKey(const ValueKey('hard_note')), 'which antecedent?');
+    await tapAndSettle(tester, find.byKey(const ValueKey('hard_note_ok')));
     expect(find.textContaining('its ruku will come back'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('rate_done')));
     now = DateTime(2026, 12, 15, 9);
     env.changed();
     await tester.pumpAndSettle();
-    expect(find.textContaining('hard: 3'), findsOneWidget);
+    expect(find.textContaining('hard: 3 (which antecedent?)'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('due_1:1-1:5')));
     expect(opened.last, (1, '1:3'), reason: 'the review opens on the hard ayah');
     expect(find.textContaining('Review: First 1–5'), findsOneWidget);
@@ -158,6 +160,21 @@ void main() {
     expect(find.byKey(const ValueKey('today_1:1')), findsOneWidget, reason: 'back to the plan');
   });
 
+  testWidgets('a passage read outside the plan counts as read, and Hard brings it back', (tester) async {
+    await createPlan(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('rate_passage')));
+    await tester.enterText(find.byKey(const ValueKey('detour_from')), '1');
+    await tester.enterText(find.byKey(const ValueKey('detour_to')), '5');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('detour_label')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('passage_hard')));
+    expect(find.byKey(const ValueKey('today_done')), findsOneWidget, reason: "it was today's reading");
+    now = DateTime(2026, 12, 15, 9);
+    env.changed();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('due_1:1-1:5')), findsOneWidget);
+  });
+
   testWidgets('pause and resume from the menu', (tester) async {
     await createPlan(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('plan_menu')));
@@ -174,6 +191,47 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('study_backup')));
     expect(find.textContaining('study-2026-12-12.sqlite'), findsOneWidget);
     expect(File(p.join(dir.path, 'study-2026-12-12.sqlite')).existsSync(), isTrue);
+  });
+
+  testWidgets('restore: asks first, then replaces and goes back to Home', (tester) async {
+    String? restored;
+    Future<void> restore(String source, List<String> saved) async {
+      restored = source;
+      saved.add('/Download/study-2026-12-12-2.sqlite');
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeFor(Palette.light, Brightness.light),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              key: const ValueKey('open'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PlansScreen(
+                    env: env,
+                    backupTo: dir.path,
+                    pickFile: () async => '/cache/picked.sqlite',
+                    restore: restore,
+                  ),
+                ),
+              ),
+              child: const Text('home'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('open')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('study_restore')));
+    await tapAndSettle(tester, find.text('Cancel'));
+    expect(restored, isNull);
+    await tapAndSettle(tester, find.byKey(const ValueKey('study_restore')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('restore_yes')));
+    expect(restored, '/cache/picked.sqlite');
+    expect(find.byKey(const ValueKey('open')), findsOneWidget, reason: 'back on Home');
+    expect(find.textContaining('What was here before is in /Download/study-2026-12-12-2.sqlite'), findsOneWidget);
   });
 
   testWidgets('Unfamiliar on a word: marks and unmarks', (tester) async {

@@ -14,9 +14,16 @@ const backupDir = '/storage/emulated/0/Download';
 
 /// The study plans, each with today's reading and reviews in one line.
 class PlansScreen extends StatefulWidget {
-  const PlansScreen({super.key, required this.env, this.backupTo = backupDir});
+  const PlansScreen({super.key, required this.env, this.backupTo = backupDir, this.pickFile, this.restore});
   final StudyEnv env;
   final String backupTo;
+
+  /// Picks a backup file (the system picker on the phone); null hides Restore.
+  final Future<String?> Function()? pickFile;
+
+  /// Replaces the study data with the backup at the path given, adding the
+  /// path of any safety copy it makes to the list.
+  final Future<void> Function(String source, List<String> saved)? restore;
 
   @override
   State<PlansScreen> createState() => _PlansScreenState();
@@ -69,6 +76,46 @@ class _PlansScreenState extends State<PlansScreen> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _restore() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: AlertDialog(
+          title: const Text('Restore from a backup?'),
+          content: const Text(
+            'Your plans and ratings on this phone are replaced by the backup\'s. '
+            'What is here now is saved to Downloads first.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+            TextButton(
+              key: const ValueKey('restore_yes'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Choose a backup'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+    String message;
+    try {
+      final source = await widget.pickFile!();
+      if (source == null) return;
+      final saved = <String>[];
+      await widget.restore!(source, saved);
+      message = 'Restored.${saved.isEmpty ? '' : ' What was here before is in ${saved.single}'}';
+      // The screens open now hold the old file: back to Home, and Study plans reopens on the new one.
+      nav.popUntil((r) => r.isFirst);
+    } catch (e) {
+      message = 'Not restored: $e';
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message), duration: const Duration(seconds: 6)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final pal = Palette.of(context);
@@ -84,6 +131,13 @@ class _PlansScreenState extends State<PlansScreen> {
             icon: const Icon(Icons.save_alt),
             onPressed: _backup,
           ),
+          if (widget.pickFile != null && widget.restore != null)
+            IconButton(
+              key: const ValueKey('study_restore'),
+              tooltip: 'Restore from a backup',
+              icon: const Icon(Icons.settings_backup_restore),
+              onPressed: _restore,
+            ),
           ...closeAction(context),
         ],
       ),
