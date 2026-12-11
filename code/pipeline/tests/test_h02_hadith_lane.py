@@ -62,6 +62,43 @@ class FallbackPrefixes(unittest.TestCase):
         self.assertEqual(h02.prefix_pos(A("0633 064E")), "FUT")                                  # sa-
 
 
+class ReusedStem(unittest.TestCase):
+    """Step 7: a form-reuse token copies one fixed stem, keeps its own letters and clitics,
+    and drops the features it may not share."""
+    JANAAZA = A("062C 064E 0646 064E 0627 0632 064E 0629 064D")              # janaazatin
+    WA_JANAAZATUHU = A("0648 064E 062C 064E 0646 064E 0627 0632 064E 0629 064F 0647 064F")
+
+    def test_features(self):
+        self.assertEqual(h02.reused_features("STEM|POS:N|LEM:janaAzap|ROOT:jnz|FS|GEN|INDEF"),
+                         ["LEM:janaAzap", "ROOT:jnz"])
+        self.assertEqual(h02.reused_features("STEM|POS:V|PERF|(II)|3MS"), ["PERF", "(II)"])
+        self.assertEqual(h02.reused_features("STEM|POS:N|ACT|PCPL|MP|MOOD:SUBJ"), ["ACT", "PCPL"])
+
+    def test_segments(self):
+        idx = h02.fr.FormIndex()
+        idx.add(self.JANAAZA, "jnz", A("062C 064E 0646 064E 0627 0632 064E 0629"), "N")
+        r = idx.lookup(self.WA_JANAAZATUHU)
+        row = ("bukhari:1", 3, 1, "STEM", "N", self.JANAAZA, "janaAzap", r.lemma_ar, "jnz", "",
+               "STEM|POS:N|FS|GEN", "quran_form")
+        segs = h02.reuse_segments(self.WA_JANAAZATUHU, r, row)
+        self.assertEqual([(sg[0], sg[1]) for sg in segs], [("PREFIX", "CONJ"), ("STEM", "N"), ("SUFFIX", "PRON")])
+        self.assertEqual("".join(sg[2] for sg in segs), self.WA_JANAAZATUHU)   # the token's own letters
+        self.assertEqual(segs[1][3:8], ("janaAzap", r.lemma_ar, "jnz", "", []))
+
+
+class Report(unittest.TestCase):
+    def test_check_share_uses_the_sample_size(self):
+        """v1.6 printed 0.8% for 2,941 of 3,000: the per-collection table reused n."""
+        import tempfile
+        from collections import Counter
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "r.md"
+            h02.write_report(path, Counter(tokens=10), (3000, 2941, 2950, 2990), [], [], {}, Counter(),
+                             Counter(bukhari=10), 1.0)
+            text = path.read_text(encoding="utf-8")
+        self.assertIn("same first passage: 2,941 (98.0%", text)
+
+
 # >by, bAb, mAlk, >abiy: farahidi's own order of their readings changes with the hash seed
 ORDER_TOKENS = ["0623 0628 064A", "0628 0627 0628", "0645 0627 0644 0643", "0623 064E 0628 0650 064A"]
 READINGS = """

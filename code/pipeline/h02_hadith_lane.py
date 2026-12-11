@@ -49,6 +49,22 @@ schema, then each stem with a root is linked to Lane by 07's own functions
     tokens left sharing an analysis with other passages are given one set,
     counted in the report). Else, when CAMeL and Qalsadi agree
     (Voter.agreed), their stem as in 2b, linked through link_words.
+2d Tokens still unanalysed after 2c (hadith_gap_rules, form_reuse; guide 2.3c-2.3d)
+    6 the reviewed word list (data/overrides/hadith_word_list.csv): exact forms
+      take the row's QAC pos, lemma, root and features (`source =
+      'hadith_word_list 1.0'`), linked through link_words with 07's overrides.
+    7 form reuse: strip the question a-, proclitics, a pronoun suffix, a pausal
+      -ah, or allow another case ending or spelling; if the form reached is
+      analysed in the text (or listed) with one root and lemma, the token takes
+      it (`source = 'form_reuse 1.0'`): its clitics as PREFIX and SUFFIX PRON,
+      and the stem of one fixed token with that analysis (the Quran's first,
+      then the list, farahidi, the vote, the fallback), case, mood, person,
+      number and gender features dropped. Linked as that token's stem is
+      (a fallback stem's passages are copied).
+    8 names: after ibn / bin / abuu / umm / banii / aal / dhuu ... (after dhuu
+      not with tanween or a dual ending), a form seen after a person or tribe
+      introducer elsewhere, or a word CAMeL reads only as a proper noun: pos
+      PN, no root, no Lane link (`source = 'name 1.0'`).
 3 Lane
     Roots: QAC roots reuse lane_root_link; new roots go through t07.link()
     and are stored in hadith_lane_root_link. Stems: t07.link_words(), with
@@ -90,6 +106,8 @@ PIPELINE = Path(__file__).resolve().parent
 sys.path.insert(0, str(PIPELINE))
 import common  # noqa: E402
 import analyser_vote as av  # noqa: E402
+import form_reuse as fr  # noqa: E402
+import hadith_gap_rules as gr  # noqa: E402
 import lane_headword_lookup as lhl  # noqa: E402
 from arabic import BUCKWALTER  # noqa: E402
 
@@ -106,7 +124,7 @@ def _load_path(name: str, path: Path):
 hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
 
 SCRIPT = "h02_hadith_lane.py"
-VERSION = "1.6"
+VERSION = "1.7"
 REPORT = "h02_hadith_lane.md"
 SAMPLE = "h02_link_sample.tsv"
 SEED = 20261211
@@ -340,6 +358,29 @@ def load_quran(con: sqlite3.Connection):
 CASE_END = re.compile("[\u064B-\u0650](\u0651?)$")
 DECLINABLE = {"N", "PN", "ADJ", "IMPN", "V"}   # QAC tags whose final vowel can be a case or mood ending
 CASE_FEATURES = re.compile("^(NOM|ACC|GEN|INDEF|MOOD:.*)$")
+PERSON_NUMBER = re.compile("^[123]?[MF]?[SDP]?$")   # 3MS, MS, F, 3 ... (and an empty field)
+# which analysis a reused form copies, best first (farahidi, not listed, between the list and the vote)
+REUSE_ORDER = {QURAN: 0, QURAN_CASELESS: 1, gr.SOURCE_LIST: 2, av.SOURCE: 4, lhl.SOURCE: 5}
+
+
+def reused_features(features: str) -> list[str]:
+    """A copied stem's features, without its segment type and pos, and without case, mood,
+    person, number and gender, which the reusing token may not share."""
+    return [x for x in features.split("|")[2:] if not (CASE_FEATURES.match(x) or PERSON_NUMBER.match(x))]
+
+
+def reuse_segments(token: str, r: fr.Reuse, stem_row: tuple) -> list[tuple]:
+    """A form-reuse match as segments: its proclitics, the copied stem with the token's own
+    letters, a pronoun suffix. stem_row is a hadith_morph row (or the word list's, built alike)."""
+    pre, stem, enc = fr.split(token, r)
+    segs = []
+    if pre:
+        segs.append(("PREFIX", fr.clitic_tags(pre), pre, None, None, None, None, []))
+    _k, _p, _n, _st, pos, _f, lb, la, rb, ra, feats, _src = stem_row
+    segs.append(("STEM", pos, stem, lb, la, rb, ra, reused_features(feats)))
+    if enc:
+        segs.append(("SUFFIX", "PRON", enc, None, None, None, None, []))
+    return segs
 
 
 def caseless(form: str) -> str:
@@ -558,6 +599,7 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR) -> int:
     steps: dict[str, Counter] = defaultdict(Counter)   # step outcome -> part -> tokens
     replaced: Counter = Counter()                      # (form, farahidi root, new root) -> tokens
     unanalysed: list[tuple[str, int]] = []
+    gaps: list[tuple[str, int]] = []                   # left by steps 4 and 5
 
     def opinion_stem(o: av.Opinion, form: str) -> tuple:
         la = o.lemma_ar or None
@@ -623,10 +665,75 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR) -> int:
             steps["4 Lane headword fallback overruled"][part] += 1
         o = vote.agreed(text)
         if o is None:
-            steps["5 no match (left unanalysed)"][part] += 1
+            gaps.append((k, p))
             continue
         steps["5 CAMeL and Qalsadi agree" + ("" if o.lemma_ar else " (no lemma: no word link)")][part] += 1
         add(k, p, [opinion_stem(o, text)], av.SOURCE)
+
+    # ---- 6 word list, 7 form reuse, 8 names
+    listed, err = gr.word_list()
+    if err:
+        print(f"  FAIL {err}")
+        return 1
+    print(f"  {len(gaps):,} tokens left: word list, form reuse, names ({time.time() - t0:,.0f} s)")
+    list_rows = {}
+    for f_, e in listed.items():
+        la = lemmas.get(e.lemma_bw) or e.lemma_ar
+        ra = (qroots.get(e.root_bw) or bw_to_ar(e.root_bw)) if e.root_bw else None
+        list_rows[f_] = ("", 0, 1, "STEM", e.pos, f_, e.lemma_bw, la, e.root_bw, ra,
+                         "|".join(["STEM", f"POS:{e.pos}"] + e.features), gr.SOURCE_LIST)
+    rest = []
+    for k, p in gaps:
+        text, part, _ = word_info[(k, p)]
+        row = list_rows.get(fr.nfc(text))
+        if row is None:
+            rest.append((k, p))
+            continue
+        steps["6 word list"][part] += 1
+        add(k, p, [("STEM", row[4], text, row[6], row[7], row[8], row[9], row[10].split("|")[2:])], gr.SOURCE_LIST)
+    reuse, canon = fr.FormIndex(), {}
+    for row in [r for r in morph_rows if r[3] == "STEM"] + list(list_rows.values()):
+        form = word_info[(row[0], row[1])][0] if row[0] else row[5]
+        reuse.add(form, row[8], row[7], row[4])
+        key, rank = (row[8], fr.letters(row[7] or ""), row[4]), (REUSE_ORDER.get(row[11], 3), row[0], row[1])
+        if key not in canon or rank < canon[key][0]:
+            canon[key] = (rank, row)
+    reused_from: dict[tuple[str, int], str] = {}
+    gaps, rest = rest, []
+    for k, p in gaps:
+        text, part, _ = word_info[(k, p)]
+        r = reuse.lookup(text)
+        if r is None:
+            rest.append((k, p))
+            continue
+        src_row = canon[(r.root_bw, fr.letters(r.lemma_ar), r.pos)][1]
+        steps["7 form reuse" + (" (a- question)" if r.step.startswith("a-") else "")][part] += 1
+        segs = reuse_segments(text, r, src_row)
+        add(k, p, segs, fr.SOURCE)
+        reused_from[(k, p)] = src_row[11]
+        if src_row[11] == lhl.SOURCE and fallback_links.get((src_row[0], src_row[1])):
+            n = next(i for i, sg in enumerate(segs, 1) if sg[0] == "STEM")
+            fallback_links[(k, p)] = [(k, p, n, sid, rule, rk) for _k, _p, _n, sid, rule, rk
+                                      in fallback_links[(src_row[0], src_row[1])]]
+    names = gr.NameList()
+    quran_word = {(r[0], r[1]) for r in morph_rows if r[3] == "STEM" and r[11] == QURAN and r[4] != "PN"}
+    for (k, p), (text, _, _) in word_info.items():
+        prev = word_info.get((k, p - 1))
+        names.add_context(text, prev[0] if prev else None, quran_word=(k, p) in quran_word)
+    for k, p in rest:
+        text, part, _ = word_info[(k, p)]
+        prev = word_info.get((k, p - 1))
+        if gr.after_introducer(text, prev[0] if prev else None):
+            step = "8 name: after ibn / abuu / banii / dhuu ..."
+        elif names.has(text):
+            step = "8 name: a name seen after one elsewhere"
+        elif vote.proper_noun(text):
+            step = "8 name: CAMeL reads only a proper noun"
+        else:
+            steps["9 left unanalysed"][part] += 1
+            continue
+        steps[step][part] += 1
+        add(k, p, [("STEM", "PN", text, None, None, None, None, [])], gr.SOURCE_NAME)
 
     # ---- 3 Lane: roots
     new_roots = {r[8]: r[9] for r in morph_rows if r[8] and r[8] not in root_links and r[3] == "STEM"}
@@ -652,12 +759,22 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR) -> int:
     if err:
         print(f"  FAIL {err}")
         return 1
-    q_stems, f_stems, v_stems = [], [], []
+    q_stems, f_stems, v_stems, g_stems, rq_stems, rf_stems = [], [], [], [], [], []
     for k, p, n, st, pos, form, lb, la, rb, ra, f, source in morph_rows:
-        if st != "STEM" or not rb or source == lhl.SOURCE:   # the fallback links its own passages
+        # the fallback links its own passages; a form reusing a fallback stem has them copied
+        if st != "STEM" or not rb or source == lhl.SOURCE or (source == fr.SOURCE and (k, p) in fallback_links):
             continue
         feats = f.split("|")
-        if source in (QURAN, QURAN_CASELESS):
+        if source == gr.SOURCE_LIST or (source == fr.SOURCE and reused_from[(k, p)] in (QURAN, QURAN_CASELESS,
+                                                                                         gr.SOURCE_LIST)):
+            lar = lemma_for_stem(lemmas, lb, feats) or la   # QAC lemmas: 07's overrides apply
+            if lar:
+                (g_stems if source == gr.SOURCE_LIST else rq_stems).append(
+                    t07.Stem(f"{k}#{p}", n, pos, feats, lb or "", lar, rb))
+        elif source == fr.SOURCE:
+            if la:
+                rf_stems.append(t07.Stem(f"{k}#{p}", n, pos, feats, lb or "", la, rb))
+        elif source in (QURAN, QURAN_CASELESS):
             lar = lemma_for_stem(lemmas, lb, feats)
             if lar:
                 q_stems.append(t07.Stem(f"{k}#{p}", n, pos, feats, lb or "", lar, rb))
@@ -666,15 +783,21 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR) -> int:
     q_rows, q_stats, _ = t07.link_words(q_stems, root_links, passages, bodies, overrides)
     f_rows, f_stats, _ = t07.link_words(f_stems, root_links, passages, bodies)
     v_rows, v_stats, _ = t07.link_words(v_stems, root_links, passages, bodies)
+    g_rows, g_stats, _ = t07.link_words(g_stems, root_links, passages, bodies, overrides)
+    rq_rows, rq_stats, _ = t07.link_words(rq_stems, root_links, passages, bodies, overrides)
+    rf_rows, rf_stats, _ = t07.link_words(rf_stems, root_links, passages, bodies)
     link_rows = []
-    for key, n, sid, rule, rank in q_rows + f_rows + v_rows:
+    for key, n, sid, rule, rank in q_rows + f_rows + v_rows + g_rows + rq_rows + rf_rows:
         k, p = key.rsplit("#", 1)
         link_rows.append((k, int(p), n, sid, rule, rank))
     link_rows += one_link_set(fallback_links, morph_rows, stats)
-    for name, st_ in (("Quran form", q_stats), ("farahidi", f_stats), ("CAMeL + Qalsadi", v_stats)):
+    for name, st_ in (("Quran form", q_stats), ("farahidi", f_stats), ("CAMeL + Qalsadi", v_stats),
+                      ("word list", g_stats), ("form reuse", rq_stats + rf_stats)):
         for rule, v in st_.items():
             stats[f"stems ({name}): {rule}"] += v
-    stats["stems (Lane headword fallback): headword"] = len(fallback_links)
+    copied = sum(1 for t in fallback_links if reused_from.get(t) == lhl.SOURCE)
+    stats["stems (Lane headword fallback): headword"] = len(fallback_links) - copied
+    stats["stems (form reuse): passages copied from a Lane headword fallback stem"] = copied
 
     # ---- check: farahidi path on Quran-form tokens (whole form only)
     stats["tokens: without a whole Quran form but with a caseless one (used only when farahidi has none)"] = len(caseless_tok)
@@ -826,12 +949,12 @@ def write_report(path: Path, stats: Counter, agree, link_rows, morph_rows, steps
     lines += ["", "## Per collection", "", "| collection | tokens | with a Lane passage | " + " | ".join(sources)
               + " | unanalysed |", "|---|---:|---:|" + "---:|" * (len(sources) + 1)]
     for coll in sorted(per_coll):
-        n = per_coll[coll]
-        lines.append(f"| {coll} | {n:,} | {c_linked[coll]:,} ({100 * c_linked[coll] / max(1, n):.1f}%) | "
+        nc = per_coll[coll]   # not n: that is the check's sample size, printed below
+        lines.append(f"| {coll} | {nc:,} | {c_linked[coll]:,} ({100 * c_linked[coll] / max(1, nc):.1f}%) | "
                      + " | ".join(f"{c_src[coll][so]:,}" for so in sources)
-                     + f" | {n - sum(c_src[coll].values()):,} |")
+                     + f" | {nc - sum(c_src[coll].values()):,} |")
     parts = ["isnad", "matn", "other"]
-    lines += ["", "## Steps 3-5 by part of the hadith", "", "| step | " + " | ".join(parts) + " | all |",
+    lines += ["", "## Steps 3-9 by part of the hadith", "", "| step | " + " | ".join(parts) + " | all |",
               "|---" * (len(parts) + 2) + "|"]
     for step in sorted(steps):
         c = steps[step]

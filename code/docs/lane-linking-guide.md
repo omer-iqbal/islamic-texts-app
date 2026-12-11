@@ -345,7 +345,8 @@ particles and *zaAla* forms (about 450 tokens from a dozen forms).
      (99.3%). 72 tokens (*HiraA'*, *EukaAZ*, *HaDoramawot*, *qaHoTaAn*); 48 of 50 judged names
      (not: *fidFA*, *AlobawaAqiy*).
 
-Of the 5,009, these steps handle 2,164; 2,845 stay unanalysed. The next rules by size would be
+Of the 5,009, these steps handle 2,164; 2,845 stay unanalysed. h02 v1.7 runs them as its steps 6-8; on all
+seven collections they take 4,198 of 10,039 (see `hadith-sources.md`). The next rules by size would be
 duals in the Lane lookup (about 400) and names with no introducer (*hawaAzin*, *EukolK*).
 
 ## 3. Step by step

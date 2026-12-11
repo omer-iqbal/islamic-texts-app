@@ -63,5 +63,26 @@ class FormReuse(unittest.TestCase):
         self.assertIsNone(self.idx.lookup(A("0642 064E 0637 0652")))
 
 
+
+class Clitics(unittest.TestCase):
+    def test_tags(self):
+        self.assertEqual(fr.clitic_tags(A("0623 064E 0641 064E")), "INTG+CONJ")   # a-fa-
+        self.assertEqual(fr.clitic_tags(A("0648 064E")), "CONJ")                 # wa-
+        self.assertEqual(fr.clitic_tags(A("0644 064E")), "EMPH")                 # la-
+        self.assertEqual(fr.clitic_tags(A("0644 0650")), "P")                    # li-
+        self.assertEqual(fr.clitic_tags(A("0633 064E")), "FUT")                  # sa-
+
+    def test_split_keeps_the_token_letters(self):
+        idx = fr.FormIndex()
+        idx.add(TADRUUNA, "dry", A("062F 064E 0631 064E 0649"), "V")
+        r = idx.lookup(A_TADRUUNA)
+        self.assertEqual(fr.split(A_TADRUUNA, r), (A("0623 064E"), TADRUUNA, ""))
+        idx.add(NISAAI, "nsw", NISAAI, "N")
+        r = idx.lookup(NISAAIHI)
+        pre, stem, enc = fr.split(NISAAIHI, r)
+        self.assertEqual((pre, stem + enc), ("", NISAAIHI))
+        self.assertEqual(enc, A("0647 0650"))
+
+
 if __name__ == "__main__":
     unittest.main()

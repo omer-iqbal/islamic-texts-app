@@ -108,6 +108,33 @@ def strips(token: str) -> list[tuple[str, str, str, str]]:
     return full
 
 
+_TAGS = {"\u0648": "CONJ", "\u0641": "CONJ", "\u0628": "P", "\u0643": "P", "\u0633": "FUT"}
+
+
+def clitic_tags(proclitics: str) -> str:
+    """QAC tags of stripped proclitics, as h02 tags farahidi's (a- INTG, wa-/fa- CONJ,
+    bi-/li-/ka- P, la- EMPH, sa- FUT): wa-bi -> CONJ+P."""
+    tags, s = [], proclitics
+    if s.startswith(HAMZA_ALIF + FATHA):
+        tags.append("INTG")
+        s = s[2:]
+    while s:
+        c, v = s[0], s[1:2]
+        tags.append("EMPH" if c == "\u0644" and v == FATHA else "P" if c == "\u0644" else _TAGS.get(c, "P"))
+        s = s[2:]
+    return "+".join(tags)
+
+
+def split(token: str, r: "Reuse") -> tuple[str, str, str]:
+    """(proclitics, stem, enclitic) as written in the token itself. A question a- fused with
+    a madda (aamantum) cannot be cut out of the letter: the stem is then the whole token."""
+    t = nfc(token)
+    pre = r.proclitics if t.startswith(r.proclitics) else ""
+    rest = t[len(pre):]
+    enc = r.enclitic if r.enclitic and rest.endswith(r.enclitic) else ""
+    return pre, rest[:len(rest) - len(enc)], enc
+
+
 @dataclass
 class Reuse:
     form: str            # an analysed form: copy the analysis (and links) of a token with it

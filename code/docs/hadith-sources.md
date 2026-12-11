@@ -355,6 +355,24 @@ and links its stem to Lane with 07's own `link` and `link_words`
   order changes some ties: 711,175 tokens linked (was 710,807), the check's same first
   passage 98.3% (was 98.2%), farahidi root repairs 49,845 (was about 53,000).
   `--db` and `--reports` run h02 on a copy.
+- **v1.7 (2026-12-11): word list, form reuse, names** (`hadith_gap_rules.py`, `form_reuse.py`;
+  measured in `code/docs/lane-linking-guide.md` 2.3c-2.3d). On all seven collections (2,430,431
+  tokens), steps 1-5 give the same tables as v1.6; of the 10,039 tokens they leave (names h01
+  marks skipped), three new steps take 4,198:
+
+  | step | source | tokens | with a Lane passage |
+  |---|---|---:|---:|
+  | 6 reviewed word list (`data/overrides/hadith_word_list.csv`, 23 forms) | hadith_word_list 1.0 | 790 | 619 |
+  | 7 form reuse (1,482 by the question *a-*) | form_reuse 1.0 | 2,900 | 2,254 |
+  | 8 names: after an introducer 320, a name seen after one 68, CAMeL proper noun 120 | name 1.0 | 508 | 0 |
+
+  5,841 stay unanalysed (plus the 34,096 names). Tokens with a Lane passage: 1,705,095 (70.2%, was
+  70.0%). A reused form copies the stem of one fixed token with that analysis (the Quran's first),
+  so every token with one analysis keeps one link set; names are pos PN with no root and no link.
+  The report's check line printed the share of the wrong total since v1.5 (0.8% for 2,941 of
+  3,000; the per-collection table reused a variable): fixed, it is 98.0%.
+  The app's word page shows the generic "Machine analysed (source); not checked by hand" for the
+  three new sources until `content.dart` gets notes for them.
 
 ### The English problem
 
