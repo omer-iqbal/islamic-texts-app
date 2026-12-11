@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+from collections import Counter
 from pathlib import Path
 
 PIPELINE = Path(__file__).resolve().parents[1]
@@ -58,6 +59,52 @@ class Words(unittest.TestCase):
         text = f"<SANAD>{w1} <NAR>{w2} {w3}</NAR></SANAD><MATN>{w1}</MATN>"
         self.assertEqual(h01.tagged_tokens(text), [
             (w1, "isnad", 1, 0), (w2, "isnad", 1, 1), (w3, "isnad", 1, 1), (w1, "matn", 1, 0)])
+
+
+
+class IsnadParts(unittest.TestCase):
+    """v1.9: an untagged opening of any length before Sanadset's isnad joins it (Muwatta's
+    wa-haddathani yahya 'an malik); untagged hadith are split by the isnad model."""
+    HDTHNI, YAHYA, AN, MALIK = "\u062D\u062F\u062B\u0646\u064A", "\u064A\u062D\u064A\u0649", "\u0639\u0646", "\u0645\u0627\u0644\u0643"
+    NAFI, QALA, KHAYR = "\u0646\u0627\u0641\u0639", "\u0642\u0627\u0644", "\u062E\u064A\u0631"
+
+    def test_short_opening_joins_the_isnad_long_one_waits(self):
+        tagged = h01.tagged_tokens(f"<SANAD>{self.AN} {self.NAFI}</SANAD><MATN>{self.QALA} {self.KHAYR}</MATN>")
+        short = h01.build_words(" ".join([self.HDTHNI, self.AN, self.NAFI, self.QALA, self.KHAYR]), tagged, [],
+                                "x:1", "x", [], Counter())
+        self.assertEqual([w.part for w in short], ["isnad"] * 3 + ["matn"] * 2)
+        long = h01.build_words(" ".join([self.HDTHNI, self.YAHYA, self.AN, self.MALIK, self.AN, self.NAFI, self.QALA,
+                                         self.KHAYR]), tagged, [], "malik:1", "malik", [], Counter())
+        self.assertEqual([w.part for w in long], [None] * 4 + ["isnad"] * 2 + ["matn"] * 2)
+
+    def test_long_openings_split_by_the_model(self):
+        isnad, matn = [self.HDTHNI, self.YAHYA, self.AN, self.NAFI], [self.QALA, self.KHAYR, self.KHAYR]
+        chain = [self.HDTHNI, self.YAHYA, self.AN, self.MALIK]
+        rows_word, rows_hadith, spans = [], [], []
+        cases = [(isnad + matn, ["isnad"] * 4 + ["matn"] * 3)] * 3 + [
+            (chain + isnad + matn, [None] * 4 + ["isnad"] * 4 + ["matn"] * 3),          # a recension's chain
+            (isnad + matn * 3 + isnad + matn, [None] * 13 + ["isnad"] * 4 + ["matn"] * 3)]   # a hadith joined to it
+        for n, (ws, parts) in enumerate(cases):
+            rows_hadith.append((f"x:{n}", "x", 1))
+            spans.append((n, len(rows_word), len(rows_word) + len(ws)))
+            rows_word += [(f"x:{n}", i, w, w, "", "", "", part, 0, 0) for i, (w, part) in enumerate(zip(ws, parts), 1)]
+        h01.split_by_model(rows_hadith, rows_word, spans, {"x": Counter()})
+        self.assertEqual([r[7] for r in rows_word[21:25]], ["isnad"] * 4)
+        self.assertEqual([r[7] for r in rows_word[32:45]], ["isnad"] * 4 + ["matn"] * 9)
+
+    def test_untagged_hadith_split_by_the_model(self):
+        isnad, matn = [self.HDTHNI, self.YAHYA, self.AN, self.NAFI], [self.QALA, self.KHAYR, self.KHAYR]
+        rows_word, rows_hadith, spans = [], [], []
+        for n, parts in enumerate([["isnad"] * 4 + ["matn"] * 3] * 3 + [[None] * 7]):
+            rows_hadith.append((f"x:{n}", "x", 0))
+            spans.append((n, len(rows_word), len(rows_word) + 7))
+            for i, (w, part) in enumerate(zip(isnad + matn, parts), 1):
+                rows_word.append((f"x:{n}", i, w, w, "", "", "", part, 0, 0))
+        stats = {"x": Counter()}
+        model = h01.split_by_model(rows_hadith, rows_word, spans, stats)
+        self.assertEqual(model.hadith, 3)
+        self.assertEqual([r[7] for r in rows_word[21:]], ["isnad"] * 4 + ["matn"] * 3)
+        self.assertEqual(rows_hadith[3][-1], 2)
 
 
 KITAB, BAB, SAD = "\u0643\u062a\u0627\u0628", "\u0628\u0627\u0628", "\u0635"

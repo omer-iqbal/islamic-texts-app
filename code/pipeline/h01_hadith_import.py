@@ -39,6 +39,14 @@ Review decisions (column `decision`), applied on the next run:
 Numbering and structure rows take ok or custom (custom: your note); they do
 not change the text yet.
 
+Isnad and matn (v1.9): Sanadset's tags, carried to our words; up to 12 untagged words
+before Sanadset's first isnad word (the transmission verb, a recension's own chain:
+wa-haddathani yahya 'an malik) join the isnad; hadith Sanadset does not split
+(hadith.has_isnad_split = 2), and longer or pre-matn openings, are split by
+hadith_isnad_split.IsnadModel, trained on the hadith Sanadset splits. Straight double quotes in the Arabic become guillemets and
+the English gets back its final full stop (hadith_marks); text_print keeps the print as
+digitised.
+
 Output rules: counts only on the console and in the report. The review sheet
 holds Arabic words (that is its purpose); it is for you, not for the agent.
 
@@ -63,12 +71,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import hadith_isnad_split as isp  # noqa: E402
+import hadith_marks as hm  # noqa: E402
 
 chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.8"
+VERSION = "1.9"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -840,13 +850,68 @@ def build_words(unit_text: str, s_tok: list[tuple[str, str, int, int]], f_tok: l
             if left and left == right:
                 w.part = left
     # Sanadset's isnad starts at the first narrator; the transmission verb before it
-    # (haddathana, wa-haddathani: up to 3 words) belongs to the isnad too
+    # (haddathana, wa-haddathani: up to 3 words) belongs to the isnad too. A longer opening
+    # (a recension's own chain, or a whole hadith the print joined to this one) is left to
+    # split_by_model.
     first = next((i for i, w in enumerate(words) if w.part), None)
     if first is not None and 0 < first <= 3 and words[first].part == "isnad":
         for w in words[:first]:
             w.part = "isnad"
         stats["words: opening transmission words joined to the isnad (hadith)"] += 1
     return words
+
+
+# an untagged opening of up to this many words before Sanadset's isnad is the chain's framing
+# (wa-haddathani yahya 'an malik; qala abu dawud: qara'tu 'ala ...): all isnad. The model cut
+# such openings inside a name (qala abu | dawud); longer ones are mostly a whole hadith the
+# print joined to this one, which the model splits.
+OPENING_CHAIN = 12
+
+
+def split_by_model(rows_hadith: list[tuple], rows_word: list[tuple], spans: list[tuple[int, int, int]],
+                   stats: dict[str, Counter]) -> isp.IsnadModel:
+    """Train the isnad model on the hadith Sanadset splits once (every word tagged, isnad then
+    matn), then split the hadith with no tag at all (has_isnad_split = 2) and the untagged
+    opening of a tagged hadith: before Sanadset's matn, or before its isnad: up to
+    OPENING_CHAIN words all isnad (Muwatta: wa-haddathani yahya 'an malik), longer ones
+    (mostly a whole hadith the print joined to this one) split by the model.
+    rows_word: part is field 7."""
+    model = isp.IsnadModel()
+    letters = lambda a, b: [chk.letters(r[3]) for r in rows_word[a:b]]  # noqa: E731
+    for _, a, b in spans:
+        parts = [r[7] for r in rows_word[a:b]]
+        if "matn" in parts and None not in parts:
+            m = parts.index("matn")
+            if m > 0 and set(parts[:m]) == {"isnad"} and set(parts[m:]) == {"matn"}:
+                model.learn(letters(a, b), m)
+    for hi, a, b in spans:
+        parts = [r[7] for r in rows_word[a:b]]
+        st = stats[rows_hadith[hi][1]]
+        if not parts:
+            continue
+        if all(p is None for p in parts):
+            cut = model.boundary(letters(a, b))
+            new = ["isnad"] * cut + ["matn"] * (len(parts) - cut)
+            rows_hadith[hi] = rows_hadith[hi][:-1] + (2,)
+            st["hadith split by the isnad model" + (" (all matn)" if cut == 0 else " (all isnad)"
+                                                     if cut == len(parts) else "")] += 1
+        else:
+            first = next(i for i, p in enumerate(parts) if p)
+            if first == 0:
+                continue
+            before = parts[first]
+            if before == "isnad" and first <= OPENING_CHAIN:   # a chain's framing: all isnad
+                cut = first
+            else:
+                cut = model.boundary(letters(a, b), end=first, matn_after=before == "matn", edges=before == "matn")
+            new = ["isnad"] * cut + ["matn"] * (first - cut) + parts[first:]
+            st[f"hadith with an untagged opening before Sanadset's {before}, split by the isnad model"
+               + (" (all isnad)" if cut == first else " (all matn)" if cut == 0 else "")] += 1
+        for j, part in enumerate(new):
+            r = rows_word[a + j]
+            rows_word[a + j] = r[:7] + (part,) + r[8:]
+    stats.setdefault("all", Counter())["isnad model: hadith trained on"] = model.hadith
+    return model
 
 
 def review_row(category: str, coll: str, key: str, w: Word | None, used: str = "", detail: str = "",
@@ -947,7 +1012,7 @@ CREATE TABLE hadith (key TEXT PRIMARY KEY,   -- bukhari:<printed number>, muslim
     text TEXT NOT NULL,             -- our text: print letters + witness vowels (+ your decisions)
     text_print TEXT NOT NULL,       -- the print's letters as digitised (markup removed)
     words INTEGER NOT NULL, words_vowelled INTEGER NOT NULL,
-    has_isnad_split INTEGER NOT NULL);
+    has_isnad_split INTEGER NOT NULL);  -- 0 none, 1 Sanadset's tags, 2 by hadith_isnad_split (no tags)
 CREATE TABLE hadith_ref (hadith_key TEXT NOT NULL, scheme TEXT NOT NULL, value TEXT NOT NULL,
     note TEXT);                     -- every numbering scheme; see the report for the list
 CREATE TABLE hadith_word (hadith_key TEXT NOT NULL, position INTEGER NOT NULL,
@@ -980,6 +1045,7 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
     sources: list[Path] = [raw / "hadith" / "sanadset" / "sanadset.csv"]
     rows_hadith, rows_ref, rows_word, rows_nar, rows_book, rows_chap, rows_tr = [], [], [], [], [], [], []
     rows_coll, rows_trmeta = [], []
+    spans: list[tuple[int, int, int]] = []   # per hadith: its row in rows_hadith, its words' rows
 
     for coll, cfg in COLLECTIONS.items():
         st = stats.setdefault(coll, Counter())
@@ -1082,7 +1148,7 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
             key = ukey(u)
             s_tok = [t for (_, txt) in sd_of.get(i, []) for t in tagged_tokens(txt)]
             f_tok = [t for h in fz_of.get(i, []) for t in h["text"].split()]
-            words = build_words(u.text, s_tok, f_tok, key, coll, review, st)
+            words = build_words(hm.quotes(u.text), s_tok, f_tok, key, coll, review, st)
             apply_decisions(words, key, decisions, st)
             text = " ".join((w.pre + w.text + w.post).strip() for w in words)
             vowelled = sum(1 for w in words if has_marks(w.text))
@@ -1093,6 +1159,7 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                 review.append(review_row("few vowels", coll, key, None,
                                          detail=f"{vowelled}/{len(words)} words vowelled"))
                 st["hadith with < 90% words vowelled"] += 1
+            spans.append((len(rows_hadith) - 1, len(rows_word), len(rows_word) + len(words)))
             for w in words:
                 rows_word.append((key, w.pos, w.text, w.core_print, w.pre, w.post.strip(), w.source,
                                   w.part, w.chain, w.narrator))
@@ -1127,7 +1194,8 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                 unit_section[i][r.get("book")] += 1
                 en = en_by_num.get(chk.num_key(h["hadithnumber"]))
                 if en and en["text"].strip():
-                    rows_tr.append((tid, key, n, chk.num_key(h["hadithnumber"]), en["text"]))
+                    rows_tr.append((tid, key, n, chk.num_key(h["hadithnumber"]), hm.full_stop(en["text"])))
+                    st["English: full stop added"] += hm.full_stop(en["text"]) != en["text"].rstrip()
             for (num, _) in sd_of.get(i, []):
                 refs.append(("sanadset", num, None))
             rows_ref += [(key, a, b, c) for a, b, c in refs]
@@ -1164,6 +1232,8 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                     review.append(review_row("number not printed", coll, f"{coll}:{n}", None,
                                              detail="number missing in the print digitisation; see hadith_print_check.md"))
                     st["printed numbers missing"] += 1
+
+    split_by_model(rows_hadith, rows_word, spans, stats)
 
     # ---- write
     con = sqlite3.connect(db)

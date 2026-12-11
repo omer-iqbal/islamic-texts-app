@@ -194,6 +194,25 @@ review sheet. Rules (your decisions):
   at their first hadith. Unvowelled, as the source has them.
 - Isnad start (v1.6): Sanadset's isnad begins at the first narrator, so the opening
   transmission words (haddathana, up to 3) had no part; they join the isnad (11,930 hadith).
+- Isnad and matn for every hadith (v1.9, 2026-12-12). The app dims isnad words only, so a
+  hadith with no split showed in full ink and an opening with no part looked like matn.
+  `hadith_isnad_split.IsnadModel` (a word-part and boundary-edge count model) is trained on
+  the 27,842 hadith Sanadset splits cleanly (isnad then matn, every word tagged); held out
+  (one fifth), it puts the boundary on the same word as Sanadset in 85.8% and gets 96.8% of
+  words right (misses are mostly convention: "radiya Allahu 'anhu", a companion's story).
+  It splits the 2,798 hadith Sanadset does not tag (`has_isnad_split` = 2; e.g. Bukhari 4),
+  and untagged openings: before Sanadset's isnad, up to 12 words are all isnad (the
+  Muwatta's "wa-haddathani Yahya 'an Malik": 1,278 hadith), longer ones (a hadith the print
+  joined to this one) are split; before Sanadset's matn they are split. Words with no part
+  181,663 -> 18,636 (what is left is after the last tag: chapter notes, Tirmidhi's
+  gradings). Sanadset's own split is kept as it is: Muwatta 1's story of 'Umar ibn 'Abd
+  al-'Aziz and 'Urwa stays in the isnad up to "fa-qala".
+- Quotes and full stops (v1.9): 6,314 hadith used straight double quotes where the others
+  use guillemets; they become guillemets (`hadith_marks.quotes`: by their neighbours, or
+  alternating where that leaves them unbalanced; 1,481 hadith with an odd count keep one
+  unpaired). fawazahmed0's English drops the final full stop: it is added unless the text
+  ends in `.?!:;` or an ellipsis, optionally before a closing quote or bracket (31,711 of
+  35,264 texts now end in "."). `text_print` keeps the print as digitised.
 - Book ranges in the app are the first and last numbered hadith in reading order: the
   print's Abd al-Baqi numbers have strays inside books, so min/max gave overlapping ranges.
   Where Muslim's print has no number (8-99) sunnah.com's is used. The badge is the print's
@@ -286,10 +305,8 @@ All five open from the Library (listed in Arabic, by the compiler's death
 year), with their book lists, hadith (isnad set apart, references, English)
 and word pages with Lane. Left for review:
 
-- 9 Muwatta hadith (and 11 Bukhari, 29 Muslim, 26 Abu Dawud, 21 Tirmidhi,
-  4 Nasa'i, 1 Ibn Majah) have words before the isnad that are not marked as
-  isnad, e.g. Muwatta 1's opening chain of the recension ("haddathani Yahya
-  ibn Yahya al-Laythi 'an Malik"), which Sanadset's isnad does not include.
+- Words before the isnad that were not marked as isnad (Muwatta 1's opening
+  chain, "haddathani Yahya ibn Yahya al-Laythi 'an Malik"): fixed in h01 v1.9.
 - Nasa'i has "salla Allahumma 'alayhi" twice (7,260 "salla Allah"): a slip
   in the source text.
 
