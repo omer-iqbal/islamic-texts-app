@@ -2,7 +2,7 @@
 
 Design of record, copied on 2026-12-12 from the Claude Doc where it was
 discussed: https://claude.ai/artifact/C6ev3seqaTDkBiz6xTkyfd (comments and
-their answers are there). Step 1, the Quran plan, is being built.
+their answers are there). Step 1, the Quran plan, is mostly built; see "Built so far".
 
 ## Study plans (decided 2026-12-12)
 
@@ -139,6 +139,23 @@ Five steps. Each ends in something you use on the phone the same day. Step 1 car
 8. **Checks:** the quality gate, widget tests for the new screens, and the phone check.
 
 Shared files touched briefly, each claimed on the work board: `app.dart` (open the store), `home.dart` (Today card), `mushaf.dart` (header and rating bar), `word.dart` (mark), and `pubspec.yaml` only if you allow the `fsrs` package.
+
+#### Built so far (2026-12-12)
+
+In `code/app/lib/src/study/`, tested in `code/app/test/study_*_test.dart`:
+
+- Built as planned: store and migrations (v1), cutter, scheduler, new-plan form, plan screen, pause and resume, several detours at once (newest first, move one up, end one), the Unfamiliar flag, and backup export to Downloads.
+- Changed from the plan:
+  - Home has a "Study plans" tile, and the list there shows each plan's day. There is no Today card on Home yet.
+  - The rating bar sits under the mushaf from the first page and says where the reading ends.
+  - Hard on one ayah is "Hard ayah..." in that bar, which lists the passage's ayahs on the page, instead of a long press.
+- Rule added: when a day's section is exactly one ruku, rating it on the first read keeps a ruku review that a hard ayah has already scheduled.
+- Still to do in step 1:
+  - rating a page read outside the plan;
+  - importing a backup;
+  - a note with a hard ayah, in the UI (the store already takes one);
+  - the phone check.
+- Package added: `sqflite_common_ffi`, for tests only, approved by the user. `fsrs` was not added.
 
 ## Data model
 
