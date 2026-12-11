@@ -90,8 +90,18 @@ the Flutter widget tests.
 
 - **One session at a time.** Claim "phone" in `active-work.md` and release it
   when you are done.
+- **Launching:** first press Home (`adb shell input keyevent 3`), then start
+  the app with `am start -S -W -n
+  com.omeriqbal.studyapp.mushaf_study/.MainActivity`.
+- **Keep it awake:** the screen locks after 10 minutes without use. While you
+  hold the phone, act on it at least every 5 minutes. If it locks, ask the
+  user to unlock it.
 - **Taps:**
-  - Before any `adb` tap, check that the app is the foreground activity.
+  - Before any `adb` tap, check that the app is the foreground activity
+    (`dumpsys activity activities`), that the screen is awake
+    (`dumpsys power`: `mWakefulness=Awake`) and that it is not locked
+    (`dumpsys window`: `isKeyguardShowing=false`). The
+    `topResumedActivity` line disappears while the screen sleeps.
   - Never tap outside the app.
   - Never enter a PIN or password.
   - Don't take over the phone if the user may be using it.

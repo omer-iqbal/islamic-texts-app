@@ -280,6 +280,19 @@ sunnah.com's book number.
 | Sanadset | 1,766 placed, 54 not; 1,703 hadith with the split |
 | English | fawazahmed0 `eng-malik`: Aisha Abdurrahman Bewley (sunnah.com's credit), 1,696 hadith |
 
+#### Checked on the phone (2026-12-11), and known issues
+
+All five open from the Library (listed in Arabic, by the compiler's death
+year), with their book lists, hadith (isnad set apart, references, English)
+and word pages with Lane. Left for review:
+
+- 9 Muwatta hadith (and 11 Bukhari, 29 Muslim, 26 Abu Dawud, 21 Tirmidhi,
+  4 Nasa'i, 1 Ibn Majah) have words before the isnad that are not marked as
+  isnad, e.g. Muwatta 1's opening chain of the recension ("haddathani Yahya
+  ibn Yahya al-Laythi 'an Malik"), which Sanadset's isnad does not include.
+- Nasa'i has "salla Allahumma 'alayhi" twice (7,260 "salla Allah"): a slip
+  in the source text.
+
 ### Word analysis and Lane links (h02, 2026-12-11)
 
 `python -I code/pipeline/h02_hadith_lane.py` (after h01 and 07) analyses every hadith token
