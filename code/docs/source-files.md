@@ -40,3 +40,4 @@ layout; "QUL" (Quranic Universal Library, by Tarteel) is the website the
 | `text_review.csv` | Your decisions on differences between the KFGQPC text and the Tanzil text | 01 |
 | `translations.csv` | Licence and its status for each translation file; a translation without a row is not imported | 08 |
 | `qac_word_map.csv` | Where QAC numbers a word differently from the KFGQPC text: which QAC segment belongs to which of our words | 02, 03 |
+| `lane_entry_roots.csv` | Lane entries the Perseus source files under another root's key, or that hold two articles: the right root or roots for each, checked against the source key | 07 |

@@ -5,7 +5,9 @@ word to the passage of Lane's Lexicon that explains it. This guide says which pa
 for any Arabic text (hadith, duas, poetry), what a new text needs first, and how to build and
 check its links. Its numbers come from the database as built on 2026-12-11 and from the review
 of 07 v1.5 (`code/docs/lane-linking-review.md`), whose problem classes are referred to as
-"review class N". Words are written in Buckwalter transliteration, as everywhere in the code.
+"review class N". 07 is now v1.6, which makes the review's fixes (its section "v1.6: the fixes as
+built"); what is said below is of v1.6 unless it says v1.5. Words are written in Buckwalter
+transliteration, as everywhere in the code.
 
 ## 1. What can be reused
 
@@ -29,8 +31,8 @@ alif, `y^` and `w^` hamza on ya and waw. `05` converts it with the Lane project'
 Lane's own gaps matter more than any code: Lane finished the lexicon only to the letter qaf;
 the letters kaf to ya were completed from his notes and many of their entries lack passages
 (verbs without their form passage, common nouns without a passage of their own). Most of the
-1,240 Quran words that get a whole entry are such gaps: for 982 of them the entry has no passage
-headed by the word under any spelling rule (review, "Source gaps").
+992 Quran words (v1.6; 1,240 in v1.5) that get a whole entry are such gaps: the entry has no
+passage headed by the word under any spelling rule (review, "Source gaps").
 
 ### 1.2 Root links
 
@@ -40,32 +42,40 @@ in order: `exact` / `lane_spelling` (Lane writes a non-initial hamza `A^` and a 
 letter `Y`; doubled roots once), `weak_variant` (w/y swaps; only when one entry is found),
 `bare_root_passage` (a passage headed by the root in another entry). 1,622 of the 1,642 QAC
 roots are linked in `lane_root_link`; reuse those rows for any root already there and run
-`link()` on new roots only. Before relying on it, apply review class 7: three Lane articles are
-filed under a wrong key in the source (`dwrd`, `HaAja`, `mrA'`) and fourteen more entries carry
-another root's key or hold two articles (`Hd` for jHd, `nSb` for nSt, `dbx` for dbx and dbr).
-The review lists them by entry id; `lane_link_checks.py` counts the candidates.
+`link()` on new roots only. Lane's source files some articles under a wrong key (review class 7).
+07 v1.6 handles them: `lane_key` reads the key `A'` as `A^`. The fourteen entries keyed with
+another root, or holding two articles (`Hd` for jHd, `nSb` for nSt, `dbx` for dbx and dbr), are
+listed in `data/overrides/lane_entry_roots.csv`. `t07.load()` applies that file, so any text
+linked through 07's functions gets them too. Add a row there when a new text finds another such
+entry; do not patch around it in your own code.
 
 ### 1.3 `headword_form`
 
 `t07.headword_form(s)` brings a vowelled lemma and a Lane headword to one spelling, so they can
-be compared as strings. Step by step (07 lines 256-275): Unicode NFD; remove tatweel and the
-Quran's signs (U+06D6-06ED); wasl alif to alif; alif madda to hamza + fatha + alif; remove sukun
-and the madd sign; remove the article; the Uthmani waw with a small alif becomes a long a
-(*salaat*) and an alif maqsura keeps no small alif; small alif to fatha + alif; one fatha before a long alif; no shadda on the first letter
-or the last; remove the final vowel or tanween (case ending). Its known gaps (review classes
-1, 3, 4 and 11), each a pitfall below:
+be compared as strings. It works in this order:
 
-* NFD puts the vowel before a hamza mark and the tanween before a shadda, so "the final vowel"
-  is not always last: `nabaA^N` keeps its case ending; the final shadda had to be dropped,
-  which makes *rabb* equal *rab*.
-* The Quran's madd sign before a hamza or a doubled letter only marks length (`daA^b~ap`), but
-  line 262 reads every alif madda as hamza + long a.
-* No rule for: alif maqsura against ya (`-iy~` / Lane `-iY~`), tanween before a final alif or
-  alif maqsura (`hudFY`), the vowel Lane writes on a wasl alif (`AisomN`), a hamza on a tatweel,
-  or the same hamza on another seat.
+1. Unicode NFD; remove tatweel and the Quran's signs (U+06D6-06ED).
+2. Hamza: a hamza on any seat, or on a kursi, becomes a bare hamza.
+3. The madd sign before a hamza or a doubled letter only marks length (`daA^b~ap`), so it
+   becomes a plain alif. Any other alif madda becomes hamza + fatha + alif.
+4. A wasl alif loses the vowel Lane writes on it (`AisomN`).
+5. Tanween before a final alif or alif maqsura becomes a fatha (`hudFY`).
+6. An alif maqsura becomes ya (`-iY~` against `-iy~`).
+7. Remove sukun and the article. The Uthmani waw with a small alif becomes a long a (*salaat*).
+   A small alif becomes fatha + alif, with one fatha before a long alif.
+8. No shadda on the first letter. The final shadda is dropped too, unless
+   `keep_final_shadda=True`: `link_words` uses that form to prefer the passage that keeps it,
+   so *rabb* goes before *rab*.
+9. Remove the final vowel or tanween (the case ending), even where NFD puts it before a hamza
+   mark or a shadda.
 
-Everything else in 07 compares through this one function, so fix it there once (the review
-gives each fix with its measured effect) and every text benefits.
+`long_a_ok` and `compatible` then compare the marks that survive. When a long a is written on
+one side only, it is forgiven only where the other side writes no mark at that letter. A long
+a written only on Lane's side is forgiven only when Lane writes it as a small alif (*Allah*). A
+letters-only match whose vowels contradict is rejected.
+
+Everything else in 07 compares through this one function. If a new text shows another
+spelling gap, fix it there, once, and every text benefits.
 
 ### 1.4 The word rules
 
@@ -73,17 +83,24 @@ gives each fix with its measured effect) and every text benefits.
 takes `t07.Stem(key, segment_no, pos, features, lemma_bw, lemma_ar, root)` objects and returns
 rows `(key, segment_no, passage id, rule, rank)`. The first rule that finds a passage wins:
 
-| Rule | For | Uses from the analysis | Matches | v1.5 precision (review sample) |
+| Rule | For | Uses from the analysis | Matches | v1.6 precision (n, sample of 2026-12-11) |
 |---|---|---|---|---|
-| `verb_form` | `pos == "V"` | verb form tag `(II)`..`(XII)` in `features` (none = Form I) | the passage with that `itype` | 99.1% (n=110) |
-| `verb_headword` | verbs | `lemma_ar` | a passage headed by the verb | 31% (all 29; review class 6) |
+| `verb_form` | `pos == "V"` | verb form tag `(II)`..`(XII)` in `features` (none = Form I) | the passage with that `itype` | 100% (n=110) |
+| `verb_headword` | verbs | `lemma_ar` | a passage headed by the verb, not by a noun or adjective | 100% (all 18) |
 | `verb_form` again | Form I verbs | - | the entry's unnumbered first passage, if not a noun | 275 links, 271 of them *ra>aY*, right |
-| `headword` | everything else | `lemma_ar`; `lemma_bw` ending (`-uwn`, `-iyn`, `-aAt`) for a sound plural's singular | a passage headed by the lemma | 99.3% (n=150) |
-| `listed_in_text` | non-verbs | `lemma_ar` | a noun passage that lists the lemma after "pl." | 90% (n=40) |
-| `participle_verb_form` | `PCPL` or `VN` in `features` | verb form tag | the verb form's passage | 100% acceptable (n=40) |
-| `headword_letters` | non-verbs | `lemma_ar` without vowels | a headword with the same letters | 50% (n=40) |
-| `in_passage_text` | non-verbs | `lemma_ar` | the passage whose text mentions the lemma most | 77.5% (n=40) |
+| `headword` | everything else | `lemma_ar`; `lemma_bw` ending (`-uwn`, `-iyn`, `-aAt`) for a sound plural's singular | a passage headed by the lemma; the lemma's own noun passage first, the one that keeps a final shadda first | 100%, 4% partly (n=150) |
+| `participle_verb_form` | `PCPL` or `VN` in `features`, not plural or dual | verb form tag | the verb form's passage | 100% acceptable (n=40) |
+| `listed_in_text` | non-verbs | `lemma_ar` | a noun passage that lists the lemma after "pl." | 97.5%, 7.5% partly (n=40) |
+| `headword_letters` | non-verbs | `lemma_ar` without vowels | a headword with the same letters, no vowel contradicting | 100% (n=40) |
+| `in_passage_text` | non-verbs | `lemma_ar` | the passage whose text mentions the lemma most; a particle or adverb not a verb-form passage | 100% (n=40; *maA^'* 63 stems is wrong, not drawn) |
 | (none) | | `root` | the whole entry | - |
+
+The table is in v1.6's order: a participle or verbal noun that is not plural or dual tries its
+verb form before `listed_in_text`, and a plural or dual one tries it after. When a word's hits
+come from two entries of one root, only the entry with more passages is kept. The
+`QAC_PLURAL_LEMMA` table maps the QAC lemma *bunaY~*, when plural or dual, to *{bon*. A new
+analyser with its own conventions adds its rows there. Overall, 99.97% of linked Quran stems
+link to a right or acceptable passage first; counting partly right as half wrong, 98.8%.
 
 So a new text needs, per word: a part of speech (only "verb or not" matters), the verb form,
 whether it is a participle or verbal noun, a **vowelled** lemma in Arabic, the lemma in QAC
@@ -98,8 +115,8 @@ whole words, clitics and case ending included:
 | Of 1,013,785 hadith tokens | Tokens | Share |
 |---|---:|---:|
 | the vowelled form is a Quran word's form | 518,449 | 51.1% |
-| ... and the Quran gives that form one analysis and one set of passages | 499,024 | 49.2% |
-| ... and that set has a Lane passage (not a particle or pronoun) | 287,749 | 28.4% |
+| ... and the Quran gives that form one analysis and one set of passages | 498,692 | 49.2% |
+| ... and that set has a Lane passage (not a particle or pronoun) | 287,554 | 28.4% |
 | the letters alone are a Quran word's letters | 614,533 | 60.6% |
 | ... with one analysis in the Quran | 492,104 | 48.5% |
 
@@ -123,7 +140,7 @@ needs its own precision sample before it is used.
 | `pos` | `V` takes the verb rules, anything else the noun rules | verb or not |
 | `features`: `(II)`..`(XII)` | verb form, for `verb_form` and `participle_verb_form` | the verb form (from the pattern if the analyser gives one) |
 | `features`: `PCPL`, `VN` | sends participles and verbal nouns to their verb form | participle and verbal-noun flags |
-| `features`: `MP`, `FP`, ... | not used by v1.5 (the review proposes it for class 10) | number, if available |
+| `features`: `MP`, `FP`, `MD`, ... | plural or dual (`plural_or_dual()`): decides whether `listed_in_text` comes before `participle_verb_form`, and maps *bunaY~* | number, if available |
 | `lemma_bw` | `singulars()` and `broken_plural()` read its ending and pattern | the lemma in QAC Buckwalter, or adapt those two helpers |
 | `lemma_ar` (via `lemma`) | every headword rule | the lemma, fully vowelled, in Arabic |
 | `root_bw` | the Lane entry | the root as QAC-style consonants |
@@ -211,8 +228,9 @@ the word as written and let it return the lemma.
    `hadith_lane_word_link (hadith_key, position, segment_no, segment_id, rule, rank)`, same
    rule names and the same `CHECK`, so the app's rule labels work unchanged. A stem with no row
    gets the whole entry of its root, as in the Quran.
-7. **Rule order.** Keep 07's order (1.4), with the review's fixes applied to 07 first, rather
-   than a copy for the new text: the order is what makes the weak rules safe to run last.
+7. **Rule order.** Call 07's `link_words` rather than a copy for the new text. Its order (1.4)
+   is what makes the weak rules safe to run last, and later fixes to 07 then reach the new text
+   too.
 8. **Measure.** Count symptoms with `code/pipeline/review/lane_link_checks.py` (point it at the
    new tables, or copy its checks), then draw a precision sample the way
    `code/pipeline/review/lane_link_sample.py` does: per rule, a fixed seed, `random.Random(seed)`
@@ -249,7 +267,9 @@ From the review's problem classes; each was found in the Quran links and would r
 - [ ] A long a only one side writes: forgive it only where the other side writes no mark at
       all, and a Lane-only long a only when Lane writes it as a small alif (*Allah*) (class 11).
 - [ ] "Mentioned in the text" is a fallback: in a thin entry the most-mentioning passage can be
-      about something else (*kayfa* to a Form II verb passage) (class 5).
+      about something else (*kayfa* to a Form II verb passage; v1.6 still sends *maA^'* "water" to
+      a Form IV passage). Two cue filters were tried and lost more right links than they fixed
+      (class 5).
 - [ ] "pl. X" also lists homographs: a verbal noun can be another word's plural (*$iqaAq*,
       *kufuwr*) (class 10).
 - [ ] Analyser conventions: QAC lemmatises "sons" as *bunaY~* (the diminutive) and gives some

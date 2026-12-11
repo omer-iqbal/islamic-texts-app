@@ -1,4 +1,4 @@
-# Lane linking review: `07_lane_links.py` v1.5 (2026-12-11)
+# Lane linking review: `07_lane_links.py` v1.5, and v1.6 (2026-12-11)
 
 An independent check of the code that links each Quran word to the passage of Lane's Lexicon
 that explains it (`code/pipeline/07_lane_links.py` v1.5, commit 362ae00), done as the prompt in
@@ -30,7 +30,84 @@ of stems is a count of readers' taps. "W" wrong passage, "P" partly right (the r
 plus noise, or after a wrong one), "A" acceptable (the verb passage for a participle or verbal
 noun, or a phrase passage that uses the word), "R" right.
 
-## Summary
+## v1.6: the fixes as built (added 2026-12-11)
+
+After this review the fixes were built into `07_lane_links.py` v1.6 and run on the real
+database. The sections after this one describe v1.5 as it was reviewed; their line numbers are
+v1.5's.
+
+What v1.6 does, by class:
+
+* Classes 1, 2, 3, 4, 6, 8, 11 and 12: as measured in "The fixes together".
+* Class 7: `lane_key` reads `A'` as `A^`. The 14 entries filed under another root's key are now
+  in `data/overrides/lane_entry_roots.csv` (entry id, the source's key, the right root or roots,
+  a note). 07 checks each row's source key and stops if the source has changed under it.
+* Class 9: a *bunaY~* stem marked plural or dual is matched as *{bon*.
+* Class 10: a participle or verbal noun that QAC does not mark plural or dual tries its verb
+  form before `listed_in_text`.
+* Class 13: when the hits come from two entries, only the entry with more passages is kept.
+* Class 5: two cue filters were tried, and both were rejected:
+  * Require a defining cue near the mention: 791 stems changed, and right links were lost
+    (*hudFY* 85, *n~abiY~* 75, *>uwliY* 45).
+  * A narrower version: 286 stems changed. It fixed *kayof* 83 and *maA^'* 63 but lost about 90
+    right or acceptable stems (*quw~ap* 30, *m~agofirap* 28).
+  What v1.6 does instead is narrow: a word that is neither a noun, an adjective, a proper noun
+  nor a verb (a particle, an adverb such as *kayof*) is not linked by `in_passage_text` to a
+  numbered verb-form passage. That changed 81 stems, all to better or the same.
+* Root links: a `weak_variant` link also adds the bare root's passages.
+
+Measured on a scratch copy before the real run (stems changed, then judgments):
+
+| Change | Stems | Judged |
+|---|---:|---|
+| The measured bundle alone | as in "The fixes together" | rows identical to the patched copy |
+| *bunaY~* | 74 | W to P (right passage first): 18014 *AibonN*, then the phrase 18015 |
+| Verb form before a listed homograph | 15 | *$iqaAq* 7 W to R (Form III); *Suduwd* 1 W to R; 8 the same or A |
+| Particles kept off verb-form passages | 81 | *kayof* 80 to the whole entry (better); *misaAs* 1 W to R |
+| Main entry only | 290 | *kita`b* 260, *makara* 22, ... lose the stray passage; 1 slightly worse (*yasotan[biTu*) |
+
+The run on the real database: 49,483 word rows (48,844 linked stems), 1,662 root rows and 26,997
+cross-references. `lane_link_checks.py` now finds no stem in the symptoms of classes 1 and 6.
+It finds 1 stem in the "unnumbered non-noun passage first" check (*Ei$oruwn*).
+`headword_letters` is down from 946 stems to 174. *<ila`h* has 147 of them, all right in the
+sample.
+
+### Precision of v1.6
+
+A fresh sample of 648 links was drawn the same way, with seed 20261211:
+`lane_link_sample.py`, `draw()` on the v1.6 tables. 358 of them were links already judged in the
+v1.5 sample or the fix sample (the same lemma, part of speech and passages), so those verdicts
+were carried over. The other 290 were judged fresh.
+
+| Rule | Stems | n | R | A | P | W | Wrong % [95% CI] |
+|---|---:|---:|---:|---:|---:|---:|---|
+| headword | 26,918 | 150 | 143 | 1 | 6 | 0 | 0.0 [0.0-2.5] |
+| verb_form | 18,979 | 110 | 109 | 1 | 0 | 0 | 0.0 [0.0-3.4] |
+| in_passage_text | 1,158 | 40 | 30 | 10 | 0 | 0 | 0.0 [0.0-8.8] |
+| participle_verb_form | 1,060 | 40 | 3 | 37 | 0 | 0 | 0.0 [0.0-8.8] |
+| listed_in_text | 537 | 40 | 36 | 0 | 3 | 1 | 2.5 [0.4-12.9] |
+| headword_letters | 174 | 40 | 40 | 0 | 0 | 0 | 0.0 [0.0-8.8] |
+| verb_headword | 18 | 18 | 18 | 0 | 0 | 0 | 0.0 [0.0-17.6] |
+
+Weighted by stems, about 13 of the 48,844 linked stems are estimated wrong: precision is
+**99.97%** (+-0.1). About 1,117 stems (2.3%) are partly right. Counting those as half wrong gives
+**98.8%**, against 96.7% for v1.5. The confidence intervals of the small rules are wide; at
+n=40, a rule with no wrong link in the sample could still be up to 9% wrong.
+
+Known wrong links that remain:
+
+* *maA^'* "water", 63 stems, linked by `in_passage_text` to 31076, a Form IV passage of another
+  root sense. The sample did not draw it. No general rule separates it from the right mentions,
+  so the fix would be a per-lemma override.
+* *SiyaAm*, 9 stems: `listed_in_text` takes it as the plural of *SaAy^imN*. QAC does not mark it
+  as a verbal noun, so the class 10 rule does not apply. 2 of the 4 non-right listed links in the
+  sample are of this kind: words QAC does not mark plural or dual. `lane_link_checks.py` counts
+  94 such stems (*wa`Hidap* 31, *SiyaAm* 9, ...).
+* *l~am~* (89:19, a verbal noun "gathering"), 1 stem: linked to the particle *lamo*.
+* Partly right links: *Hay~* (*HaY~N*, then the verbal noun *HaY~a*); *n~aEam* (the right noun
+  first, then the particle). Each shows the right passage first.
+
+## Summary (v1.5)
 
 Estimated precision of the word links today: **97.8%** of the 48,596 linked stems point first to
 an acceptable passage (95% CI about +-1.1 points), **96.7%** if partly right links count half

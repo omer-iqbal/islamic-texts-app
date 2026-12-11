@@ -49,7 +49,7 @@ PASSAGES = [
     (100, 14, 1, "", "jhD", ""), (101, 14, 9, "", "jhl", ""),
     (102, 1, 1, "1", "man~a Ealayohi", A("0645 064E 0646 0651 064E 0020 0639 064E 0644 064E 064A 0652 0647 0650")),
     (110, 17, 1, "1", "qasaTa", A("0642 064E 0633 064E 0637 064E")),           # verb
-    (111, 17, 2, "", "qasoTN", A("0642 064E 0633 0652 0637 064C")),            # noun, other vowels than qisoT
+    (111, 17, 2, "", "qsoTN", A("0642 0633 0652 0637 064C")),                  # noun, Perseus left out a vowel
     (112, 17, 3, "", "qaAsiTN", A("0642 064E 0627 0633 0650 0637 064C")),      # active participle
     (120, 18, 1, "1", "HaTaba", A("062D 064E 0637 064E 0628 064E")),           # verb
     (121, 18, 2, "", "HaTabN", A("062D 064E 0637 064E 0628 064C")),            # noun, same letters
@@ -203,8 +203,8 @@ class WordRulesV13(unittest.TestCase):
         self.assertEqual(t07.headword_form(quran), t07.headword_form(lane))
 
     def test_waw_with_fatha_before_small_alif_is_a_consonant(self):
-        rawaasi = A("0631 064E 0648 064E 0670 0633 0650 0649 064E")   # rawa`siY
-        self.assertEqual(t07.headword_form(rawaasi), A("0631 064E 0648 064E 0627 0633 0650 0649"))
+        rawaasi = A("0631 064E 0648 064E 0670 0633 0650 0649 064E")   # rawa`siY (v1.6: final Y read as ya)
+        self.assertEqual(t07.headword_form(rawaasi), A("0631 064E 0648 064E 0627 0633 0650 064A"))
         salaat = A("0635 064E 0644 064E 0648 0670 0629")              # Salaw`p: waw is the long a
         self.assertEqual(t07.headword_form(salaat), A("0635 064E 0644 064E 0627 0629"))
 
@@ -291,7 +291,7 @@ class WordRulesV13(unittest.TestCase):
         P, S = t07.Passage, t07.Stem
         lane = A("0627 0644 0644 0651 064E 0627 0647 064F")
         quran = A("0627 0644 0644 0651 064E 0647")
-        passages = {9: [P(1, 9, 1, "", t07.headwords(lane), t07.headwords(lane, True))]}
+        passages = {9: [P(1, 9, 1, "", t07.headwords(lane), t07.headwords(lane, True), "All~`hu")]}
         stems = [S("1:1:2", 1, "PN", ["STEM", "POS:PN"], "{ll~ah", quran, "Alh")]
         rows, _, _ = t07.link_words(stems, {"Alh": [(9, None)]}, passages, {})
         self.assertEqual([r[2:4] for r in rows], [(1, "headword")])
@@ -375,6 +375,149 @@ class Failures(unittest.TestCase):
 
 
 @unittest.skipUnless(common.CONTENT_DB.exists(), "full build not present")
+class ReviewFixesV16(unittest.TestCase):
+    """v1.6: the fixes of code/docs/lane-linking-review.md (class numbers as there)."""
+
+    @staticmethod
+    def link(stem, *passages, bodies=None):
+        rows, _, _ = t07.link_words([stem], {stem.root: [(9, None)]}, {9: list(passages)}, bodies or {})
+        return [r[2] for r in sorted(rows, key=lambda r: r[4])], rows
+
+    def test_case_ending_after_hamza_seat(self):              # 4: naba> vs nabaA^N
+        self.assertEqual(t07.headword_form(A("0646 064E 0628 064E 0623")),
+                         t07.headword_form(A("0646 064E 0628 064E 0623 064C")))
+
+    def test_kursi_hamza(self):                                # 4: say~i_#ap vs say~iy^apN
+        self.assertEqual(t07.headword_form(A("0633 064E 064A 0651 0650 0640 0654 064E 0629")),
+                         t07.headword_form(A("0633 064E 064A 0651 0650 0626 064E 0629 064C")))
+
+    def test_madda_sign_before_hamza_and_shadda(self):         # 3: samaA^' / daA^b~ap
+        self.assertEqual(t07.headword_form(A("0633 064E 0645 064E 0627 0653 0621")),
+                         t07.headword_form(A("0633 064E 0645 064E 0627 0621 064C")))
+        self.assertEqual(t07.headword_form(A("062F 064E 0627 0653 0628 0651 064E 0629")),
+                         t07.headword_form(A("062F 064E 0627 0628 0651 064E 0629 064C")))
+        self.assertEqual(t07.headword_form(A("0622 0645 064E 0646")), A("0621 064E 0627 0645 064E 0646"))
+
+    def test_tanween_before_final_alif_maqsura(self):         # 3: hudFY
+        self.assertEqual(t07.headword_form(A("0647 064F 062F 064B 0649")),
+                         t07.headword_form(A("0647 064F 062F 064E 0649")))
+
+    def test_final_ya_written_alif_maqsura(self):             # 3: Earabiy~ vs EarabiY~N
+        self.assertEqual(t07.headword_form(A("0639 064E 0631 064E 0628 0650 064A 0651")),
+                         t07.headword_form(A("0639 064E 0631 064E 0628 0650 0649 0651 064C")))
+
+    def test_vowel_on_wasl_alif(self):                         # 3: {som vs AisomN
+        self.assertEqual(t07.headword_form(A("0671 0633 0652 0645")),
+                         t07.headword_form(A("0627 0650 0633 0652 0645 064C")))
+
+    def test_final_shadda_ranks_rabb_first(self):              # 1
+        rabo = t07.make_passage(1, 9, 8, "", A("0631 064E 0628 0652"), "rabo")
+        rabb = t07.make_passage(2, 9, 11, "", A("0631 064E 0628 0651 064C"), "rab~N")
+        st = t07.Stem("1:2:3", 1, "N", ["STEM", "POS:N"], "rab~", A("0631 064E 0628 0651"), "rbb")
+        self.assertEqual(self.link(st, rabo, rabb)[0], [2])
+
+    def test_verb_headword_is_not_an_adjective(self):          # 6: >aHal~a vs A^aHal~u
+        adj = t07.make_passage(1, 9, 26, "", A("0623 064E 062D 064E 0644 0651 064F"), "A^aHal~u")
+        st = t07.Stem("2:275:1", 1, "V", ["STEM", "POS:V", "PERF", "(IV)"], ">aHal~a",
+                      A("0623 064E 062D 064E 0644 0651 064E"), "Hll")
+        self.assertEqual(self.link(st, adj)[1], [])
+
+    def test_noun_is_not_a_form_iv_verb(self):                 # 6: >awolaY` vs A^awolaY (Form 4)
+        verb = t07.make_passage(1, 9, 4, "4", A("0623 064E 0648 0652 0644 064E 0649"), "A^awolaY")
+        st = t07.Stem("3:68:2", 1, "N", ["STEM", "POS:N"], ">awolaY`",
+                      A("0623 064E 0648 0652 0644 064E 0649 0670"), "wly")
+        self.assertNotIn(1, self.link(st, verb)[0])
+
+    def test_letters_with_other_vowels_are_another_word(self):  # 2: hudFY vs hadoYN; text names hudFY
+        hady = t07.make_passage(1, 9, 5, "", A("0647 064E 062F 0652 0649 064C"), "hadoYN")
+        other = t07.make_passage(2, 9, 6, "", A("0647 064F 0648 064E"), "huwa")
+        body = {2: 'he is rightly directed: <span class="ar" data-bw="hudFY">'
+                   + A("0647 064F 062F 064B 0649") + '</span>'}
+        st = t07.Stem("2:2:5", 1, "N", ["STEM", "POS:N"], "hudFY", A("0647 064F 062F 064B 0649"), "hdy")
+        self.assertEqual(self.link(st, hady, other, bodies=body)[0], [2])
+
+    def test_long_a_is_not_forgiven_against_a_kasra(self):    # 11: qiya`map vs qiymapN
+        qiyma = t07.make_passage(1, 9, 13, "", A("0642 0650 064A 0645 064E 0629 064C"), "qiymapN")
+        st = t07.Stem("2:85:40", 1, "N", ["STEM", "POS:N"], "qiya`map",
+                      A("0642 0650 064A 064E 0670 0645 064E 0629"), "qwm")
+        self.assertEqual(self.link(st, qiyma)[1], [])
+
+    def test_lane_long_a_forgiven_only_as_small_alif(self):   # 11: Ealaqap vs EalaAqapN
+        alaaqa = t07.make_passage(1, 9, 3, "", A("0639 064E 0644 064E 0627 0642 064E 0629 064C"), "EalaAqapN")
+        st = t07.Stem("96:2:4", 1, "N", ["STEM", "POS:N"], "Ealaqap", A("0639 064E 0644 064E 0642 064E 0629"), "Elq")
+        self.assertEqual(self.link(st, alaaqa)[1], [])
+
+    def test_lane_key_apostrophe_after_alif(self):            # 7
+        self.assertEqual(t07.lane_key("mrA'"), "mrA^")
+        self.assertEqual(t07.lane_root_ar("mrA^"), A("0645 0631 0623"))
+
+    def test_see_noun_goes_to_noun_passage(self):              # 12: "see EatabN"
+        verb = t07.make_passage(1, 9, 1, "1", A("0639 064E 062A 064E 0628 064E"), "Eataba")
+        cite = t07.make_passage(2, 9, 4, "", "", "x")
+        noun = t07.make_passage(3, 9, 11, "", A("0639 064E 062A 064E 0628 064C"), "EatabN")
+        bodies = {2: 'see <span class="ar" data-bw="EatabN">' + A("0639 064E 062A 064E 0628 064C") + '</span>'}
+        rows, _ = t07.find_refs({9: [verb, cite, noun]}, bodies, {})
+        self.assertEqual([(r[0], r[1]) for r in rows], [(2, 3)])
+
+    def test_singular_noun_in_uwn_ranks_its_own_passage_first(self):   # 8: z~ayotuwn
+        zayt = t07.make_passage(1, 9, 3, "", A("0632 064E 064A 0652 062A 064C"), "zayotN")
+        zaytun = t07.make_passage(2, 9, 4, "", A("0632 064E 064A 0652 062A 064F 0648 0646 064C"), "zayotuwnN")
+        st = t07.Stem("6:99:40", 1, "N", ["STEM", "POS:N", "INDEF"], "z~ayotuwn",
+                      A("0632 064E 064A 0652 062A 064F 0648 0646"), "zyt")
+        self.assertEqual(self.link(st, zayt, zaytun)[0][0], 2)
+
+    def test_noun_passage_before_particle(self):               # 8: n~aEam: naEamN before naEamo
+        yes = t07.make_passage(1, 9, 2, "", A("0646 064E 0639 064E 0645 0652"), "naEamo")
+        cattle = t07.make_passage(2, 9, 9, "", A("0646 064E 0639 064E 0645 064C"), "naEamN")
+        st = t07.Stem("6:136:9", 1, "N", ["STEM", "POS:N"], "n~aEam", A("0646 064E 0639 064E 0645"), "nEm")
+        self.assertEqual(self.link(st, yes, cattle)[0][0], 2)
+
+    def test_plural_or_dual(self):                             # 9, 10
+        self.assertTrue(t07.plural_or_dual(["STEM", "POS:N", "MP"]))
+        self.assertTrue(t07.plural_or_dual(["STEM", "POS:N", "3MD"]))
+        self.assertFalse(t07.plural_or_dual(["STEM", "POS:N", "MS", "VN"]))
+
+    def test_verbal_noun_before_listed_homograph(self):       # 10: $iqaAq is not pl. of $uq~ap
+        shuqqa = t07.make_passage(1, 9, 20, "", A("0634 064F 0642 0651 064E 0629 064C"), "$uq~apN")
+        form3 = t07.make_passage(2, 9, 12, "3", A("0634 064E 0627 0642 0651 064E 0647 064F"), "$Aq~hu")
+        shiqaaq = A("0634 0650 0642 064E 0627 0642")
+        body = {1: 'a piece; pl. <span class="ar" data-bw="$iqaAqN">' + shiqaaq + A("064C") + '</span>'}
+        st = t07.Stem("2:137:12", 1, "N", ["STEM", "POS:N", "VN", "(III)"], "$iqaAq", shiqaaq, "$qq")
+        self.assertEqual(self.link(st, shuqqa, form3, bodies=body)[1], [("2:137:12", 1, 2, "participle_verb_form", 1)])
+        st.features = ["STEM", "POS:N", "VN", "(III)", "MP"]       # a plural keeps the listed passage
+        self.assertEqual(self.link(st, shuqqa, form3, bodies=body)[0], [1])
+
+    def test_main_entry_only(self):                            # 13: kitaab, two entries under ktb
+        main = [t07.make_passage(i, 9, i, "", A("0643 064E 062A 064E 0628 064E") if i == 1 else "", f"x{i}")
+                for i in range(1, 5)]
+        main[1] = t07.make_passage(2, 9, 2, "", A("0643 0650 062A 064E 0627 0628 064C"), "kitaAbN")
+        stray = t07.make_passage(20, 8, 1, "", A("0643 0650 062A 064E 0627 0628 064C"), "kitaAbN")
+        st = t07.Stem("2:2:2", 1, "N", ["STEM", "POS:N"], "kita`b", A("0643 0650 062A 064E 0670 0628"), "ktb")
+        rows, _, _ = t07.link_words([st], {"ktb": [(9, None), (8, None)]}, {9: main, 8: [stray]}, {})
+        self.assertEqual([r[2] for r in rows], [2])
+
+    def test_particle_not_explained_by_a_verb_form_passage(self):   # 5: kayfa
+        form2 = t07.make_passage(1, 9, 2, "2", A("0643 064E 064A 0651 064E 0641 0652 062A 064F 0647 064F"), "kay~afotuhu")
+        kayfa = A("0643 064E 064A 0652 0641 064E")
+        body = {1: 'I gave it a shape: <span class="ar" data-bw="kayofa">' + kayfa + '</span>'}
+        st = t07.Stem("2:28:1", 1, "INTG", ["STEM", "POS:INTG"], "kayof", A("0643 064E 064A 0652 0641"), "kyf")
+        self.assertEqual(self.link(st, form2, bodies=body)[1], [])
+        st.pos = "N"                                               # a noun may be: the verbal noun, say
+        self.assertEqual(self.link(st, form2, bodies=body)[0], [1])
+
+    def test_entry_roots_override(self):                       # 7: dwrd -> dwr, and a stale key fails
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "lane_entry_roots.csv"
+            f.write_text("entry_id,source_key,roots,note,reviewed_on\n1782,dwrd,dwr,x,2026-12-11\n",
+                         encoding="utf-8")
+            fixed, err = t07.entry_roots(f)
+            self.assertIsNone(err)
+            self.assertEqual(fixed, {1782: ("dwrd", ["dwr"])})
+            f.write_text("entry_id,source_key,roots,note,reviewed_on\n1782,dwrd,d-r,x,2026-12-11\n",
+                         encoding="utf-8")
+            self.assertIn("bad roots", t07.entry_roots(f)[1])
+
+
 class FullBuild(unittest.TestCase):
     def test_74_6_tamnun_links_to_mn(self):
         con = common.connect(common.CONTENT_DB)
