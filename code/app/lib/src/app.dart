@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'content.dart';
 import 'perf.dart';
 import 'settings.dart';
-import 'surah_list.dart';
+import 'home.dart';
 
 class StudyApp extends StatelessWidget {
   const StudyApp({super.key, required this.settings});
@@ -37,7 +37,7 @@ class StudyApp extends StatelessWidget {
   }
 }
 
-/// Opens the content database, then shows the surah list. On first launch
+/// Opens the content database, then shows the home screen (Quran and hadith collections). On first launch
 /// this includes copying the core database out of the APK.
 class StartScreen extends StatefulWidget {
   const StartScreen({super.key});
@@ -58,10 +58,13 @@ class _StartScreenState extends State<StartScreen> {
           return Scaffold(body: Center(child: Text('Could not open the content database:\n${snap.error}')));
         }
         if (!snap.hasData) return const Scaffold(body: SizedBox.shrink());
-        Perf.afterFrame('surah_list_since_main', Perf.sinceMain);
-        // Lane is copied in the background once the list is up.
-        Future.delayed(const Duration(seconds: 2), snap.data!.lane);
-        return SurahListScreen(content: snap.data!);
+        Perf.afterFrame('home_since_main', Perf.sinceMain);
+        // Lane and the hadith database are copied in the background once home is up.
+        Future.delayed(const Duration(seconds: 2), () async {
+          await snap.data!.lane();
+          await snap.data!.hadith();
+        });
+        return HomeScreen(content: snap.data!);
       },
     );
   }

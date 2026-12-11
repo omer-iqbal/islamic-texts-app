@@ -1,0 +1,592 @@
+"""h02 - Hadith words: morphological analysis and links to Lane (plan 9.2; guide
+code/docs/lane-linking-guide.md, sections 3.3-3.8).
+
+Every hadith token (hadith_word, built by h01) gets an analysis in the `morph`
+schema, then each stem with a root is linked to Lane by 07's own functions
+(`link`, `link_words`), so 07's fixes reach hadith on the next run.
+
+1 Quran form (`source = 'quran_form'`)
+    The token's vowelled form, brought to one spelling with the Quran's
+    (review/hadith_lane_reuse.norm), is a Quran word's form that the Quran
+    analyses one way and links to one set of passages: the token takes that
+    word's QAC segments. Its Lane links then come out as the Quran word's,
+    07's per-lemma overrides included.
+2 farahidi (`source = 'farahidi 0.4.0'`, GPL-3.0; only its output is stored)
+    AlKhalil Morpho Sys 2 ported to Python. Each hadith is first run through
+    its in-context disambiguator (an HMM over the hadith), which picks a
+    lemma per token; of the token's own analyses the script keeps one with
+    that lemma (else the same lemma letters, else any), preferring a root
+    QAC knows, then a root Lane has, then any root. Its fields become QAC's:
+    verb -> V, proper noun -> PN, other noun -> N, particle -> P; the verb
+    form from the lemma pattern ((II)..(X)); participles PCPL, verbal nouns
+    VN (with the verb form of their pattern); number and gender as MS..FP;
+    roots in QAC's key (any hamza A, alif maqsura y). Marked "machine
+    analysed" in the app.
+3 Lane
+    Roots: QAC roots reuse lane_root_link; new roots go through t07.link()
+    and are stored in hadith_lane_root_link. Stems: t07.link_words(), with
+    07's word overrides for Quran-form stems only (they are keyed by QAC
+    lemmas). A stem without a passage gets the whole entry, as in the Quran.
+
+Check (report): for a fixed-seed sample of Quran-form tokens with a root,
+the farahidi path is run as well; the share whose first Lane passage is the
+Quran path's is an estimate (Wilson 95%) of how often the farahidi path
+gives the passage the Quran analysis gives, on common words.
+A per-rule sample for judging by hand is written to the report folder.
+
+Reads (content.sqlite): hadith_word (h01); word, morph, lemma, root (01, 03);
+    dict_* and lane_root_link, lane_word_link (05, 07)
+Writes (content.sqlite): hadith_morph, hadith_lane_root_link, hadith_lane_word_link
+    output/reports/h02_hadith_lane.md (counts), h02_link_sample.tsv (Buckwalter)
+
+Usage (from the project root)
+    python -I code/pipeline/h02_hadith_lane.py [--workers N]
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import importlib.util
+import os
+import random
+import re
+import sqlite3
+import sys
+import time
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+PIPELINE = Path(__file__).resolve().parent
+sys.path.insert(0, str(PIPELINE))
+import common  # noqa: E402
+
+t07 = common.load_script("07_lane_links.py")
+
+
+def _load_path(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
+
+SCRIPT = "h02_hadith_lane.py"
+VERSION = "1.1"
+REPORT = common.REPORTS_DIR / "h02_hadith_lane.md"
+SAMPLE = common.REPORTS_DIR / "h02_link_sample.tsv"
+SEED = 20261211
+
+# farahidi's Arabic labels, as escapes (the console is cp1252)
+VERB, NOUN, PARTICLE = "فعل", "اسم", "حرف"
+PROPER = "اسم علم"
+ACT_PCPL = ("اسم فاعل", "مبالغة اسم الفاعل")
+PASS_PCPL = "اسم مفعول"
+MASDAR = "مصدر"
+TENSE = {"ماض": "PERF", "مضارع": "IMPF", "أمر": "IMPV"}
+PASSIVE = "مجهول"
+PERSON = {"متكلم": "1", "مخاطب": "2", "غائب": "3"}
+GENDER = {"مذكر": "M", "مؤنث": "F"}
+NUMBER = {"مفرد": "S", "مثنى": "D", "جمع": "P"}
+
+# lemma patterns (Buckwalter, as farahidi.translit writes them) -> verb form
+VERB_FORM = {"faE~ala": "II", "faAEala": "III", ">afoEala": "IV", "tafaE~ala": "V", "tafaAEala": "VI",
+             "AnofaEala": "VII", "AfotaEala": "VIII", "AfoEal~a": "IX", "AsotafoEala": "X",
+             "AfoEawoEala": "XI", "AfoEaw~ala": "XII"}
+# participle and verbal-noun patterns of the derived forms (Form I has none)
+DERIVED_FORM = {
+    "II": ("mufaE~il", "mufaE~al", "tafoEiyl", "tafoEilap", "tafoEiylap", "tafoEaAl"),
+    "III": ("mufaAEil", "mufaAEal", "mufaAEalap"),
+    "IV": ("mufoEil", "mufoEal", "<ifoEaAl", "<ifoEaAlap"),
+    "V": ("mutafaE~il", "mutafaE~al", "tafaE~ul"),
+    "VI": ("mutafaAEil", "mutafaAEal", "tafaAEul"),
+    "VII": ("munofaEil", "munofaEal", "AinofiEaAl", "AnofiEaAl"),
+    "VIII": ("mufotaEil", "mufotaEal", "AifotiEaAl", "AfotiEaAl"),
+    "IX": ("mufoEal~", "AifoEilaAl", "AfoEilaAl"),
+    "X": ("musotafoEil", "musotafoEal", "AisotifoEaAl", "AsotifoEaAl"),
+}
+PATTERN_FORM = {p: f for f, ps in DERIVED_FORM.items() for p in ps}
+HAMZAS = re.compile("[ءآأؤإئ]")
+MARKS = re.compile("[ً-ْٰ]")
+
+
+# --------------------------------------------------------------------------
+# farahidi (runs in worker processes)
+# --------------------------------------------------------------------------
+
+_W: dict = {}
+
+
+def _init_worker(qac_roots: set[str], lane_roots: set[str]) -> None:
+    import farahidi
+    from farahidi import translit
+    _W.update(farahidi=farahidi, bw=translit.arabic_to_bw, an=farahidi.Analyzer(),
+              qac=qac_roots, lane=lane_roots, cache={})
+    _W["dis"] = farahidi.Disambiguator(analyzer=_W["an"])
+
+
+def qac_root(root_ar: str | None, bw) -> str | None:
+    """farahidi's root letters as a QAC root key: any hamza A, alif maqsura y."""
+    if not root_ar:
+        return None
+    r = HAMZAS.sub("ا", MARKS.sub("", root_ar)).replace("ى", "ي")
+    key = bw(r)
+    return key if key and not set(key) - t07.QAC_CONSONANTS else None
+
+
+def bare(s: str) -> str:
+    return MARKS.sub("", t07.headword_form(s or ""))
+
+
+def features_of(a, bw) -> tuple[str, list[str]]:
+    """(pos, QAC-style feature list) of a farahidi analysis."""
+    feats: list[str] = []
+    typ = a.type or ""
+    if a.pos == VERB:
+        pos = "V"
+        if a.tense in TENSE:
+            feats.append(TENSE[a.tense])
+        form = VERB_FORM.get(bw(a.lemma_pattern or ""))
+        if form:
+            feats.append(f"({form})")
+        if a.voice == PASSIVE:
+            feats.append("PASS")
+        png = PERSON.get(a.person or "", "") + GENDER.get(a.gender or "", "") + NUMBER.get(a.number or "", "")
+        if png:
+            feats.append(png)
+        return pos, feats
+    if a.pos == PARTICLE:
+        return "P", feats
+    pos = "PN" if typ == PROPER else "N"
+    pcpl = typ in ACT_PCPL or typ == PASS_PCPL
+    if pcpl:
+        feats += ["ACT" if typ in ACT_PCPL else "PASS", "PCPL"]
+    elif typ.startswith(MASDAR):
+        feats.append("VN")
+    if pcpl or "VN" in feats:
+        form = PATTERN_FORM.get(bw(a.lemma_pattern or "")) or PATTERN_FORM.get(bw(a.pattern or ""))
+        if form:
+            feats.append(f"({form})")
+    gn = GENDER.get(a.gender or "", "") + NUMBER.get(a.number or "", "")
+    if gn:
+        feats.append(gn)
+    return pos, feats
+
+
+def choose(token: str, ctx_lemma: str | None):
+    """The analysis kept for a token, and how many readings were left after the context."""
+    cache, bw = _W["cache"], _W["bw"]
+    if token not in cache:
+        try:
+            cache[token] = _W["an"].analyze(token)
+        except Exception:   # noqa: BLE001 - a token the analyser cannot read: no analysis
+            cache[token] = []
+    allr = cache[token]
+    if not allr:
+        return None, 0
+
+    def rank(ia):
+        i, a = ia
+        lt = 0 if ctx_lemma and a.lemma == ctx_lemma else 1 if ctx_lemma and bare(a.lemma) == bare(ctx_lemma) else 2
+        r = qac_root(a.root, bw)
+        rt = 0 if r in _W["qac"] else 1 if r and any(c in _W["lane"] for c in t07.candidates(r)) else 2 if r else 3
+        if a.pos == PARTICLE and lt == 0:
+            rt = 0
+        return (lt, rt, i)
+    ranked = sorted(enumerate(allr), key=rank)
+    best = ranked[0][1]
+    top = rank(ranked[0])[:1]
+    left = {(a.lemma, a.root) for i, a in ranked if rank((i, a))[:1] == top}
+    return best, len(left)
+
+
+def analyse_hadith(job: tuple[str, list[str], list[bool]]) -> tuple[str, list, Counter]:
+    """Worker: (hadith_key, tokens, need) -> rows per needed token."""
+    key, tokens, need = job
+    bw, stats = _W["bw"], Counter()
+    ctx: list[str | None] = [None] * len(tokens)
+    try:
+        res = _W["dis"].analyze_text(" ".join(tokens))
+        if len(res) == len(tokens):
+            ctx = [r.lemma if r.analyzed else None for r in res]
+        else:
+            stats["hadith whose context tokens do not line up (no context used)"] += 1
+    except Exception:   # noqa: BLE001
+        stats["hadith the disambiguator failed on (no context used)"] += 1
+    out = []
+    for pos_i, (tok, nd) in enumerate(zip(tokens, need), 1):
+        if not nd:
+            continue
+        a, left = choose(tok, ctx[pos_i - 1])
+        if a is None:
+            out.append((pos_i, None))
+            continue
+        pos, feats = features_of(a, bw)
+        segs = []
+        for af in a.proclitics:
+            segs.append(("PREFIX", "P", af.form, None, None, None, None, []))
+        root = qac_root(a.root, bw) if pos != "P" else None
+        segs.append(("STEM", pos, a.stem or tok, bw(a.lemma), a.lemma, root,
+                     MARKS.sub("", a.root or "") if root else None, feats))
+        for af in a.enclitics:
+            segs.append(("SUFFIX", "PRON", af.form, None, None, None, None, []))
+        out.append((pos_i, (segs, left)))
+    return key, out, stats
+
+
+# --------------------------------------------------------------------------
+# Main
+# --------------------------------------------------------------------------
+
+def load_quran(con: sqlite3.Connection):
+    lemmas = dict(con.execute("SELECT lemma_bw, lemma_ar FROM lemma"))
+    roots = dict(con.execute("SELECT root_bw, root_ar FROM root"))
+    segs: dict[str, list[tuple]] = defaultdict(list)
+    for k, n, st, pos, form, lb, rb, f in con.execute(
+            "SELECT word_key, segment_no, segment_type, pos, form_ar, lemma_bw, root_bw, features FROM morph "
+            "ORDER BY word_key, segment_no"):
+        segs[k].append((n, st, pos, form, lb or None, rb or None, f or ""))
+    links: dict[tuple[str, int], tuple] = defaultdict(tuple)
+    for k, n, sid in con.execute("SELECT word_key, segment_no, segment_id FROM lane_word_link ORDER BY rank"):
+        links[(k, n)] += (sid,)
+    by_form: dict[str, set] = defaultdict(set)
+    link_sets: dict[str, set] = defaultdict(set)
+    first_word: dict[str, str] = {}
+    for k, text in con.execute("SELECT key, text FROM word WHERE kind = 'word' ORDER BY rowid"):
+        f = hlr.norm(text)
+        st = [s for s in segs.get(k, []) if s[1] == "STEM"]
+        by_form[f].add(tuple((s[4], s[5]) for s in st))
+        link_sets[f].add(tuple(frozenset(links.get((k, s[0]), ())) for s in st))
+        first_word.setdefault(f, k)
+    usable = {f: first_word[f] for f in by_form if len(by_form[f]) == 1 and len(link_sets[f]) == 1}
+    return lemmas, roots, segs, usable
+
+
+WEAK = str.maketrans("wyA", "###")
+
+
+class QuranLemmas:
+    """Repairs a farahidi stem with the Quran's analysis of the same lemma: when the
+    Quran gives one root to every lemma with these letters (and the same word class,
+    verb or not), and farahidi's root is missing or differs only in a weak letter or
+    hamza (kaana: kyn for kwn; ibn: bnw for bny; Allah: no root), the Quran's root is
+    used, and its lemma when farahidi's has no vowels."""
+
+    def __init__(self, con: sqlite3.Connection, lemmas: dict[str, str], qroots: dict[str, str]):
+        self.qroots = qroots
+        by: dict[tuple[str, bool], set[tuple[str, str]]] = defaultdict(set)
+        for lb, rb, pos in con.execute("SELECT DISTINCT lemma_bw, root_bw, pos FROM morph "
+                                       "WHERE segment_type = 'STEM' AND root_bw IS NOT NULL AND root_bw <> ''"):
+            la = lemmas.get(lb)
+            if la:
+                by[(bare(la), pos == "V")].add((lb, rb))
+        self.by = by
+
+    def repair(self, stem: tuple, stats: Counter | None = None) -> tuple:
+        st, pos, form, lb, la, rb, ra, feats = stem
+        if st != "STEM" or pos == "P" or not la:
+            return stem
+        found = self.by.get((bare(la), pos == "V"), set())
+        roots = {r for _, r in found}
+        if len(roots) != 1:
+            return stem
+        q = next(iter(roots))
+        if rb == q or (rb and rb.translate(WEAK) != q.translate(WEAK)):
+            return stem
+        if stats is not None:
+            stats["tokens: farahidi root repaired from the Quran's lemma" + (" (it had none)" if not rb else "")] += 1
+        if not MARKS.search(la) and len(found) == 1:
+            lb = next(iter(found))[0]
+            la = _LEMMAS.get(lb, la)
+        return (st, pos, form, lb, la, q, self.qroots.get(q, ra), feats)
+
+
+_LEMMAS: dict[str, str] = {}
+
+
+def lemma_for_stem(lemmas: dict, lb: str, features: list[str]) -> str | None:
+    """07's lemma for a QAC stem (its plural-lemma rule included)."""
+    if lb in t07.QAC_PLURAL_LEMMA and t07.plural_or_dual(features) and t07.QAC_PLURAL_LEMMA[lb] in lemmas:
+        return lemmas[t07.QAC_PLURAL_LEMMA[lb]]
+    return lemmas.get(lb)
+
+
+def wilson(x: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    if n == 0:
+        return 0.0, 0.0
+    p = x / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / d
+    return c - h, c + h
+
+
+def run(db: Path, workers: int) -> int:
+    t0 = time.time()
+    stats = Counter()
+    print(f"{SCRIPT} v{VERSION}")
+    data, err = t07.load(db)
+    if err:
+        print(f"  FAIL {err}")
+        return 1
+    _roots07, _words, lane, lane_ar, heads, _stems, passages, bodies = data
+    con = common.connect(db)
+    try:
+        have = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        for t in ("hadith_word", "lane_word_link", "lane_root_link"):
+            if t not in have:
+                print(f"  FAIL missing table {t} (run h01 and 07 first)")
+                return 1
+        lemmas, qroots, qsegs, usable = load_quran(con)
+        _LEMMAS.update(lemmas)
+        ql = QuranLemmas(con, lemmas, qroots)
+        root_links: dict[str, list[tuple[int, int | None]]] = defaultdict(list)
+        for r, e, s in con.execute("SELECT root_bw, entry_id, segment_id FROM lane_root_link"):
+            root_links[r].append((e, s))
+        hadith: dict[str, list[tuple[int, str]]] = defaultdict(list)
+        for k, p, text in con.execute("SELECT hadith_key, position, text FROM hadith_word ORDER BY hadith_key, position"):
+            hadith[k].append((p, text))
+    finally:
+        con.close()
+    lane_roots = set(lane)  # Lane keys; a QAC key is tested through t07.candidates()
+
+    # ---- 1 Quran forms
+    morph_rows: list[tuple] = []
+    quran_tok: dict[tuple[str, int], str] = {}
+    jobs = []
+    for k, toks in hadith.items():
+        need = []
+        for p, text in toks:
+            w = usable.get(hlr.norm(text))
+            if w:
+                quran_tok[(k, p)] = w
+            need.append(w is None)
+        jobs.append((k, [t for _, t in toks], need))
+    stats["tokens"] = sum(len(v) for v in hadith.values())
+    stats["tokens: Quran form"] = len(quran_tok)
+    for (k, p), w in quran_tok.items():
+        for n, st, pos, form, lb, rb, f in qsegs[w]:
+            morph_rows.append((k, p, n, st, pos, form, lb, lemmas.get(lb) if lb else None, rb,
+                               qroots.get(rb) if rb else None, f, "quran_form"))
+
+    # ---- 2 farahidi, in parallel
+    print(f"  {len(quran_tok):,} of {stats['tokens']:,} tokens take a Quran word's analysis; farahidi for the rest "
+          f"({workers} workers)")
+    fa_rows: dict[tuple[str, int], tuple] = {}
+    with ProcessPoolExecutor(max_workers=workers, initializer=_init_worker,
+                             initargs=(set(qroots), lane_roots)) as ex:
+        done = 0
+        for k, out, st in ex.map(analyse_hadith, jobs, chunksize=40):
+            stats.update(st)
+            for p, val in out:
+                fa_rows[(k, p)] = val
+            done += 1
+            if done % 2000 == 0:
+                print(f"  ... {done:,} of {len(jobs):,} hadith ({time.time() - t0:,.0f} s)")
+    import farahidi
+    src = f"farahidi {farahidi.__version__}"
+    for (k, p), val in fa_rows.items():
+        if val is None:
+            stats["tokens: farahidi has no analysis"] += 1
+            continue
+        segs, left = val
+        stats["tokens: farahidi"] += 1
+        if left > 1:
+            stats["tokens: farahidi, more than one reading left after the context"] += 1
+        for n, seg in enumerate(segs, 1):
+            st, pos, form, lb, la, rb, ra, feats = ql.repair(seg, stats)
+            f = "|".join([st, f"POS:{pos}"] + feats)
+            morph_rows.append((k, p, n, st, pos, form, lb, la, rb, ra, f, src))
+
+    # ---- 3 Lane: roots
+    new_roots = {r[8]: r[9] for r in morph_rows if r[8] and r[8] not in root_links and r[3] == "STEM"}
+    res = t07.link(new_roots, lane, lane_ar, heads)
+    stats["roots: new (not in the Quran)"] = len(new_roots)
+    stats["roots: new, linked to Lane"] = len(res.rule_of)
+    stats["roots: new, ambiguous (not linked)"] = len(res.ambiguous)
+    for e in res.errors:
+        stats[f"roots: link() check failed: {e[:60]}"] += 1
+    # the letters check fails for a root whose letters farahidi and Lane spell apart: keep the
+    # links of the roots that passed it
+    bad = set()
+    for e in res.errors:
+        m = re.search(r"\[(.*)\]", e)
+        if m:
+            bad |= set(re.findall(r"'([^']+)'", m.group(1)))
+    new_links = [l for l in res.links if l[0] not in bad]
+    for r, e, s, *_ in new_links:
+        root_links[r].append((e, s))
+
+    # ---- 3 Lane: stems
+    overrides, err = t07.word_overrides()
+    if err:
+        print(f"  FAIL {err}")
+        return 1
+    q_stems, f_stems = [], []
+    for k, p, n, st, pos, form, lb, la, rb, ra, f, source in morph_rows:
+        if st != "STEM" or not rb:
+            continue
+        feats = f.split("|")
+        if source == "quran_form":
+            lar = lemma_for_stem(lemmas, lb, feats)
+            if lar:
+                q_stems.append(t07.Stem(f"{k}#{p}", n, pos, feats, lb or "", lar, rb))
+        elif la:
+            f_stems.append(t07.Stem(f"{k}#{p}", n, pos, feats, lb or "", la, rb))
+    q_rows, q_stats, _ = t07.link_words(q_stems, root_links, passages, bodies, overrides)
+    f_rows, f_stats, _ = t07.link_words(f_stems, root_links, passages, bodies)
+    link_rows = []
+    for key, n, sid, rule, rank in q_rows + f_rows:
+        k, p = key.rsplit("#", 1)
+        link_rows.append((k, int(p), n, sid, rule, rank))
+    for rule, v in q_stats.items():
+        stats[f"stems (Quran form): {rule}"] += v
+    for rule, v in f_stats.items():
+        stats[f"stems (farahidi): {rule}"] += v
+
+    # ---- check: farahidi path on Quran-form tokens
+    agree = check_agreement(hadith, quran_tok, q_rows, root_links, passages, bodies, set(qroots), lane_roots,
+                            ql)
+
+    # ---- write
+    con = common.connect(db)
+    try:
+        with con:
+            con.executescript("""
+                DROP TABLE IF EXISTS hadith_morph;
+                CREATE TABLE hadith_morph (
+                    hadith_key   TEXT NOT NULL,
+                    position     INTEGER NOT NULL,   -- hadith_word.position
+                    segment_no   INTEGER NOT NULL,
+                    segment_type TEXT NOT NULL CHECK (segment_type IN ('PREFIX', 'STEM', 'SUFFIX')),
+                    pos          TEXT NOT NULL,      -- QAC tag (V, N, PN, P, ... )
+                    form_ar      TEXT NOT NULL,
+                    lemma_bw     TEXT,               -- QAC lemma (quran_form) or farahidi lemma in Buckwalter
+                    lemma_ar     TEXT,               -- vowelled lemma
+                    root_bw      TEXT,               -- QAC root key
+                    root_ar      TEXT,
+                    features     TEXT NOT NULL,      -- QAC-style, | separated
+                    source       TEXT NOT NULL,      -- quran_form, or the analyser and its version
+                    PRIMARY KEY (hadith_key, position, segment_no)) WITHOUT ROWID;
+                DROP TABLE IF EXISTS hadith_lane_root_link;
+                CREATE TABLE hadith_lane_root_link (   -- roots the Quran does not have; lane_root_link's columns
+                    root_bw    TEXT NOT NULL, entry_id INTEGER NOT NULL, segment_id INTEGER,
+                    rule       TEXT NOT NULL, lane_key TEXT NOT NULL,
+                    PRIMARY KEY (root_bw, entry_id, segment_id));
+                DROP TABLE IF EXISTS hadith_lane_word_link;
+                CREATE TABLE hadith_lane_word_link (   -- lane_word_link's columns, token key split
+                    hadith_key TEXT NOT NULL,
+                    position   INTEGER NOT NULL,
+                    segment_no INTEGER NOT NULL,
+                    segment_id INTEGER NOT NULL,
+                    rule       TEXT NOT NULL CHECK (rule IN ('verb_form', 'verb_headword', 'headword',
+                               'listed_in_text', 'participle_verb_form', 'headword_letters',
+                               'in_passage_text', 'override')),
+                    rank       INTEGER NOT NULL,
+                    PRIMARY KEY (hadith_key, position, segment_no, segment_id)) WITHOUT ROWID;
+            """)
+            con.executemany("INSERT INTO hadith_morph VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", morph_rows)
+            con.executemany("INSERT INTO hadith_lane_root_link VALUES (?,?,?,?,?)", new_links)
+            con.executemany("INSERT INTO hadith_lane_word_link VALUES (?,?,?,?,?,?)", link_rows)
+            root = common.PROJECT_ROOT if db.resolve().is_relative_to(common.PROJECT_ROOT) else db.parent
+            common.record_provenance(con, ["hadith_morph", "hadith_lane_root_link", "hadith_lane_word_link"],
+                                     [db], root, SCRIPT, VERSION)
+    finally:
+        con.close()
+    write_sample(link_rows, morph_rows, passages)
+    write_report(stats, agree, link_rows, time.time() - t0)
+    return 0
+
+
+def check_agreement(hadith, quran_tok, q_rows, root_links, passages, bodies, qroots, lane_roots, ql):
+    """The farahidi path on a fixed sample of Quran-form tokens with a linked stem."""
+    first: dict[str, int] = {}
+    for key, n, sid, rule, rank in q_rows:
+        if rank == 1:
+            first.setdefault(key, sid)
+    keys = sorted(first)
+    sample = set(random.Random(SEED).sample(keys, min(3000, len(keys))))
+    by_h: dict[str, set[int]] = defaultdict(set)
+    for key in sample:
+        k, p = key.rsplit("#", 1)
+        by_h[k].add(int(p))
+    _init_worker(qroots, lane_roots)
+    stems = []
+    for k, ps in by_h.items():
+        toks = [t for _, t in hadith[k]]
+        _, out, _ = analyse_hadith((k, toks, [i + 1 in ps for i in range(len(toks))]))
+        for p, val in out:
+            if not val:
+                continue
+            for n, seg in enumerate(val[0], 1):
+                st, pos, form, lb, la, rb, ra, feats = ql.repair(seg)
+                if st == "STEM" and rb and la:
+                    stems.append(t07.Stem(f"{k}#{p}", n, pos, ["STEM", f"POS:{pos}"] + feats, lb or "", la, rb))
+    rows, _, _ = t07.link_words(stems, root_links, passages, bodies)
+    f_first = {}
+    for key, n, sid, rule, rank in rows:
+        if rank == 1:
+            f_first.setdefault(key, sid)
+    same = sum(1 for key in sample if f_first.get(key) == first[key])
+    entry_of = {p.id: e for e, ps in passages.items() for p in ps}
+    same_entry = sum(1 for key in sample if key in f_first and entry_of.get(f_first[key]) == entry_of.get(first[key]))
+    return len(sample), same, same_entry, sum(1 for key in sample if key in f_first)
+
+
+def write_sample(link_rows, morph_rows, passages) -> None:
+    """Per rule, farahidi stems only: 40 links (all of a smaller rule), fixed seed; Buckwalter."""
+    seg = {p.id: p for ps in passages.values() for p in ps}
+    stem = {(r[0], r[1], r[2]): r for r in morph_rows if r[3] == "STEM"}
+    by_rule = defaultdict(list)
+    for k, p, n, sid, rule, rank in link_rows:
+        m = stem.get((k, p, n))
+        if m and m[11] != "quran_form" and rank == 1:
+            by_rule[rule].append((k, p, n, sid))
+    lines = ["id\trule\thadith_key\tposition\tpos\tfeatures\tlemma_bw\troot_bw\tsegment_id\theadword_bw\titype\tjudgment\tnote"]
+    rnd = random.Random(SEED)
+    for rule in sorted(by_rule):
+        items = sorted(by_rule[rule])
+        for i, (k, p, n, sid) in enumerate(rnd.sample(items, min(40, len(items))), 1):
+            m = stem[(k, p, n)]
+            ps = seg.get(sid)
+            lines.append(f"{rule[:3]}{i}\t{rule}\t{k}\t{p}\t{m[4]}\t{m[10]}\t{m[6]}\t{m[8]}\t{sid}\t"
+                         f"{ps.bw if ps else ''}\t{ps.itype if ps else ''}\t\t")
+    SAMPLE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def write_report(stats: Counter, agree, link_rows, secs: float) -> None:
+    n, same, same_entry, linked = agree
+    lo, hi = wilson(same, n)
+    lo2, hi2 = wilson(same_entry, n)
+    lines = ["# h02 hadith analysis and Lane links (counts only)", "",
+             f"Built {dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} by {SCRIPT} {VERSION} "
+             f"in {secs:,.0f} s.", ""]
+    for k, v in sorted(stats.items()):
+        lines.append(f"- {k}: {v:,}")
+    tokens_linked = len({(r[0], r[1]) for r in link_rows})
+    lines += ["", f"- tokens with a Lane passage: {tokens_linked:,} of {stats['tokens']:,} "
+                  f"({100 * tokens_linked / max(1, stats['tokens']):.1f}%)", "",
+              "## Check: farahidi path against the Quran analysis", "",
+              f"Fixed-seed sample (seed {SEED}) of {n:,} Quran-form tokens with a linked stem. The farahidi path "
+              f"gives a first passage for {linked:,}.", "",
+              f"- same first passage: {same:,} ({100 * same / max(1, n):.1f}%, Wilson 95% {100 * lo:.1f}-{100 * hi:.1f})",
+              f"- same Lane entry: {same_entry:,} ({100 * same_entry / max(1, n):.1f}%, Wilson 95% {100 * lo2:.1f}-{100 * hi2:.1f})",
+              "", "These are the common words the Quran also has; the farahidi path is used only for the other "
+              "words, whose agreement is not measured by this check. The per-rule sample for judging by hand "
+              "is h02_link_sample.tsv."]
+    REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    a = ap.parse_args()
+    return run(common.CONTENT_DB, a.workers)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

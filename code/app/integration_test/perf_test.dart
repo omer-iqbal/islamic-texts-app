@@ -126,6 +126,9 @@ void main() {
   testWidgets('prototype flow: surah list, pages 1, 2, 50, 604, verse and word', (tester) async {
     Perf.start();
     await tester.pumpWidget(StudyApp(settings: await Settings.load()));
+    await pumpUntil(tester, find.byKey(const ValueKey('home_quran')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('home_quran')));
     await pumpUntil(tester, find.byKey(const ValueKey('surah_1')));
     await settle(tester);
 

@@ -63,6 +63,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
     final accent = Palette.of(context).accent;
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: const Text('Quran'),
         actions: [
           IconButton(
@@ -71,6 +72,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
             tooltip: 'Settings',
             onPressed: () => Navigator.of(context).push(SlideFromRight((_) => const SettingsScreen())),
           ),
+          ...closeAction(context),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),

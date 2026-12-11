@@ -176,9 +176,31 @@ review sheet. Rules (your decisions):
   `reviewed_on`. The script keeps your columns on every run, applies word decisions to the text,
   and never drops a row you have decided. Categories: vowels differ, letters differ, few vowels,
   number not printed, number: text differs, no sunnah.com match.
+- Bukhari 1 (v1.1): the print numbers the opening chapter title 1 as well; a near-empty unit whose
+  number repeats is now replaced by the hadith of that number.
 - Not yet: the other collections (sources downloaded; reference edition per book to choose),
   vowels for chapter titles and introductions (no witness has them), books in Bukhari whose
   title is not a heading in the digitisation (50 of 97 found).
+
+### Word analysis and Lane links (h02, 2026-12-11)
+
+`python -I code/pipeline/h02_hadith_lane.py` (after h01 and 07) analyses every hadith token
+and links its stem to Lane with 07's own `link` and `link_words`
+(see `code/docs/lane-linking-guide.md`):
+
+- **Quran form first**: 498,719 of 1,013,853 tokens (49%) have a vowelled form the Quran
+  analyses one way; they take that word's QAC segments, so their links are the Quran's.
+- **farahidi 0.4.0** (AlKhalil port, GPL-3.0, only its output stored) for the rest: each hadith
+  goes through its in-context disambiguator; of the token's readings the one with the chosen
+  lemma is kept (a root QAC or Lane knows first). When the Quran gives a lemma with the same
+  letters one root and farahidi's differs only in a weak letter or hamza, or is missing, the
+  Quran's root is used (kaana kyn -> kwn, ibn bnw -> bny, Allah: no root -> Alh): 58,542 tokens.
+- **Result**: 69.9% of tokens link to a Lane passage; 20,616 tokens have no reading.
+- **Check**: on 3,000 Quran-form tokens (fixed seed) the farahidi path gives the Quran path's
+  first passage 98.1% of the time (Wilson 95% 97.6-98.6). These are words the Quran has, so the
+  root repair helps them most; the farahidi-only words are not measured yet. A per-rule sample
+  to judge by hand is `output/reports/h02_link_sample.tsv`.
+- The app shows "Machine analysed" on every word farahidi analysed.
 
 ### The English problem
 

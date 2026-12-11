@@ -65,7 +65,7 @@ chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.0"
+VERSION = "1.1"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -180,6 +180,11 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
             rest = m.group(2).strip()
             h = re.match(r"(\d+) ?(?:ms\d+ )?- ?(.*)", rest)
             last = int(units[-1].num) if units else 0
+            if h and units and int(h.group(1)) == last and len(units[-1].text.split()) <= 3:
+                # a numbered title before the hadith of the same number (Bukhari 1): not a hadith
+                units.pop()
+                stats["bukhari numbered titles replaced by the hadith of that number"] += 1
+                last = int(units[-1].num) if units else 0
             if h and not (last < int(h.group(1)) <= last + 60):
                 stats["bukhari numbered headings out of order (kept as text)"] += 1
                 if target is not None:

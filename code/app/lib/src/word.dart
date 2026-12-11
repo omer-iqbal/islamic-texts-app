@@ -8,9 +8,10 @@ import 'perf.dart';
 import 'settings.dart';
 
 /// Word screen (plan section 2): the word, its segments with root, lemma and
-/// part of speech (QAC), then the Lane passage that explains it (script 07),
-/// with the root's whole entry one tap away. Swipe for the next
-/// or previous word of the verse. X returns to the Verse screen.
+/// part of speech (QAC; for a hadith word, h02's analysis), then the Lane
+/// passage that explains it (scripts 07 and h02), with the root's whole entry
+/// one tap away. Swipe for the next or previous word of the verse or hadith.
+/// X returns to the screen it was opened from.
 class WordScreen extends StatefulWidget {
   const WordScreen({super.key, required this.content, required this.wordKeys, required this.index, this.tapped});
   final Content content;
@@ -38,7 +39,10 @@ class _WordScreenState extends State<WordScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text('${keys[_current]}   ${_current + 1} / ${keys.length}', textDirection: TextDirection.ltr),
+        title: Text(
+          '${keys[_current].replaceFirst('#', ' \u00B7 ')}   ${_current + 1} / ${keys.length}',
+          textDirection: TextDirection.ltr,
+        ),
         actions: [textSizeAction(context), ...closeAction(context)],
       ),
       body: PageView.builder(
@@ -143,6 +147,16 @@ class _WordBodyState extends State<_WordBody> {
                           ),
                         ),
                       ),
+                    if (d.note != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          d.note!,
+                          key: const ValueKey('analysis_note'),
+                          textDirection: TextDirection.ltr,
+                          style: theme.bodySmall,
+                        ),
+                      ),
                     const SizedBox(height: 12),
                     Text("Lane's Lexicon", textDirection: TextDirection.ltr, style: theme.titleMedium),
                     const SizedBox(height: 4),
@@ -182,7 +196,7 @@ class _WordBodyState extends State<_WordBody> {
                         ),
                       ],
                     if (_lane != null)
-                      for (final r in d.roots.where((r) => r.$3 == 'QAC'))
+                      for (final r in d.roots.where((r) => r.$3 == 'QAC' || r.$3 == 'analyser'))
                         Align(
                           alignment: AlignmentDirectional.centerEnd,
                           child: TextButton(

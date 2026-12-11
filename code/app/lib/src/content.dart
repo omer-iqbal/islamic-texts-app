@@ -67,10 +67,65 @@ class Segment {
 }
 
 class WordData {
-  const WordData(this.key, this.text, this.segments, this.roots);
+  const WordData(this.key, this.text, this.segments, this.roots, {this.note});
   final String key, text;
   final List<Segment> segments;
   final List<(String bw, String ar, String source, bool primary)> roots;
+  final String? note; // where the analysis comes from, for words outside the Quran
+}
+
+/// A word key of a hadith token: the hadith key, `#` and the position, e.g. "bukhari:1#5".
+bool isHadithWord(String key) => key.contains('#');
+
+class HadithCollection {
+  const HadithCollection(this.id, this.nameAr, this.nameEn);
+  final String id, nameAr, nameEn;
+}
+
+class HadithBook {
+  const HadithBook(this.bookNo, this.number, this.titleAr, this.titleEn, this.count, this.first, this.last);
+  final int bookNo, count;
+  final String? number, titleEn, first, last; // first, last: the book's first and last hadith numbers
+  final String titleAr;
+}
+
+class HadithWord {
+  const HadithWord(this.position, this.text, this.pre, this.post, this.part, this.analysis);
+  final int position;
+  final String text, pre, post;
+  final String? part; // isnad, matn, or null when unknown
+  final int? analysis; // hadith_analysis.id; null when the word has no analysis
+  bool get isIsnad => part == 'isnad';
+
+  /// One word of hadith_text.words: text, pre, post, part (i, m or empty), analysis id, by tabs.
+  static HadithWord parse(int position, String line) {
+    final f = line.split('\t');
+    return HadithWord(position, f[0], f[1], f[2], switch (f[3]) {
+      'i' => 'isnad',
+      'm' => 'matn',
+      _ => null,
+    }, f[4].isEmpty ? null : int.parse(f[4]));
+  }
+}
+
+class HadithData {
+  const HadithData({
+    required this.key,
+    required this.collection,
+    required this.number,
+    required this.chapterTitle,
+    required this.chapterIntro,
+    required this.firstInChapter,
+    required this.words,
+    required this.refs,
+    required this.english,
+  });
+  final String key, collection, number, chapterTitle, chapterIntro;
+  final bool firstInChapter;
+  final List<HadithWord> words;
+  final List<(String scheme, String value)> refs;
+  final List<(String translator, String sunnahNumber, String text)> english;
+  List<String> get wordKeys => [for (final w in words) '$key#${w.position}'];
 }
 
 class LaneEntry {
@@ -102,13 +157,17 @@ class LanePassage {
 /// (sqlite cannot read inside the APK). Lane is a separate file, copied in
 /// the background after the surah list is on screen.
 class Content {
-  Content._(this.db, this.prefs, this._dir, this._laneHash);
+  Content._(this.db, this.prefs, this._dir, this._laneHash, this._hadithHash);
 
   final Database db;
   final SharedPreferences prefs;
   final String _dir;
-  final String? _laneHash;
+  final String? _laneHash, _hadithHash;
   Future<Database?>? _lane;
+  Future<Database?>? _hadith;
+  final Map<String, List<HadithWord>> _hadithWords = {};
+  Map<String, String>? _labels;
+  late final List<HadithCollection> collections;
   late final List<Surah> surahs;
   late final List<String> _basmala;
   final Map<int, PageData> _pages = {};
@@ -121,7 +180,7 @@ class Content {
     final dir = await getDatabasesPath();
     final path = await _ensureCopied('content.sqlite', outputs['content.sqlite'], dir, prefs);
     final db = await openDatabase(path, readOnly: true, singleInstance: true);
-    final c = Content._(db, prefs, dir, outputs['lane.sqlite']);
+    final c = Content._(db, prefs, dir, outputs['lane.sqlite'], outputs['hadith.sqlite']);
     await c._loadCommon();
     Perf.log('content_open', sw.elapsedMilliseconds);
     return c;
@@ -157,6 +216,14 @@ class Content {
           names[r['id']]?['ar-Latn'] ?? '',
           names[r['id']]?['en'] ?? '',
         ),
+    ];
+    final hasCollections = (await db.rawQuery(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'hadith_collection'",
+    )).isNotEmpty;
+    collections = [
+      if (hasCollections)
+        for (final r in await db.rawQuery('SELECT id, name_ar, name_en FROM hadith_collection ORDER BY death_ah'))
+          HadithCollection(r['id'] as String, r['name_ar'] as String, r['name_en'] as String),
     ];
     _basmala = [
       for (final r in await db.rawQuery(
@@ -236,44 +303,24 @@ class Content {
     return VerseData(surah, ayah, await pageOfAyah(surah, ayah), words, translations);
   }
 
+  Future<Map<String, String>> _qacLabels() async => _labels ??= {
+    for (final r in await db.rawQuery('SELECT kind, code, label FROM qac_label'))
+      '${r['kind']}:${r['code']}': r['label'] as String,
+  };
+
   Future<WordData> word(String key) async {
+    if (isHadithWord(key)) return _hadithWord(key);
     final w = (await db.rawQuery('SELECT text FROM word WHERE key = ?', [key])).first;
-    final labels = {
-      for (final r in await db.rawQuery('SELECT kind, code, label FROM qac_label'))
-        '${r['kind']}:${r['code']}': r['label'] as String,
-    };
-    final segments = <Segment>[];
-    for (final r in await db.rawQuery(
-      'SELECT m.segment_type, m.pos, m.form_ar, m.features, l.lemma_ar, t.root_ar FROM morph m '
-      'LEFT JOIN lemma l ON l.lemma_bw = m.lemma_bw LEFT JOIN root t ON t.root_bw = m.root_bw '
-      'WHERE m.word_key = ? ORDER BY m.segment_no',
-      [key],
-    )) {
-      final pos = r['pos'] as String;
-      final feats = (r['features'] as String)
-          .split('|')
-          .where(
-            (f) =>
-                f.isNotEmpty &&
-                !const {'STEM', 'PREFIX', 'SUFFIX'}.contains(f) &&
-                !f.startsWith('POS:') &&
-                !f.startsWith('LEM:') &&
-                !f.startsWith('ROOT:'),
-          )
-          .map((f) => labels['feature:$f'] ?? f)
-          .toList();
-      segments.add(
-        Segment(
-          r['segment_type'] as String,
-          r['form_ar'] as String,
-          pos,
-          labels['pos:$pos'] ?? pos,
-          feats,
-          r['lemma_ar'] as String?,
-          r['root_ar'] as String?,
-        ),
-      );
-    }
+    final labels = await _qacLabels();
+    final segments = [
+      for (final r in await db.rawQuery(
+        'SELECT m.segment_type, m.pos, m.form_ar, m.features, l.lemma_ar, t.root_ar FROM morph m '
+        'LEFT JOIN lemma l ON l.lemma_bw = m.lemma_bw LEFT JOIN root t ON t.root_bw = m.root_bw '
+        'WHERE m.word_key = ? ORDER BY m.segment_no',
+        [key],
+      ))
+        _segment(r, labels),
+    ];
     final roots = [
       for (final r in await db.rawQuery(
         'SELECT w.root, t.root_ar, w.source, w.is_primary FROM word_root w LEFT JOIN root t ON t.root_bw = w.root '
@@ -285,6 +332,100 @@ class Content {
     return WordData(key, w['text'] as String, segments, roots);
   }
 
+  static (String, int) _splitHadithWord(String key) {
+    final i = key.lastIndexOf('#');
+    return (key.substring(0, i), int.parse(key.substring(i + 1)));
+  }
+
+  /// The words of a hadith (hadith_text, packed by app_bundle.py), cached.
+  Future<List<HadithWord>> _wordsOf(String hadithKey) async {
+    final hit = _hadithWords[hadithKey];
+    if (hit != null) return hit;
+    final h = (await hadith())!;
+    final r = await h.rawQuery('SELECT words FROM hadith_text WHERE hadith_key = ?', [hadithKey]);
+    final lines = r.isEmpty ? const <String>[] : (r.first['words'] as String).split('\n');
+    final words = [for (final (i, l) in lines.indexed) HadithWord.parse(i + 1, l)];
+    if (_hadithWords.length > 20) _hadithWords.remove(_hadithWords.keys.first);
+    return _hadithWords[hadithKey] = words;
+  }
+
+  Future<HadithWord?> _hadithToken(String key) async {
+    final (hk, pos) = _splitHadithWord(key);
+    final words = await _wordsOf(hk);
+    return pos >= 1 && pos <= words.length ? words[pos - 1] : null;
+  }
+
+  /// A hadith token: its analysis (hadith_morph, script h02) is a Quran word's
+  /// when the same vowelled form is in the Quran, else machine analysed.
+  Future<WordData> _hadithWord(String key) async {
+    final w = await _hadithToken(key);
+    final h = (await hadith())!;
+    final labels = await _qacLabels();
+    final a = w?.analysis == null
+        ? const <Map<String, Object?>>[]
+        : await h.rawQuery('SELECT source, segments FROM hadith_analysis WHERE id = ?', [w!.analysis]);
+    final source = a.isEmpty ? null : a.first['source'] as String;
+    final rows = [
+      if (a.isNotEmpty)
+        for (final line in (a.first['segments'] as String).split('\n'))
+          if (line.split('\t') case [
+            final type,
+            final pos,
+            final form,
+            final lemma,
+            final rootBw,
+            final rootAr,
+            final f,
+          ])
+            <String, Object?>{
+              'segment_type': type,
+              'pos': pos,
+              'form_ar': form,
+              'lemma_ar': lemma.isEmpty ? null : lemma,
+              'root_bw': rootBw.isEmpty ? null : rootBw,
+              'root_ar': rootAr.isEmpty ? null : rootAr,
+              'features': f,
+            },
+    ];
+    final segments = [for (final r in rows) _segment(r, labels)];
+    final roots = [
+      for (final r in rows)
+        if (r['segment_type'] == 'STEM' && r['root_bw'] != null)
+          (r['root_bw'] as String, (r['root_ar'] as String?) ?? '', source == 'quran_form' ? 'QAC' : 'analyser', true),
+    ];
+    final note = source == null
+        ? 'Not analysed: the analyser found no reading for this word.'
+        : source == 'quran_form'
+        ? 'Analysis from the Quranic Arabic Corpus: the same word form is in the Quran.'
+        : 'Machine analysed ($source, a port of AlKhalil Morpho Sys 2); not checked by hand.';
+    return WordData(key, w?.text ?? '', segments, roots, note: note);
+  }
+
+  Segment _segment(Map<String, Object?> r, Map<String, String> labels) {
+    final pos = r['pos'] as String;
+    final feats = (r['features'] as String)
+        .split('|')
+        .where(
+          (f) =>
+              f.isNotEmpty &&
+              !const {'STEM', 'PREFIX', 'SUFFIX'}.contains(f) &&
+              !f.startsWith('POS:') &&
+              !f.startsWith('LEM:') &&
+              !f.startsWith('ROOT:'),
+        )
+        .map((f) => labels['feature:$f'] ?? f)
+        .toList();
+    return Segment(
+      r['segment_type'] as String,
+      r['form_ar'] as String,
+      pos,
+      labels['pos:$pos'] ?? pos,
+      feats,
+      r['lemma_ar'] as String?,
+      r['root_ar'] as String?,
+    );
+  }
+
   /// Copies Lane out of the APK once (in the background) and opens it.
   Future<Database?> lane() => _lane ??= () async {
     if (_laneHash == null) return null;
@@ -292,8 +433,96 @@ class Content {
     return openDatabase(path, readOnly: true, singleInstance: true);
   }();
 
-  /// Lane entries filed under [rootBw] (exact root match; script 07 will link
-  /// words to the exact passage later).
+  /// The hadith database, copied out of the APK the first time a collection is opened.
+  Future<Database?> hadith() => _hadith ??= () async {
+    if (_hadithHash == null) return null;
+    final path = await _ensureCopied('hadith.sqlite', _hadithHash, _dir, prefs);
+    return openDatabase(path, readOnly: true, singleInstance: true);
+  }();
+
+  /// The books (kitab) of a collection, in the order of the print.
+  Future<List<HadithBook>> hadithBooks(String collection) async {
+    final h = (await hadith())!;
+    final scheme = collection == 'bukhari' ? 'print_number' : 'abd_al_baqi';
+    final range = {
+      for (final r in await h.rawQuery(
+        'SELECT x.book_no, min(CAST(r.value AS INTEGER)) a, max(CAST(r.value AS INTEGER)) b FROM hadith x '
+        'JOIN hadith_ref r ON r.hadith_key = x.key AND r.scheme = ? WHERE x.collection = ? GROUP BY x.book_no',
+        [scheme, collection],
+      ))
+        r['book_no'] as int: (r['a']?.toString(), r['b']?.toString()),
+    };
+    return [
+      for (final r in await h.rawQuery(
+        'SELECT b.book_no, b.number, b.title_ar, b.title_en, count(x.key) n FROM hadith_book b '
+        'JOIN hadith x ON x.collection = b.collection AND x.book_no = b.book_no '
+        'WHERE b.collection = ? GROUP BY b.book_no ORDER BY b.book_no',
+        [collection],
+      ))
+        HadithBook(
+          r['book_no'] as int,
+          r['number'] as String?,
+          r['title_ar'] as String,
+          r['title_en'] as String?,
+          r['n'] as int,
+          range[r['book_no']]?.$1,
+          range[r['book_no']]?.$2,
+        ),
+    ];
+  }
+
+  /// The hadith of one book, in the order of the print.
+  Future<List<String>> hadithKeys(String collection, int bookNo) async {
+    final h = (await hadith())!;
+    return [
+      for (final r in await h.rawQuery('SELECT key FROM hadith WHERE collection = ? AND book_no = ? ORDER BY seq', [
+        collection,
+        bookNo,
+      ]))
+        r['key'] as String,
+    ];
+  }
+
+  Future<HadithData> hadithData(String key) async {
+    final h = (await hadith())!;
+    final x = (await h.rawQuery(
+      'SELECT h.collection, h.seq, h.chapter_no, c.title_ar, c.intro_ar, '
+      '(SELECT min(seq) FROM hadith y WHERE y.collection = h.collection AND y.chapter_no = h.chapter_no) first '
+      'FROM hadith h LEFT JOIN hadith_chapter c ON c.collection = h.collection AND c.chapter_no = h.chapter_no '
+      'WHERE h.key = ?',
+      [key],
+    )).first;
+    final refs = [
+      for (final r in await h.rawQuery('SELECT scheme, value FROM hadith_ref WHERE hadith_key = ? ORDER BY rowid', [
+        key,
+      ]))
+        (r['scheme'] as String, r['value'] as String),
+    ];
+    String ref(String scheme) => refs.firstWhere((r) => r.$1 == scheme, orElse: () => ('', '')).$2;
+    final collection = x['collection'] as String;
+    final number = collection == 'bukhari'
+        ? ref('print_number')
+        : (ref('abd_al_baqi').isNotEmpty ? ref('abd_al_baqi') : ref('print_number'));
+    return HadithData(
+      key: key,
+      collection: collection,
+      number: number,
+      chapterTitle: (x['title_ar'] as String?) ?? '',
+      chapterIntro: (x['intro_ar'] as String?) ?? '',
+      firstInChapter: x['first'] == x['seq'],
+      words: await _wordsOf(key),
+      refs: refs,
+      english: [
+        for (final r in await h.rawQuery(
+          'SELECT t.translator, x.sunnah_number, x.text FROM hadith_translation_text x '
+          'JOIN hadith_translation t ON t.id = x.translation_id WHERE x.hadith_key = ? ORDER BY x.seq',
+          [key],
+        ))
+          (r['translator'] as String, r['sunnah_number'] as String, r['text'] as String),
+      ],
+    );
+  }
+
   /// Lane's entries for a QAC root, through lane_root_link (script 07): the
   /// whole entry, or only the linked passage when the source files the root
   /// inside another entry.
@@ -302,7 +531,9 @@ class Content {
     if (lane == null) return [];
     final out = <LaneEntry>[];
     for (final e in await lane.rawQuery(
-      'SELECT e.id, e.root_ar, e.source_ref, e.page, l.segment_id FROM lane_root_link l '
+      'SELECT e.id, e.root_ar, e.source_ref, e.page, l.segment_id FROM '
+      '(SELECT root_bw, entry_id, segment_id FROM lane_root_link UNION '
+      'SELECT root_bw, entry_id, segment_id FROM hadith_lane_root_link) l '
       'JOIN dict_entry e ON e.id = l.entry_id WHERE l.root_bw = ? ORDER BY e.id, l.segment_id',
       [rootBw],
     )) {
@@ -327,11 +558,20 @@ class Content {
     final lane = await this.lane();
     if (lane == null) return [];
     const cols = 's.id, e.root_ar, s.page, s.body_html FROM dict_segment s JOIN dict_entry e ON e.id = s.entry_id';
-    final main = await lane.rawQuery(
-      'SELECT w.rule, $cols JOIN lane_word_link w ON w.segment_id = s.id '
-      'WHERE w.word_key = ? ORDER BY w.segment_no, w.rank',
-      [wordKey],
-    );
+    final hadithWord = isHadithWord(wordKey) ? await _hadithToken(wordKey) : null;
+    final main = !isHadithWord(wordKey)
+        ? await lane.rawQuery(
+            'SELECT w.rule, $cols JOIN lane_word_link w ON w.segment_id = s.id '
+            'WHERE w.word_key = ? ORDER BY w.segment_no, w.rank',
+            [wordKey],
+          )
+        : hadithWord?.analysis == null
+        ? const <Map<String, Object?>>[]
+        : await lane.rawQuery(
+            'SELECT w.rule, $cols JOIN hadith_analysis_link w ON w.segment_id = s.id '
+            'WHERE w.analysis_id = ? ORDER BY w.segment_no, w.rank',
+            [hadithWord!.analysis],
+          );
     final seen = {for (final r in main) r['id'] as int};
     final out = <LanePassage>[];
     LanePassage of(Map<String, Object?> r, String rule, {String? kind, String label = ''}) => LanePassage(
