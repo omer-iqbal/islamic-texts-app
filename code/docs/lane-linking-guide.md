@@ -266,6 +266,49 @@ letter. Uses, as measured:
   *fariyDatiy*, *AlHaAjap*) and 3 farahidi's (*saliyniy*, *saluwhu*: sa'ala; *walasotu*: laysa).
   A small sample: replace only on `overruled()`, and list every replacement in the report.
 
+### 2.3c What is still unanalysed, and known-form reuse
+
+After h02 v1.4 (86eb1fa), 5,009 tokens that are not names have no analysis (matn 4,229, isnad
+343, other 437; 2,032 forms, 1,193 of them seen once). Grouped by script, first group that fits:
+
+| Group | Tokens | Examples |
+|---|---|---|
+| question *a-* on a form analysed elsewhere | 764 | *>a-tadruwna*, *>a-kunta*, *|-nta*, *|-ll~ahu* |
+| bare *-a*, no article | 516 | names (*hawaAzina*, *qurayZapa*) but also diptote patterns and construct forms (*magaAfiyra*): 7 of 14 judged were names |
+| after *ibn / abuu / umm / banuu / dhuu / aal* | 281 | *saluwla*, *AlHulayfapi*, *qaynuqaAEa*: 11 of 11 judged were names |
+| clitics the analysers miss, on an analysed form | 183 | *hunaA-kum*, *bi-Eayni-hi*, *wa-wa-All~ahi* |
+| unvowelled or half-vowelled | 113 | mostly from no vowel source |
+| case ending, pausal *-ah* or spelling differs from an analysed form | 147 | *Alo|xirah*, *AilaY* |
+| other | 3,001 | see below |
+
+Of "other": no analyser knows the letters 818 (mostly names: *EukolK*, *riEolK*, *hu*ayolK*);
+CAMeL knows the letters but not these vowels 733 (*AlHulayofapi*, *qubaA'*, *>ay~umaA*); CAMeL or
+Qalsadi alone has one root 891 (*qaTo*, *janaAzap*); forms of *zaAla* (*yazal*, *>azal*) about 110;
+clitic plus hamza seat 167 (*nisaA}ihi* alone 74).
+
+**The rule that covers most: known-form reuse** (`code/pipeline/form_reuse.py`). Strip the
+question *a-*, proclitics and a pronoun suffix, read a pausal *-ah* as ta marbuta, allow another
+case ending or another hamza seat / alif / ya / ta marbuta spelling; if the form reached is
+analysed elsewhere in the text with one root and lemma, the token takes that analysis.
+Measured with `code/pipeline/review/form_reuse_check.py` (2026-12-11):
+
+- Benchmark: 40,000 hadith tokens analysed from the Quran, each with its own form hidden; the
+  rule answers 29,130: root right 99.5% [99.4-99.5], lemma 97.3% [97.1-97.5]. With the question
+  *a-* first, 91 of 96: the misses are words that begin with *a-* themselves (*>afaA'a*, *>amina*,
+  *>abadFA*) whose remainder is also a form.
+- On the 5,009: it answers 1,331 (26.6%; matn 1,150), 682 of them by the question *a-* alone.
+  59 of 60 judged by hand have the right root (the doubtful one: *lawa* read as *law*).
+
+**What is left** (3,678). A random 100 judged by hand, with two words of context each side:
+ordinary words 43 (11 duals without their *n* or with a suffix: *laAbatay*, *vinotay*,
+*SiyaAmayoni*, *>abawaAya*; 8 rare nouns with a pronoun: *xuwayodimuka*, *muruwTihin~a*; the rest
+rare words: *janaAbi*u*, *magaAfiyr*, *EaraAyaA*); names of tribes, places, people and a camel 30;
+verb forms 13 (*yazal*, pausal *tuEoTah*, *>anu&aAxa*u*); particles and interjections 12 (*qaTo*,
+*>ay~umaA*, *halum~iy*, *fulu*, *<ixo*); unvowelled 2 (one a line of poetry). No typos. The next
+rules by size would be: names (about 1,100 tokens; the *ibn / abuu / banuu / dhuu* context is
+precise, the bare *-a* is not), duals in the Lane lookup (about 400), and a short hand list of
+particles and *zaAla* forms (about 450 tokens from a dozen forms).
+
 ## 3. Step by step
 
 1. **Record the sources.** Each new text, translation, analyser and analyser database goes into
