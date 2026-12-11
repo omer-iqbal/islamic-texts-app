@@ -46,6 +46,7 @@ Usage (from the project root)
 
 from __future__ import annotations
 
+import bisect
 import csv
 import datetime as dt
 import difflib
@@ -65,7 +66,7 @@ chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.6"
+VERSION = "1.7"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -339,6 +340,78 @@ def tagged_tokens(text: str) -> list[tuple[str, str, int, int]]:
                 if any("ء" <= c <= "ي" for c in tok):
                     out.append((tok, part or ("isnad" if in_nar else ""), chain, nar if in_nar else 0))
     return out
+
+
+# --------------------------------------------------------------------------
+# Bukhari's book names (the print digitisation has no kitab headings)
+# --------------------------------------------------------------------------
+
+BUKHARI_TITLES = "0256Bukhari.Sahih.JK000110-ara1.completed"   # al-Jami' al-Kabir's Bukhari
+_LETTER = re.compile("[\u0621-\u064A]")
+
+
+def _match_letters(s: str) -> str:
+    s = re.sub("[\u0622\u0623\u0625]", "\u0627", s).replace("\u0649", "\u064A").replace("\u0629", "\u0647")
+    return "".join(_LETTER.findall(s))
+
+
+def bukhari_book_names(path: Path, units: list, ranges: list[tuple[int, int, int]],
+                       chapter_title: dict[int, str], stats: Counter) -> dict[int, str]:
+    """sunnah.com book -> Arabic name. JK000110 heads its 99 divisions (kutub and abwab,
+    Fath al-Bari's numbering) "### | ( 2 kitab al-iman )"; sunnah.com's 97 books merge some
+    and split others. Each division's first hadith is found by its text in the print; a
+    book takes the name of the division starting within 2 hadith of its first (pairing the
+    divisions the search misses by order put abwab al-tatawwu' on the Makkah and Madinah
+    mosques). A book with none takes the print's chapter title at its first hadith, without
+    a trailing Quran citation ("wa-qawl Allah ta'ala:")."""
+    lines = path.read_text(encoding="utf-8").split("\n")
+    divs = [(int(m.group(1)), re.sub(r"PageV\d+P\d+|ms\d+|\(|\)", " ", m.group(2)), i)
+            for i, l in enumerate(lines) if (m := re.match(r"^### \| \(\s*(\d+)\s+(.*)$", l))]
+    big, offs = [], []
+    n_letters = 0
+    for u in units:
+        t = _match_letters(u.text)
+        offs.append(n_letters)
+        big.append(t)
+        n_letters += len(t)
+    big_s = "".join(big)
+    nums = [int(u.num) for u in units]
+    starts: list[int | None] = []
+    pos = 0
+    for idx, (_, _, li) in enumerate(divs):
+        end = divs[idx + 1][2] if idx + 1 < len(divs) else len(lines)
+        body = re.sub(r"PageV\d+P\d+|ms\d+|@Q[BE]@", "",
+                      "\n".join(l for l in lines[li + 1:end] if not l.startswith("### ")))
+        j = body.find("\u062d\u062f\u062b\u0646\u0627")   # haddathana: the first hadith
+        L = _match_letters(re.sub("[\u064B-\u0652\u0670]", "", body[j:])) if j >= 0 else ""
+        found = None
+        # a long snippet from inside the hadith: isnad openings repeat across hadith
+        for a, ln in ((40, 120), (80, 120), (40, 80), (120, 80), (0, 60), (200, 60), (300, 60), (0, 30)):
+            if len(L) >= a + ln and (p := big_s.find(L[a:a + ln], pos)) >= 0:
+                found = p - a
+                break
+        if found is None:
+            starts.append(None)
+            continue
+        pos = found
+        starts.append(nums[max(0, bisect.bisect_right(offs, found) - 1)])
+    first = {k: a for a, _, k in ranges}
+    name: dict[int, str] = {}
+    for (_, title, _), h in zip(divs, starts):
+        k = next((k for a, _, k in ranges if h is not None and abs(h - a) <= 2), None)
+        if k is not None and k not in name:
+            name[k] = title
+    stats["bukhari book names: from JK000110 headings"] = len(name)
+    first_chapter = {}
+    for u in units:
+        first_chapter.setdefault(u.book_no, u.chapter_no)
+    for _, _, k in ranges:
+        if k not in name and chapter_title.get(first_chapter.get(k, -1)):
+            title = chapter_title[first_chapter[k]]
+            title = re.split("\\s\u0648\u0642\u0648\u0644 \u0627\u0644\u0644\u0647|\\s\u0648\u0642\u0648\u0644\u0647", title)[0]
+            name[k] = title.rstrip(" :\u060c.")
+            stats["bukhari book names: the print's chapter title (no division in JK000110)"] += 1
+    return {k: re.sub(r"\s+", " ", v.replace("\u0640", "")).strip() for k, v in name.items()}
 
 
 # --------------------------------------------------------------------------
@@ -664,8 +737,8 @@ def run(raw: Path, db: Path) -> int:
                     st["fawaz records not placed in the print"] += 1
         # ---- Bukhari's books: the digitisation has no kitab headings (its 50 other headings
         # are empty part breaks), so the books are sunnah.com's 97, whose numbers are the
-        # print's: each hadith goes to the book whose range holds its number. No Arabic
-        # book names yet (no source has them); the English names come from sunnah.com.
+        # print's: each hadith goes to the book whose range holds its number. The Arabic
+        # names come from JK000110's headings (bukhari_book_names).
         if coll == "bukhari":
             ranges = sorted((int(v["hadithnumber_first"]), int(v["hadithnumber_last"]), int(k))
                             for k, v in fz_ar["metadata"]["section_details"].items() if int(k) > 0)
@@ -680,7 +753,10 @@ def run(raw: Path, db: Path) -> int:
             prev = ranges[0][2]
             for c in chapters:
                 c.book_no = prev = first_book.get(c.chapter_no, prev)
-            books = [Book(0, None, "")] + [Book(k, str(k), "") for _, _, k in ranges]  # sunnah.com's = the print's kitab order
+            names = bukhari_book_names(raw / "hadith" / "openiti" / BUKHARI_TITLES, units, ranges,
+                                       {c.chapter_no: c.title for c in chapters}, st)
+            # sunnah.com's book numbers = the print's kitab order
+            books = [Book(0, None, "")] + [Book(k, str(k), names.get(k, "")) for _, _, k in ranges]
             st["books: sunnah.com division (no kitab headings in the print)"] = len(ranges)
 
         # ---- Sanadset rows -> print units

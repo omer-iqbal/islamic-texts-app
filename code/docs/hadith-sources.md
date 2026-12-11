@@ -179,13 +179,19 @@ review sheet. Rules (your decisions):
 - Bukhari 1 (v1.1): the print numbers the opening chapter title 1 as well; a near-empty unit whose
   number repeats is now replaced by the hadith of that number.
 - Not yet: the other collections (sources downloaded; reference edition per book to choose),
-  vowels for chapter titles and introductions (no witness has them), Arabic names for Bukhari's
-  books.
+  vowels for chapter titles and introductions (no witness has them),.
 - Bukhari's books (v1.3, v1.4): the Shamela digitisation has no kitab headings at all; its 50
   other headings are 47 empty part breaks and 3 chapter titles written without "baab" (Bukhari 1's
   chapter among them). So the books are sunnah.com's 97, whose hadith numbers are the print's:
   each hadith goes to the book whose range holds its number (1-7, 8-58, ...). The app shows the
   English book name until an Arabic one is found.
+- Bukhari's book names (v1.7): from the other OpenITI digitisation, JK000110 (al-Jami'
+  al-Kabir), whose 99 divisions are headed "### | ( 2 kitab al-iman )" (kutub and abwab,
+  Fath al-Bari's numbering). Each division's first hadith is found by its text in the print;
+  a sunnah.com book takes the name of the division starting within 2 hadith of its first
+  (90 of 97). The other 7 are only a baab in JK000110 (Laylat al-Qadr, al-Mukatab, Manaqib
+  al-Ansar, khabar al-wahid, ...) or the opening chapter: they take the print's chapter title
+  at their first hadith. Unvowelled, as the source has them.
 - Isnad start (v1.6): Sanadset's isnad begins at the first narrator, so the opening
   transmission words (haddathana, up to 3) had no part; they join the isnad (11,930 hadith).
 - Book ranges in the app are the first and last numbered hadith in reading order: the

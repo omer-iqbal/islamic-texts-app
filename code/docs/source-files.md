@@ -30,7 +30,8 @@ layout; "QUL" (Quranic Universal Library, by Tarteel) is the website the
 | Bukhari print | `data/raw/hadith/openiti/0256Bukhari.Sahih.Shamela0001681-ara1` | The Sultaniyya / Tawq al-Najat edition (Shamela 1681), letters only: the authority for Bukhari's letters, numbers and volume/page | hadith_print_check, h01 |
 | Muslim print | `data/raw/hadith/openiti/0261Muslim.Sahih.Shamela0001727-ara1.mARkdown` | Abd al-Baqi's edition (Shamela 1727), letters only: the authority for Muslim's letters, Abd al-Baqi numbers and volume/page | hadith_print_check, h01 |
 | farahidi | Python package `farahidi` 0.4.0 (PyPI; github.com/forzagreen/farahidi), installed by you, not in `data/raw` | Morphological analyser, a port of AlKhalil Morpho Sys 2 with its lexicon. GPL-3.0: only its output (hadith_morph) is stored and shipped, marked machine analysed in the app | h02 |
-| *(other OpenITI copies)* | `data/raw/hadith/openiti/*JK0001*`, `*ShamAY*` | Other digitisations of both books, kept for spot checks | none yet |
+| Bukhari, JK copy | `data/raw/hadith/openiti/0256Bukhari.Sahih.JK000110-ara1.completed` | Al-Jami' al-Kabir's digitisation: its kitab and abwab headings give Bukhari's Arabic book names (the print copy has none) | h01 |
+| *(other OpenITI copies)* | `data/raw/hadith/openiti/*JK000109*`, `*ShamAY*` | Other digitisations, kept for spot checks | none yet |
 | *(unused fonts)* | `data/raw/fonts/QPC V2 Font.ttf`, `surah-name-v4.ttf`, `header-surah-name.ttf`, `surah_names.ttf` | V2 page fonts (1421H print); v4 (close to v1); QUL header text font (CC BY 4.0, no Al-Fatiha); KFGQPC colour surah banners (SVG colour, which Flutter cannot draw; all rights reserved) | none |
 | *(unused layouts)* | `data/raw/tarteel/qpc-v2-15-lines.db`, `qpc-v4-tajweed-15-lines.db`, `digital-khatt-15-lines.db` | Other page layouts (1421H print and later); same word numbering as the V1 layout | none |
 

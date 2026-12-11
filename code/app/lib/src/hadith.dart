@@ -99,24 +99,20 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Bukhari's book names are not in Arabic yet (the print digitisation
-                              // has none): the English name leads instead.
                               if (b.titleAr.isNotEmpty)
-                                Text.rich(hafsSpan(b.titleAr, TextStyle(fontSize: 22 * ar, height: 1.6)))
-                              else if (b.titleEn != null)
-                                Text(
-                                  b.titleEn!,
+                                Text.rich(hafsSpan(b.titleAr, TextStyle(fontSize: 22 * ar, height: 1.6))),
+                              // English reads from the left edge, under the Arabic on the right
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  [
+                                    if (b.titleEn != null) b.titleEn!,
+                                    '${b.count} hadith${range.isEmpty ? '' : ' · $range'}',
+                                  ].join('\n'),
                                   textDirection: TextDirection.ltr,
-                                  textAlign: TextAlign.right,
-                                  style: theme.titleMedium,
+                                  textAlign: TextAlign.left,
+                                  style: theme.bodySmall?.copyWith(height: 1.35),
                                 ),
-                              Text(
-                                [
-                                  if (b.titleEn != null && b.titleAr.isNotEmpty) b.titleEn!,
-                                  '${b.count} hadith${range.isEmpty ? '' : ' · $range'}',
-                                ].join('\n'),
-                                textDirection: TextDirection.ltr,
-                                style: theme.bodySmall?.copyWith(height: 1.35),
                               ),
                             ],
                           ),
