@@ -200,7 +200,8 @@ review sheet. Rules (your decisions):
   the 27,842 hadith Sanadset splits cleanly (isnad then matn, every word tagged); held out
   (one fifth), it puts the boundary on the same word as Sanadset in 85.8% and gets 96.8% of
   words right (misses are mostly convention: "radiya Allahu 'anhu", a companion's story).
-  It splits the 2,798 hadith Sanadset does not tag (`has_isnad_split` = 2; e.g. Bukhari 4),
+  It splits the 2,798 hadith Sanadset does not tag (`has_isnad_split` = 2; e.g. Bukhari 4;
+  61 come out all matn, 10 all isnad),
   and untagged openings: before Sanadset's isnad, up to 12 words are all isnad (the
   Muwatta's "wa-haddathani Yahya 'an Malik": 1,278 hadith), longer ones (a hadith the print
   joined to this one) are split; before Sanadset's matn they are split. Words with no part
