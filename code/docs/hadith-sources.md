@@ -222,6 +222,12 @@ review sheet. Rules (your decisions):
   print's Abd al-Baqi numbers have strays inside books, so min/max gave overlapping ranges.
   Where Muslim's print has no number (8-99) sunnah.com's is used. The badge is the print's
   book number (Muslim's Iman is 1; the introduction has none).
+- Muslim's starred baab (v1.10, 2026-12-12). Shamela 1727 heads 59 chapters `* baab ...` with
+  no number. 56 sit between two consecutive numbers: headings the print leaves unnumbered
+  inside a baab (sunnah.com folds their hadith into the baab before, e.g. Salat 11 =
+  Abd al-Baqi 394-397). They keep no number; the star is removed and the app's index says
+  "Unnumbered, after Baab N". 3 stand where a number is missing (Hajj 59, Virtue 36 and
+  Fasting 40, the last of its book), as sunnah.com numbers them; they get that number.
 - Deterministic (v1.2): ties in the witness alignment are broken in a fixed order, so two runs
   give the same text; chapter titles cut at a stray `</span>` are joined back (43).
 

@@ -4,6 +4,7 @@ import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/hadith_index.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 const _bab = '\u0628\u0627\u0628';
 
@@ -21,6 +22,45 @@ void main() {
         (12, 2, 2, '3', '3'),
         (13, 4, 2, '5', '4'), // reading order, as the book's range
       ],
+    );
+  });
+
+  test('a hadith with two numbers counts once, so the chapters after it open at their own hadith', () async {
+    sqfliteFfiInit();
+    final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+    addTearDown(db.close);
+    await db.execute('CREATE TABLE hadith (key TEXT, collection TEXT, book_no INT, chapter_no INT, seq INT)');
+    await db.execute('CREATE TABLE hadith_ref (hadith_key TEXT, scheme TEXT, value TEXT)');
+    await db.execute(
+      'CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, book_no INT, number TEXT, title_ar TEXT)',
+    );
+    for (final (c, n, t) in [(1, '1', 'a'), (2, null, 'b'), (3, '2', 'c')]) {
+      await db.insert('hadith_chapter', {
+        'collection': 'muslim',
+        'chapter_no': c,
+        'book_no': 5,
+        'number': n,
+        'title_ar': t,
+      });
+    }
+    // hadith 1-2 in chapter 1, 3 in chapter 2, 4 in chapter 3; hadith 2 has two fawazahmed0 numbers
+    for (final (seq, chapter) in [(1, 1), (2, 1), (3, 2), (4, 3)]) {
+      await db.insert('hadith', {
+        'key': 'muslim:$seq',
+        'collection': 'muslim',
+        'book_no': 5,
+        'chapter_no': chapter,
+        'seq': seq,
+      });
+      await db.insert('hadith_ref', {'hadith_key': 'muslim:$seq', 'scheme': 'abd_al_baqi', 'value': '${seq + 10}'});
+    }
+    await db.insert('hadith_ref', {'hadith_key': 'muslim:2', 'scheme': 'abd_al_baqi_fawaz', 'value': '12'});
+    await db.insert('hadith_ref', {'hadith_key': 'muslim:2', 'scheme': 'abd_al_baqi_fawaz', 'value': '12.1'});
+
+    final chapters = await HadithChapter.query(db, 'abd_al_baqi', 'muslim', 5);
+    expect(
+      [for (final c in chapters) (c.chapterNo, c.index, c.count, c.first, c.last)],
+      [(1, 0, 2, '11', '12'), (2, 2, 1, '13', '13'), (3, 3, 1, '14', '14')],
     );
   });
 
@@ -65,6 +105,7 @@ void main() {
     expect(asked, [1]);
     expect(find.byKey(const ValueKey('chapter_5')), findsOneWidget);
     expect(find.textContaining('no hadith of its own'), findsOneWidget);
+    expect(find.textContaining('Unnumbered'), findsNothing); // no chapter has a number (Bukhari)
 
     await tester.tap(find.byKey(const ValueKey('chapter_7')));
     await tester.tap(find.byKey(const ValueKey('chapter_6'))); // no hadith: nothing to open
@@ -78,5 +119,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('chapter_5')), findsOneWidget);
     expect(asked, [1]);
+  });
+
+  testWidgets('a chapter the print leaves unnumbered says which numbered one it follows', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await Settings.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeFor(Palette.light, Brightness.light),
+        home: SettingsScope(
+          settings: settings,
+          child: Scaffold(
+            body: BookIndex(
+              books: const [HadithBook(5, '4', 'b', 'Prayers', 9, '1', '9')],
+              chapters: (b) async => const [
+                HadithChapter(1, null, '', 0, 1, '1', '1'), // the book's opening, before its first baab
+                HadithChapter(2, '11', '$_bab a', 1, 4, '2', '5'),
+                HadithChapter(3, null, '$_bab b', 5, 2, '6', '7'), // Muslim's "* baab"
+                HadithChapter(4, '12', '$_bab c', 7, 2, '8', '9'),
+              ],
+              onOpen: (_, _) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('chapters_5')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Unnumbered'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('chapter_3')),
+        matching: find.textContaining('Unnumbered, after Baab 11'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('chapter_4')), matching: find.textContaining('Baab 12')),
+      findsOneWidget,
+    );
   });
 }

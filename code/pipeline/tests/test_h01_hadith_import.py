@@ -7,6 +7,7 @@ Run from the project root:
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -109,6 +110,33 @@ class IsnadParts(unittest.TestCase):
 
 KITAB, BAB, SAD = "\u0643\u062a\u0627\u0628", "\u0628\u0627\u0628", "\u0635"
 ABWAB = "\u0623\u0628\u0648\u0627\u0628"
+
+
+class MuslimStarredChapters(unittest.TestCase):
+    BAB = "\u0628\u0627\u0628"
+
+    def parse(self, *headings: str):
+        """A Muslim-format print: one kitab, then the given chapter headings, each with a hadith."""
+        lines = ["#META#Header#End#", "### | 1 - \u0643\u062a\u0627\u0628"]
+        for n, head in enumerate(headings, 1):
+            lines += [f"### || {head}", f"### $ {n} -", f"# ({n}) \u0642\u0627\u0644"]
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "muslim.mARkdown"
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            stats = Counter()
+            _, chapters, units = h01.parse_print("muslim", path, stats)
+        return [(c.number, c.title) for c in chapters if c.title], units, stats
+
+    def test_star_between_consecutive_numbers_stays_unnumbered(self):
+        chapters, units, stats = self.parse(f"1 - {self.BAB} a", f"* {self.BAB} b", f"2 - {self.BAB} c")
+        self.assertEqual(chapters, [("1", f"{self.BAB} a"), (None, f"{self.BAB} b"), ("2", f"{self.BAB} c")])
+        self.assertEqual([u.chapter_no for u in units], [2, 3, 4])
+        self.assertEqual(stats["muslim chapters headed * the print leaves unnumbered (* removed)"], 1)
+
+    def test_star_in_a_gap_or_at_the_end_gets_the_missing_number(self):
+        chapters, _, stats = self.parse(f"1 - {self.BAB} a", f"* {self.BAB} b", f"3 - {self.BAB} c", f"* {self.BAB} d")
+        self.assertEqual([n for n, _ in chapters], ["1", "2", "3", "4"])
+        self.assertEqual(stats["muslim chapters headed * where the number is missing (number restored)"], 2)
 
 
 class SunanHeadings(unittest.TestCase):

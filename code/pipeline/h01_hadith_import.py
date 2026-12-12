@@ -79,7 +79,7 @@ chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.9"
+VERSION = "1.10"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -353,6 +353,26 @@ def drop_stray_numbers(units: list[Unit], stats: Counter) -> list[Unit]:
     return out
 
 
+def number_starred(chapters: list[Chapter], starred: set[int], stats: Counter) -> None:
+    """Muslim's Shamela copy heads 59 chapters "* baab ..." with no number. Most (56) sit
+    between two consecutive numbers: headings the print leaves unnumbered inside a baab
+    (sunnah.com folds their hadith into the baab before). The others stand where a number
+    is missing: between N and N+2, or after the last number of the book (Hajj 59, Virtue 36,
+    Fasting 40, as sunnah.com numbers them); they get that number."""
+    for i, c in enumerate(chapters):
+        if c.chapter_no not in starred:
+            continue
+        before = [x for x in chapters[:i] if x.book_no == c.book_no and x.number]
+        after = [x for x in chapters[i + 1:] if x.book_no == c.book_no and x.number]
+        prev = int(before[-1].number) if before else None
+        nxt = int(after[0].number) if after else None
+        if prev is not None and (nxt is None or nxt == prev + 2):
+            c.number = str(prev + 1)
+            stats["muslim chapters headed * where the number is missing (number restored)"] += 1
+        else:
+            stats["muslim chapters headed * the print leaves unnumbered (* removed)"] += 1
+
+
 def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list[Chapter], list[Unit]]:
     raw = path.read_text(encoding="utf-8")
     body = raw[raw.find("#META#Header#End#") + len("#META#Header#End#"):]
@@ -365,6 +385,7 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
     fmt = cfg.get("format")
     cur_vp: tuple[int | None, int | None] = (None, None)   # sunan: the page being read
     wrapped: Chapter | None = None   # sunan: a heading whose title goes on in the next paragraph
+    starred: set[int] = set()       # muslim: chapters headed "* baab" (no number)
     offset = 0
     for line in body.split("\n"):
         start = offset
@@ -451,8 +472,11 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
                 target = chapters[-1].intro
                 stats["books"] += 1
             elif lvl == "||":
-                chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, h.group(1), clean_line(h.group(2)),
-                                        vol=vol, page=page))
+                title = clean_line(h.group(2))
+                if title.startswith("*"):   # "* baab ...": a heading without a number (number_starred)
+                    title = title.lstrip("*").strip()
+                    starred.add(len(chapters) + 1)
+                chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, h.group(1), title, vol=vol, page=page))
                 target = chapters[-1].intro
                 stats["chapters"] += 1
             else:  # "$": a hadith
@@ -486,6 +510,7 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
             target.append(text)
     if fmt == "sunan" and keyed_by_number(coll):
         units = drop_stray_numbers(units, stats)
+    number_starred(chapters, starred, stats)
     # A title the source splits: "baab" as the heading, the rest of the title in the next
     # paragraph up to a stray "</span>" (47 Bukhari chapters). A heading of "baab" alone
     # without it is one of Bukhari's untitled chapters and stays as it is.

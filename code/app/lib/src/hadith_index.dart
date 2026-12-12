@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sqflite/sqflite.dart';
 
 import 'content.dart';
 import 'hadith.dart';
@@ -33,19 +34,18 @@ class HadithChapter {
         HadithChapter(c, number, title, index[c], count[c] ?? 0, range[c]?.$1, range[c]?.$2),
     ];
   }
-}
 
-extension HadithIndex on Content {
-  /// The chapters (baab) of one book, in the order of the print. A chapter whose hadith
-  /// the import put in a neighbouring book (27 in Bukhari) is listed under that book too.
-  Future<List<HadithChapter>> hadithChapters(String collection, int bookNo) async {
-    final h = (await hadith())!;
-    final scheme = hadithNumberScheme(collection);
+  /// The chapters of one book from the hadith database [h], numbered by [scheme] (or by its
+  /// fawazahmed0 copy where the print has none). One row per hadith, in the order the reader
+  /// lists them ([Content.hadithKeys]): a hadith with two numbers (569 of Muslim's have two
+  /// fawazahmed0 Abd al-Baqi numbers) must not count twice, or every chapter after it opens
+  /// late. A chapter whose hadith the import put in a neighbouring book (27 in Bukhari) is
+  /// listed under that book too.
+  static Future<List<HadithChapter>> query(DatabaseExecutor h, String scheme, String collection, int bookNo) async {
+    const number = 'SELECT value FROM hadith_ref WHERE hadith_key = x.key AND scheme = ? ORDER BY rowid LIMIT 1';
     final hadithRows = [
       for (final r in await h.rawQuery(
-        'SELECT x.chapter_no, coalesce(p.value, f.value) v FROM hadith x '
-        'LEFT JOIN hadith_ref p ON p.hadith_key = x.key AND p.scheme = ? '
-        'LEFT JOIN hadith_ref f ON f.hadith_key = x.key AND f.scheme = ? '
+        'SELECT x.chapter_no, coalesce(($number), ($number)) v FROM hadith x '
         'WHERE x.collection = ? AND x.book_no = ? ORDER BY x.seq',
         [scheme, '${scheme}_fawaz', collection, bookNo],
       ))
@@ -60,8 +60,14 @@ extension HadithIndex on Content {
         if (r['book_no'] == bookNo || withHadith.contains(r['chapter_no']))
           (r['chapter_no'] as int, r['number'] as String?, r['title_ar'] as String),
     ];
-    return HadithChapter.place(chapters, hadithRows);
+    return place(chapters, hadithRows);
   }
+}
+
+extension HadithIndex on Content {
+  /// The chapters (baab) of one book, in the order of the print (see [HadithChapter.query]).
+  Future<List<HadithChapter>> hadithChapters(String collection, int bookNo) async =>
+      HadithChapter.query((await hadith())!, hadithNumberScheme(collection), collection, bookNo);
 }
 
 /// The books of a collection. Tapping a book opens it at its first hadith; its arrow
@@ -118,8 +124,12 @@ class _BookIndexState extends State<BookIndex> {
           ),
         );
       } else {
+        String? last; // the number of the last numbered chapter so far
         for (final ch in chapters) {
-          items.add((c) => _chapter(c, b, ch));
+          // a heading the print leaves unnumbered inside a numbered book (Muslim's "* baab")
+          final after = ch.number == null && ch.titleAr.isNotEmpty ? last : null;
+          items.add((c) => _chapter(c, b, ch, after));
+          if (ch.number case final n? when n.isNotEmpty) last = n;
         }
       }
     }
@@ -167,7 +177,8 @@ class _BookIndexState extends State<BookIndex> {
     );
   }
 
-  Widget _chapter(BuildContext context, HadithBook b, HadithChapter ch) {
+  /// [after]: for a chapter the print leaves unnumbered, the number of the chapter it follows.
+  Widget _chapter(BuildContext context, HadithBook b, HadithChapter ch, String? after) {
     final theme = Theme.of(context).textTheme;
     final ar = Settings.of(context).arabicScale;
     final index = ch.index;
@@ -192,6 +203,7 @@ class _BookIndexState extends State<BookIndex> {
             _english([
               [
                 if (ch.number != null && ch.number!.isNotEmpty) 'Baab ${ch.number}',
+                if (after != null) 'Unnumbered, after Baab $after',
                 index == null ? 'no hadith of its own' : _count(ch.count, ch.first, ch.last),
               ].join(' \u00B7 '),
             ], theme),
