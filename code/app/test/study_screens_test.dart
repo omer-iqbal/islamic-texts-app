@@ -9,6 +9,7 @@ import 'package:mushaf_study/src/study/layout.dart';
 import 'package:mushaf_study/src/study/new_plan_screen.dart';
 import 'package:mushaf_study/src/study/plans_screen.dart';
 import 'package:mushaf_study/src/study/quran_sections.dart';
+import 'package:mushaf_study/src/study/reading_bar.dart';
 import 'package:mushaf_study/src/study/store.dart';
 import 'package:mushaf_study/src/study/study.dart';
 import 'package:path/path.dart' as p;
@@ -138,6 +139,50 @@ void main() {
     env.changed();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('today_1:11')), findsOneWidget);
+  });
+
+  testWidgets('the whole plan day by day: any day read now counts as that day', (tester) async {
+    await createPlan(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('plan_schedule')));
+    final day3 = find.byKey(const ValueKey('sched_1:11'));
+    expect(find.text('Day 1'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('sched_1:1')), matching: find.textContaining('today')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: day3, matching: find.text('Day 3')), findsOneWidget);
+    expect(find.descendant(of: day3, matching: find.text('14 Dec')), findsOneWidget);
+    expect(find.descendant(of: day3, matching: find.textContaining('p. 3 ·')), findsOneWidget);
+    expect(find.text('Day 20'), findsOneWidget, reason: 'every day of the plan is listed');
+    await tapAndSettle(tester, day3);
+    expect(opened.single, (3, null));
+    expect(find.textContaining('Ahead: First 11–15'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('rate_done')));
+    // Back on the list: day 3's section is read today, and today's own reading is still first.
+    expect(find.descendant(of: day3, matching: find.byIcon(Icons.check)), findsOneWidget);
+    expect(find.descendant(of: day3, matching: find.text('Day 1')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('close')));
+    expect(find.byKey(const ValueKey('today_1:1')), findsOneWidget);
+    expect(find.textContaining('1 day ahead'), findsNothing, reason: "today's own share is still unread");
+  });
+
+  testWidgets('the rating buttons wait for the last page of the passage', (tester) async {
+    await store.createQuranPlan(layout, name: 'Two a day', pagesPerDay: 2, startDate: now);
+    final plan = (await store.plans()).single;
+    final s = (await store.snapshot(plan.id, layout, now))!;
+    final x = s.today.single;
+    expect(env.pageLabel(x.range.first, x.range.last), 'p. 1–2');
+    Widget bar(int page) => Scaffold(
+      body: const SizedBox.shrink(),
+      bottomNavigationBar: ReadingBar(env: env, reading: SectionReading(plan.id, x), page: page),
+    );
+    await pumpApp(tester, bar(1));
+    expect(find.byKey(const ValueKey('rate_later')), findsOneWidget);
+    expect(find.byKey(const ValueKey('rate_done')), findsNothing);
+    expect(find.byKey(const ValueKey('hard_ayah')), findsOneWidget);
+    await pumpApp(tester, bar(2));
+    expect(find.byKey(const ValueKey('rate_later')), findsNothing);
+    expect(find.byKey(const ValueKey('rate_done')), findsOneWidget);
   });
 
   testWidgets('Hard on one ayah brings back its ruku with the ayah highlighted', (tester) async {

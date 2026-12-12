@@ -5,6 +5,7 @@ import '../settings.dart';
 import 'intervals.dart';
 import 'plan_day.dart';
 import 'reading_bar.dart';
+import 'schedule_screen.dart';
 import 'store.dart';
 import 'study.dart';
 
@@ -189,6 +190,14 @@ class _PlanScreenState extends State<PlanScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Text(progressLine(s), key: const ValueKey('plan_progress'), style: theme.bodySmall),
+        ),
+        ListTile(
+          key: const ValueKey('plan_schedule'),
+          leading: Icon(Icons.calendar_view_day_outlined, color: pal.accent),
+          title: const Text('The whole plan, day by day'),
+          subtitle: const Text('Check each day\'s pages and ayahs, or read any day now.'),
+          onTap: () =>
+              Navigator.of(context).push(SlideFromRight((_) => ScheduleScreen(env: env, planId: widget.planId))),
         ),
         header('Today'),
         if (s.plan.paused)

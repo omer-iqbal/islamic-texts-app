@@ -141,6 +141,8 @@ class ReadingBar extends StatelessWidget {
                       child: Text(
                         '${r is ReviewReading
                             ? 'Review: '
+                            : r is SectionReading && r.section.isRead
+                            ? 'Again: '
                             : r is SectionReading && r.ahead
                             ? 'Ahead: '
                             : ''}${env.rangeLabel(r.first, r.last)} · $where',
@@ -156,13 +158,26 @@ class ReadingBar extends StatelessWidget {
                     ),
                   ],
                 ),
-                Row(
-                  children: [
-                    rate('rate_done', 'Done', Rating.done),
-                    rate('rate_easy', 'Easy', Rating.easy),
-                    rate('rate_hard', 'Hard', Rating.hard),
-                  ],
-                ),
+                // Rating is for the whole passage, so it waits for its last page.
+                if (page < last)
+                  SizedBox(
+                    height: 40,
+                    child: Center(
+                      child: Text(
+                        'Keep reading: rate it on p. $last',
+                        key: const ValueKey('rate_later'),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: pal.accent),
+                      ),
+                    ),
+                  )
+                else
+                  Row(
+                    children: [
+                      rate('rate_done', 'Done', Rating.done),
+                      rate('rate_easy', 'Easy', Rating.easy),
+                      rate('rate_hard', 'Hard', Rating.hard),
+                    ],
+                  ),
               ],
             ),
           ),

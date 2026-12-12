@@ -190,7 +190,7 @@ void main() {
       var s = (await store.snapshot(pl.id, layout, day1))!;
       expect(s.sections, hasLength(12), reason: 're-cut at the passage edges');
       expect(s.sections.where((x) => x.isRead).map((x) => layout.keyAt(x.range.first)), ['1:15', '1:21']);
-      expect(s.today, isEmpty, reason: "a day's worth of reading was done");
+      expect(layout.keyAt(s.today.first.range.first), '1:1', reason: "a passage read elsewhere leaves today's share");
       s = (await store.snapshot(pl.id, layout, DateTime(2026, 12, 13)))!;
       expect(layout.keyAt(s.today.first.range.first), '1:1');
       final due = (await store.dueItems(pl.id, DateTime(2026, 12, 15))).single;

@@ -160,6 +160,9 @@ Step 1 is built: code in `code/app/lib/src/study/`, tests in `code/app/test/stud
   - A backup never replaces a file. It takes the next free name (`study-<date>-2.sqlite`).
   - Restore saves the current data to Downloads first, and refuses a file from a newer app.
   - Read on (added at the user's request, as Anki's "study more"): once today's reading is done, the plan screen offers the next section. Rating it opens the one after, until you go back without rating. Reading ahead makes the plan days ahead and ends it sooner; tomorrow's share is not made smaller.
+  - The whole plan, day by day (added at the user's request, to check a plan): every section with its day, date, ayahs and pages. Read sections show the day they were read; the rest are laid out at the plan's pace from today, detours first. Tapping any row reads that section, and rating it marks that section read.
+  - Today's share is fixed at the start of the day: reading another day's section early, or rating a passage read elsewhere, leaves today's share to read. (Before, any reading of a day's worth of lines ended the day.)
+  - The rating buttons appear only on the passage's last page. Before, they showed from the first page and rated the whole passage, so rating after one page of a 2⅓-page day ended the day (the user's first day, al-An'am 1–20, p. 128–130).
 - Page labels use each ayah's real first page from `content.sqlite`.
 - Phone checks no longer erase your data: `check.ps1` runs the on-phone tests with `--no-uninstall`. Before this, every phone check wiped `study.sqlite`.
 - The system file picker (`MainActivity.kt`, channel `mushaf_study/files`) is plain Android code, not a package. The only package added is `sqflite_common_ffi`, for tests only, approved by the user.

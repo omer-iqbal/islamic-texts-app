@@ -62,28 +62,34 @@ List<PlanSection> readingOrder(List<PlanSection> sections, List<Detour> detours)
   return out;
 }
 
-/// Today's new reading: the next sections in [readingOrder] that make up
-/// the day's [target] lines, less what was already read [today]. The first
-/// is always included while anything is due; more are added while the day
-/// stays within a quarter over its target. Empty once today's reading is
-/// within a quarter of the target.
+/// Today's new reading: the day's share as it stood at the start of
+/// [today], less what of it is read. The share is the next sections in
+/// [readingOrder] (counting those read today as unread) that make up the
+/// day's [target] lines: the first always, more while the day stays within
+/// a quarter over its target. Reading another day's section early (from
+/// the day-by-day list) leaves today's share as it was.
 List<PlanSection> todaysReading(
   List<PlanSection> sections,
   List<Detour> detours, {
   required double target,
   required String today,
 }) {
-  final done = sections.where((s) => s.readOn == today).fold<int>(0, (a, s) => a + s.lines);
-  final need = target - done;
-  if (need <= target * 0.25) return const [];
+  final readToday = {
+    for (final s in sections)
+      if (s.readOn == today) s.id,
+  };
+  final morning = [for (final s in sections) readToday.contains(s.id) ? PlanSection(s.id, s.range) : s];
   final out = <PlanSection>[];
   var sum = 0;
-  for (final s in readingOrder(sections, detours)) {
-    if (out.isNotEmpty && sum + s.lines > need * 1.25) break;
+  for (final s in readingOrder(morning, detours)) {
+    if (out.isNotEmpty && sum + s.lines > target * 1.25) break;
     out.add(s);
     sum += s.lines;
   }
-  return out;
+  return [
+    for (final s in out)
+      if (!readToday.contains(s.id)) s,
+  ];
 }
 
 /// The section to read after [today]'s, for reading on past the day's share
@@ -95,6 +101,48 @@ PlanSection? nextReading(List<PlanSection> sections, List<Detour> detours, List<
     if (!inToday.contains(s.id)) return s;
   }
   return null;
+}
+
+/// One row of a plan laid out day by day.
+class ScheduledSection {
+  const ScheduledSection(this.day, this.section);
+
+  /// The day it was read, or, while unread, the day it falls on at the
+  /// plan's pace from [today] (see [planSchedule]).
+  final DateTime day;
+  final PlanSection section;
+}
+
+/// The whole plan, day by day: read sections on the day they were read,
+/// then the unread ones on the days Today will offer them at [target]
+/// lines a day, starting with what is left of [today]. Detours count as
+/// in Today. In day order; read sections first within a day.
+List<ScheduledSection> planSchedule(
+  List<PlanSection> sections,
+  List<Detour> detours, {
+  required double target,
+  required DateTime today,
+}) {
+  final read = [
+    for (final s in sections)
+      if (s.isRead) s,
+  ]..sort((a, b) => a.readOn!.compareTo(b.readOn!));
+  final out = [for (final s in read) ScheduledSection(parseDay(s.readOn!), s)];
+  final day0 = DateTime(today.year, today.month, today.day);
+  // Each projected day marks its sections read on that day, as if done.
+  final cur = [...sections];
+  final at = {for (final (i, s) in cur.indexed) s.id: i};
+  var left = cur.where((s) => !s.isRead).length;
+  for (var n = 0; left > 0 && n <= sections.length + 1; n++) {
+    final d = addDays(day0, n);
+    final key = dayKey(d);
+    for (final s in todaysReading(cur, detours, target: target, today: key)) {
+      cur[at[s.id]!] = PlanSection(s.id, s.range, readOn: key);
+      out.add(ScheduledSection(d, s));
+      left--;
+    }
+  }
+  return out;
 }
 
 /// How far along a plan is on [today].

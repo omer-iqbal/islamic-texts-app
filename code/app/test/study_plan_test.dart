@@ -74,6 +74,26 @@ void main() {
       expect(t.map((x) => x.id), ['s5']);
     });
 
+    test('the whole plan by day: read days as read, the rest at the pace from today', () {
+      String row(ScheduledSection r) => '${r.section.id}@${dayKey(r.day)}';
+      final today = DateTime(2026, 12, 12);
+      final s = sections(read: {0: '2026-12-10'});
+      final rows = planSchedule(s, const [], target: 30, today: today);
+      expect(rows.map(row).take(3), ['s0@2026-12-10', 's1@2026-12-12', 's2@2026-12-13']);
+      expect(rows.length, 10);
+      expect(row(rows.last), 's9@2026-12-20');
+      // A detour comes first; today's reading done moves the rest to tomorrow.
+      final d = planSchedule(s, const [Detour('d', 50, 59, 0)], target: 30, today: today);
+      expect(d.map(row).take(3), ['s0@2026-12-10', 's5@2026-12-12', 's1@2026-12-13']);
+      final done = planSchedule(sections(read: {0: '2026-12-12'}), const [], target: 30, today: today);
+      expect(done.map(row).take(2), ['s0@2026-12-12', 's1@2026-12-13']);
+      expect(planSchedule(sections(), const [], target: 60, today: today).map(row).take(3), [
+        's0@2026-12-12',
+        's1@2026-12-12',
+        's2@2026-12-13',
+      ]);
+    });
+
     test('read on: the next unread section after today, detours first', () {
       final s = sections(read: {0: '2026-12-12'});
       expect(todaysReading(s, const [], target: 30, today: '2026-12-12'), isEmpty);
