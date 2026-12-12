@@ -14,8 +14,12 @@ sealed class Reading {
 }
 
 class SectionReading extends Reading {
-  SectionReading(String planId, this.section) : super(planId, section.range.first, section.range.last);
+  SectionReading(String planId, this.section, {this.ahead = false})
+    : super(planId, section.range.first, section.range.last);
   final PlanSection section;
+
+  /// Read on past today's share ("Read on" on the plan screen).
+  final bool ahead;
 }
 
 class ReviewReading extends Reading {
@@ -135,7 +139,11 @@ class ReadingBar extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '${r is ReviewReading ? 'Review: ' : ''}${env.rangeLabel(r.first, r.last)} · $where',
+                        '${r is ReviewReading
+                            ? 'Review: '
+                            : r is SectionReading && r.ahead
+                            ? 'Ahead: '
+                            : ''}${env.rangeLabel(r.first, r.last)} · $where',
                         key: const ValueKey('reading_where'),
                         style: Theme.of(context).textTheme.bodySmall,
                         overflow: TextOverflow.ellipsis,

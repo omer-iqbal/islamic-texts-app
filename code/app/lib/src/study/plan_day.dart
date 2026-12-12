@@ -86,6 +86,17 @@ List<PlanSection> todaysReading(
   return out;
 }
 
+/// The section to read after [today]'s, for reading on past the day's share
+/// (as Anki's "study more"): the first unread one in [readingOrder] that is
+/// not already in [today]. Null when the plan is all read or in [today].
+PlanSection? nextReading(List<PlanSection> sections, List<Detour> detours, List<PlanSection> today) {
+  final inToday = {for (final s in today) s.id};
+  for (final s in readingOrder(sections, detours)) {
+    if (!inToday.contains(s.id)) return s;
+  }
+  return null;
+}
+
 /// How far along a plan is on [today].
 class PlanProgress {
   const PlanProgress({

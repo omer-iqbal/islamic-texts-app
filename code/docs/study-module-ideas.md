@@ -159,6 +159,7 @@ Step 1 is built: code in `code/app/lib/src/study/`, tests in `code/app/test/stud
   - When a day's section is exactly one ruku, rating it on the first read keeps a ruku review that a hard ayah has already scheduled.
   - A backup never replaces a file. It takes the next free name (`study-<date>-2.sqlite`).
   - Restore saves the current data to Downloads first, and refuses a file from a newer app.
+  - Read on (added at the user's request, as Anki's "study more"): once today's reading is done, the plan screen offers the next section. Rating it opens the one after, until you go back without rating. Reading ahead makes the plan days ahead and ends it sooner; tomorrow's share is not made smaller.
 - Page labels use each ayah's real first page from `content.sqlite`.
 - Phone checks no longer erase your data: `check.ps1` runs the on-phone tests with `--no-uninstall`. Before this, every phone check wiped `study.sqlite`.
 - The system file picker (`MainActivity.kt`, channel `mushaf_study/files`) is plain Android code, not a package. The only package added is `sqflite_common_ffi`, for tests only, approved by the user.

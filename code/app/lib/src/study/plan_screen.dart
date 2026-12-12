@@ -80,6 +80,20 @@ class _PlanScreenState extends State<PlanScreen> {
     env.changed();
   }
 
+  /// Reads on past today's share, one section after another: rating one
+  /// opens the next, and going back without rating stops.
+  Future<void> _readOn() async {
+    var s = await _load();
+    while (s != null && s.today.isEmpty && s.next != null) {
+      final x = s.next!;
+      if (!mounted) return;
+      await openReading(context, env, SectionReading(s.plan.id, x, ahead: true));
+      s = await _load();
+      final rated = s?.sections.any((y) => y.id == x.id && y.isRead) ?? false;
+      if (!rated) return;
+    }
+  }
+
   Future<void> _moveUp(List<StoredDetour> open, int i) async {
     final ids = [for (final d in open) d.id];
     ids.insert(i - 1, ids.removeAt(i));
@@ -183,6 +197,18 @@ class _PlanScreenState extends State<PlanScreen> {
           ListTile(
             key: const ValueKey('today_done'),
             title: Text(s.progress.finished ? 'The whole plan is read.' : "Today's reading is done."),
+          ),
+        if (!s.plan.paused && s.today.isEmpty && s.next != null)
+          ListTile(
+            key: const ValueKey('read_on'),
+            leading: Icon(Icons.fast_forward_outlined, color: pal.accent),
+            title: const Text('Read on'),
+            subtitle: Text(
+              'Next: ${env.rangeLabel(s.next!.range.first, s.next!.range.last)} · '
+              '${env.pageLabel(s.next!.range.first, s.next!.range.last)}. '
+              'Each one you rate opens the next; go back to stop.',
+            ),
+            onTap: _readOn,
           ),
         for (final x in s.today)
           ListTile(

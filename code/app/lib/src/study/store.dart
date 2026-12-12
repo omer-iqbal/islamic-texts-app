@@ -136,6 +136,9 @@ class PlanSnapshot {
   final Map<String, String> notes;
 
   int get dueCount => due.length;
+
+  /// What "Read on" offers once today's reading is done (null while paused).
+  PlanSection? get next => plan.paused ? null : nextReading(sections, detours, today);
 }
 
 class StoredDetour extends Detour {

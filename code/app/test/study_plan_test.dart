@@ -73,6 +73,17 @@ void main() {
       final t = todaysReading(s, const [Detour('d', 50, 59, 0)], target: 30, today: '2026-12-12');
       expect(t.map((x) => x.id), ['s5']);
     });
+
+    test('read on: the next unread section after today, detours first', () {
+      final s = sections(read: {0: '2026-12-12'});
+      expect(todaysReading(s, const [], target: 30, today: '2026-12-12'), isEmpty);
+      expect(nextReading(s, const [], const [])?.id, 's1');
+      expect(nextReading(s, const [Detour('d', 50, 59, 0)], const [])?.id, 's5');
+      final today = todaysReading(sections(), const [], target: 30, today: '2026-12-12');
+      expect(nextReading(sections(), const [], today)?.id, 's1', reason: "not today's own section");
+      final all = sections(read: {for (var i = 0; i < 10; i++) i: '2026-12-12'});
+      expect(nextReading(all, const [], const []), isNull);
+    });
   });
 
   group('progress', () {

@@ -116,6 +116,30 @@ void main() {
     expect(find.byKey(const ValueKey('today_1:6')), findsOneWidget, reason: 'the next section, then catching up');
   });
 
+  testWidgets("read on: past today's share, one section after another, until going back", (tester) async {
+    await createPlan(tester);
+    expect(find.byKey(const ValueKey('read_on')), findsNothing, reason: "today's reading comes first");
+    await tapAndSettle(tester, find.byKey(const ValueKey('today_1:1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('rate_done')));
+    expect(find.byKey(const ValueKey('today_done')), findsOneWidget);
+    expect(find.textContaining('Next: First 6–10'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('read_on')));
+    expect(find.textContaining('Ahead: First 6–10'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('rate_easy')));
+    // Rating it opened the next one at once.
+    expect(find.textContaining('Ahead: First 11–15'), findsOneWidget);
+    expect(opened.map((o) => o.$1), [1, 2, 3]);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Next: First 11–15'), findsOneWidget, reason: 'going back without rating stops');
+    expect(find.textContaining('1 day ahead'), findsOneWidget);
+    // Tomorrow's reading starts where reading on stopped.
+    now = DateTime(2026, 12, 13, 9);
+    env.changed();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('today_1:11')), findsOneWidget);
+  });
+
   testWidgets('Hard on one ayah brings back its ruku with the ayah highlighted', (tester) async {
     await createPlan(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('today_1:1')));
