@@ -36,19 +36,39 @@ Future<void> openQuran(
   await openContextual(context, content, division.unitAt(at).key, ayah: mark ? '$s:$a' : null);
 }
 
-/// "Continue reading" in the chosen view: the last unit read, or the last page.
-/// Null when there is nothing to continue.
-({String label, Future<void> Function(BuildContext) open})? continueReading(BuildContext context, Content content) {
-  if (Settings.of(context).readingView == ReadingView.contextual) {
-    final key = lastUnitKey(content), label = lastUnitLabel(content);
-    if (key != null && label != null) {
-      return (label: label, open: (context) => openContextual(context, content, key));
-    }
-  }
-  final page = content.lastPage;
-  if (page == null) return null;
-  return (
-    label: 'page $page',
-    open: (context) => Navigator.of(context).push(SlideFromRight((_) => MushafScreen(content: content, page: page))),
-  );
+/// Where "Continue reading" goes: a unit of the Contextual view, or a page
+/// opened in the chosen view (in the Contextual view, the ruku of the
+/// page's first ayah).
+sealed class ContinueTarget {
+  const ContinueTarget(this.label);
+  final String label;
 }
+
+class ContinueUnit extends ContinueTarget {
+  const ContinueUnit(this.key, super.label);
+  final String key;
+}
+
+class ContinuePage extends ContinueTarget {
+  ContinuePage(this.page) : super('page $page');
+  final int page;
+}
+
+/// The last unit read in the Contextual view, else the last page; null when there is neither.
+ContinueTarget? continueTarget(ReadingView view, {String? unitKey, String? unitLabel, int? page}) {
+  if (view == ReadingView.contextual && unitKey != null && unitLabel != null) return ContinueUnit(unitKey, unitLabel);
+  return page == null ? null : ContinuePage(page);
+}
+
+/// "Continue reading" for the surah list, in the view chosen in Settings.
+ContinueTarget? continueReading(BuildContext context, Content content) => continueTarget(
+  Settings.of(context).readingView,
+  unitKey: lastUnitKey(content),
+  unitLabel: lastUnitLabel(content),
+  page: content.lastPage,
+);
+
+Future<void> openContinue(BuildContext context, Content content, ContinueTarget target) => switch (target) {
+  ContinueUnit(:final key) => openContextual(context, content, key),
+  ContinuePage(:final page) => openQuran(context, content, page: page),
+};

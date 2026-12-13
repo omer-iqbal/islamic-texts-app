@@ -110,7 +110,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
                 leading: Icon(Icons.bookmark, color: accent),
                 title: Text('Continue reading: ${last.label}'),
                 onTap: () async {
-                  await last.open(context);
+                  await openContinue(context, content, last);
                   if (mounted) setState(() {});
                 },
               );

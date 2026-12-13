@@ -6,6 +6,7 @@ import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/contextual/contextual_screen.dart';
 import 'package:mushaf_study/src/contextual/contextual_settings.dart';
 import 'package:mushaf_study/src/contextual/divisions.dart';
+import 'package:mushaf_study/src/contextual/quran_open.dart';
 import 'package:mushaf_study/src/contextual/unit_band.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -291,6 +292,19 @@ void main() {
       );
       await tester.pumpAndSettle();
     }
+
+    test('Continue reading: the last ruku in the Contextual view, else the last page in the chosen view', () {
+      final unit = continueTarget(ReadingView.contextual, unitKey: 'ruku:35', unitLabel: 'Ruku 35 · x', page: 42);
+      expect((unit as ContinueUnit).key, 'ruku:35');
+      expect(unit.label, 'Ruku 35 · x');
+      // No ruku read yet: the last page, which openContinue opens in the chosen
+      // view (the ruku of its first ayah), not always the mushaf.
+      final page = continueTarget(ReadingView.contextual, page: 42);
+      expect((page as ContinuePage).page, 42);
+      expect(page.label, 'page 42');
+      expect(continueTarget(ReadingView.page, unitKey: 'ruku:35', unitLabel: 'R', page: 42), isA<ContinuePage>());
+      expect(continueTarget(ReadingView.contextual), isNull);
+    });
 
     test('defaults, then values are kept', () async {
       expect(settings.readingView, ReadingView.page);
