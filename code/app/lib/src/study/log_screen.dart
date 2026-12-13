@@ -373,6 +373,8 @@ class NewLogPlanScreen extends StatefulWidget {
 class _NewLogPlanScreenState extends State<NewLogPlanScreen> {
   final _name = TextEditingController(text: 'Reading log');
   StudyUnit _unit = StudyUnit.page;
+  late final String _mushaf =
+      context.getInheritedWidgetOfExactType<SettingsScope>()?.notifier?.mushaf.name ?? 'madinah';
 
   @override
   void dispose() {
@@ -385,7 +387,8 @@ class _NewLogPlanScreenState extends State<NewLogPlanScreen> {
     if (_name.text.trim().isEmpty) return;
     final plan = await env.store.createLogPlan(
       name: _name.text.trim(),
-      settings: PlanSettings(unit: _unit),
+      // Pages of the mushaf chosen in Settings, kept by the log whatever Settings chooses later.
+      settings: PlanSettings(unit: _unit, mushaf: _mushaf),
       startDate: env.today,
     );
     env.changed();

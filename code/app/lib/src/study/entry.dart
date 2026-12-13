@@ -12,19 +12,27 @@ import 'plans_screen.dart';
 import 'store.dart';
 import 'study.dart';
 
-/// The mushaf whose pages the study layout counts (layout.dart reads the
-/// Madinah `word` table). Plans open this one whatever Settings chooses,
-/// until a plan can have an IndoPak layout of its own.
-const studyEdition = MushafEdition.madinah;
+/// The mushaf screen for a plan: [page] of the plan's own [mushaf] (its
+/// layout counts that mushaf's pages), whatever Settings chooses.
+MushafScreen studyMushafScreen(
+  Content content, {
+  required int page,
+  String? ayah,
+  StudyBar? bar,
+  String mushaf = 'madinah',
+}) => MushafScreen(
+  content: content,
+  page: page,
+  ayah: ayah,
+  bar: bar,
+  edition: MushafEdition.fromName(mushaf) ?? MushafEdition.madinah,
+);
 
-/// The mushaf screen for the study screens: [page] of [studyEdition], with their bar under it.
-MushafScreen studyMushafScreen(Content content, {required int page, String? ayah, StudyBar? bar}) =>
-    MushafScreen(content: content, page: page, ayah: ayah, bar: bar, edition: studyEdition);
-
-/// Opens the mushaf for the study screens, with their bar under the page.
-OpenPage mushafOpener(Content content) =>
+/// Opens mushaf [mushaf] for the study screens, with their bar under the page.
+OpenPage mushafOpener(Content content, [String mushaf = 'madinah']) =>
     (context, {required page, ayah, bar}) =>
-        Navigator.of(context).push(SlideFromRight((_) => studyMushafScreen(content, page: page, ayah: ayah, bar: bar)));
+        Navigator.of(context)
+            .push(SlideFromRight((_) => studyMushafScreen(content, page: page, ayah: ayah, bar: bar, mushaf: mushaf)));
 
 /// Opens the contextual view for plans that read ruku by ruku: the ruku
 /// holding ayah index `at`, with the plan's bar under each ruku.
@@ -40,6 +48,7 @@ Future<StudyEnv> _studyEnv(Content content) => Study.env(
   content,
   mushafOpener(content),
   openUnit: contextualOpener(content),
+  openerFor: (m) => mushafOpener(content, m),
   translations: () async => [
     for (final t in await ContextSource.of(content).translations()) (t.id, '${t.translator} (${t.language})'),
   ],

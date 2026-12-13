@@ -316,6 +316,43 @@ void main() {
     expect(find.descendant(of: find.byKey(const ValueKey('sched_1:1')), matching: find.text('20 Dec')), findsOneWidget);
   });
 
+  testWidgets('a plan in its own mushaf: days cut on its pages, which it opens whatever Settings says', (tester) async {
+    // A second mushaf: 5 lines an ayah, so 3 ayahs a page.
+    final other = QuranLayout([
+      for (var i = 0; i < 100; i++) QuranAyah(1 + i ~/ 50, 1 + i % 50, (i + 1) * 5, 1 + i ~/ 5),
+    ]);
+    final openedIn = <(String, int)>[];
+    env = StudyEnv(
+      store: store,
+      layout: layout,
+      surahs: surahs,
+      clock: () => now,
+      openPage: env.openPage,
+      loadMushaf: (m) async => (
+        other,
+        (context, {required page, ayah, bar}) {
+          openedIn.add((m, page));
+          return Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (c) => Scaffold(bottomNavigationBar: bar?.call(c, page))));
+        },
+      ),
+    );
+    await pumpApp(tester, PlansScreen(env: env, backupTo: dir.path));
+    await tapAndSettle(tester, find.byKey(const ValueKey('new_plan_button')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('new_scheduled')));
+    expect(find.textContaining('10 days'), findsOneWidget, reason: 'Madinah: 20 pages, 2 a day');
+    await tapAndSettle(tester, find.text('IndoPak, 610 pages'));
+    expect(find.textContaining('17 days'), findsOneWidget, reason: 'the other mushaf: 33 pages');
+    await tapAndSettle(tester, find.byKey(const ValueKey('plan_create')));
+    final plan = (await store.plans()).single;
+    expect((plan.settings.mushaf, plan.days), ('indopak', 17));
+    await tapAndSettle(tester, find.byKey(const ValueKey('today_1:1')));
+    expect(openedIn.single, ('indopak', 1));
+    expect(opened, isEmpty, reason: 'not the Madinah mushaf');
+    // Its first day is 2 of its pages, 1:1-1:6: rating waits for page 2.
+    expect(find.text('Keep reading: rate it on p. 2'), findsOneWidget);
+  });
+
   testWidgets('a plan that reads ruku by ruku, with its own translations, rates after its last ruku', (tester) async {
     await pumpApp(tester, PlansScreen(env: env, backupTo: dir.path));
     await tapAndSettle(tester, find.byKey(const ValueKey('new_plan_button')));

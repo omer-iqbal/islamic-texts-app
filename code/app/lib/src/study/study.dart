@@ -32,8 +32,33 @@ class StudyEnv extends ChangeNotifier {
     required this.openPage,
     this.openUnit,
     this.translations,
+    this.mushaf = 'madinah',
+    this.loadMushaf,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
+
+  /// The mushaf whose pages [layout] counts and [openPage] opens.
+  final String mushaf;
+
+  /// Loads another mushaf's layout, and its page opener; null where there
+  /// is only one mushaf (tests).
+  final Future<(QuranLayout, OpenPage)> Function(String mushaf)? loadMushaf;
+
+  final _others = <String, Future<StudyEnv>>{};
+
+  /// [plan]'s snapshot, on its own mushaf's layout.
+  Future<PlanSnapshot?> planSnapshot(StudyPlan plan) async =>
+      store.snapshot(plan.id, (await forMushaf(plan.settings.mushaf)).layout, today);
+
+  /// This env for mushaf [m]: the same store, ratings and listeners, with
+  /// [m]'s layout and pages. A plan's screens use its mushaf's env.
+  Future<StudyEnv> forMushaf(String m) {
+    if (m == mushaf || loadMushaf == null) return Future.value(this);
+    return _others[m] ??= () async {
+      final (layout, open) = await loadMushaf!(m);
+      return _MushafEnv(this, m, layout, open);
+    }();
+  }
 
   final StudyStore store;
   final QuranLayout layout;
@@ -109,6 +134,7 @@ class Study {
     OpenPage openPage, {
     OpenUnit? openUnit,
     Future<List<(String, String)>> Function()? translations,
+    OpenPage Function(String mushaf)? openerFor,
   }) => _env ??= () async {
     final store = await Study.store();
     final layout = await QuranLayout.load(content.db);
@@ -119,6 +145,35 @@ class Study {
       openPage: openPage,
       openUnit: openUnit,
       translations: translations,
+      loadMushaf: openerFor == null ? null : (m) async => (await QuranLayout.load(content.db, mushaf: m), openerFor(m)),
     );
   }();
+}
+
+/// [StudyEnv] for another mushaf: changes and listeners go to the root.
+class _MushafEnv extends StudyEnv {
+  _MushafEnv(this.root, String mushaf, QuranLayout layout, OpenPage openPage)
+    : super(
+        store: root.store,
+        layout: layout,
+        surahs: root.surahs,
+        openPage: openPage,
+        openUnit: root.openUnit,
+        translations: root.translations,
+        mushaf: mushaf,
+        clock: root._clock,
+      );
+  final StudyEnv root;
+
+  @override
+  Future<StudyEnv> forMushaf(String m) => root.forMushaf(m);
+
+  @override
+  void changed() => root.changed();
+
+  @override
+  void addListener(VoidCallback listener) => root.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => root.removeListener(listener);
 }

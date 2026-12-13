@@ -126,4 +126,47 @@ void main() {
     }
     expect(sw.elapsedMilliseconds, lessThan(2000));
   }, skip: skip);
+
+  group('IndoPak (610 pages, its own paras)', () {
+    late QuranLayout ip;
+    setUpAll(() async {
+      if (skip != null) return;
+      final db = await databaseFactoryFfi.openDatabase(
+        File(_content).absolute.path,
+        options: OpenDatabaseOptions(readOnly: true),
+      );
+      ip = await QuranLayout.load(db, mushaf: 'indopak');
+      await db.close();
+    });
+
+    test('the same ayahs on 610 pages', () {
+      expect(ip.length, a.length);
+      expect(ip.endPage(ip.length - 1), 610);
+      expect(ip.startPage(0), 1);
+    }, skip: skip);
+
+    test('Ramadan: a para a day, seven starting where the IndoPak paras do', () {
+      final paras = juzSections(ip.ayahs);
+      expect(paras, hasLength(30));
+      expect(paras.first.first, 0);
+      expect(paras.last.last, ip.length - 1);
+      final starts = {for (final (i, p) in paras.indexed) i + 1: ip.keyAt(p.first)};
+      expect(
+        [
+          for (final j in [4, 7, 11, 14, 20, 21, 23]) starts[j],
+        ],
+        ['3:92', '5:83', '9:94', '15:2', '27:60', '29:45', '36:22'],
+      );
+      expect(starts[2], '2:142');
+    }, skip: skip);
+
+    test('strict, 2 pages a day: 305 days of exactly two IndoPak pages', () {
+      final c = cutSections(ip.ayahs, days: 305, division: Division.strict);
+      expect(c, hasLength(305));
+      for (final s in c) {
+        expect(isPageEnd(ip.ayahs, s.last), isTrue);
+        expect(ip.endPage(s.last) - ip.startPage(s.first) + 1, 2, reason: '${ip.keyAt(s.first)}-${ip.keyAt(s.last)}');
+      }
+    }, skip: skip);
+  });
 }

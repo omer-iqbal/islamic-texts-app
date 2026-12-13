@@ -17,8 +17,13 @@ const backupDir = '/storage/emulated/0/Download';
 Future<void> openPlan(BuildContext context, StudyEnv env, String planId) async {
   final plan = await env.store.plan(planId);
   if (plan == null || !context.mounted) return;
+  // The plan's screens count and open its own mushaf's pages.
+  final penv = await env.forMushaf(plan.settings.mushaf);
+  if (!context.mounted) return;
   await Navigator.of(context).push(
-    SlideFromRight((_) => plan.isLog ? LogPlanScreen(env: env, planId: planId) : PlanScreen(env: env, planId: planId)),
+    SlideFromRight(
+      (_) => plan.isLog ? LogPlanScreen(env: penv, planId: planId) : PlanScreen(env: penv, planId: planId),
+    ),
   );
 }
 
@@ -80,9 +85,7 @@ class _PlansScreenState extends State<PlansScreen> {
 
   StudyEnv get env => widget.env;
 
-  Future<List<PlanSnapshot>> _load() async => [
-    for (final p in await env.store.plans()) (await env.store.snapshot(p.id, env.layout, env.today))!,
-  ];
+  Future<List<PlanSnapshot>> _load() async => [for (final p in await env.store.plans()) (await env.planSnapshot(p))!];
 
   void _reload() {
     if (!mounted) return;

@@ -54,7 +54,18 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
     if (_copied) return;
     _copied = true;
     final app = context.dependOnInheritedWidgetOfExactType<SettingsScope>()?.notifier;
-    if (app != null) _settings = _settings.copyWith(translations: List.of(app.contextTranslations));
+    if (app != null) {
+      _setSettings(_settings.copyWith(translations: List.of(app.contextTranslations), mushaf: app.mushaf.name));
+    }
+  }
+
+  /// The env of the plan's mushaf: its pages size the days and cut them.
+  late StudyEnv _penv = env;
+
+  Future<void> _setSettings(PlanSettings v) async {
+    if (mounted) setState(() => _settings = v);
+    final penv = await env.forMushaf(v.mushaf);
+    if (mounted && _settings.mushaf == v.mushaf) setState(() => _penv = penv);
   }
 
   StudyEnv get env => widget.env;
@@ -85,13 +96,13 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
   int? get _days {
     final v = _amountValue;
     if (v == null) return null;
-    return _byPages ? daysForPages(env.layout.totalLines, v) : v.round();
+    return _byPages ? daysForPages(_penv.layout.totalLines, v) : v.round();
   }
 
   String? get _problem {
     if (_name.text.trim().isEmpty) return 'Give the plan a name.';
     if (_amountValue == null) return _byPages ? 'Pages a day: a number above 0.' : 'Days: a whole number above 0.';
-    if (_days! > env.layout.length) return 'At most ${env.layout.length} days (one ayah a day).';
+    if (_days! > _penv.layout.length) return 'At most ${_penv.layout.length} days (one ayah a day).';
     if (parseDays(_hard.text) == null) return 'Hard intervals: days, like 3, 7, 14, 30.';
     if (parseDays(_easy.text) == null) return 'Easy intervals: days, like 30, 90, 365.';
     return null;
@@ -101,7 +112,7 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
     if (_problem != null || _saving) return;
     setState(() => _saving = true);
     final plan = await env.store.createQuranPlan(
-      env.layout,
+      _penv.layout,
       name: _name.text.trim(),
       startKey: '$_surah:1',
       days: _byPages ? null : _days,
@@ -201,7 +212,7 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
             const SizedBox(height: 8),
             Text('How you read', style: theme.titleSmall),
             const SizedBox(height: 6),
-            ReadingSettingsControl(env: env, value: _settings, onChanged: (v) => setState(() => _settings = v)),
+            ReadingSettingsControl(env: env, value: _settings, onChanged: _setSettings, chooseMushaf: true),
             const SizedBox(height: 8),
             Text('Intervals (days)', style: theme.titleSmall),
             TextField(
@@ -220,7 +231,7 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
             Text(
               problem ??
                   '$days days, finishing ${dayKey(addDays(_start, days! - 1))} '
-                      '(about ${(env.layout.totalLines / days / 15).toStringAsFixed(1)} pages a day).',
+                      '(about ${(_penv.layout.totalLines / days / 15).toStringAsFixed(1)} pages a day).',
               key: const ValueKey('plan_preview'),
               style: theme.bodyMedium?.copyWith(color: problem == null ? null : Theme.of(context).colorScheme.error),
             ),

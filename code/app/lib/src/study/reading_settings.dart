@@ -7,8 +7,18 @@ import 'study.dart';
 /// translations chosen here (none: Arabic only). Used when a plan is made
 /// and from its menu; the plan keeps its own copy.
 class ReadingSettingsControl extends StatefulWidget {
-  const ReadingSettingsControl({super.key, required this.env, required this.value, required this.onChanged});
+  const ReadingSettingsControl({
+    super.key,
+    required this.env,
+    required this.value,
+    required this.onChanged,
+    this.chooseMushaf = false,
+  });
   final StudyEnv env;
+
+  /// Offer the mushaf too: only when a plan is made, since its days are
+  /// cut on that mushaf's pages.
+  final bool chooseMushaf;
   final PlanSettings value;
   final ValueChanged<PlanSettings> onChanged;
 
@@ -26,6 +36,18 @@ class _ReadingSettingsControlState extends State<ReadingSettingsControl> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (widget.chooseMushaf && widget.env.loadMushaf != null) ...[
+          SegmentedButton<String>(
+            key: const ValueKey('plan_mushaf'),
+            segments: const [
+              ButtonSegment(value: 'madinah', label: Text('Madinah, 604 pages')),
+              ButtonSegment(value: 'indopak', label: Text('IndoPak, 610 pages')),
+            ],
+            selected: {v.mushaf},
+            onSelectionChanged: (s) => widget.onChanged(v.copyWith(mushaf: s.first)),
+          ),
+          const SizedBox(height: 8),
+        ],
         SegmentedButton<String>(
           key: const ValueKey('plan_view'),
           segments: [

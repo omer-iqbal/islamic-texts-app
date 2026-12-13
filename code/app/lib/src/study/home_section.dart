@@ -53,7 +53,7 @@ class _StudyHomeSectionState extends State<StudyHomeSection> {
     List<PlanSnapshot> plans;
     try {
       env = await widget.env();
-      plans = [for (final p in await env.store.plans()) ?(await env.store.snapshot(p.id, env.layout, env.today))];
+      plans = [for (final p in await env.store.plans()) ?(await env.planSnapshot(p))];
     } catch (_) {
       return; // no study file here: the heading alone
     }
