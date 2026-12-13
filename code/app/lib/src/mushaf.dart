@@ -7,35 +7,49 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'arabic.dart';
 import 'content.dart';
+import 'mushaf_choice/edition.dart';
 import 'perf.dart';
 import 'settings.dart';
 import 'surah_art.dart';
 import 'verse.dart';
 import 'zoom.dart';
 
-const int pageCount = 604;
-const int linesPerPage = 15;
+const int linesPerPage = 15; // both mushafs (code/docs/indopak-mushaf.md)
 
 /// Loads the V1 page fonts (p1..p604) on demand. Page N is drawn with font
-/// family 'pN'; every word's glyph code belongs to its page's font.
+/// family 'pN'; every word's glyph code belongs to its page's font. The
+/// IndoPak mushaf draws every page with one font, 'IndoPak' (pubspec.yaml),
+/// so it has nothing to load.
 class PageFonts {
   static final Map<int, Future<void>> _loading = {};
   static final Set<int> _ready = {};
 
-  static bool isReady(int page) => _ready.contains(page);
+  static bool isReady(int page, [MushafEdition e = MushafEdition.madinah]) =>
+      e == MushafEdition.indopak || _ready.contains(page);
 
-  static Future<void> ensure(int page) => _loading.putIfAbsent(page, () async {
-    final loader = FontLoader('p$page')..addFont(rootBundle.load('assets/fonts/v1/p$page.ttf'));
-    await loader.load();
-    _ready.add(page);
-  });
+  static Future<void> ensure(int page, [MushafEdition e = MushafEdition.madinah]) => e == MushafEdition.indopak
+      ? Future.value()
+      : _loading.putIfAbsent(page, () async {
+          final loader = FontLoader('p$page')..addFont(rootBundle.load('assets/fonts/v1/p$page.ttf'));
+          await loader.load();
+          _ready.add(page);
+        });
+
+  /// The font family that draws [page]'s words.
+  static String family(MushafEdition e, int page) => e == MushafEdition.indopak ? 'IndoPak' : 'p$page';
 }
 
 class MushafScreen extends StatefulWidget {
-  const MushafScreen({super.key, required this.content, required this.page, this.ayah, this.bar});
+  const MushafScreen({super.key, required this.content, required this.page, this.ayah, this.bar, this.edition});
   final Content content;
+
+  /// A page of [edition]'s mushaf.
   final int page;
   final String? ayah; // highlight this ayah ('s:a') when opened from search
+
+  /// The mushaf to show; null: the one chosen in Settings. A study plan passes its own, so changing
+  /// the setting later does not change the plan's pages.
+  final MushafEdition? edition;
 
   /// A bar under the page, built for the page on screen (a study plan's rating bar).
   final Widget Function(BuildContext context, int page)? bar;
@@ -45,9 +59,11 @@ class MushafScreen extends StatefulWidget {
 }
 
 class _MushafScreenState extends State<MushafScreen> {
-  late final PageController _controller = PageController(initialPage: widget.page - 1);
+  // [MushafScreen.page] is a page of the chosen mushaf (Content.edition).
+  late final int _first = widget.page.clamp(1, pageCount);
+  late final PageController _controller = PageController(initialPage: _first - 1);
   late final ValueNotifier<String?> _selected = ValueNotifier(widget.ayah);
-  late final ValueNotifier<int> _page = ValueNotifier(widget.page);
+  late final ValueNotifier<int> _page = ValueNotifier(_first);
   // Neighbour pages drawn once, hidden under the current page, so their
   // layout is cached and their font's glyphs are rasterised before a swipe.
   final List<int> _warm = [];
@@ -56,12 +72,14 @@ class _MushafScreenState extends State<MushafScreen> {
   bool _zoomed = false; // a page is pinched in: one finger moves the page, not to the next
 
   Content get content => widget.content;
+  late final MushafEdition _edition = widget.edition ?? content.edition;
+  int get pageCount => _edition.pageCount;
 
   @override
   void initState() {
     super.initState();
-    content.saveLastPage(widget.page);
-    _settled(widget.page);
+    content.saveLastPage(_first, _edition);
+    _settled(_first);
   }
 
   @override
@@ -74,22 +92,22 @@ class _MushafScreenState extends State<MushafScreen> {
 
   /// Work for the pages around [page], done only once a swipe has ended.
   void _settled(int page) {
-    PageFonts.ensure(1); // basmala glyphs are page 1's
+    PageFonts.ensure(1, _edition); // basmala glyphs are page 1's
     for (final p in [page, page + 1, page - 1, page + 2, page - 2]) {
       if (p >= 1 && p <= pageCount) {
-        PageFonts.ensure(p);
-        content.page(p);
+        PageFonts.ensure(p, _edition);
+        content.page(p, _edition);
       }
     }
-    if (content.cachedPage(page) == null) {
-      content.page(page).then((_) {
+    if (content.cachedPage(page, _edition) == null) {
+      content.page(page, _edition).then((_) {
         if (mounted) setState(() {});
       });
     }
     for (final p in [page + 1, page - 1]) {
       if (p < 1 || p > pageCount || _warmed.contains(p)) continue;
       _warmed.add(p);
-      Future.wait([content.page(p), PageFonts.ensure(p), PageFonts.ensure(1)]).then((_) {
+      Future.wait([content.page(p, _edition), PageFonts.ensure(p, _edition), PageFonts.ensure(1, _edition)]).then((_) {
         if (mounted && !_turning) setState(() => _warm.add(p));
         if (_turning) _warmed.remove(p); // try again after this swipe
       });
@@ -108,7 +126,7 @@ class _MushafScreenState extends State<MushafScreen> {
     } else if (n is ScrollEndNotification) {
       _turning = false;
       Perf.turnEnd();
-      content.saveLastPage(_page.value);
+      content.saveLastPage(_page.value, _edition);
       _settled(_page.value);
     }
     return false;
@@ -131,7 +149,7 @@ class _MushafScreenState extends State<MushafScreen> {
         title: ValueListenableBuilder<int>(
           valueListenable: _page,
           builder: (context, page, _) {
-            final data = content.cachedPage(page);
+            final data = content.cachedPage(page, _edition);
             final surah = data == null ? null : content.surahs[data.surah - 1];
             return Row(
               children: [
@@ -160,7 +178,13 @@ class _MushafScreenState extends State<MushafScreen> {
                 child: ExcludeSemantics(
                   child: _WarmPage(
                     onDone: () => _warmDone(p),
-                    child: MushafPageView(content: content, page: p, selected: _selected, onTap: (_) {}),
+                    child: MushafPageView(
+                      content: content,
+                      page: p,
+                      edition: _edition,
+                      selected: _selected,
+                      onTap: (_) {},
+                    ),
                   ),
                 ),
               ),
@@ -183,6 +207,7 @@ class _MushafScreenState extends State<MushafScreen> {
                   key: ValueKey('page_${i + 1}'),
                   content: content,
                   page: i + 1,
+                  edition: _edition,
                   selected: _selected,
                   onTap: _openVerse,
                 ),
@@ -224,9 +249,11 @@ class MushafPageView extends StatefulWidget {
     required this.page,
     required this.selected,
     required this.onTap,
+    this.edition,
   });
   final Content content;
   final int page;
+  final MushafEdition? edition; // null: the one chosen in Settings
   final ValueNotifier<String?> selected;
   final void Function(PageWord) onTap;
 
@@ -242,11 +269,12 @@ class _MushafPageViewState extends State<MushafPageView> {
   void initState() {
     super.initState();
     final page = widget.page;
-    final cached = widget.content.cachedPage(page);
-    if (cached != null && PageFonts.isReady(page) && PageFonts.isReady(1)) {
+    final e = widget.edition ?? widget.content.edition;
+    final cached = widget.content.cachedPage(page, e);
+    if (cached != null && PageFonts.isReady(page, e) && PageFonts.isReady(1, e)) {
       _setData(cached);
     } else {
-      Future.wait([widget.content.page(page), PageFonts.ensure(page), PageFonts.ensure(1)]).then((r) {
+      Future.wait([widget.content.page(page, e), PageFonts.ensure(page, e), PageFonts.ensure(1, e)]).then((r) {
         if (mounted) setState(() => _setData(r[0] as PageData));
       });
     }
@@ -287,7 +315,9 @@ class _MushafPageViewState extends State<MushafPageView> {
                         builder: (context, selected, _) => _PageBody(
                           key: ValueKey('ready_${widget.page}'),
                           data: data,
-                          basmala: widget.content.basmalaGlyphs,
+                          basmala: data.edition == MushafEdition.indopak
+                              ? widget.content.indopakBasmala
+                              : widget.content.basmalaGlyphs,
                           surahs: widget.content.surahs,
                           selected: selected,
                           taps: _taps,
@@ -319,22 +349,25 @@ class _PageLayout {
   /// Each line is measured once as a paragraph at a reference size; widths
   /// scale with the font size.
   static _PageLayout of(PageData data, double width, double lineHeight) {
-    final key = '${data.page}:${width.round()}:${lineHeight.round()}';
+    final key = '${data.edition.name}:${data.page}:${width.round()}:${lineHeight.round()}';
     return _cache[key] ??= () {
       const ref = 100.0;
       final measured = <int, (double width, int gaps)>{};
       var size = double.infinity;
       for (final line in data.lines) {
         if (line.type != 'ayah' || line.centered || line.words.length < 2) continue;
+        final text = line.words.map((w) => w.glyph).join(' ');
         final tp = TextPainter(
           text: TextSpan(
-            text: line.words.map((w) => w.glyph).join(' '),
-            style: TextStyle(fontFamily: 'p${data.page}', fontSize: ref),
+            text: text,
+            style: TextStyle(fontFamily: PageFonts.family(data.edition, data.page), fontSize: ref),
           ),
           textDirection: TextDirection.rtl,
           maxLines: 1,
         )..layout();
-        measured[line.line] = (tp.width, line.words.length - 1);
+        // Word spacing is added at every space: between words, and inside the few
+        // IndoPak words written in two parts.
+        measured[line.line] = (tp.width, ' '.allMatches(text).length);
         size = math.min(size, ref * width / tp.width);
         tp.dispose();
       }
@@ -374,8 +407,14 @@ class _PageBody extends StatelessWidget {
         final lineHeight = box.maxHeight / linesPerPage;
         final layout = _PageLayout.of(data, box.maxWidth, lineHeight);
         final pal = Palette.of(context);
-        final style = TextStyle(fontFamily: 'p${data.page}', fontSize: layout.fontSize, color: pal.ink, height: 1.0);
-        final short = data.lines.length < linesPerPage; // pages 1 and 2: 8 lines, centred on the page
+        final style = TextStyle(
+          fontFamily: PageFonts.family(data.edition, data.page),
+          fontSize: layout.fontSize,
+          color: pal.ink,
+          height: 1.0,
+        );
+        // Pages 1 and 2 (8 lines in the Madinah mushaf, 7 in the IndoPak), and the IndoPak last page: centred.
+        final short = data.lines.length < linesPerPage;
         return Column(
           mainAxisAlignment: short ? MainAxisAlignment.center : MainAxisAlignment.start,
           children: [
@@ -405,7 +444,7 @@ class _PageBody extends StatelessWidget {
         return Center(
           child: Text(
             basmala.join(' '),
-            style: style.copyWith(fontFamily: 'p1', wordSpacing: size * 0.15),
+            style: style.copyWith(fontFamily: PageFonts.family(data.edition, 1), wordSpacing: size * 0.15),
             textDirection: TextDirection.rtl,
             maxLines: 1,
             softWrap: false,

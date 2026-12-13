@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'mushaf_choice/edition.dart';
 import 'perf.dart';
 
 class Surah {
@@ -18,6 +20,9 @@ class Surah {
 
 class PageWord {
   const PageWord(this.key, this.glyph, this.surah, this.ayah, this.isEnd);
+
+  /// What draws the word: its V1 glyph code (Madinah, page font) or its
+  /// IndoPak text (the IndoPak font).
   final String key, glyph;
   final int surah, ayah;
   final bool isEnd;
@@ -34,10 +39,11 @@ class PageLine {
 }
 
 class PageData {
-  PageData(this.page, this.lines, this.juz, this.surah);
+  PageData(this.page, this.lines, this.juz, this.surah, {this.edition = MushafEdition.madinah});
   final int page;
   final List<PageLine> lines;
   final int juz, surah;
+  final MushafEdition edition;
 }
 
 class VerseWord {
@@ -163,6 +169,16 @@ class LanePassage {
 class Content {
   Content._(this.db, this.prefs, this._dir, this._laneHash, this._hadithHash);
 
+  /// A content database for widget tests: no Lane or hadith files.
+  @visibleForTesting
+  static Future<Content> forTest(Database db, SharedPreferences prefs, List<Surah> surahs) async {
+    final c = Content._(db, prefs, '', null, null);
+    c.surahs = surahs;
+    c.collections = const [];
+    await c._loadBasmala();
+    return c;
+  }
+
   final Database db;
   final SharedPreferences prefs;
   final String _dir;
@@ -174,7 +190,9 @@ class Content {
   late final List<HadithCollection> collections;
   late final List<Surah> surahs;
   late final List<String> _basmala;
-  final Map<int, PageData> _pages = {};
+  List<String> _indopakBasmala = const [];
+  Map<int, int> _indopakSurahPage = const {};
+  final Map<MushafEdition, Map<int, PageData>> _pages = {};
 
   static Future<Content> open() async {
     final sw = Stopwatch()..start();
@@ -229,25 +247,100 @@ class Content {
         for (final r in await db.rawQuery('SELECT id, name_ar, name_en FROM hadith_collection ORDER BY death_ah'))
           HadithCollection(r['id'] as String, r['name_ar'] as String, r['name_en'] as String),
     ];
+    await _loadBasmala();
+  }
+
+  Future<void> _loadBasmala() async {
     _basmala = [
       for (final r in await db.rawQuery(
         "SELECT glyph_v1 FROM word WHERE surah = 1 AND ayah = 1 AND kind = 'word' ORDER BY position",
       ))
         r['glyph_v1'] as String,
     ];
+    final hasIndopak = (await db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'indopak_word'"))
+        .isNotEmpty;
+    if (!hasIndopak) return;
+    _indopakBasmala = [
+      for (final r in await db.rawQuery(
+        'SELECT i.text FROM word w JOIN indopak_word i USING (qul_id) '
+        "WHERE w.surah = 1 AND w.ayah = 1 AND w.kind = 'word' ORDER BY w.position",
+      ))
+        r['text'] as String,
+    ];
+    _indopakSurahPage = {
+      for (final r in await db.rawQuery("SELECT surah, page FROM indopak_line WHERE line_type = 'surah_name'"))
+        r['surah'] as int: r['page'] as int,
+    };
   }
+
+  /// The mushaf the reader chose (Settings.mushaf, the same preference).
+  MushafEdition get edition => MushafEdition.fromName(prefs.getString('mushaf')) ?? MushafEdition.madinah;
 
   /// Glyphs of the basmala, drawn with page 1's font.
   List<String> get basmalaGlyphs => _basmala;
 
-  int? get lastPage => prefs.getInt('last_page');
-  void saveLastPage(int page) => prefs.setInt('last_page', page);
+  /// The basmala's words in the IndoPak spelling, drawn with the IndoPak font.
+  List<String> get indopakBasmala => _indopakBasmala;
 
-  PageData? cachedPage(int page) => _pages[page];
+  /// The basmala as Unicode text in [e]'s spelling (KFGQPC Hafs text or IndoPak text), for previews.
+  Future<String> basmalaText(MushafEdition e) async {
+    if (e == MushafEdition.indopak) return _indopakBasmala.join(' ');
+    final rows = await db.rawQuery(
+      "SELECT text FROM word WHERE surah = 1 AND ayah = 1 AND kind = 'word' ORDER BY position",
+    );
+    return rows.map((r) => r['text'] as String).join(' ');
+  }
 
-  Future<PageData> page(int page) async {
-    final hit = _pages[page];
+  // Each method below works on the mushaf chosen in Settings, or on [e] when a caller passes one
+  // (a study plan keeps its own mushaf, whatever the setting says later).
+
+  /// The page surah [s] starts on.
+  int startPage(Surah s, [MushafEdition? e]) =>
+      (e ?? edition) == MushafEdition.indopak ? _indopakSurahPage[s.id] ?? 1 : s.startPage;
+
+  /// The last page read (each mushaf keeps its own).
+  int? get lastPage => prefs.getInt(_lastPageKey(edition));
+  void saveLastPage(int page, [MushafEdition? e]) => prefs.setInt(_lastPageKey(e ?? edition), page);
+  static String _lastPageKey(MushafEdition e) => e == MushafEdition.indopak ? 'last_page_indopak' : 'last_page';
+
+  PageData? cachedPage(int page, [MushafEdition? e]) => _pages[e ?? edition]?[page];
+
+  /// Page [page]: its lines and the words on each.
+  Future<PageData> page(int page, [MushafEdition? edition]) async {
+    final e = edition ?? this.edition;
+    final cache = _pages.putIfAbsent(e, () => {});
+    final hit = cache[page];
     if (hit != null) return hit;
+    final data = e == MushafEdition.indopak ? await _indopakPage(page) : await _madinahPage(page);
+    if (cache.length > 40) cache.remove(cache.keys.first);
+    return cache[page] = data;
+  }
+
+  Future<PageData> _indopakPage(int page) async {
+    final lines = [
+      for (final r in await db.rawQuery(
+        'SELECT line, line_type, is_centered, surah FROM indopak_line WHERE page = ? ORDER BY line',
+        [page],
+      ))
+        PageLine(r['line'] as int, r['line_type'] as String, r['is_centered'] == 1, r['surah'] as int?),
+    ];
+    final byLine = {for (final l in lines) l.line: l};
+    int? firstSurah;
+    for (final r in await db.rawQuery(
+      'SELECT w.key, i.text, w.surah, w.ayah, w.kind, i.line FROM indopak_word i JOIN word w USING (qul_id) '
+      'WHERE i.page = ? ORDER BY i.line, i.qul_id',
+      [page],
+    )) {
+      firstSurah ??= r['surah'] as int;
+      byLine[r['line'] as int]!.words.add(
+        PageWord(r['key'] as String, r['text'] as String, r['surah'] as int, r['ayah'] as int, r['kind'] == 'ayah_end'),
+      );
+    }
+    final juz = await db.rawQuery('SELECT max(juz) j FROM indopak_juz WHERE page <= ?', [page]);
+    return PageData(page, lines, juz.first['j'] as int? ?? 1, firstSurah ?? 1, edition: MushafEdition.indopak);
+  }
+
+  Future<PageData> _madinahPage(int page) async {
     final lines = [
       for (final r in await db.rawQuery(
         'SELECT line, line_type, is_centered, surah FROM mushaf_line WHERE page = ? ORDER BY line',
@@ -271,14 +364,18 @@ class Content {
       );
     }
     final first = await db.rawQuery('SELECT juz, surah FROM ayah WHERE page = ? ORDER BY surah, ayah LIMIT 1', [page]);
-    final data = PageData(page, lines, first.first['juz'] as int, first.first['surah'] as int);
-    if (_pages.length > 40) _pages.remove(_pages.keys.first);
-    return _pages[page] = data;
+    return PageData(page, lines, first.first['juz'] as int, first.first['surah'] as int);
   }
 
-  Future<int> pageOfAyah(int surah, int ayah) async {
-    final r = await db.rawQuery('SELECT page FROM ayah WHERE surah = ? AND ayah = ?', [surah, ayah]);
-    return r.isEmpty ? 0 : r.first['page'] as int;
+  /// The page ayah [surah]:[ayah] starts on; 0 if there is no such ayah.
+  Future<int> pageOfAyah(int surah, int ayah, [MushafEdition? e]) async {
+    final r = (e ?? edition) == MushafEdition.indopak
+        ? await db.rawQuery(
+            'SELECT min(i.page) page FROM word w JOIN indopak_word i USING (qul_id) WHERE w.surah = ? AND w.ayah = ?',
+            [surah, ayah],
+          )
+        : await db.rawQuery('SELECT page FROM ayah WHERE surah = ? AND ayah = ?', [surah, ayah]);
+    return r.isEmpty ? 0 : r.first['page'] as int? ?? 0;
   }
 
   Future<VerseData> verse(int surah, int ayah) async {

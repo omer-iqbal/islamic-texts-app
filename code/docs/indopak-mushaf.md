@@ -1,8 +1,9 @@
 # IndoPak mushaf (610 pages): research and decisions
 
 Status, 2026-12-13: **the user chose A (KFGQPC Nastaleeq) and approved the
-region list.** The files are downloaded and measured (see "Measured"). Phase 2
-is next. The Madinah mushaf (QUL qpc-hafs text,
+region list.** The files are downloaded and measured (see "Measured"). The
+pipeline (script 12) and the app (first-launch choice, Settings row,
+IndoPak pages) are built; see "Phase 2". The Madinah mushaf (QUL qpc-hafs text,
 V1 layout, V1 page fonts) stays as it is; the IndoPak mushaf is added beside it.
 
 ## The user's request and decisions
@@ -221,19 +222,47 @@ For choice B, instead (or as well, to compare the counts):
   `app_bundle.py` copies the tables into the app's `content.sqlite` and the
   font to `assets/fonts/indopak.ttf`. The font still has to be declared in
   `pubspec.yaml`.
-- **App:** the page view draws IndoPak pages with the one Unicode font,
-  justified with the per-line word spacing the V1 pages already use. The
-  code goes in new files under `code/app/lib/src/mushaf_choice/`, with
-  small claimed edits to `mushaf.dart` after session A's commits. Other
-  changes:
-  - a first-launch chooser, with the region's choice preselected;
-  - a `mushaf` setting in `settings.dart`;
-  - a row on session A's Settings page;
-  - the reading position kept by ayah, so that switching mushaf opens the
-    same place.
+- **App (built 2026-12-13).**
+  - **The choice.** `Settings.mushaf` keeps it in the `mushaf` preference,
+    which is unset until the reader chooses. `Content.edition` reads the
+    same preference, so page loading follows the setting without extra
+    wiring.
+  - **First launch.** `StartScreen` shows `MushafChoiceScreen`
+    (`lib/src/mushaf_choice/chooser.dart`) while no choice is saved. It
+    preselects `regionDefault(platformDispatcher.locales)`
+    (`edition.dart`): the IndoPak regions from the primary locale's
+    country, or an Urdu, Sindhi or Kashmiri phone language. Each option
+    shows the basmala in its own script.
+  - **Settings.** A "Mushaf" row (`MushafChoiceControl`) heads the Reading
+    section.
+  - **Content.** `page(p)` reads `indopak_line`/`indopak_word` for IndoPak.
+    The juz comes from `indopak_juz`. Each mushaf has its own page cache and
+    its own last page (`last_page_indopak`). `pageOfAyah` and
+    `startPage(surah)` follow the edition.
+  - **Mushaf screen.** `MushafScreen(edition: ...)` takes the mushaf to show.
+    Without it, the screen shows the one chosen in Settings. A study plan
+    passes its own (session E: a plan keeps the mushaf it was made with);
+    nothing is written back to the setting. `page` is a page of that
+    mushaf, and the page count comes from the edition. The `Content` page
+    methods take the same optional edition. Stable ids for storing a
+    choice: `MushafEdition.name`, `'madinah'` or `'indopak'`, read back
+    with `MushafEdition.fromName`. IndoPak pages are drawn with the
+    `IndoPak` font family (`assets/fonts/indopak.ttf`, in `pubspec.yaml`);
+    no fonts load per page. Lines are justified the same way as V1 lines. The
+    spacing counts every space, including the inner space of the 7
+    two-part IndoPak words.
+  - **Not yet edition-aware.** The Contextual view (session A's
+    `contextual/`) finds a page's first ayah through `ayah.page`, so a
+    "Continue reading" from an IndoPak page lands near, but not exactly
+    on, the right ruku.
 - **Study plans:** `study/layout.dart` (session E) hard-codes 15 lines and
   reads `word.page`/`word.line`. The IndoPak layout also has 15 lines a
   page, on 610 pages, with different page breaks. It needs a source for
   each mushaf: `indopak_word.page`/`line` instead of `word.page`/`line`.
-- **Checks:** unit tests for script 12 (done); widget tests for the chooser, the setting
-  and an IndoPak page; the gate; a phone check of both mushafs.
+- **Checks:**
+  - `test_12_indopak_layout.py`;
+  - `test/mushaf_choice_test.dart`: the region default, the chooser, the
+    Settings row, content per edition, and an IndoPak page's words and taps;
+  - `integration_test/perf_test.dart`: an IndoPak flow (pages 1-3, a verse,
+    page 610). It sets the mushaf for each test and restores the phone's
+    own choice afterwards.

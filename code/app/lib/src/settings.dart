@@ -5,6 +5,8 @@ import 'app.dart';
 import 'content.dart';
 import 'contextual/contextual_settings.dart';
 import 'contextual/divisions.dart';
+import 'mushaf_choice/chooser.dart';
+import 'mushaf_choice/edition.dart';
 
 /// The reader's settings (plan section 9.1): theme and two text sizes,
 /// kept in shared preferences. Screens read them with [Settings.of], so a
@@ -36,6 +38,15 @@ class Settings extends ChangeNotifier {
   double get englishSize => _prefs.getDouble('english_size') ?? englishDefault;
   set englishSize(double v) {
     _prefs.setDouble('english_size', v);
+    notifyListeners();
+  }
+
+  /// The mushaf the reader chose on first launch; null until then. Content
+  /// reads the same 'mushaf' preference (Content.edition).
+  MushafEdition? get mushafChoice => MushafEdition.fromName(_prefs.getString('mushaf'));
+  MushafEdition get mushaf => mushafChoice ?? MushafEdition.madinah;
+  set mushaf(MushafEdition e) {
+    _prefs.setString('mushaf', e.name);
     notifyListeners();
   }
 
@@ -205,6 +216,8 @@ class SettingsScreen extends StatelessWidget {
             SettingsSection(
               title: 'Reading',
               children: [
+                const MushafChoiceControl(),
+                const SizedBox(height: 16),
                 const ReadingViewControl(),
                 if (source != null) DivisionControl(source: source),
               ],

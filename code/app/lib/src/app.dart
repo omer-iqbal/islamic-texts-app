@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'content.dart';
+import 'mushaf_choice/chooser.dart';
+import 'mushaf_choice/edition.dart';
 import 'perf.dart';
 import 'settings.dart';
 import 'home.dart';
@@ -38,7 +40,8 @@ class StudyApp extends StatelessWidget {
 }
 
 /// Opens the content database, then shows the home screen (Quran and hadith collections). On first launch
-/// this includes copying the core database out of the APK.
+/// this includes copying the core database out of the APK, and the reader chooses the mushaf (the
+/// phone's region preselects one).
 class StartScreen extends StatefulWidget {
   const StartScreen({super.key});
 
@@ -48,6 +51,7 @@ class StartScreen extends StatefulWidget {
 
 class _StartScreenState extends State<StartScreen> {
   late final Future<Content> _content = Content.open();
+  bool _chosen = false;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +62,13 @@ class _StartScreenState extends State<StartScreen> {
           return Scaffold(body: Center(child: Text('Could not open the content database:\n${snap.error}')));
         }
         if (!snap.hasData) return const Scaffold(body: SizedBox.shrink());
+        if (!_chosen && Settings.of(context).mushafChoice == null) {
+          return MushafChoiceScreen(
+            content: snap.data!,
+            suggested: regionDefault(WidgetsBinding.instance.platformDispatcher.locales),
+            onChosen: () => setState(() => _chosen = true),
+          );
+        }
         Perf.afterFrame('home_since_main', Perf.sinceMain);
         // Lane and the hadith database are copied in the background once home is up.
         Future.delayed(const Duration(seconds: 2), () async {

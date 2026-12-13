@@ -79,6 +79,10 @@ flutter:
     - family: SurahHeader
       fonts:
         - asset: assets/fonts/surah_header.ttf
+    # IndoPak mushaf pages (KFGQPC Nastaleeq, lib/src/mushaf.dart), written by app_bundle.py.
+    - family: IndoPak
+      fonts:
+        - asset: assets/fonts/indopak.ttf
     # Urdu text (lib/src/urdu.dart). Tracked, not generated; licence beside it.
     - family: NotoNastaliqUrdu
       fonts:

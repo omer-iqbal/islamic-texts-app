@@ -53,7 +53,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
         await _open(page: page);
       case SurahQuery() || NameQuery():
         final v = _visible;
-        if (v.length == 1) await _open(page: v.first.startPage, surah: v.first.id);
+        if (v.length == 1) await _open(page: content.startPage(v.first), surah: v.first.id);
     }
   }
 
@@ -121,7 +121,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
           // In RTL: number, the name in calligraphy, then the details at the far (left) end.
           return InkWell(
             key: ValueKey('surah_${s.id}'),
-            onTap: () => _open(page: s.startPage, surah: s.id),
+            onTap: () => _open(page: content.startPage(s), surah: s.id),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(
@@ -132,7 +132,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      '${s.nameLatin}\n${s.nameEn}\n${s.ayahCount} ayahs \u00B7 ${s.meccan ? 'Meccan' : 'Medinan'} \u00B7 p. ${s.startPage}',
+                      '${s.nameLatin}\n${s.nameEn}\n${s.ayahCount} ayahs \u00B7 ${s.meccan ? 'Meccan' : 'Medinan'} \u00B7 p. ${content.startPage(s)}',
                       textDirection: TextDirection.ltr,
                       textAlign: TextAlign.left,
                       maxLines: 3,

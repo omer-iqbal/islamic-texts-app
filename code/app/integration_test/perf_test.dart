@@ -16,8 +16,10 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/app.dart';
 import 'package:mushaf_study/src/mushaf.dart';
+import 'package:mushaf_study/src/mushaf_choice/edition.dart';
 import 'package:mushaf_study/src/perf.dart';
 import 'package:mushaf_study/src/settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> pumpUntil(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 30)}) async {
   final end = DateTime.now().add(timeout);
@@ -131,13 +133,22 @@ const recordTimeline = bool.fromEnvironment('PERF_TIMELINE');
 Future<void> measure(IntegrationTestWidgetsFlutterBinding binding, String reportKey, Future<void> Function() action) =>
     recordTimeline ? binding.watchPerformance(action, reportKey: reportKey) : action();
 
+/// Shows [edition]'s pages for this test, and puts back the reader's own
+/// choice afterwards (phone checks keep the app's data).
+Future<Settings> useMushaf(MushafEdition edition) async {
+  final prefs = await SharedPreferences.getInstance();
+  final before = prefs.getString('mushaf');
+  addTearDown(() => before == null ? prefs.remove('mushaf') : prefs.setString('mushaf', before));
+  return (await Settings.load())..mushaf = edition;
+}
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets('prototype flow: surah list, pages 1, 2, 50, 604, verse and word', (tester) async {
     Perf.start();
-    await tester.pumpWidget(StudyApp(settings: await Settings.load()));
+    await tester.pumpWidget(StudyApp(settings: await useMushaf(MushafEdition.madinah)));
     await pumpUntil(tester, find.byKey(const ValueKey('home_quran')));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('home_quran')));
@@ -199,5 +210,34 @@ void main() {
       await closeTop(tester);
       await closeTop(tester);
     });
+  });
+
+  testWidgets('IndoPak mushaf: pages 1 to 3, a verse, and page 610', (tester) async {
+    await tester.pumpWidget(StudyApp(settings: await useMushaf(MushafEdition.indopak)));
+    await pumpUntil(tester, find.byKey(const ValueKey('home_quran')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('home_quran')));
+    await pumpUntil(tester, find.byKey(const ValueKey('surah_1')));
+    await settle(tester);
+
+    await tester.tap(find.byKey(const ValueKey('surah_1')));
+    await pumpUntilWord(tester, '1:1:1');
+    await settle(tester);
+    expect(currentPage(), 1);
+    await turn(tester, 2);
+    await turn(tester, -1); // page 2: al-Baqara's header, basmala and first ayahs
+    await tapWord(tester, '2:2:2');
+    await pumpUntil(tester, find.byKey(const ValueKey('vw_2:2:2')));
+    await settle(tester);
+    await closeTop(tester);
+    await closeTop(tester);
+
+    await openSurah(tester, 113, '113:1:1'); // page 610, the last
+    expect(currentPage(), 610);
+    await tapWord(tester, '114:1:1');
+    await pumpUntil(tester, find.byKey(const ValueKey('vw_114:1:1')));
+    await settle(tester);
+    await closeTop(tester);
+    await closeTop(tester);
   });
 }

@@ -1,0 +1,306 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/content.dart';
+import 'package:mushaf_study/src/mushaf.dart';
+import 'package:mushaf_study/src/mushaf_choice/chooser.dart';
+import 'package:mushaf_study/src/mushaf_choice/edition.dart';
+import 'package:mushaf_study/src/settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+const surahs = [Surah(1, 2, true, 1, 'A', 'First', 'The first'), Surah(2, 1, false, 1, 'B', 'Second', 'The second')];
+
+/// Surah 1 (two ayahs of one word) and surah 2 (one ayah of two words), with
+/// their ayah-end markers. Madinah: everything on page 1. IndoPak: surah 1 on
+/// page 1, surah 2 on page 2 under its header and basmala.
+Future<Database> makeDb() async {
+  final db = await databaseFactoryFfiNoIsolate.openDatabase(inMemoryDatabasePath);
+  await db.execute(
+    'CREATE TABLE word (key TEXT, qul_id INT, surah INT, ayah INT, position INT, kind TEXT, text TEXT, '
+    'page INT, line INT, glyph_v1 TEXT)',
+  );
+  await db.execute('CREATE TABLE ayah (surah INT, ayah INT, page INT, juz INT)');
+  await db.execute(
+    'CREATE TABLE mushaf_line (page INT, line INT, line_type TEXT, is_centered INT, surah INT, '
+    'first_word_key TEXT, last_word_key TEXT)',
+  );
+  await db.execute('CREATE TABLE indopak_word (qul_id INT PRIMARY KEY, page INT, line INT, text TEXT)');
+  await db.execute(
+    'CREATE TABLE indopak_line (page INT, line INT, line_type TEXT, is_centered INT, surah INT, '
+    'first_word_key TEXT, last_word_key TEXT)',
+  );
+  await db.execute('CREATE TABLE indopak_juz (juz INT, surah INT, ayah INT, page INT)');
+  final b = db.batch();
+  var id = 0;
+  void word(int s, int a, int pos, String kind, int madinahLine, int ipPage, int ipLine) {
+    id++;
+    final key = '$s:$a:$pos';
+    b.insert('word', {
+      'key': key,
+      'qul_id': id,
+      'surah': s,
+      'ayah': a,
+      'position': pos,
+      'kind': kind,
+      'text': 'h$key',
+      'page': 1,
+      'line': madinahLine,
+      'glyph_v1': 'g$key',
+    });
+    b.insert('indopak_word', {'qul_id': id, 'page': ipPage, 'line': ipLine, 'text': 'i$key'});
+  }
+
+  word(1, 1, 1, 'word', 2, 1, 2);
+  word(1, 1, 2, 'ayah_end', 2, 1, 2);
+  word(1, 2, 1, 'word', 3, 1, 3);
+  word(1, 2, 2, 'ayah_end', 3, 1, 3);
+  word(2, 1, 1, 'word', 6, 2, 3);
+  word(2, 1, 2, 'word', 6, 2, 3);
+  word(2, 1, 3, 'ayah_end', 6, 2, 3);
+  for (final (s, a) in [(1, 1), (1, 2), (2, 1)]) {
+    b.insert('ayah', {'surah': s, 'ayah': a, 'page': 1, 'juz': 1});
+  }
+  for (final (p, l, t, s, f, la) in [
+    (1, 1, 'surah_name', 1, null, null),
+    (1, 2, 'ayah', null, '1:1:1', '1:1:2'),
+    (1, 3, 'ayah', null, '1:2:1', '1:2:2'),
+    (1, 4, 'surah_name', 2, null, null),
+    (1, 5, 'basmallah', null, null, null),
+    (1, 6, 'ayah', null, '2:1:1', '2:1:3'),
+  ]) {
+    b.insert('mushaf_line', {
+      'page': p,
+      'line': l,
+      'line_type': t,
+      'is_centered': 0,
+      'surah': s,
+      'first_word_key': f,
+      'last_word_key': la,
+    });
+  }
+  for (final (p, l, t, s) in [
+    (1, 1, 'surah_name', 1),
+    (1, 2, 'ayah', null),
+    (1, 3, 'ayah', null),
+    (2, 1, 'surah_name', 2),
+    (2, 2, 'basmallah', null),
+    (2, 3, 'ayah', null),
+  ]) {
+    b.insert('indopak_line', {'page': p, 'line': l, 'line_type': t, 'is_centered': t == 'ayah' ? 0 : 1, 'surah': s});
+  }
+  b.insert('indopak_juz', {'juz': 1, 'surah': 1, 'ayah': 1, 'page': 1});
+  b.insert('indopak_juz', {'juz': 2, 'surah': 2, 'ayah': 1, 'page': 2});
+  await b.commit(noResult: true);
+  return db;
+}
+
+Future<Widget> app(Settings settings, Widget child) async => MaterialApp(
+  theme: themeFor(Palette.light, Brightness.light),
+  home: SettingsScope(settings: settings, child: child),
+);
+
+void main() {
+  group('region default', () {
+    test('IndoPak regions and languages; Madinah elsewhere', () {
+      expect(regionDefault(const [Locale('en', 'PK')]), MushafEdition.indopak);
+      expect(regionDefault(const [Locale('hi', 'IN')]), MushafEdition.indopak);
+      expect(regionDefault(const [Locale('bn', 'BD')]), MushafEdition.indopak);
+      expect(regionDefault(const [Locale('en', 'za')]), MushafEdition.indopak);
+      expect(regionDefault(const [Locale('ur', 'GB')]), MushafEdition.indopak, reason: 'Urdu in any region');
+      expect(regionDefault(const [Locale('en', 'GB'), Locale('ur')]), MushafEdition.indopak);
+      expect(regionDefault(const [Locale('en', 'GB')]), MushafEdition.madinah);
+      expect(regionDefault(const [Locale('ar', 'SA')]), MushafEdition.madinah);
+      expect(regionDefault(const [Locale('en')]), MushafEdition.madinah);
+      expect(regionDefault(const []), MushafEdition.madinah);
+    });
+  });
+
+  group('choice and setting', () {
+    late Database db;
+    late Settings settings;
+    late Content content;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      settings = await Settings.load();
+      db = await makeDb();
+      content = await Content.forTest(db, await SharedPreferences.getInstance(), surahs);
+    });
+    tearDown(() => db.close());
+
+    test('not chosen until saved; the choice persists', () async {
+      expect(settings.mushafChoice, isNull);
+      expect(settings.mushaf, MushafEdition.madinah);
+      settings.mushaf = MushafEdition.indopak;
+      final again = await Settings.load();
+      expect(again.mushafChoice, MushafEdition.indopak);
+      expect(content.edition, MushafEdition.indopak, reason: 'Content reads the same preference');
+    });
+
+    testWidgets('first launch: the suggestion is preselected; Continue saves the choice', (tester) async {
+      var chosen = 0;
+      await tester.pumpWidget(
+        await app(
+          settings,
+          MushafChoiceScreen(content: content, suggested: MushafEdition.indopak, onChosen: () => chosen++),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Suggested for your region'), findsOneWidget);
+      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+      final preview = tester.widget<Text>(find.byKey(const ValueKey('mushaf_preview_indopak')));
+      expect(preview.data, 'i1:1:1');
+      expect(preview.style!.fontFamily, 'IndoPak');
+      expect(tester.widget<Text>(find.byKey(const ValueKey('mushaf_preview_madinah'))).data, 'h1:1:1');
+
+      await tester.tap(find.byKey(const ValueKey('mushaf_continue')));
+      expect(settings.mushafChoice, MushafEdition.indopak);
+      expect(chosen, 1);
+    });
+
+    testWidgets('first launch: the reader can pick the other mushaf', (tester) async {
+      await tester.pumpWidget(
+        await app(settings, MushafChoiceScreen(content: content, suggested: MushafEdition.indopak, onChosen: () {})),
+      );
+      await tester.tap(find.byKey(const ValueKey('mushaf_madinah')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('mushaf_continue')));
+      expect(settings.mushafChoice, MushafEdition.madinah);
+    });
+
+    testWidgets('Settings row changes the mushaf', (tester) async {
+      settings.mushaf = MushafEdition.madinah;
+      await tester.pumpWidget(await app(settings, const SettingsScreen()));
+      expect(find.text('Mushaf'), findsOneWidget);
+      await tester.tap(find.text('IndoPak'));
+      await tester.pump();
+      expect(settings.mushaf, MushafEdition.indopak);
+      expect(find.text(MushafEdition.indopak.description), findsOneWidget);
+    });
+  });
+
+  group('content follows the chosen mushaf', () {
+    late Database db;
+    late Content content;
+    late Settings settings;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      settings = await Settings.load();
+      db = await makeDb();
+      content = await Content.forTest(db, await SharedPreferences.getInstance(), surahs);
+    });
+    tearDown(() => db.close());
+
+    test('pages, page of an ayah, surah start page and last page', () async {
+      settings.mushaf = MushafEdition.madinah;
+      final m = await content.page(1);
+      expect(m.edition, MushafEdition.madinah);
+      expect([for (final l in m.lines) l.type], ['surah_name', 'ayah', 'ayah', 'surah_name', 'basmallah', 'ayah']);
+      expect(m.lines[5].words.map((w) => w.glyph), ['g2:1:1', 'g2:1:2', 'g2:1:3']);
+      expect(await content.pageOfAyah(2, 1), 1);
+      expect(content.startPage(surahs[1]), 1);
+      content.saveLastPage(1);
+
+      settings.mushaf = MushafEdition.indopak;
+      expect(content.cachedPage(1), isNull, reason: 'each mushaf has its own page cache');
+      final p2 = await content.page(2);
+      expect(p2.edition, MushafEdition.indopak);
+      expect([for (final l in p2.lines) l.type], ['surah_name', 'basmallah', 'ayah']);
+      expect(
+        [for (final w in p2.lines[2].words) (w.key, w.glyph, w.isEnd)],
+        [('2:1:1', 'i2:1:1', false), ('2:1:2', 'i2:1:2', false), ('2:1:3', 'i2:1:3', true)],
+      );
+      expect((p2.juz, p2.surah), (2, 2));
+      expect(await content.pageOfAyah(2, 1), 2);
+      expect(await content.pageOfAyah(9, 9), 0);
+      expect(content.startPage(surahs[1]), 2);
+      expect(content.indopakBasmala, ['i1:1:1']);
+      expect(content.lastPage, isNull, reason: 'the IndoPak mushaf keeps its own last page');
+      content.saveLastPage(2);
+      settings.mushaf = MushafEdition.madinah;
+      expect(content.lastPage, 1);
+    });
+
+    test('a caller can ask for either mushaf, whatever the setting', () async {
+      settings.mushaf = MushafEdition.madinah;
+      final ip = await content.page(2, MushafEdition.indopak);
+      expect(ip.edition, MushafEdition.indopak);
+      expect(content.cachedPage(2), isNull, reason: 'the setting still says Madinah');
+      expect(content.cachedPage(2, MushafEdition.indopak), same(ip));
+      expect(await content.pageOfAyah(2, 1, MushafEdition.indopak), 2);
+      expect(content.startPage(surahs[1], MushafEdition.indopak), 2);
+      content.saveLastPage(2, MushafEdition.indopak);
+      expect(content.lastPage, isNull, reason: 'the Madinah last page is untouched');
+      expect(settings.mushaf, MushafEdition.madinah, reason: 'nothing is written back to the setting');
+      expect(MushafEdition.fromName('indopak'), MushafEdition.indopak);
+      expect([for (final e in MushafEdition.values) e.name], ['madinah', 'indopak'], reason: 'stable ids plans store');
+    });
+
+    testWidgets('a page passed its own mushaf draws it, whatever the setting', (tester) async {
+      settings.mushaf = MushafEdition.madinah;
+      await tester.runAsync(() => content.page(2, MushafEdition.indopak));
+      await tester.pumpWidget(
+        await app(
+          settings,
+          Scaffold(
+            body: MushafPageView(
+              content: content,
+              page: 2,
+              edition: MushafEdition.indopak,
+              selected: ValueNotifier(null),
+              onTap: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final rich = tester.widget<RichText>(
+        find.descendant(of: find.byKey(const ValueKey('line_2_3')), matching: find.byType(RichText)),
+      );
+      expect(rich.text.style!.fontFamily, 'IndoPak');
+    });
+
+    testWidgets('an IndoPak page: header, basmala and tappable words in the IndoPak font', (tester) async {
+      settings.mushaf = MushafEdition.indopak;
+      await tester.runAsync(() => content.page(2));
+      final tapped = <String>[];
+      await tester.pumpWidget(
+        await app(
+          settings,
+          Scaffold(
+            body: MushafPageView(
+              content: content,
+              page: 2,
+              selected: ValueNotifier(null),
+              onTap: (w) => tapped.add(w.key),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('line_2_1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('line_2_3')), findsOneWidget);
+      final rich = tester.widget<RichText>(
+        find.descendant(of: find.byKey(const ValueKey('line_2_3')), matching: find.byType(RichText)),
+      );
+      expect(rich.text.style!.fontFamily, 'IndoPak');
+      final words = <WordSpan>[];
+      rich.text.visitChildren((s) {
+        if (s is WordSpan) words.add(s);
+        return true;
+      });
+      expect(
+        [for (final w in words) (w.wordKey, w.text)],
+        [('2:1:1', 'i2:1:1'), ('2:1:2', 'i2:1:2'), ('2:1:3', 'i2:1:3')],
+      );
+      (words[1].recognizer! as TapGestureRecognizer).onTap!();
+      expect(tapped, ['2:1:2']);
+      final basmala = tester.widget<Text>(
+        find.descendant(of: find.byKey(const ValueKey('line_2_2')), matching: find.byType(Text)),
+      );
+      expect((basmala.data, basmala.style!.fontFamily), ('i1:1:1', 'IndoPak'));
+    });
+  });
+}
