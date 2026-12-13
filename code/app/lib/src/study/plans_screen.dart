@@ -13,6 +13,51 @@ import 'study.dart';
 /// Where backups go on the phone: the shared Downloads folder.
 const backupDir = '/storage/emulated/0/Download';
 
+/// Opens a plan: its schedule, or its reading log.
+Future<void> openPlan(BuildContext context, StudyEnv env, String planId) async {
+  final plan = await env.store.plan(planId);
+  if (plan == null || !context.mounted) return;
+  await Navigator.of(context).push(
+    SlideFromRight((_) => plan.isLog ? LogPlanScreen(env: env, planId: planId) : PlanScreen(env: env, planId: planId)),
+  );
+}
+
+/// Asks which kind of plan (a schedule, or a free-form reading log), makes
+/// it, and opens it.
+Future<void> newPlan(BuildContext context, StudyEnv env) async {
+  final log = await showModalBottomSheet<bool>(
+    context: context,
+    builder: (context) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const ValueKey('new_scheduled'),
+              leading: const Icon(Icons.calendar_month_outlined),
+              title: const Text('A plan with a schedule'),
+              subtitle: const Text('Read a part of the Quran, or all of it, a little each day.'),
+              onTap: () => Navigator.of(context).pop(false),
+            ),
+            ListTile(
+              key: const ValueKey('new_log'),
+              leading: const Icon(Icons.edit_note),
+              title: const Text('A free-form reading log'),
+              subtitle: const Text('Read any page or ruku, in any order, and keep a log of it.'),
+              onTap: () => Navigator.of(context).pop(true),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (log == null || !context.mounted) return;
+  final id = await Navigator.of(context)
+      .push<String>(SlideFromRight((_) => log ? NewLogPlanScreen(env: env) : NewPlanScreen(env: env)));
+  if (id != null && context.mounted) await openPlan(context, env, id);
+}
+
 /// The study plans, each with today's reading and reviews in one line.
 class PlansScreen extends StatefulWidget {
   const PlansScreen({super.key, required this.env, this.backupTo = backupDir, this.pickFile, this.restore});
@@ -58,50 +103,9 @@ class _PlansScreenState extends State<PlansScreen> {
     super.dispose();
   }
 
-  Future<void> _open(String planId) async {
-    final plan = await env.store.plan(planId);
-    if (plan == null || !mounted) return;
-    await Navigator.of(context).push(
-      SlideFromRight(
-        (_) => plan.isLog ? LogPlanScreen(env: env, planId: planId) : PlanScreen(env: env, planId: planId),
-      ),
-    );
-  }
+  Future<void> _open(String planId) => openPlan(context, env, planId);
 
-  /// A plan with a schedule, or a free-form reading log.
-  Future<void> _new() async {
-    final log = await showModalBottomSheet<bool>(
-      context: context,
-      builder: (context) => Directionality(
-        textDirection: TextDirection.ltr,
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                key: const ValueKey('new_scheduled'),
-                leading: const Icon(Icons.calendar_month_outlined),
-                title: const Text('A plan with a schedule'),
-                subtitle: const Text('Read a part of the Quran, or all of it, a little each day.'),
-                onTap: () => Navigator.of(context).pop(false),
-              ),
-              ListTile(
-                key: const ValueKey('new_log'),
-                leading: const Icon(Icons.edit_note),
-                title: const Text('A free-form reading log'),
-                subtitle: const Text('Read any page or ruku, in any order, and keep a log of it.'),
-                onTap: () => Navigator.of(context).pop(true),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (log == null || !mounted) return;
-    final id = await Navigator.of(context)
-        .push<String>(SlideFromRight((_) => log ? NewLogPlanScreen(env: env) : NewPlanScreen(env: env)));
-    if (id != null && mounted) await _open(id);
-  }
+  Future<void> _new() => newPlan(context, env);
 
   Future<void> _backup() async {
     String message;

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../content.dart';
 import '../mushaf.dart';
+import 'home_section.dart';
 import 'plans_screen.dart';
 import 'store.dart';
 import 'study.dart';
@@ -37,6 +38,10 @@ Future<void> openStudy(BuildContext context, Content content) async {
     );
   }
 }
+
+/// Home's study section: today's reading for each plan, and a new plan.
+Widget studyHome(Content content) =>
+    StudyHomeSection(env: () => Study.env(content, mushafOpener(content)), openPlans: (c) => openStudy(c, content));
 
 const _files = MethodChannel('mushaf_study/files');
 

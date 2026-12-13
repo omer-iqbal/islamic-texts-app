@@ -7,6 +7,7 @@ import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/study/entry.dart';
 import 'package:mushaf_study/src/study/layout.dart';
 import 'package:mushaf_study/src/study/new_plan_screen.dart';
+import 'package:mushaf_study/src/study/home_section.dart';
 import 'package:mushaf_study/src/study/plan_screen.dart';
 import 'package:mushaf_study/src/study/plans_screen.dart';
 import 'package:mushaf_study/src/study/quran_sections.dart';
@@ -186,6 +187,39 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('rerate_unread')));
     expect(find.byKey(const ValueKey('sched_menu_1:1')), findsNothing);
     expect(find.descendant(of: day1, matching: find.textContaining('today')), findsOneWidget);
+  });
+
+  testWidgets('Home: one tile for each plan with work today; + makes a new plan', (tester) async {
+    var plansOpened = 0;
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: ListView(
+          children: [StudyHomeSection(env: () async => env, openPlans: (_) async => plansOpened++)],
+        ),
+      ),
+    );
+    expect(find.text("Today's reading and reviews"), findsOneWidget, reason: 'no plans yet');
+    await tapAndSettle(tester, find.byKey(const ValueKey('home_new_plan')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('new_scheduled')));
+    await tester.enterText(find.byKey(const ValueKey('plan_amount')), '1');
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.byKey(const ValueKey('plan_create')));
+    // The new plan opened; back on Home it has a tile for today.
+    expect(find.byKey(const ValueKey('plan_schedule')), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    final tile = find.byKey(const ValueKey('home_today_Quran'));
+    expect(find.descendant(of: tile, matching: find.textContaining('First 1')), findsOneWidget);
+    await tapAndSettle(tester, tile);
+    await tapAndSettle(tester, find.byKey(const ValueKey('today_1:1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('rate_done')));
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(tile, findsNothing, reason: "today's reading is done");
+    expect(find.text('Nothing more today'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Study plans'));
+    expect(plansOpened, 1);
   });
 
   testWidgets('missed days: behind, then re-planned to keep the end date', (tester) async {
