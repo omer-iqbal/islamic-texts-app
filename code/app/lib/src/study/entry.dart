@@ -36,19 +36,21 @@ OpenPage mushafOpener(Content content, [String mushaf = 'madinah']) =>
 
 /// Opens the contextual view for plans that read ruku by ruku: the ruku
 /// holding ayah index `at`, with the plan's bar under each ruku.
-OpenUnit contextualOpener(Content content) => (context, {required at, translations, required bar}) async {
-  final divisions = await ContextSource.of(content).divisions();
-  if (!context.mounted || divisions.isEmpty) return;
-  final ruku = divisions.firstWhere((d) => d.id == 'ruku', orElse: () => divisions.first);
-  // The plan's own translations: never written to Settings, and Settings changes don't reach them.
-  await openContextual(
-    context,
-    content,
-    ruku.unitAt(at).key,
-    translations: translations,
-    bar: (c, unit) => bar(c, unit.first, unit.last),
-  );
-};
+OpenUnit contextualOpener(Content content) =>
+    (context, {required at, translations, mushaf = 'madinah', required bar}) async {
+      final divisions = await ContextSource.of(content).divisions();
+      if (!context.mounted || divisions.isEmpty) return;
+      final ruku = divisions.firstWhere((d) => d.id == 'ruku', orElse: () => divisions.first);
+      // The plan's own translations: never written to Settings, and Settings changes don't reach them.
+      await openContextual(
+        context,
+        content,
+        ruku.unitAt(at).key,
+        translations: translations,
+        edition: MushafEdition.fromName(mushaf) ?? MushafEdition.madinah,
+        bar: (c, unit) => bar(c, unit.first, unit.last),
+      );
+    };
 
 Future<StudyEnv> _studyEnv(Content content) => Study.env(
   content,

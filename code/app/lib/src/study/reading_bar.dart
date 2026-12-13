@@ -40,6 +40,7 @@ Future<void> openReading(BuildContext context, StudyEnv env, Reading r) async {
       context,
       at: r.first,
       translations: plan.settings.translations,
+      mushaf: plan.settings.mushaf,
       bar: (context, first, last) => ReadingBar(env: env, reading: r, page: env.layout.endPage(last), shownLast: last),
     );
   }

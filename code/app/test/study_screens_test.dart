@@ -31,7 +31,7 @@ void main() {
   late StudyEnv env;
   late DateTime now;
   late List<(int, String?)> opened;
-  late List<(int, List<String>?)> openedUnits;
+  late List<(int, List<String>?, String)> openedUnits;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('study_screens_test');
@@ -55,8 +55,8 @@ void main() {
         );
       },
       // A stand-in for the contextual view: one ruku at a time, and a button to the next.
-      openUnit: (context, {required at, translations, required bar}) {
-        openedUnits.add((at, translations));
+      openUnit: (context, {required at, translations, mushaf = 'madinah', required bar}) {
+        openedUnits.add((at, translations, mushaf));
         var unit = rukuRange(layout.ayahs, at);
         return Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -328,6 +328,7 @@ void main() {
       surahs: surahs,
       clock: () => now,
       openPage: env.openPage,
+      openUnit: env.openUnit,
       loadMushaf: (m) async => (
         other,
         (context, {required page, ayah, bar}) {
@@ -351,6 +352,14 @@ void main() {
     expect(opened, isEmpty, reason: 'not the Madinah mushaf');
     // Its first day is 2 of its pages, 1:1-1:6: rating waits for page 2.
     expect(find.text('Keep reading: rate it on p. 2'), findsOneWidget);
+    // Read ruku by ruku, it keeps its mushaf's script too.
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    await store.setSettings(plan.id, plan.settings.copyWith(view: 'contextual'));
+    env.changed();
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.byKey(const ValueKey('today_1:1')));
+    expect(openedUnits.single.$3, 'indopak');
   });
 
   testWidgets('a plan that reads ruku by ruku, with its own translations, rates after its last ruku', (tester) async {
@@ -367,6 +376,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('today_1:1')));
     expect(openedUnits.single.$1, 0);
     expect(openedUnits.single.$2, ['ur.maududi']);
+    expect(openedUnits.single.$3, 'madinah');
     expect(opened, isEmpty, reason: 'not the mushaf');
     expect(find.text('Keep reading: rate it after First 10'), findsOneWidget);
     expect(find.byKey(const ValueKey('stop_here')), findsOneWidget);

@@ -12,12 +12,14 @@ typedef OpenPage = Future<void> Function(BuildContext context, {required int pag
 typedef StudyBar = Widget Function(BuildContext context, int page);
 
 /// Opens the contextual view (a ruku at a time) at ayah index [at], with
-/// [translations] (null: the app's; empty: Arabic only) and [bar] under
-/// each unit, given its first and last ayah index.
+/// [translations] (null: the app's; empty: Arabic only), the script of
+/// [mushaf] ('madinah' or 'indopak'), and [bar] under each unit, given its
+/// first and last ayah index.
 typedef OpenUnit = Future<void> Function(
   BuildContext context, {
   required int at,
   List<String>? translations,
+  String mushaf,
   required Widget Function(BuildContext context, int first, int last) bar,
 });
 
