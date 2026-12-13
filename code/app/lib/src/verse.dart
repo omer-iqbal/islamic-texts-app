@@ -12,10 +12,24 @@ import 'word.dart';
 /// then the translations. Swipe for the next or previous verse (the next
 /// comes from the left, as pages do). X closes back to the page.
 class VerseScreen extends StatefulWidget {
-  const VerseScreen({super.key, required this.content, required this.surah, required this.ayah, this.tapped});
+  const VerseScreen({
+    super.key,
+    required this.content,
+    required this.surah,
+    required this.ayah,
+    this.tapped,
+    this.band,
+    this.onAyah,
+  });
   final Content content;
   final int surah, ayah;
   final Stopwatch? tapped; // started when the verse was tapped, for the 200 ms criterion
+
+  /// A band above the verse for the ayah on screen (the Contextual view's unit band).
+  final Widget Function(BuildContext context, int surah, int ayah)? band;
+
+  /// Told of each ayah swiped to.
+  final void Function(int surah, int ayah)? onAyah;
 
   @override
   State<VerseScreen> createState() => _VerseScreenState();
@@ -66,25 +80,35 @@ class _VerseScreenState extends State<VerseScreen> {
         title: Text('${s.nameLatin} $surah:$ayah', textDirection: TextDirection.ltr),
         actions: [textSizeAction(context), ...closeAction(context)],
       ),
-      body: PageView.builder(
-        key: const ValueKey('verses'),
-        controller: _controller,
-        itemCount: _index.count,
-        onPageChanged: (i) => setState(() => _current = _index.at(i)),
-        itemBuilder: (context, i) {
-          final (su, ay) = _index.at(i);
-          final first = su == widget.surah && ay == widget.ayah;
-          return _VerseBody(
-            key: ValueKey('verse_$su:$ay'),
-            content: widget.content,
-            surah: su,
-            ayah: ay,
-            tapped: first ? widget.tapped : null,
-          );
-        },
+      body: Column(
+        children: [
+          if (widget.band != null) widget.band!(context, surah, ayah),
+          Expanded(child: _pages()),
+        ],
       ),
     );
   }
+
+  Widget _pages() => PageView.builder(
+    key: const ValueKey('verses'),
+    controller: _controller,
+    itemCount: _index.count,
+    onPageChanged: (i) {
+      setState(() => _current = _index.at(i));
+      widget.onAyah?.call(_current.$1, _current.$2);
+    },
+    itemBuilder: (context, i) {
+      final (su, ay) = _index.at(i);
+      final first = su == widget.surah && ay == widget.ayah;
+      return _VerseBody(
+        key: ValueKey('verse_$su:$ay'),
+        content: widget.content,
+        surah: su,
+        ayah: ay,
+        tapped: first ? widget.tapped : null,
+      );
+    },
+  );
 }
 
 class _VerseBody extends StatefulWidget {

@@ -1,0 +1,115 @@
+# Contextual reading view and divisions
+
+The Contextual reading view is the Quran read one **unit** at a time (a
+ruku today), each ayah followed by its translation(s). In Settings it is
+offered instead of the page view (the mushaf). Built 2026-12-13.
+
+## What the reader sees
+
+- **Settings → Reading → "Open the Quran in":** Page view (the default) or
+  Contextual. This decides what the surah list opens:
+  - a surah, `2:255` or `p 50` from the search;
+  - "Continue reading", which continues the last ruku in Contextual, or
+    the last page in Page view.
+
+  In Contextual, a page search opens the ruku that holds the page's first
+  ayah.
+- **One ruku per screen:** its ayahs in order, each in Arabic (Hafs font,
+  ending with its ayah mark), then the chosen translations under it. A
+  surah's calligraphic name stands before its first ayah. The title reads
+  "Ruku 35 · al-Baqarah 254–257".
+- **Moving between rukus:** swipe sideways, as with mushaf pages (RTL: the
+  next ruku comes in from the left). The buttons at the end of each ruku
+  do the same ("Next: Ruku 36" on the left, the previous ruku on the
+  right). This was the user's choice: "Swipe plus buttons".
+- **Translations:** zero, one or several, ticked in Settings →
+  Translations. They show in the order of that list, each with its
+  translator's name when more than one is ticked. The default is Saheeh
+  International. Urdu uses `UrduText` (session C's Nastaliq font). The
+  gear at the top of the view opens Settings (the user's choice).
+- **Tap an ayah:** the verse view opens there, with a band above the verse:
+  - the band shows the unit and its range ("Ruku 35 · 2:254–257"), the
+    ayah's place ("Ayah 2 of 4") and a tick for each ayah of the unit;
+  - swiping on carries into the next ruku (the user's choice: "Carry on if
+    the user can see the context of the ruku and that the next one is
+    started");
+  - the last ayah of a ruku says "Last ayah · next: Ruku 36", and the
+    first ayah of a new ruku is highlighted: "Ruku 36 begins".
+  - Closing the verse view returns to the ruku of the last ayah seen, with
+    that ayah marked and scrolled into view.
+
+## Divisions are data
+
+A **division** cuts the whole Quran into consecutive units. The app knows
+no division by name: it reads two tables of `content.sqlite`, written by
+`code/pipeline/11_divisions.py` and copied by `app_bundle.py`:
+
+- `division(id, name, unit_name, source, sort, unit_count)`;
+- `division_unit(division_id, seq, first_surah, first_ayah, last_surah,
+  last_ayah, ayah_count, title)`. Units are numbered 1..n in reading
+  order and cover every ayah once.
+
+**Today:** one division, `ruku`, built from `ayah.ruku` (Tanzil metadata).
+Its `seq` is the ruku number (1..556, 1 to 53 ayahs, none across a surah
+end).
+
+**Adding a scholar's division** (no app code):
+
+1. Add a row to `data/overrides/divisions/index.csv` with the columns
+   `id, name, unit_name, source, note`. `id` is lower case, for example
+   `islahi`. `unit_name` names one unit, for example "Section".
+2. Add `data/overrides/divisions/<id>.csv` with the columns
+   `first_ayah, title`: one row per unit, the `s:a` of its first ayah, in
+   order, starting at `1:1`. `title` is optional (a heading). A unit runs
+   to the ayah before the next unit's first.
+3. Run `11_divisions.py`, then `app_bundle.py`. The script refuses a
+   division that does not start at `1:1`, goes backwards or names an ayah
+   that does not exist, and then writes nothing.
+
+Once a second division exists, Settings shows "Divide the Quran by". The
+Contextual view then reads by the chosen one (`Settings.divisionId`).
+
+## For other screens: `openContextual`
+
+```dart
+openContextual(context, content, 'ruku:35', ayah: '2:255', bar: (context, unit) => MyBar(unit));
+```
+
+(`code/app/lib/src/contextual/contextual_screen.dart`)
+
+- It opens the view at the unit `<division id>:<seq>`, optionally with an
+  ayah marked, and with an optional bar under it.
+- The bar is built for the unit on screen, as `MushafScreen`'s bar is
+  for the page.
+- A ruku's key is `ruku:<ayah.ruku>`: the study layout's `QuranAyah.ruku`
+  gives it directly.
+- `DivisionUnit.first` / `.last` are ayah indices (0..6235), the same as
+  `AyahIndex` and the study layout use.
+
+## Files
+
+- `code/app/lib/src/contextual/`:
+  - `divisions.dart`: `Division`, `DivisionUnit`, and `ContextSource`,
+    which reads the database;
+  - `contextual_screen.dart`: the view and `openContextual`;
+  - `unit_band.dart`: the verse view's band;
+  - `contextual_settings.dart`: the Settings rows;
+  - `quran_open.dart`: opening the Quran in the chosen view.
+- **Shared files, small hooks only:**
+  - `verse.dart`: `VerseScreen` takes an optional `band` and `onAyah`;
+  - `settings.dart`: three settings, and the page in sections;
+  - `surah_list.dart`: opens through `openQuran`;
+  - `home.dart`: passes `content` to Settings.
+
+## The Settings page
+
+`SettingsScreen` is a list of `SettingsSection(title, children)`:
+Reading, Translations, Appearance. To add a setting:
+
+1. Write its control in your feature's own file, as
+   `contextual_settings.dart` does.
+2. Add one line for it to the section where it belongs. The mushaf choice
+   (Madinah or IndoPak) belongs in Reading.
+
+`SettingsScreen(content: ...)` gets the content database for the rows that
+list what it holds. Without it, those rows are left out.

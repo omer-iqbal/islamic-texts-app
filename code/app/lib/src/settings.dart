@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'content.dart';
+import 'contextual/contextual_settings.dart';
+import 'contextual/divisions.dart';
 
 /// The reader's settings (plan section 9.1): theme and two text sizes,
 /// kept in shared preferences. Screens read them with [Settings.of], so a
@@ -36,10 +39,33 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Which view the Quran opens in: the mushaf's pages or the Contextual reading view.
+  ReadingView get readingView => ReadingView.values.asNameMap()[_prefs.getString('reading_view')] ?? ReadingView.page;
+  set readingView(ReadingView v) {
+    _prefs.setString('reading_view', v.name);
+    notifyListeners();
+  }
+
+  /// Translation ids shown under each ayah in the Contextual view, in order; may be empty.
+  List<String> get contextTranslations => _prefs.getStringList('context_translations') ?? const ['en.sahih'];
+  set contextTranslations(List<String> ids) {
+    _prefs.setStringList('context_translations', ids);
+    notifyListeners();
+  }
+
+  /// The division the Contextual view reads by (table division; 'ruku' today).
+  String get divisionId => _prefs.getString('division') ?? 'ruku';
+  set divisionId(String id) {
+    _prefs.setString('division', id);
+    notifyListeners();
+  }
+
   /// Multipliers for text whose default size differs from the slider's.
   double get arabicScale => arabicSize / arabicDefault;
   double get englishScale => englishSize / englishDefault;
 }
+
+enum ReadingView { page, contextual }
 
 class SettingsScope extends InheritedNotifier<Settings> {
   const SettingsScope({super.key, required Settings settings, required super.child}) : super(notifier: settings);
@@ -150,12 +176,20 @@ Widget textSizeAction(BuildContext context) => IconButton(
   onPressed: () => showTextSizeSheet(context),
 );
 
+/// The Settings page: sections of rows. To add a setting, write its control
+/// in your feature's own file (as contextual/contextual_settings.dart does)
+/// and add one line for it to the section it belongs to below.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.content});
+
+  /// The content database, for rows that list what it holds (translations,
+  /// divisions). Without it those rows are left out.
+  final Content? content;
 
   @override
   Widget build(BuildContext context) {
     final s = Settings.of(context);
+    final source = content == null ? null : ContextSource.of(content!);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -165,25 +199,70 @@ class SettingsScreen extends StatelessWidget {
       body: Directionality(
         textDirection: TextDirection.ltr,
         child: ListView(
+          key: const ValueKey('settings_list'),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            Text('Theme', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            SegmentedButton<ThemeMode>(
-              key: const ValueKey('theme'),
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('Device'), icon: Icon(Icons.brightness_auto)),
-                ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode)),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode)),
+            SettingsSection(
+              title: 'Reading',
+              children: [
+                const ReadingViewControl(),
+                if (source != null) DivisionControl(source: source),
               ],
-              selected: {s.themeMode},
-              onSelectionChanged: (v) => s.themeMode = v.first,
             ),
-            const SizedBox(height: 28),
-            const TextSizeControls(),
+            if (source != null)
+              SettingsSection(
+                title: 'Translations',
+                children: [ContextTranslationsControl(source: source)],
+              ),
+            SettingsSection(
+              title: 'Appearance',
+              children: [
+                Text('Theme', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                SegmentedButton<ThemeMode>(
+                  key: const ValueKey('theme'),
+                  segments: const [
+                    ButtonSegment(value: ThemeMode.system, label: Text('Device'), icon: Icon(Icons.brightness_auto)),
+                    ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode)),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode)),
+                  ],
+                  selected: {s.themeMode},
+                  onSelectionChanged: (v) => s.themeMode = v.first,
+                ),
+                const SizedBox(height: 24),
+                const TextSizeControls(),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+/// A titled group of rows on the Settings page, with a rule above it.
+class SettingsSection extends StatelessWidget {
+  const SettingsSection({super.key, required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 12),
+          child: Text(
+            title.toUpperCase(),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: Palette.of(context).accent, letterSpacing: 1.2),
+          ),
+        ),
+        ...children,
+        const Divider(height: 32),
+      ],
+    ),
+  );
 }

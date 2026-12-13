@@ -1,0 +1,417 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../content.dart';
+import '../settings.dart';
+import '../surah_art.dart';
+import '../urdu.dart';
+import '../verse.dart';
+import 'divisions.dart';
+import 'unit_band.dart';
+
+/// Builds a bar under the Contextual view for the unit on screen (a study
+/// plan's rating bar), as [MushafScreen]'s bar does for the page.
+typedef ContextualBar = Widget Function(BuildContext context, DivisionUnit unit);
+
+/// Opens the verse view at an ayah of [division]; completes with the last
+/// ayah the reader saw there (as an index), or null.
+typedef OpenVerse = Future<int?> Function(BuildContext context, int surah, int ayah, Division division);
+
+/// Opens the Contextual reading view at the unit [unitKey] ('ruku:12'),
+/// optionally with [ayah] ('2:255') marked and a [bar] under it.
+/// Study plans whose study unit is a ruku use this. An unknown key opens
+/// the reader's chosen division at its first unit.
+Future<void> openContextual(
+  BuildContext context,
+  Content content,
+  String unitKey, {
+  String? ayah,
+  ContextualBar? bar,
+}) async {
+  final source = ContextSource.of(content);
+  final divisions = await source.divisions();
+  if (!context.mounted || divisions.isEmpty) return;
+  final parsed = parseUnitKey(unitKey);
+  final division = divisions.firstWhere((d) => d.id == parsed?.$1, orElse: () => divisions.first);
+  final unit = division.unit(parsed?.$2 ?? 1) ?? division.units.first;
+  final marked = ayah == null ? null : _indexOfKey(source.index, ayah);
+  await Navigator.of(context).push(
+    SlideFromRight(
+      (_) => ContextualScreen(
+        source: source,
+        division: division,
+        unit: unit.seq,
+        ayah: marked,
+        bar: bar,
+        openVerse: verseOpener(content),
+        onUnit: (u) => saveLastUnit(content, u),
+        settings: () => Navigator.of(context).push(SlideFromRight((_) => SettingsScreen(content: content))),
+      ),
+    ),
+  );
+}
+
+int? _indexOfKey(AyahIndex index, String key) {
+  final parts = key.split(':');
+  if (parts.length != 2) return null;
+  final s = int.tryParse(parts[0]), a = int.tryParse(parts[1]);
+  return s == null || a == null ? null : index.of(s, a);
+}
+
+/// The last unit read, for "Continue reading" (kept beside the mushaf's last page).
+void saveLastUnit(Content content, DivisionUnit u) {
+  content.prefs.setString('last_unit', u.key);
+  content.prefs.setString('last_unit_label', unitTitle(u, content.surahs));
+}
+
+String? lastUnitKey(Content content) => content.prefs.getString('last_unit');
+String? lastUnitLabel(Content content) => content.prefs.getString('last_unit_label');
+
+/// The verse view as the Contextual view opens it: it swipes on through
+/// the whole Quran, with a band that shows where the ayah sits in its unit
+/// and when the next unit starts.
+OpenVerse verseOpener(Content content) => (context, surah, ayah, division) async {
+  final index = AyahIndex(content.surahs);
+  final opened = division.unitAt(index.of(surah, ayah));
+  var last = index.of(surah, ayah);
+  await Navigator.of(context).push(
+    SlideFromRight(
+      (_) => VerseScreen(
+        content: content,
+        surah: surah,
+        ayah: ayah,
+        band: (context, s, a) => UnitBand(division: division, index: index, ayah: index.of(s, a), opened: opened),
+        onAyah: (s, a) => last = index.of(s, a),
+      ),
+    ),
+  );
+  return last;
+};
+
+/// "Ruku 12 · al-Baqarah 75–82", or across surahs "… al-Baqarah 280 – Al 'Imran 3".
+String unitTitle(DivisionUnit u, List<Surah> surahs) {
+  final index = AyahIndex(surahs);
+  final (s1, a1) = index.at(u.first);
+  final (s2, a2) = index.at(u.last);
+  final name = surahs[s1 - 1].nameLatin;
+  final range = s1 == s2 ? '$name $a1–$a2' : '$name $a1 – ${surahs[s2 - 1].nameLatin} $a2';
+  return '${u.label} · ${a1 == a2 && s1 == s2 ? '$name $a1' : range}';
+}
+
+/// The Contextual reading view: one unit of a division (a ruku) at a time,
+/// each ayah with the translations chosen in Settings. Swipe, or the
+/// buttons at the end, for the next or previous unit (the next comes from
+/// the left, as mushaf pages do). Tap an ayah for the verse view.
+class ContextualScreen extends StatefulWidget {
+  const ContextualScreen({
+    super.key,
+    required this.source,
+    required this.division,
+    required this.unit,
+    required this.openVerse,
+    this.ayah,
+    this.bar,
+    this.onUnit,
+    this.settings,
+  });
+  final ContextSource source;
+  final Division division;
+  final int unit; // seq, 1..n
+  final int? ayah; // index of an ayah to mark
+  final ContextualBar? bar;
+  final OpenVerse openVerse;
+  final void Function(DivisionUnit unit)? onUnit;
+
+  /// Opens the Settings page (the gear at the top).
+  final VoidCallback? settings;
+
+  @override
+  State<ContextualScreen> createState() => _ContextualScreenState();
+}
+
+class _ContextualScreenState extends State<ContextualScreen> {
+  late final PageController _controller = PageController(initialPage: widget.unit - 1);
+  late final ValueNotifier<DivisionUnit> _unit = ValueNotifier(widget.division.units[widget.unit - 1]);
+  late int? _marked = widget.ayah;
+  Map<String, TranslationInfo> _translations = {};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onUnit?.call(_unit.value);
+    widget.source.translations().then((ts) {
+      if (mounted) setState(() => _translations = {for (final t in ts) t.id: t});
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _unit.dispose();
+    super.dispose();
+  }
+
+  void _go(int seq) =>
+      _controller.animateToPage(seq - 1, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
+
+  Future<void> _openVerse(ContextAyah a) async {
+    setState(() => _marked = widget.source.index.of(a.surah, a.ayah));
+    final last = await widget.openVerse(context, a.surah, a.ayah, widget.division);
+    if (!mounted || last == null) return;
+    // Back at the ayah the reader got to, in its own unit.
+    setState(() => _marked = last);
+    final seq = widget.division.unitAt(last).seq;
+    if (seq != _unit.value.seq) _controller.jumpToPage(seq - 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final units = widget.division.units;
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        titleSpacing: 16,
+        title: ValueListenableBuilder<DivisionUnit>(
+          valueListenable: _unit,
+          builder: (context, u, _) => Text(
+            unitTitle(u, widget.source.surahs),
+            key: const ValueKey('cx_title'),
+            textDirection: TextDirection.ltr,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        actions: [
+          if (widget.settings != null)
+            IconButton(
+              key: const ValueKey('cx_settings'),
+              icon: const Icon(Icons.settings_outlined),
+              tooltip: 'Settings',
+              onPressed: widget.settings,
+            ),
+          ...closeAction(context),
+        ],
+      ),
+      bottomNavigationBar: widget.bar == null
+          ? null
+          : ValueListenableBuilder<DivisionUnit>(
+              valueListenable: _unit,
+              builder: (context, u, _) => widget.bar!(context, u),
+            ),
+      body: PageView.builder(
+        key: const ValueKey('cx_units'),
+        controller: _controller,
+        itemCount: units.length,
+        onPageChanged: (i) {
+          _unit.value = units[i];
+          widget.onUnit?.call(units[i]);
+        },
+        itemBuilder: (context, i) => _UnitPage(
+          key: ValueKey('cx_unit_${units[i].key}'),
+          source: widget.source,
+          unit: units[i],
+          marked: _marked,
+          translations: _translations,
+          onTap: _openVerse,
+          onGo: _go,
+        ),
+      ),
+    );
+  }
+}
+
+/// One unit: its heading, then each ayah with its translations, then the
+/// buttons to the previous and next unit.
+class _UnitPage extends StatefulWidget {
+  const _UnitPage({
+    super.key,
+    required this.source,
+    required this.unit,
+    required this.marked,
+    required this.translations,
+    required this.onTap,
+    required this.onGo,
+  });
+  final ContextSource source;
+  final DivisionUnit unit;
+  final int? marked;
+  final Map<String, TranslationInfo> translations;
+  final void Function(ContextAyah) onTap;
+  final void Function(int seq) onGo;
+
+  @override
+  State<_UnitPage> createState() => _UnitPageState();
+}
+
+class _UnitPageState extends State<_UnitPage> {
+  List<ContextAyah>? _ayahs;
+  List<String>? _loadedFor;
+  final Map<int, GlobalKey> _keys = {};
+  int? _scrolledTo;
+
+  Future<void> _load(List<String> ids) async {
+    _loadedFor = ids;
+    final ayahs = await widget.source.ayahs(widget.unit, ids);
+    if (mounted && identical(_loadedFor, ids)) setState(() => _ayahs = ayahs);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ids = Settings.of(context).contextTranslations;
+    if (_loadedFor == null || _loadedFor!.join(',') != ids.join(',')) _load(ids);
+  }
+
+  /// Brings the marked ayah into view once it is laid out.
+  void _scrollToMarked() {
+    final m = widget.marked;
+    if (m == null || m == _scrolledTo || m < widget.unit.first || m > widget.unit.last) return;
+    _scrolledTo = m;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _keys[m]?.currentContext;
+      if (c != null && c.mounted) Scrollable.ensureVisible(c, alignment: 0.2);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ayahs = _ayahs;
+    if (ayahs == null) return const SizedBox.expand();
+    _scrollToMarked();
+    final pal = Palette.of(context);
+    final settings = Settings.of(context);
+    final ids = settings.contextTranslations;
+    final u = widget.unit;
+    final surahs = widget.source.surahs;
+    final index = widget.source.index;
+    final units = u.division.units;
+    final theme = Theme.of(context).textTheme;
+    return SingleChildScrollView(
+      key: const ValueKey('cx_scroll'),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              '${u.label} of ${units.length}${u.title == null ? '' : ' · ${u.title}'}',
+              style: theme.labelMedium?.copyWith(color: pal.accent),
+            ),
+          ),
+          for (final a in ayahs) ...[
+            if (a.ayah == 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Center(child: SurahName(a.surah, surahs[a.surah - 1].nameAr, size: 40)),
+              ),
+            _AyahTile(
+              key: _keys.putIfAbsent(index.of(a.surah, a.ayah), GlobalKey.new),
+              ayah: a,
+              ids: ids,
+              translations: widget.translations,
+              marked: widget.marked == index.of(a.surah, a.ayah),
+              onTap: () => widget.onTap(a),
+            ),
+          ],
+          const SizedBox(height: 16),
+          // In RTL the next unit is on the left, where swiping brings it from.
+          Row(
+            children: [
+              if (u.seq > 1)
+                OutlinedButton.icon(
+                  key: const ValueKey('cx_prev'),
+                  onPressed: () => widget.onGo(u.seq - 1),
+                  icon: const Icon(Icons.east),
+                  label: Text('${u.division.unitName} ${u.seq - 1}', textDirection: TextDirection.ltr),
+                ),
+              const Spacer(),
+              if (u.seq < units.length)
+                FilledButton.tonalIcon(
+                  key: const ValueKey('cx_next'),
+                  onPressed: () => widget.onGo(u.seq + 1),
+                  icon: const Icon(Icons.west),
+                  label: Text('Next: ${u.division.unitName} ${u.seq + 1}', textDirection: TextDirection.ltr),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One ayah: the Arabic with its end mark, then each chosen translation.
+class _AyahTile extends StatelessWidget {
+  const _AyahTile({
+    super.key,
+    required this.ayah,
+    required this.ids,
+    required this.translations,
+    required this.marked,
+    required this.onTap,
+  });
+  final ContextAyah ayah;
+  final List<String> ids;
+  final Map<String, TranslationInfo> translations;
+  final bool marked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Palette.of(context);
+    final s = Settings.of(context);
+    final shown = [
+      for (final id in ids)
+        if (ayah.translations[id] case final text?) (id, text),
+    ];
+    return Material(
+      color: marked ? pal.accent.withValues(alpha: 0.12) : Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        key: ValueKey('cx_ayah_${ayah.key}'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: ayah.words.join(' ')),
+                    TextSpan(
+                      text: ' ${ayah.end}',
+                      style: TextStyle(color: pal.accent),
+                    ),
+                  ],
+                ),
+                textDirection: TextDirection.rtl,
+                style: TextStyle(fontFamily: 'Hafs', fontSize: s.arabicSize, height: 1.8, color: pal.ink),
+              ),
+              for (final (id, text) in shown) ...[
+                const SizedBox(height: 6),
+                if (shown.length > 1)
+                  Text(
+                    translations[id]?.translator ?? id,
+                    textDirection: TextDirection.ltr,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: pal.accent),
+                  ),
+                if (translations[id]?.language == 'ur')
+                  UrduText(text, key: ValueKey('cx_tr_${id}_${ayah.key}'))
+                else
+                  Text(
+                    translations[id]?.rtl ?? false ? text : '${ayah.ayah}. $text',
+                    key: ValueKey('cx_tr_${id}_${ayah.key}'),
+                    textDirection: translations[id]?.rtl ?? false ? TextDirection.rtl : TextDirection.ltr,
+                    style: TextStyle(fontSize: 16 * s.englishScale, height: 1.5, color: pal.ink),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

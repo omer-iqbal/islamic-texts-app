@@ -54,7 +54,7 @@ class HomeScreen extends StatelessWidget {
             key: const ValueKey('settings'),
             icon: const Icon(Icons.settings_outlined),
             tooltip: 'Settings',
-            onPressed: () => Navigator.of(context).push(SlideFromRight((_) => const SettingsScreen())),
+            onPressed: () => Navigator.of(context).push(SlideFromRight((_) => SettingsScreen(content: content))),
           ),
         ],
       ),

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'arabic.dart';
 import 'content.dart';
-import 'mushaf.dart';
+import 'contextual/quran_open.dart';
 import 'search.dart';
 import 'settings.dart';
 import 'surah_art.dart';
@@ -36,10 +36,11 @@ class _SurahListScreenState extends State<SurahListScreen> {
     };
   }
 
-  Future<void> _openPage(int page, {String? ayah}) async {
+  /// Opens the Quran in the view chosen in Settings (page or Contextual).
+  Future<void> _open({required int page, int? surah, int? ayah, bool mark = false}) async {
     if (page < 1 || page > 604) return;
-    await Navigator.of(context).push(SlideFromRight((_) => MushafScreen(content: content, page: page, ayah: ayah)));
-    setState(() {}); // "continue reading" may have changed
+    await openQuran(context, content, page: page, surah: surah, ayah: ayah, mark: mark);
+    if (mounted) setState(() {}); // "continue reading" may have changed
   }
 
   Future<void> _submit(String raw) async {
@@ -47,19 +48,19 @@ class _SurahListScreenState extends State<SurahListScreen> {
     switch (q) {
       case VerseQuery(:final surah, :final ayah):
         final page = await content.pageOfAyah(surah, ayah);
-        if (page > 0) await _openPage(page, ayah: '$surah:$ayah');
+        if (page > 0) await _open(page: page, surah: surah, ayah: ayah, mark: true);
       case PageQuery(:final page):
-        await _openPage(page);
+        await _open(page: page);
       case SurahQuery() || NameQuery():
         final v = _visible;
-        if (v.length == 1) await _openPage(v.first.startPage);
+        if (v.length == 1) await _open(page: v.first.startPage, surah: v.first.id);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final visible = _visible;
-    final last = content.lastPage;
+    final last = continueReading(context, content);
     final accent = Palette.of(context).accent;
     return Scaffold(
       appBar: AppBar(
@@ -70,7 +71,10 @@ class _SurahListScreenState extends State<SurahListScreen> {
             key: const ValueKey('settings'),
             icon: const Icon(Icons.settings_outlined),
             tooltip: 'Settings',
-            onPressed: () => Navigator.of(context).push(SlideFromRight((_) => const SettingsScreen())),
+            onPressed: () async {
+              await Navigator.of(context).push(SlideFromRight((_) => SettingsScreen(content: content)));
+              if (mounted) setState(() {}); // the reading view may have changed
+            },
           ),
           ...closeAction(context),
         ],
@@ -104,8 +108,11 @@ class _SurahListScreenState extends State<SurahListScreen> {
               return ListTile(
                 key: const ValueKey('continue'),
                 leading: Icon(Icons.bookmark, color: accent),
-                title: Text('Continue reading: page $last'),
-                onTap: () => _openPage(last),
+                title: Text('Continue reading: ${last.label}'),
+                onTap: () async {
+                  await last.open(context);
+                  if (mounted) setState(() {});
+                },
               );
             }
             i -= 1;
@@ -114,7 +121,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
           // In RTL: number, the name in calligraphy, then the details at the far (left) end.
           return InkWell(
             key: ValueKey('surah_${s.id}'),
-            onTap: () => _openPage(s.startPage),
+            onTap: () => _open(page: s.startPage, surah: s.id),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(

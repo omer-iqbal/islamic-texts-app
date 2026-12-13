@@ -1,0 +1,191 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../content.dart';
+import '../verse.dart';
+
+/// Divisions of the Quran into reading units, for the Contextual reading
+/// view (code/docs/contextual-reading.md). A division is data: the tables
+/// division and division_unit, written by 11_divisions.py. Today the only
+/// division is ruku; other scholars' divisions are added there, not here.
+class Division {
+  Division(this.id, this.name, this.unitName);
+  final String id, name;
+
+  /// What one unit is called: 'Ruku' gives 'Ruku 12'.
+  final String unitName;
+  final List<DivisionUnit> units = [];
+
+  /// The unit that holds the ayah at [index] (0..6235, see [AyahIndex]).
+  DivisionUnit unitAt(int index) {
+    var lo = 0, hi = units.length - 1;
+    while (lo < hi) {
+      final mid = (lo + hi + 1) ~/ 2;
+      if (units[mid].first <= index) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return units[lo];
+  }
+
+  /// The unit with number [seq] (1..n), or null.
+  DivisionUnit? unit(int seq) => seq >= 1 && seq <= units.length ? units[seq - 1] : null;
+}
+
+/// One unit of a division: ayahs [first]..[last], as indices into the whole Quran.
+class DivisionUnit {
+  DivisionUnit(this.division, this.seq, this.first, this.last, this.title);
+  final Division division;
+  final int seq, first, last;
+
+  /// The scholar's heading for the unit, if the division gives one.
+  final String? title;
+
+  int get length => last - first + 1;
+
+  /// 'ruku:12': how other screens (the study plans) name a unit.
+  String get key => '${division.id}:$seq';
+
+  /// 'Ruku 12'.
+  String get label => '${division.unitName} $seq';
+}
+
+/// A unit key ('ruku:12') split into division id and number, or null.
+(String, int)? parseUnitKey(String key) {
+  final colon = key.lastIndexOf(':');
+  final seq = colon < 1 ? null : int.tryParse(key.substring(colon + 1));
+  return seq == null ? null : (key.substring(0, colon), seq);
+}
+
+class TranslationInfo {
+  const TranslationInfo(this.id, this.translator, this.language, this.rtl);
+  final String id, translator, language;
+  final bool rtl;
+}
+
+/// One ayah as the Contextual view shows it: its words, the end-of-ayah
+/// mark, and the chosen translations by translation id.
+class ContextAyah {
+  const ContextAyah(this.surah, this.ayah, this.words, this.end, this.translations);
+  final int surah, ayah;
+  final List<String> words;
+  final String end;
+  final Map<String, String> translations;
+  String get key => '$surah:$ayah';
+}
+
+/// What the Contextual view reads. [SqlContextSource] reads content.sqlite.
+abstract class ContextSource {
+  List<Surah> get surahs;
+  AyahIndex get index;
+  Future<List<Division>> divisions();
+  Future<List<TranslationInfo>> translations();
+  Future<List<ContextAyah>> ayahs(DivisionUnit unit, List<String> translationIds);
+
+  /// The first ayah on mushaf page [page], as an index.
+  Future<int?> firstAyahOfPage(int page);
+
+  /// The source for [content], made once.
+  static ContextSource of(Content content) => _sources[content] ??= SqlContextSource(content.db, content.surahs);
+  static final _sources = Expando<ContextSource>();
+}
+
+class SqlContextSource implements ContextSource {
+  SqlContextSource(this.db, this.surahs);
+  final DatabaseExecutor db;
+  @override
+  final List<Surah> surahs;
+  @override
+  late final AyahIndex index = AyahIndex(surahs);
+  Future<List<Division>>? _divisions;
+  Future<List<TranslationInfo>>? _translations;
+
+  @override
+  Future<List<Division>> divisions() => _divisions ??= () async {
+    final byId = <String, Division>{
+      for (final r in await db.rawQuery('SELECT id, name, unit_name FROM division ORDER BY sort'))
+        r['id'] as String: Division(r['id'] as String, r['name'] as String, r['unit_name'] as String),
+    };
+    for (final r in await db.rawQuery(
+      'SELECT division_id, seq, first_surah, first_ayah, last_surah, last_ayah, title FROM division_unit '
+      'ORDER BY division_id, seq',
+    )) {
+      final d = byId[r['division_id']];
+      if (d == null) continue;
+      d.units.add(
+        DivisionUnit(
+          d,
+          r['seq'] as int,
+          index.of(r['first_surah'] as int, r['first_ayah'] as int),
+          index.of(r['last_surah'] as int, r['last_ayah'] as int),
+          r['title'] as String?,
+        ),
+      );
+    }
+    return [
+      for (final d in byId.values)
+        if (d.units.isNotEmpty) d,
+    ];
+  }();
+
+  @override
+  Future<List<TranslationInfo>> translations() => _translations ??= _loadTranslations();
+
+  Future<List<TranslationInfo>> _loadTranslations() async => [
+    for (final r in await db.rawQuery(
+      "SELECT id, translator, language, direction FROM translation ORDER BY language = 'en' DESC, id",
+    ))
+      TranslationInfo(r['id'] as String, r['translator'] as String, r['language'] as String, r['direction'] == 'rtl'),
+  ];
+
+  /// SQL for the ayahs [first]..[last] of a unit, with its arguments.
+  (String, List<Object>) _range(int first, int last) {
+    final (s1, a1) = index.at(first);
+    final (s2, a2) = index.at(last);
+    return s1 == s2
+        ? ('surah = ? AND ayah BETWEEN ? AND ?', [s1, a1, a2])
+        : (
+            '((surah = ? AND ayah >= ?) OR (surah > ? AND surah < ?) OR (surah = ? AND ayah <= ?))',
+            [s1, a1, s1, s2, s2, a2],
+          );
+  }
+
+  @override
+  Future<List<ContextAyah>> ayahs(DivisionUnit unit, List<String> translationIds) async {
+    final (where, args) = _range(unit.first, unit.last);
+    final words = <String, List<String>>{}, ends = <String, String>{};
+    for (final r in await db.rawQuery(
+      'SELECT surah, ayah, kind, text FROM word WHERE $where ORDER BY surah, ayah, position',
+      args,
+    )) {
+      final key = '${r['surah']}:${r['ayah']}';
+      if (r['kind'] == 'ayah_end') {
+        ends[key] = r['text'] as String;
+      } else {
+        (words[key] ??= []).add(r['text'] as String);
+      }
+    }
+    final texts = <String, Map<String, String>>{};
+    if (translationIds.isNotEmpty) {
+      final marks = List.filled(translationIds.length, '?').join(',');
+      for (final r in await db.rawQuery(
+        'SELECT translation_id, surah, ayah, text FROM translation_text WHERE $where AND translation_id IN ($marks)',
+        [...args, ...translationIds],
+      )) {
+        (texts['${r['surah']}:${r['ayah']}'] ??= {})[r['translation_id'] as String] = r['text'] as String;
+      }
+    }
+    return [
+      for (var i = unit.first; i <= unit.last; i++)
+        if (index.at(i) case (final s, final a))
+          ContextAyah(s, a, words['$s:$a'] ?? const [], ends['$s:$a'] ?? '', texts['$s:$a'] ?? const {}),
+    ];
+  }
+
+  @override
+  Future<int?> firstAyahOfPage(int page) async {
+    final r = await db.rawQuery('SELECT surah, ayah FROM ayah WHERE page = ? ORDER BY surah, ayah LIMIT 1', [page]);
+    return r.isEmpty ? null : index.of(r.first['surah'] as int, r.first['ayah'] as int);
+  }
+}

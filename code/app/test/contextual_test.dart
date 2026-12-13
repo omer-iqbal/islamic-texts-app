@@ -1,0 +1,356 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/content.dart';
+import 'package:mushaf_study/src/contextual/contextual_screen.dart';
+import 'package:mushaf_study/src/contextual/contextual_settings.dart';
+import 'package:mushaf_study/src/contextual/divisions.dart';
+import 'package:mushaf_study/src/contextual/unit_band.dart';
+import 'package:mushaf_study/src/settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Two surahs (7 and 10 ayahs), three rukus (1:1-7, 2:1-5, 2:6-10), and a
+/// second division whose middle unit runs across the surah end (1:5-2:3).
+const surahs = [Surah(1, 7, true, 1, 'A', 'First', 'The first'), Surah(2, 10, false, 2, 'B', 'Second', 'The second')];
+
+Future<Database> makeDb() async {
+  final db = await databaseFactoryFfiNoIsolate.openDatabase(inMemoryDatabasePath);
+  await db.execute('CREATE TABLE ayah (surah INT, ayah INT, page INT)');
+  await db.execute('CREATE TABLE word (surah INT, ayah INT, position INT, kind TEXT, text TEXT)');
+  await db.execute('CREATE TABLE translation (id TEXT, translator TEXT, language TEXT, direction TEXT)');
+  await db.execute('CREATE TABLE translation_text (translation_id TEXT, surah INT, ayah INT, text TEXT)');
+  await db.execute('CREATE TABLE division (id TEXT, name TEXT, unit_name TEXT, sort INT)');
+  await db.execute(
+    'CREATE TABLE division_unit (division_id TEXT, seq INT, first_surah INT, first_ayah INT, '
+    'last_surah INT, last_ayah INT, title TEXT)',
+  );
+  final b = db.batch();
+  for (final s in surahs) {
+    for (var a = 1; a <= s.ayahCount; a++) {
+      b.insert('ayah', {'surah': s.id, 'ayah': a, 'page': s.id == 1 ? 1 : (a <= 5 ? 2 : 3)});
+      b.insert('word', {'surah': s.id, 'ayah': a, 'position': 1, 'kind': 'word', 'text': 'w${s.id}.$a'});
+      b.insert('word', {'surah': s.id, 'ayah': a, 'position': 2, 'kind': 'ayah_end', 'text': '($a)'});
+      b.insert('translation_text', {
+        'translation_id': 'en.sahih',
+        'surah': s.id,
+        'ayah': a,
+        'text': 'sahih ${s.id}:$a',
+      });
+      b.insert('translation_text', {
+        'translation_id': 'en.pickthall',
+        'surah': s.id,
+        'ayah': a,
+        'text': 'pick ${s.id}:$a',
+      });
+      b.insert('translation_text', {'translation_id': 'ur.x', 'surah': s.id, 'ayah': a, 'text': 'urdu ${s.id}:$a'});
+    }
+  }
+  b.insert('translation', {
+    'id': 'en.sahih',
+    'translator': 'Saheeh International',
+    'language': 'en',
+    'direction': 'ltr',
+  });
+  b.insert('translation', {'id': 'en.pickthall', 'translator': 'Pickthall', 'language': 'en', 'direction': 'ltr'});
+  b.insert('translation', {'id': 'ur.x', 'translator': 'Urdu one', 'language': 'ur', 'direction': 'rtl'});
+  b.insert('division', {'id': 'ruku', 'name': 'Ruku', 'unit_name': 'Ruku', 'sort': 0});
+  b.insert('division', {'id': 'other', 'name': 'A scholar', 'unit_name': 'Section', 'sort': 1});
+  for (final (d, seq, s1, a1, s2, a2, t) in [
+    ('ruku', 1, 1, 1, 1, 7, null),
+    ('ruku', 2, 2, 1, 2, 5, null),
+    ('ruku', 3, 2, 6, 2, 10, null),
+    ('other', 1, 1, 1, 1, 4, null),
+    ('other', 2, 1, 5, 2, 3, 'Across'),
+    ('other', 3, 2, 4, 2, 10, null),
+  ]) {
+    b.insert('division_unit', {
+      'division_id': d,
+      'seq': seq,
+      'first_surah': s1,
+      'first_ayah': a1,
+      'last_surah': s2,
+      'last_ayah': a2,
+      'title': t,
+    });
+  }
+  await b.commit(noResult: true);
+  return db;
+}
+
+void main() {
+  late Database db;
+  late SqlContextSource source;
+  late Settings settings;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    settings = await Settings.load();
+    db = await makeDb();
+    source = SqlContextSource(db, surahs);
+  });
+  tearDown(() => db.close());
+
+  group('divisions data', () {
+    test('units, keys and the unit of an ayah', () async {
+      final ds = await source.divisions();
+      expect([for (final d in ds) d.id], ['ruku', 'other']);
+      final ruku = ds.first;
+      expect([for (final u in ruku.units) (u.first, u.last)], [(0, 6), (7, 11), (12, 16)]);
+      expect(ruku.unitAt(0).seq, 1);
+      expect(ruku.unitAt(6).seq, 1);
+      expect(ruku.unitAt(7).seq, 2);
+      expect(ruku.unitAt(16).seq, 3);
+      expect(ruku.unit(2)!.key, 'ruku:2');
+      expect(ruku.unit(2)!.label, 'Ruku 2');
+      expect(ruku.unit(4), isNull);
+      expect(parseUnitKey('ruku:12'), ('ruku', 12));
+      expect(parseUnitKey('ruku'), isNull);
+      expect(unitTitle(ruku.unit(2)!, surahs), 'Ruku 2 · Second 1–5');
+      expect(unitTitle(ds[1].unit(2)!, surahs), 'Section 2 · First 5 – Second 3');
+    });
+
+    test('ayahs with only the chosen translations, also across a surah end', () async {
+      final ds = await source.divisions();
+      final ayahs = await source.ayahs(ds[1].unit(2)!, ['en.pickthall']);
+      expect([for (final a in ayahs) a.key], ['1:5', '1:6', '1:7', '2:1', '2:2', '2:3']);
+      expect(ayahs.first.words, ['w1.5']);
+      expect(ayahs.first.end, '(5)');
+      expect(ayahs.first.translations, {'en.pickthall': 'pick 1:5'});
+      final none = await source.ayahs(ds.first.unit(1)!, const []);
+      expect(none.length, 7);
+      expect(none.every((a) => a.translations.isEmpty), isTrue);
+      expect(await source.firstAyahOfPage(3), 12);
+      expect([for (final t in await source.translations()) t.id], ['en.pickthall', 'en.sahih', 'ur.x']);
+    });
+  });
+
+  group('contextual view', () {
+    late List<DivisionUnit> seen;
+    late List<(int, int)> verses;
+    int? verseReturns;
+
+    Future<Division> pumpView(WidgetTester tester, {int unit = 2, int? ayah, ContextualBar? bar}) async {
+      seen = [];
+      verses = [];
+      final division = (await source.divisions()).first;
+      tester.view.physicalSize = const Size(500, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        SettingsScope(
+          settings: settings,
+          child: MaterialApp(
+            theme: themeFor(Palette.light, Brightness.light),
+            builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+            home: ContextualScreen(
+              source: source,
+              division: division,
+              unit: unit,
+              ayah: ayah,
+              bar: bar,
+              onUnit: seen.add,
+              openVerse: (context, s, a, d) async {
+                verses.add((s, a));
+                return verseReturns;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return division;
+    }
+
+    Future<void> tapKey(WidgetTester tester, String key) async {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey(key)));
+    }
+
+    String title(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('cx_title'))).data!;
+
+    testWidgets('one ruku: each ayah with the default translation', (tester) async {
+      await pumpView(tester);
+      expect(title(tester), 'Ruku 2 · Second 1–5');
+      for (var a = 1; a <= 5; a++) {
+        expect(find.byKey(ValueKey('cx_ayah_2:$a')), findsOneWidget);
+        expect(find.text('$a. sahih 2:$a'), findsOneWidget);
+      }
+      expect(find.byKey(const ValueKey('cx_ayah_2:6')), findsNothing);
+      expect(find.textContaining('pick'), findsNothing);
+      expect(seen.single.key, 'ruku:2');
+    });
+
+    testWidgets('no translation, or several in list order with their names', (tester) async {
+      settings.contextTranslations = const [];
+      await pumpView(tester);
+      expect(find.textContaining('sahih'), findsNothing);
+      expect(find.byKey(const ValueKey('cx_ayah_2:1')), findsOneWidget);
+      settings.contextTranslations = const ['en.pickthall', 'ur.x'];
+      await tester.pumpAndSettle();
+      expect(find.text('1. pick 2:1'), findsOneWidget);
+      expect(find.text('urdu 2:1'), findsOneWidget);
+      expect(find.text('Pickthall'), findsNWidgets(5));
+      expect(find.text('Urdu one'), findsNWidgets(5));
+    });
+
+    testWidgets('swipe and buttons move between rukus', (tester) async {
+      await pumpView(tester);
+      // RTL: the next ruku comes in from the left, so the finger moves right.
+      await tester.fling(find.byKey(const ValueKey('cx_units')), const Offset(400, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(title(tester), 'Ruku 3 · Second 6–10');
+      expect(find.byKey(const ValueKey('cx_next')), findsNothing); // the last ruku
+      await tapKey(tester, 'cx_prev');
+      await tester.pumpAndSettle();
+      expect(title(tester), 'Ruku 2 · Second 1–5');
+      await tapKey(tester, 'cx_prev');
+      await tester.pumpAndSettle();
+      expect(title(tester), 'Ruku 1 · First 1–7');
+      expect(find.byKey(const ValueKey('cx_prev')), findsNothing); // the first ruku
+      await tapKey(tester, 'cx_next');
+      await tester.pumpAndSettle();
+      expect([for (final u in seen) u.seq], [2, 3, 2, 1, 2]);
+    });
+
+    testWidgets('tapping an ayah opens the verse view; back, the view follows to where the reader got', (tester) async {
+      verseReturns = 13; // the reader swiped on to 2:7, in ruku 3
+      await pumpView(tester);
+      await tester.tap(find.byKey(const ValueKey('cx_ayah_2:3')));
+      await tester.pumpAndSettle();
+      expect(verses, [(2, 3)]);
+      expect(title(tester), 'Ruku 3 · Second 6–10');
+      final marked = tester.widget<Material>(
+        find.ancestor(of: find.byKey(const ValueKey('cx_ayah_2:7')), matching: find.byType(Material)).first,
+      );
+      expect(marked.color, isNot(Colors.transparent));
+      verseReturns = null;
+    });
+
+    testWidgets('openContextual-style bar is built for the unit on screen', (tester) async {
+      await pumpView(tester, bar: (context, u) => Text('bar ${u.key}', textDirection: TextDirection.ltr));
+      expect(find.text('bar ruku:2'), findsOneWidget);
+      await tapKey(tester, 'cx_next');
+      await tester.pumpAndSettle();
+      expect(find.text('bar ruku:3'), findsOneWidget);
+    });
+  });
+
+  group('unit band in the verse view', () {
+    Future<void> pumpBand(WidgetTester tester, Division d, int ayah, {int opened = 2}) => tester.pumpWidget(
+      MaterialApp(
+        theme: themeFor(Palette.light, Brightness.light),
+        home: Scaffold(
+          body: UnitBand(division: d, index: source.index, ayah: ayah, opened: d.unit(opened)!),
+        ),
+      ),
+    );
+    String note(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('unit_band_note'))).data!;
+    String unit(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('unit_band_unit'))).data!;
+
+    testWidgets('place in the unit, its last ayah, and where the next begins', (tester) async {
+      final d = (await tester.runAsync(source.divisions))!.first;
+      await pumpBand(tester, d, 9); // 2:3
+      expect(unit(tester), 'Ruku 2 · 2:1–5');
+      expect(note(tester), 'Ayah 3 of 5');
+      await pumpBand(tester, d, 11); // 2:5
+      expect(note(tester), 'Last ayah · next: Ruku 3');
+      await pumpBand(tester, d, 12); // 2:6, swiped on into ruku 3
+      expect(unit(tester), 'Ruku 3 · 2:6–10');
+      expect(note(tester), 'Ruku 3 begins');
+      await pumpBand(tester, d, 7); // 2:1, the opened ruku's own first ayah
+      expect(note(tester), 'Ayah 1 of 5');
+      await pumpBand(tester, d, 16); // the very last ayah: no next unit
+      expect(note(tester), 'Ayah 5 of 5');
+    });
+  });
+
+  group('settings', () {
+    Future<void> pumpControls(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(500, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeFor(Palette.light, Brightness.light),
+          home: SettingsScope(
+            settings: settings,
+            child: Scaffold(
+              body: ListView(
+                children: [
+                  const ReadingViewControl(),
+                  DivisionControl(source: source),
+                  ContextTranslationsControl(source: source),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    test('defaults, then values are kept', () async {
+      expect(settings.readingView, ReadingView.page);
+      expect(settings.contextTranslations, ['en.sahih']);
+      expect(settings.divisionId, 'ruku');
+      settings.readingView = ReadingView.contextual;
+      settings.contextTranslations = const [];
+      settings.divisionId = 'other';
+      final again = await Settings.load();
+      expect(again.readingView, ReadingView.contextual);
+      expect(again.contextTranslations, isEmpty);
+      expect(again.divisionId, 'other');
+    });
+
+    testWidgets('reading view, division and translations', (tester) async {
+      await pumpControls(tester);
+      await tester.tap(find.text('Contextual'));
+      await tester.pumpAndSettle();
+      expect(settings.readingView, ReadingView.contextual);
+      // Two divisions in this database, so the choice is shown.
+      await tester.tap(find.byKey(const ValueKey('division_other')));
+      await tester.pumpAndSettle();
+      expect(settings.divisionId, 'other');
+      // Translations: add one, then clear all; kept in list order.
+      await tester.tap(find.byKey(const ValueKey('context_tr_en.pickthall')));
+      await tester.pumpAndSettle();
+      expect(settings.contextTranslations, ['en.pickthall', 'en.sahih']);
+      await tester.tap(find.byKey(const ValueKey('context_tr_en.pickthall')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('context_tr_en.sahih')));
+      await tester.pumpAndSettle();
+      expect(settings.contextTranslations, isEmpty);
+      expect(find.text('None: the Arabic alone.'), findsOneWidget);
+    });
+
+    testWidgets('the division choice is hidden while there is only one', (tester) async {
+      await db.delete('division_unit', where: "division_id = 'other'");
+      source = SqlContextSource(db, surahs);
+      await pumpControls(tester);
+      expect(find.byKey(const ValueKey('division_ruku')), findsNothing);
+    });
+  });
+
+  // The real content database, if app_bundle.py has built it.
+  const asset = 'assets/content.sqlite';
+  test('real data: 556 rukus; 2:255 is in ruku 35 (2:254-257)', () async {
+    final real = await databaseFactoryFfiNoIsolate.openDatabase(
+      File(asset).absolute.path,
+      options: OpenDatabaseOptions(readOnly: true),
+    );
+    addTearDown(real.close);
+    final surahRows = await real.rawQuery('SELECT id, ayah_count FROM surah ORDER BY id');
+    final ss = [for (final r in surahRows) Surah(r['id'] as int, r['ayah_count'] as int, true, 1, '', '', '')];
+    final src = SqlContextSource(real, ss);
+    final ruku = (await src.divisions()).firstWhere((d) => d.id == 'ruku');
+    expect(ruku.units.length, 556);
+    final u = ruku.unitAt(src.index.of(2, 255));
+    expect((u.key, src.index.at(u.first), src.index.at(u.last)), ('ruku:35', (2, 254), (2, 257)));
+    final ayahs = await src.ayahs(u, ['en.sahih', 'ur.maududi']);
+    expect(ayahs.length, 4);
+    expect(ayahs.every((a) => a.words.isNotEmpty && a.end.isNotEmpty && a.translations.length == 2), isTrue);
+  }, skip: File(asset).existsSync() ? null : 'run app_bundle.py first: $asset is missing');
+}
