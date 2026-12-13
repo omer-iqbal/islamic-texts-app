@@ -56,6 +56,8 @@ From the user's review after a day of use. These replace the matching parts of t
   - One tile at the top for each plan with reading today ("Al-An'am 21-35", later "Bukhari 102-121").
   - A "+" on the Study plans heading starts a new plan.
 
+**Built so far (2026-12-13):** the new cut (below); days as a queue; a future start date; Hard ayah removed; study.sqlite v2 with each plan's `mode` (schedule or log) and `settings` (JSON: mushaf, view, translations, unit; `plan_settings.dart`), and a `read_log` table; free-form log plans (`log_screen.dart`: read a page and log it from the bar under it, or log a page or ruku read elsewhere; coverage; history by day; take an entry back). The plan's view, mushaf and translations are stored but not yet used when reading: that waits for the contextual-view and IndoPak sessions' entry points.
+
 ### Daily sections: following the text (revised 2026-12-13)
 
 When you create a Quran plan, the app cuts its scope into daily sections once and stores them. Two ways to cut:

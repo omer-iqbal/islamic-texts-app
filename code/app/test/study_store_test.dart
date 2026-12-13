@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mushaf_study/src/study/intervals.dart';
 import 'package:mushaf_study/src/study/layout.dart';
 import 'package:mushaf_study/src/study/quran_sections.dart';
+import 'package:mushaf_study/src/study/plan_settings.dart';
 import 'package:mushaf_study/src/study/store.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -32,7 +33,7 @@ void main() {
         for (final r in await store.db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'"))
           r['name'] as String,
       };
-      expect(tables, containsAll(['meta', 'plan', 'section', 'item', 'review_log', 'detour', 'mark']));
+      expect(tables, containsAll(['meta', 'plan', 'section', 'item', 'review_log', 'detour', 'mark', 'read_log']));
       expect(await store.db.getVersion(), migrations.length);
       expect(store.deviceId, isNotEmpty);
     });
@@ -44,6 +45,38 @@ void main() {
       store = await StudyStore.open(p.join(dir.path, 'study.sqlite'), factory: databaseFactoryFfi);
       expect(store.deviceId, device);
       expect((await store.plans()).single.id, pl.id);
+    });
+
+    test('v1 to v2: an existing plan becomes a scheduled plan with default settings', () async {
+      final path = p.join(dir.path, 'v1.sqlite');
+      final db = await databaseFactoryFfi.openDatabase(path);
+      for (final sql in migrations[0]) {
+        await db.execute(sql);
+      }
+      await db.insert('plan', {
+        'id': 'p1',
+        'name': 'Old',
+        'kind': 'quran',
+        'scope': '{"start": "6:1"}',
+        'days': 300,
+        'pace': '{"days": 300}',
+        'division': 'ruku',
+        'tolerance': 8,
+        'rule': Intervals.standard.toJson(),
+        'start_date': '2026-12-12',
+        'status': 'active',
+        'created_at': 'x',
+        'updated_at': 'x',
+        'device_id': 'd',
+      });
+      await db.setVersion(1);
+      await db.close();
+      final old = await StudyStore.open(path, factory: databaseFactoryFfi);
+      expect(await old.db.getVersion(), 2);
+      final pl = (await old.plans()).single;
+      expect((pl.mode, pl.isLog, pl.startKey, pl.division), ('schedule', false, '6:1', Division.flexible));
+      expect(pl.settings, const PlanSettings());
+      await old.close();
     });
 
     test('a file from a newer app is refused, not changed', () async {
@@ -139,6 +172,44 @@ void main() {
       await store.rateSection(pl.id, s.sections[1], Rating.hard, layout, day1);
       final due = await store.dueItems(pl.id, DateTime(2026, 12, 17));
       expect(due.map((d) => d.lastRating), ['hard', 'easy']);
+    });
+  });
+
+  group('plan settings', () {
+    test('each plan keeps its own settings; changing one leaves the others', () async {
+      const ramadan = PlanSettings(view: 'page', unit: StudyUnit.page);
+      const urdu = PlanSettings(view: 'contextual', translations: ['ur.maududi'], unit: StudyUnit.ruku);
+      final a = await store.createQuranPlan(layout, name: 'Ramadan', days: 10, settings: ramadan, startDate: day1);
+      final b = await store.createQuranPlan(layout, name: 'Urdu', days: 10, settings: urdu, startDate: day1);
+      expect((await store.plan(a.id))!.settings, ramadan);
+      expect((await store.plan(b.id))!.settings, urdu);
+      await store.setSettings(b.id, urdu.copyWith(translations: ['ur.maududi', 'ur.jalandhry']));
+      expect((await store.plan(a.id))!.settings, ramadan);
+      expect((await store.plan(b.id))!.settings.translations, ['ur.maududi', 'ur.jalandhry']);
+      expect(PlanSettings.fromJson('{}'), const PlanSettings(), reason: 'old plans read with the defaults');
+    });
+  });
+
+  group('free-form log', () {
+    test('logs units any number of times, newest first, with how often and when last', () async {
+      final pl = await store.createLogPlan(name: 'Log', startDate: day1);
+      expect((pl.isLog, pl.settings.unit), (true, StudyUnit.page));
+      await store.logRead(pl.id, 'page', 'page:3', day1);
+      await store.logRead(pl.id, 'page', 'page:7', DateTime(2026, 12, 13));
+      await store.logRead(pl.id, 'page', 'page:3', DateTime(2026, 12, 14));
+      final log = await store.readLog(pl.id);
+      expect(log.map((e) => (e.unitKey, e.readOn)), [
+        ('page:3', '2026-12-14'),
+        ('page:7', '2026-12-13'),
+        ('page:3', '2026-12-12'),
+      ]);
+      expect(logHistory(log), {'page:3': (2, '2026-12-14'), 'page:7': (1, '2026-12-13')});
+      await store.unlog(log.first.id);
+      expect(logHistory(await store.readLog(pl.id))['page:3'], (1, '2026-12-12'));
+      final s = (await store.snapshot(pl.id, layout, day1))!;
+      expect(s.log, hasLength(2));
+      expect(s.sections, isEmpty);
+      expect(s.today, isEmpty);
     });
   });
 

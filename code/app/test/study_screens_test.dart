@@ -74,6 +74,7 @@ void main() {
     await pumpApp(tester, PlansScreen(env: env, backupTo: dir.path));
     expect(find.byKey(const ValueKey('no_plans')), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('new_plan_button')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('new_scheduled')));
     await tester.enterText(find.byKey(const ValueKey('plan_amount')), '1');
     await tester.pumpAndSettle();
     expect(find.textContaining('20 days, finishing 2026-12-31'), findsOneWidget);
@@ -168,6 +169,39 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('close')));
     expect(find.byKey(const ValueKey('today_1:1')), findsOneWidget);
     expect(find.textContaining('1 day ahead'), findsNothing, reason: "today's own share is still unread");
+  });
+
+  testWidgets('a free-form log: read any page, log it, log it again, take one back', (tester) async {
+    await pumpApp(tester, PlansScreen(env: env, backupTo: dir.path));
+    await tapAndSettle(tester, find.byKey(const ValueKey('new_plan_button')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('new_log')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('log_create')));
+    expect(find.byKey(const ValueKey('log_body')), findsOneWidget);
+    expect(find.text('0 of 20 pages read · 0 readings logged'), findsOneWidget);
+    // A page read elsewhere, logged twice.
+    for (var i = 0; i < 2; i++) {
+      await tapAndSettle(tester, find.byKey(const ValueKey('log_elsewhere')));
+      await tester.enterText(find.byKey(const ValueKey('log_page_number')), '3');
+      await tapAndSettle(tester, find.byKey(const ValueKey('log_page_ok')));
+    }
+    expect(find.text('1 of 20 pages read · 2 readings logged'), findsOneWidget);
+    expect(find.text('read 2 times, last 2026-12-12'), findsNWidgets(2));
+    // A page read in the mushaf, logged from the bar under it.
+    await tapAndSettle(tester, find.byKey(const ValueKey('log_open')));
+    await tester.enterText(find.byKey(const ValueKey('log_page_number')), '2');
+    await tapAndSettle(tester, find.byKey(const ValueKey('log_page_ok')));
+    expect(opened.single, (2, null));
+    expect(find.text('p. 2: not read yet'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('log_page')));
+    expect(find.text('p. 2: read once, last 2026-12-12'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 20 pages read · 3 readings logged'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('unlog_page:2_2026-12-12')));
+    expect(find.text('1 of 20 pages read · 2 readings logged'), findsOneWidget);
+    // On the plans list, the log shows its last reading.
+    await tapAndSettle(tester, find.byKey(const ValueKey('close')));
+    expect(find.textContaining('Reading log · 2 readings, last p. 3 on 2026-12-12'), findsOneWidget);
   });
 
   testWidgets('a plan that starts later: nothing to read yet, its days listed from its start', (tester) async {

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../settings.dart';
+import 'log_screen.dart';
 import 'new_plan_screen.dart';
 import 'plan_screen.dart';
 import 'store.dart';
@@ -57,11 +58,49 @@ class _PlansScreenState extends State<PlansScreen> {
     super.dispose();
   }
 
-  void _open(String planId) => Navigator.of(context).push(SlideFromRight((_) => PlanScreen(env: env, planId: planId)));
+  Future<void> _open(String planId) async {
+    final plan = await env.store.plan(planId);
+    if (plan == null || !mounted) return;
+    await Navigator.of(context).push(
+      SlideFromRight(
+        (_) => plan.isLog ? LogPlanScreen(env: env, planId: planId) : PlanScreen(env: env, planId: planId),
+      ),
+    );
+  }
 
+  /// A plan with a schedule, or a free-form reading log.
   Future<void> _new() async {
-    final id = await Navigator.of(context).push<String>(SlideFromRight((_) => NewPlanScreen(env: env)));
-    if (id != null && mounted) _open(id);
+    final log = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (context) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                key: const ValueKey('new_scheduled'),
+                leading: const Icon(Icons.calendar_month_outlined),
+                title: const Text('A plan with a schedule'),
+                subtitle: const Text('Read a part of the Quran, or all of it, a little each day.'),
+                onTap: () => Navigator.of(context).pop(false),
+              ),
+              ListTile(
+                key: const ValueKey('new_log'),
+                leading: const Icon(Icons.edit_note),
+                title: const Text('A free-form reading log'),
+                subtitle: const Text('Read any page or ruku, in any order, and keep a log of it.'),
+                onTap: () => Navigator.of(context).pop(true),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (log == null || !mounted) return;
+    final id = await Navigator.of(context)
+        .push<String>(SlideFromRight((_) => log ? NewLogPlanScreen(env: env) : NewPlanScreen(env: env)));
+    if (id != null && mounted) await _open(id);
   }
 
   Future<void> _backup() async {
@@ -188,10 +227,12 @@ class _PlansScreenState extends State<PlansScreen> {
                             Text(s.plan.name, style: theme.titleMedium),
                             const SizedBox(height: 4),
                             Text(_todayLine(s), style: theme.bodyMedium),
-                            const SizedBox(height: 8),
-                            LinearProgressIndicator(value: s.progress.fraction),
-                            const SizedBox(height: 4),
-                            Text(progressLine(s), style: theme.bodySmall),
+                            if (!s.plan.isLog) ...[
+                              const SizedBox(height: 8),
+                              LinearProgressIndicator(value: s.progress.fraction),
+                              const SizedBox(height: 4),
+                              Text(progressLine(s), style: theme.bodySmall),
+                            ],
                           ],
                         ),
                       ),
@@ -206,6 +247,12 @@ class _PlansScreenState extends State<PlansScreen> {
   }
 
   String _todayLine(PlanSnapshot s) {
+    if (s.plan.isLog) {
+      final n = s.log.length;
+      return n == 0
+          ? 'Reading log · nothing logged yet'
+          : 'Reading log · $n reading${n == 1 ? '' : 's'}, last ${unitLabel(env, s.log.first.unitKey)} on ${s.log.first.readOn}';
+    }
     if (s.plan.paused) return 'Paused';
     final parts = <String>[
       if (s.today.isNotEmpty)

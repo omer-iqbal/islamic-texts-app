@@ -14,6 +14,7 @@ import 'ids.dart';
 import 'intervals.dart';
 import 'layout.dart';
 import 'plan_day.dart';
+import 'plan_settings.dart';
 import 'quran_sections.dart';
 
 /// Schema migrations: entry i takes the file from version i to i + 1. Never
@@ -65,6 +66,18 @@ const List<List<String>> migrations = [
          created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
          device_id TEXT NOT NULL, UNIQUE (target_key, mark))''',
   ],
+  // v2 (2026-12-13): free-form log plans, and each plan's own reading settings.
+  [
+    "ALTER TABLE plan ADD COLUMN mode TEXT NOT NULL DEFAULT 'schedule'", // schedule | log
+    "ALTER TABLE plan ADD COLUMN settings TEXT NOT NULL DEFAULT '{}'", // JSON: PlanSettings
+    '''CREATE TABLE read_log (id TEXT PRIMARY KEY, plan_id TEXT NOT NULL,
+         unit TEXT NOT NULL,              -- page | ruku
+         unit_key TEXT NOT NULL,          -- page:128, or a ruku as 6:1-6:10
+         read_on TEXT NOT NULL,
+         created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
+         device_id TEXT NOT NULL)''',
+    'CREATE INDEX read_log_plan ON read_log(plan_id, unit_key)',
+  ],
 ];
 
 /// The file is newer than this app (an older APK was installed over a newer one).
@@ -92,6 +105,8 @@ class StudyPlan {
     required this.status,
     required this.pausedDays,
     this.pausedSince,
+    this.mode = 'schedule',
+    this.settings = const PlanSettings(),
   });
 
   final String id, name, startKey, status;
@@ -102,7 +117,28 @@ class StudyPlan {
   final DateTime startDate;
   final String? pausedSince;
 
+  /// 'schedule' (a scope cut into days) or 'log' (free-form: log what you read).
+  final String mode;
+  final PlanSettings settings;
+
   bool get paused => status == 'paused';
+  bool get isLog => mode == 'log';
+}
+
+/// One reading logged in a free-form plan.
+class LogEntry {
+  const LogEntry(this.id, this.unit, this.unitKey, this.readOn);
+  final String id, unit, unitKey, readOn;
+}
+
+/// How often each unit of a log was read, and when last: unit key to (times, last day).
+Map<String, (int, String)> logHistory(List<LogEntry> log) {
+  final out = <String, (int, String)>{};
+  for (final e in log) {
+    final (n, last) = out[e.unitKey] ?? (0, e.readOn);
+    out[e.unitKey] = (n + 1, last.compareTo(e.readOn) >= 0 ? last : e.readOn);
+  }
+  return out;
 }
 
 /// A review item that is due: a section or a ruku to read again.
@@ -124,8 +160,12 @@ class PlanSnapshot {
     this.progress,
     this.today, {
     this.notes = const {},
+    this.log = const [],
   });
   final StudyPlan plan;
+
+  /// A free-form plan's log, newest first (empty for scheduled plans).
+  final List<LogEntry> log;
   final List<PlanSection> sections; // plan order
   final List<StoredDetour> detours; // open ones, Today order
   final List<DueItem> due;
@@ -236,6 +276,7 @@ class StudyStore {
     Division division = Division.flexible,
     int tolerance = 8,
     Intervals intervals = Intervals.standard,
+    PlanSettings settings = const PlanSettings(),
     required DateTime startDate,
   }) async {
     assert((days == null) != (pagesPerDay == null), 'give days or pagesPerDay');
@@ -255,6 +296,8 @@ class StudyStore {
         'tolerance': tolerance,
         'rule': intervals.toJson(),
         'start_date': dayKey(startDate),
+        'mode': 'schedule',
+        'settings': settings.toJson(),
         'status': 'active',
         'created_at': now,
         'updated_at': now,
@@ -283,7 +326,7 @@ class StudyStore {
   StudyPlan _plan(Map<String, Object?> r) => StudyPlan(
     id: r['id'] as String,
     name: r['name'] as String,
-    startKey: (jsonDecode(r['scope'] as String) as Map)['start'] as String,
+    startKey: (jsonDecode(r['scope'] as String) as Map)['start'] as String? ?? '1:1',
     days: r['days'] as int,
     pace: (jsonDecode(r['pace'] as String) as Map).cast<String, dynamic>(),
     division: Division.parse(r['division'] as String),
@@ -293,6 +336,8 @@ class StudyStore {
     status: r['status'] as String,
     pausedDays: r['paused_days'] as int,
     pausedSince: r['paused_since'] as String?,
+    mode: r['mode'] as String,
+    settings: PlanSettings.fromJson(r['settings'] as String),
   );
 
   Future<List<StudyPlan>> plans() async => [
@@ -304,6 +349,70 @@ class StudyStore {
     final r = await db.query('plan', where: 'id = ? AND deleted = 0', whereArgs: [id]);
     return r.isEmpty ? null : _plan(r.first);
   }
+
+  /// A free-form plan: no schedule; you log the pages or rukus ([settings]'s
+  /// unit) you read, and it keeps the log.
+  Future<StudyPlan> createLogPlan({
+    required String name,
+    PlanSettings settings = const PlanSettings(unit: StudyUnit.page),
+    required DateTime startDate,
+  }) async {
+    final id = uuidV7(), now = _now();
+    await db.insert('plan', {
+      'id': id,
+      'name': name,
+      'kind': 'quran',
+      'scope': '{}',
+      'days': 0,
+      'pace': '{}',
+      'division': Division.flexible.name,
+      'tolerance': 0,
+      'rule': Intervals.standard.toJson(),
+      'start_date': dayKey(startDate),
+      'mode': 'log',
+      'settings': settings.toJson(),
+      'status': 'active',
+      'created_at': now,
+      'updated_at': now,
+      'device_id': deviceId,
+    });
+    return (await plan(id))!;
+  }
+
+  /// Changes a plan's own reading settings (never the app's).
+  Future<void> setSettings(String planId, PlanSettings settings) =>
+      db.update('plan', {'settings': settings.toJson(), 'updated_at': _now()}, where: 'id = ?', whereArgs: [planId]);
+
+  /// Logs [unitKey] (page:128, or a ruku as 6:1-6:10) as read on [today].
+  /// A unit can be logged any number of times.
+  Future<void> logRead(String planId, String unit, String unitKey, DateTime today) {
+    final now = _now();
+    return db.insert('read_log', {
+      'id': uuidV7(),
+      'plan_id': planId,
+      'unit': unit,
+      'unit_key': unitKey,
+      'read_on': dayKey(today),
+      'created_at': now,
+      'updated_at': now,
+      'device_id': deviceId,
+    });
+  }
+
+  /// A plan's log, newest first.
+  Future<List<LogEntry>> readLog(String planId) async => [
+    for (final r in await db.query(
+      'read_log',
+      where: 'plan_id = ? AND deleted = 0',
+      whereArgs: [planId],
+      orderBy: 'read_on DESC, created_at DESC',
+    ))
+      LogEntry(r['id'] as String, r['unit'] as String, r['unit_key'] as String, r['read_on'] as String),
+  ];
+
+  /// Takes a log entry back (logged by mistake).
+  Future<void> unlog(String entryId) =>
+      db.update('read_log', {'deleted': 1, 'updated_at': _now()}, where: 'id = ?', whereArgs: [entryId]);
 
   Future<void> rename(String planId, String name) =>
       db.update('plan', {'name': name, 'updated_at': _now()}, where: 'id = ?', whereArgs: [planId]);
@@ -398,6 +507,10 @@ class StudyStore {
   Future<PlanSnapshot?> snapshot(String planId, QuranLayout layout, DateTime today) async {
     final pl = await plan(planId);
     if (pl == null) return null;
+    if (pl.isLog) {
+      final empty = planProgress(const [], start: pl.startDate, days: 0, today: today);
+      return PlanSnapshot(pl, const [], const [], const [], empty, const [], log: await readLog(planId));
+    }
     final sections = await _sections(planId, layout);
     final detours = await _openDetours(planId, layout);
     // Days paused so far, including a pause still running.
