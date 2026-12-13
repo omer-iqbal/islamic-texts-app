@@ -4,6 +4,7 @@ import '../app.dart';
 import '../settings.dart';
 import 'intervals.dart';
 import 'plan_day.dart';
+import 'quran_sections.dart';
 import 'reading_bar.dart';
 import 'schedule_screen.dart';
 import 'store.dart';
@@ -97,6 +98,18 @@ class _PlanScreenState extends State<PlanScreen> {
     }
   }
 
+  /// Re-plans what is left: keep the end date, keep the pace, a new end
+  /// date or a new pace. What was read stays as it is.
+  Future<void> _replan(PlanSnapshot s) async {
+    final days = await showDialog<int>(
+      context: context,
+      builder: (_) => _ReplanDialog(env: env, progress: s.progress),
+    );
+    if (days == null) return;
+    await env.store.replan(s.plan.id, env.layout, days: days, today: env.today);
+    env.changed();
+  }
+
   Future<void> _moveUp(List<StoredDetour> open, int i) async {
     final ids = [for (final d in open) d.id];
     ids.insert(i - 1, ids.removeAt(i));
@@ -111,6 +124,9 @@ class _PlanScreenState extends State<PlanScreen> {
         await env.store.pause(id, env.today);
       case 'resume':
         await env.store.resume(id, env.today);
+      case 'replan':
+        await _replan(s);
+        return;
       case 'archive':
         final ok = await showDialog<bool>(
           context: context,
@@ -156,6 +172,7 @@ class _PlanScreenState extends State<PlanScreen> {
                       const PopupMenuItem(value: 'resume', child: Text('Resume'))
                     else
                       const PopupMenuItem(value: 'pause', child: Text('Pause')),
+                    if (!s.progress.finished) const PopupMenuItem(value: 'replan', child: Text('Re-plan…')),
                     const PopupMenuItem(value: 'archive', child: Text('Archive')),
                   ],
                 ),
@@ -201,6 +218,18 @@ class _PlanScreenState extends State<PlanScreen> {
           onTap: () =>
               Navigator.of(context).push(SlideFromRight((_) => ScheduleScreen(env: env, planId: widget.planId))),
         ),
+        if (!s.plan.paused && s.progress.daysAhead < 0)
+          ListTile(
+            key: const ValueKey('behind'),
+            leading: Icon(Icons.update, color: pal.accent),
+            title: Text('${-s.progress.daysAhead} day${s.progress.daysAhead == -1 ? '' : 's'} behind'),
+            subtitle: const Text('Catch up with Read on, or re-plan what is left.'),
+            trailing: TextButton(
+              key: const ValueKey('replan_open'),
+              onPressed: () => _replan(s),
+              child: const Text('Re-plan…'),
+            ),
+          ),
         header('Today'),
         if (s.plan.paused)
           const ListTile(title: Text('Paused. Resume from the menu to read on.'))
@@ -443,6 +472,129 @@ class _DetourDialogState extends State<_DetourDialog> {
                             .pop(_DetourChoice('$_surah:${r.$1}', '$_surah:${r.$2}', _label.text.trim())),
               child: const Text('Study now'),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How to re-plan what is left; pops with the number of days for it.
+class _ReplanDialog extends StatefulWidget {
+  const _ReplanDialog({required this.env, required this.progress});
+  final StudyEnv env;
+  final PlanProgress progress;
+
+  @override
+  State<_ReplanDialog> createState() => _ReplanDialogState();
+}
+
+enum _Replan { keepEnd, keepPace, endDate, pages }
+
+class _ReplanDialogState extends State<_ReplanDialog> {
+  _Replan _how = _Replan.keepEnd;
+  late DateTime _end = addDays(widget.env.today, 30);
+  final _pages = TextEditingController(text: '2');
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  DateTime get _today => widget.env.today;
+  int get _unread => widget.progress.unreadLines;
+
+  /// Days for the unread part under each choice (null: not possible).
+  int? _days(_Replan how) {
+    final p = widget.progress;
+    switch (how) {
+      case _Replan.keepEnd:
+        final d = daysBetween(_today, p.scheduledEnd) + 1;
+        return d >= 1 ? d : null;
+      case _Replan.keepPace:
+        return p.target <= 0 ? null : (_unread / p.target).ceil().clamp(1, 1 << 30);
+      case _Replan.endDate:
+        final d = daysBetween(_today, _end) + 1;
+        return d >= 1 ? d : null;
+      case _Replan.pages:
+        final v = double.tryParse(_pages.text.trim());
+        return v == null || v <= 0 ? null : daysForPages(_unread, v);
+    }
+  }
+
+  /// "2.3 pages a day, ends 2027-10-07".
+  String _line(_Replan how) {
+    final d = _days(how);
+    if (d == null) return how == _Replan.keepEnd ? 'The end date has passed.' : 'Not possible.';
+    return '${(_unread / d / 15).toStringAsFixed(1)} pages a day, ends ${dayKey(addDays(_today, d - 1))}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(_Replan how, String title, {Widget? extra}) => RadioListTile<_Replan>(
+      key: ValueKey('replan_${how.name}'),
+      contentPadding: EdgeInsets.zero,
+      value: how,
+      // ignore: deprecated_member_use
+      groupValue: _how,
+      // ignore: deprecated_member_use
+      onChanged: (v) => setState(() => _how = v!),
+      title: Text(title),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_line(how)), ?extra]),
+    );
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: AlertDialog(
+        title: const Text('Re-plan what is left'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'What you have read stays as it is. The rest, ${(_unread / 15).toStringAsFixed(1)} pages, '
+                'is cut again from today.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              option(_Replan.keepEnd, 'Keep the end date (${dayKey(widget.progress.scheduledEnd)})'),
+              option(_Replan.keepPace, 'Keep the daily amount'),
+              option(
+                _Replan.endDate,
+                'A new end date',
+                extra: TextButton(
+                  key: const ValueKey('replan_pick_end'),
+                  onPressed: () async {
+                    final d = await showDatePicker(
+                      context: context,
+                      initialDate: _end,
+                      firstDate: _today,
+                      lastDate: addDays(_today, 10 * 366),
+                    );
+                    if (d != null) setState(() => _end = d);
+                  },
+                  child: Text('Choose: ${dayKey(_end)}'),
+                ),
+              ),
+              option(
+                _Replan.pages,
+                'A new daily amount',
+                extra: TextField(
+                  key: const ValueKey('replan_pages'),
+                  controller: _pages,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Pages a day'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+          TextButton(
+            key: const ValueKey('replan_ok'),
+            onPressed: _days(_how) == null ? null : () => Navigator.of(context).pop(_days(_how)),
+            child: const Text('Re-plan'),
+          ),
         ],
       ),
     );

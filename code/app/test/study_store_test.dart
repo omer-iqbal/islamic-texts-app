@@ -175,6 +175,30 @@ void main() {
     });
   });
 
+  group('re-plan', () {
+    test('missed days: the unread part is cut into the days asked; read days stay', () async {
+      final pl = await store.createQuranPlan(layout, name: 'Q', days: 10, division: Division.strict, startDate: day1);
+      var s = (await store.snapshot(pl.id, layout, day1))!;
+      await store.rateSection(pl.id, s.sections[0], Rating.done, layout, day1);
+      await store.rateSection(pl.id, s.sections[1], Rating.done, layout, DateTime(2026, 12, 13));
+      final later = DateTime(2026, 12, 17);
+      s = (await store.snapshot(pl.id, layout, later))!;
+      expect(s.progress.daysAhead, -3);
+      await store.addDetour(pl.id, '2:16', '2:20', layout);
+      await store.replan(pl.id, layout, days: 4, today: later);
+      s = (await store.snapshot(pl.id, layout, later))!;
+      expect(s.sections.where((x) => x.isRead).map((x) => x.readOn), ['2026-12-12', '2026-12-13']);
+      expect(s.progress.daysAhead, 0);
+      expect(s.progress.endDate, DateTime(2026, 12, 20));
+      expect(s.progress.scheduledEnd, DateTime(2026, 12, 20));
+      expect(s.sections.fold<int>(0, (a, x) => a + x.lines), 300);
+      // The open detour still starts and ends on section edges, and comes first.
+      expect(s.sections.any((x) => layout.keyAt(x.range.first) == '2:16'), isTrue);
+      expect(s.sections.any((x) => layout.keyAt(x.range.last) == '2:20'), isTrue);
+      expect(layout.keyAt(s.today.first.range.first), '2:16');
+    });
+  });
+
   group('plan settings', () {
     test('each plan keeps its own settings; changing one leaves the others', () async {
       const ramadan = PlanSettings(view: 'page', unit: StudyUnit.page);

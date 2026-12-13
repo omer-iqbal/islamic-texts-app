@@ -72,6 +72,19 @@ void main() {
     expect(s, hasLength(5));
   });
 
+  test('re-plan: only the unread part is cut again, each run in proportion, into the days asked', () {
+    final a = layout(100); // 300 lines
+    final s = cutSections(a, days: 10, division: Division.strict); // ten sections of 30 lines
+    final read = {s[0], s[3]};
+    final fresh = recutUnread(a, s, read, days: 4, division: Division.strict);
+    expect(fresh, hasLength(4));
+    // Runs: s1-s2 (60 lines, one day) and s4-s9 (180 lines, three days).
+    expect(fresh.map((x) => (x.first, x.last, x.lines)), [(10, 29, 60), (40, 59, 60), (60, 79, 60), (80, 99, 60)]);
+    // Fewer days than runs: one day a run.
+    expect(recutUnread(a, s, read, days: 1), hasLength(2));
+    expect(recutUnread(a, s, s.toSet(), days: 3), isEmpty);
+  });
+
   test('detours re-cut at their edges and leave read sections whole', () {
     final a = layout(30); // 90 lines
     final size = ayahLines(a);

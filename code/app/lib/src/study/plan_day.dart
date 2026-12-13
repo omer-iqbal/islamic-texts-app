@@ -158,7 +158,9 @@ class PlanProgress {
     required this.target,
     required this.today,
     DateTime? start,
-  }) : start = start ?? today;
+    DateTime? scheduledEnd,
+  }) : start = start ?? today,
+       scheduledEnd = scheduledEnd ?? today;
 
   final int readLines, totalLines;
 
@@ -171,6 +173,13 @@ class PlanProgress {
 
   /// The plan's first day; it may be after [today].
   final DateTime start;
+
+  /// The last day of the schedule as planned (paused days added): what
+  /// "keep the end date" keeps.
+  final DateTime scheduledEnd;
+
+  /// Lines not read yet.
+  int get unreadLines => totalLines - readLines;
 
   /// Whether the plan starts after today: nothing is due yet.
   bool get notStarted => today.isBefore(start);
@@ -202,25 +211,47 @@ class PlanProgress {
   }
 }
 
+/// A plan re-planned on [date] (after missed days, or a new pace): [read]
+/// lines were read by then, and the rest was cut into [days] days from
+/// that day. Stored in the plan's pace as {"rebase": {...}}.
+class Rebase {
+  const Rebase(this.date, this.read, this.days);
+  final DateTime date;
+  final int read, days;
+
+  Map<String, Object> toJson() => {'date': dayKey(date), 'read': read, 'days': days};
+
+  static Rebase? fromJson(Object? j) {
+    if (j is! Map) return null;
+    return Rebase(parseDay(j['date'] as String), j['read'] as int, j['days'] as int);
+  }
+}
+
 /// Progress of a plan that started on [start] with [days] days, after
-/// [pausedDays] days spent paused.
+/// [pausedDays] days spent paused. A [rebase] measures the pace from the
+/// day it was re-planned instead ([pausedDays] then counts from it).
 PlanProgress planProgress(
   List<PlanSection> sections, {
   required DateTime start,
   required int days,
   required DateTime today,
   int pausedDays = 0,
+  Rebase? rebase,
 }) {
   final total = sections.fold<int>(0, (a, s) => a + s.lines);
   final read = sections.where((s) => s.isRead).fold<int>(0, (a, s) => a + s.lines);
-  final target = days <= 0 ? total.toDouble() : total / days;
-  final active = (daysBetween(start, today) + 1 - pausedDays).clamp(0, days);
+  final from = rebase?.date ?? start;
+  final span = rebase?.days ?? days;
+  final base = rebase?.read ?? 0;
+  final target = span <= 0 ? (total - base).toDouble() : (total - base) / span;
+  final active = (daysBetween(from, today) + 1 - pausedDays).clamp(0, span);
   return PlanProgress(
     readLines: read,
     totalLines: total,
-    expectedLines: (active * target).clamp(0, total.toDouble()),
+    expectedLines: (base + active * target).clamp(0, total.toDouble()),
     target: target,
     today: DateTime(today.year, today.month, today.day),
     start: DateTime(start.year, start.month, start.day),
+    scheduledEnd: addDays(from, span - 1 + pausedDays),
   );
 }

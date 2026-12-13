@@ -171,6 +171,20 @@ void main() {
     expect(find.textContaining('1 day ahead'), findsNothing, reason: "today's own share is still unread");
   });
 
+  testWidgets('missed days: behind, then re-planned to keep the end date', (tester) async {
+    await createPlan(tester);
+    now = DateTime(2026, 12, 16, 9);
+    env.changed();
+    await tester.pumpAndSettle();
+    expect(find.text('4 days behind'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('replan_open')));
+    expect(find.text('1.3 pages a day, ends 2026-12-31'), findsOneWidget);
+    expect(find.text('1.0 pages a day, ends 2027-01-04'), findsOneWidget, reason: 'keep the daily amount');
+    await tapAndSettle(tester, find.byKey(const ValueKey('replan_ok')));
+    expect(find.byKey(const ValueKey('behind')), findsNothing);
+    expect(find.textContaining('0 of 16 days read · on schedule · ends 2026-12-31'), findsOneWidget);
+  });
+
   testWidgets('a free-form log: read any page, log it, log it again, take one back', (tester) async {
     await pumpApp(tester, PlansScreen(env: env, backupTo: dir.path));
     await tapAndSettle(tester, find.byKey(const ValueKey('new_plan_button')));

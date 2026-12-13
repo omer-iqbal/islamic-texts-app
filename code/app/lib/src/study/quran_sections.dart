@@ -346,3 +346,59 @@ List<QuranSection> cutForDetour(
   List<int> size, {
   Set<QuranSection> keep = const {},
 }) => splitAt(splitAt(sections, first, size, keep: keep), last + 1, size, keep: keep);
+
+/// Re-cuts a plan's unread part into [days] days. [sections] are the plan's
+/// sections in plan order, [read] those already read (left as they are).
+/// Each run of unread sections that follow one another in the text gets
+/// days in proportion to its lines (at least one each) and is cut like a
+/// plan of its own. Returns the new unread sections, in plan order.
+List<QuranSection> recutUnread(
+  List<QuranAyah> ayahs,
+  List<QuranSection> sections,
+  Set<QuranSection> read, {
+  required int days,
+  Division division = Division.flexible,
+  CutWeights weights = CutWeights.standard,
+}) {
+  final n = ayahs.length;
+  final runs = <List<QuranSection>>[];
+  for (final s in sections) {
+    if (read.contains(s)) continue;
+    if (runs.isNotEmpty && (runs.last.last.last + 1) % n == s.first) {
+      runs.last.add(s);
+    } else {
+      runs.add([s]);
+    }
+  }
+  if (runs.isEmpty) return const [];
+  final lines = [for (final r in runs) r.fold<int>(0, (a, s) => a + s.lines)];
+  final total = lines.fold<int>(0, (a, b) => a + b);
+  final d = days < runs.length ? runs.length : days;
+  // Largest remainder, at least one day a run.
+  final share = [for (final l in lines) total == 0 ? 1.0 : l * d / total];
+  final got = [for (final x in share) x.floor().clamp(1, 1 << 30)];
+  var left = d - got.fold<int>(0, (a, b) => a + b);
+  final order = [for (var i = 0; i < runs.length; i++) i]
+    ..sort((a, b) => (share[b] - share[b].floor()).compareTo(share[a] - share[a].floor()));
+  for (var k = 0; left > 0; k = (k + 1) % order.length, left--) {
+    got[order[k]]++;
+  }
+  for (var k = order.length - 1; left < 0; k = (k - 1 + order.length) % order.length) {
+    final i = order[k];
+    if (got[i] > 1) {
+      got[i]--;
+      left++;
+    }
+  }
+  return [
+    for (var i = 0; i < runs.length; i++)
+      ...cutSections(
+        ayahs,
+        days: got[i],
+        start: runs[i].first.first,
+        count: (runs[i].last.last - runs[i].first.first + n) % n + 1,
+        division: division,
+        weights: weights,
+      ),
+  ];
+}

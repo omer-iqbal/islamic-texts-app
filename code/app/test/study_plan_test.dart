@@ -143,6 +143,15 @@ void main() {
       expect(dayKey(rows.first.day), '2026-12-20');
       expect(dayKey(rows.last.day), '2026-12-29');
     });
+    test('after a re-plan the pace counts from the re-plan day', () {
+      final rebase = Rebase(DateTime(2026, 12, 10), 90, 14); // 210 lines left in 14 days: 15 a day
+      final s = sections(read: {0: 'x', 1: 'x', 2: 'x'});
+      final p = planProgress(s, start: start, days: 10, today: DateTime(2026, 12, 10), rebase: rebase);
+      expect((p.target, p.expectedLines, p.daysAhead), (15, 105, 0));
+      expect(p.scheduledEnd, DateTime(2026, 12, 23));
+      expect(planProgress(s, start: start, days: 10, today: DateTime(2026, 12, 12), rebase: rebase).daysAhead, -2);
+      expect(Rebase.fromJson(rebase.toJson())!.days, 14);
+    });
     test('paused days do not count against the plan', () {
       final p = planProgress(
         sections(read: {0: 'x'}),

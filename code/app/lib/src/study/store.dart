@@ -515,7 +515,14 @@ class StudyStore {
     final detours = await _openDetours(planId, layout);
     // Days paused so far, including a pause still running.
     final paused = pl.pausedDays + (pl.pausedSince == null ? 0 : daysBetween(parseDay(pl.pausedSince!), today));
-    final progress = planProgress(sections, start: pl.startDate, days: pl.days, today: today, pausedDays: paused);
+    final progress = planProgress(
+      sections,
+      start: pl.startDate,
+      days: pl.days,
+      today: today,
+      pausedDays: paused,
+      rebase: Rebase.fromJson(pl.pace['rebase']),
+    );
     final todays = pl.paused || today.isBefore(pl.startDate)
         ? const <PlanSection>[]
         : todaysReading(sections, detours, target: progress.target, today: dayKey(today));
@@ -703,6 +710,53 @@ class StudyStore {
     for (final s in cut) {
       if (!byRange.containsKey(s)) await t.insert('section', _sectionRow(planId, s, layout, start, now));
     }
+  }
+
+  /// Re-plans the unread part into [days] days from [today] (after missed
+  /// days, or for a new pace): what was read stays as it is; the rest is
+  /// cut again by the plan's rules, and the pace is measured from today.
+  Future<void> replan(String planId, QuranLayout layout, {required int days, required DateTime today}) async {
+    final pl = (await plan(planId))!;
+    final sections = await _sections(planId, layout);
+    final detours = await _openDetours(planId, layout);
+    final read = {
+      for (final x in sections)
+        if (x.isRead) x.range,
+    };
+    final fresh = recutUnread(
+      layout.ayahs,
+      [for (final x in sections) x.range],
+      read,
+      days: days,
+      division: pl.division,
+    );
+    final readLines = sections.where((x) => x.isRead).fold<int>(0, (a, x) => a + x.lines);
+    final start = layout.indexOf(pl.startKey);
+    await db.transaction((t) async {
+      final now = _now();
+      for (final x in sections.where((x) => !x.isRead)) {
+        await t.update('section', {'deleted': 1, 'updated_at': now}, where: 'id = ?', whereArgs: [x.id]);
+      }
+      for (final x in fresh) {
+        await t.insert('section', _sectionRow(planId, x, layout, start, now));
+      }
+      // Open detours still start and end on section edges.
+      for (final d in detours) {
+        await _recut(t, planId, d.first, d.last, layout, start);
+      }
+      await t.update(
+        'plan',
+        {
+          'pace': jsonEncode({...pl.pace, 'rebase': Rebase(today, readLines, days).toJson()}),
+          'days': read.length + fresh.length,
+          'paused_days': 0,
+          if (pl.pausedSince != null) 'paused_since': dayKey(today),
+          'updated_at': now,
+        },
+        where: 'id = ?',
+        whereArgs: [planId],
+      );
+    });
   }
 
   /// Rates a passage read outside the plan (in a class, with a friend):
