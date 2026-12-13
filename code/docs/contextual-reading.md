@@ -72,7 +72,7 @@ Contextual view then reads by the chosen one (`Settings.divisionId`).
 ## For other screens: `openContextual`
 
 ```dart
-openContextual(context, content, 'ruku:35', ayah: '2:255', bar: (context, unit) => MyBar(unit));
+openContextual(context, content, 'ruku:35', ayah: '2:255', translations: ['ur.maududi'], bar: (context, unit) => MyBar(unit));
 ```
 
 (`code/app/lib/src/contextual/contextual_screen.dart`)
@@ -81,6 +81,19 @@ openContextual(context, content, 'ruku:35', ayah: '2:255', bar: (context, unit) 
   ayah marked, and with an optional bar under it.
 - The bar is built for the unit on screen, as `MushafScreen`'s bar is
   for the page.
+- `translations` overrides the app's Settings for this view only. A study
+  plan keeps its own copy of the reading settings, made when the plan is
+  created:
+  - `null` uses the app's Settings;
+  - `const []` shows the Arabic alone;
+  - a list of ids shows those translations, in that order.
+
+  The ids are `translation.id` in content.sqlite: `en.pickthall`,
+  `en.sahih` (the default), `en.wahiduddin`, `en.yusufali`,
+  `ur.jalandhry` and `ur.maududi`. The list with names is
+  `ContextSource.of(content).translations()`. The override is never
+  written to Settings, and a change in Settings does not reach a view
+  opened with one. Text sizes and the theme stay global.
 - A ruku's key is `ruku:<ayah.ruku>`: the study layout's `QuranAyah.ruku`
   gives it directly.
 - `DivisionUnit.first` / `.last` are ayah indices (0..6235), the same as

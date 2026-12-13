@@ -8,6 +8,7 @@ import 'package:mushaf_study/src/contextual/contextual_settings.dart';
 import 'package:mushaf_study/src/contextual/divisions.dart';
 import 'package:mushaf_study/src/contextual/quran_open.dart';
 import 'package:mushaf_study/src/contextual/unit_band.dart';
+import 'package:mushaf_study/src/mushaf_choice/edition.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -19,7 +20,8 @@ const surahs = [Surah(1, 7, true, 1, 'A', 'First', 'The first'), Surah(2, 10, fa
 Future<Database> makeDb() async {
   final db = await databaseFactoryFfiNoIsolate.openDatabase(inMemoryDatabasePath);
   await db.execute('CREATE TABLE ayah (surah INT, ayah INT, page INT)');
-  await db.execute('CREATE TABLE word (surah INT, ayah INT, position INT, kind TEXT, text TEXT)');
+  await db.execute('CREATE TABLE word (qul_id INT, surah INT, ayah INT, position INT, kind TEXT, text TEXT)');
+  await db.execute('CREATE TABLE indopak_word (qul_id INT, page INT)');
   await db.execute('CREATE TABLE translation (id TEXT, translator TEXT, language TEXT, direction TEXT)');
   await db.execute('CREATE TABLE translation_text (translation_id TEXT, surah INT, ayah INT, text TEXT)');
   await db.execute('CREATE TABLE division (id TEXT, name TEXT, unit_name TEXT, sort INT)');
@@ -31,8 +33,13 @@ Future<Database> makeDb() async {
   for (final s in surahs) {
     for (var a = 1; a <= s.ayahCount; a++) {
       b.insert('ayah', {'surah': s.id, 'ayah': a, 'page': s.id == 1 ? 1 : (a <= 5 ? 2 : 3)});
-      b.insert('word', {'surah': s.id, 'ayah': a, 'position': 1, 'kind': 'word', 'text': 'w${s.id}.$a'});
-      b.insert('word', {'surah': s.id, 'ayah': a, 'position': 2, 'kind': 'ayah_end', 'text': '($a)'});
+      final id = s.id * 100 + a * 2;
+      b.insert('word', {'qul_id': id, 'surah': s.id, 'ayah': a, 'position': 1, 'kind': 'word', 'text': 'w${s.id}.$a'});
+      b.insert('word', {'qul_id': id + 1, 'surah': s.id, 'ayah': a, 'position': 2, 'kind': 'ayah_end', 'text': '($a)'});
+      // IndoPak pages break elsewhere: surah 2 from ayah 4 on is its page 3.
+      final ip = s.id == 1 ? 1 : (a < 4 ? 2 : 3);
+      b.insert('indopak_word', {'qul_id': id, 'page': ip});
+      b.insert('indopak_word', {'qul_id': id + 1, 'page': ip});
       b.insert('translation_text', {
         'translation_id': 'en.sahih',
         'surah': s.id,
@@ -122,7 +129,8 @@ void main() {
       final none = await source.ayahs(ds.first.unit(1)!, const []);
       expect(none.length, 7);
       expect(none.every((a) => a.translations.isEmpty), isTrue);
-      expect(await source.firstAyahOfPage(3), 12);
+      expect(await source.firstAyahOfPage(3), 12); // Madinah page 3 starts at 2:6
+      expect(await source.firstAyahOfPage(3, MushafEdition.indopak), 10); // IndoPak page 3 starts at 2:4
       expect([for (final t in await source.translations()) t.id], ['en.pickthall', 'en.sahih', 'ur.x']);
     });
   });
@@ -132,7 +140,13 @@ void main() {
     late List<(int, int)> verses;
     int? verseReturns;
 
-    Future<Division> pumpView(WidgetTester tester, {int unit = 2, int? ayah, ContextualBar? bar}) async {
+    Future<Division> pumpView(
+      WidgetTester tester, {
+      int unit = 2,
+      int? ayah,
+      ContextualBar? bar,
+      List<String>? translations,
+    }) async {
       seen = [];
       verses = [];
       final division = (await source.divisions()).first;
@@ -151,6 +165,7 @@ void main() {
               unit: unit,
               ayah: ayah,
               bar: bar,
+              translations: translations,
               onUnit: seen.add,
               openVerse: (context, s, a, d) async {
                 verses.add((s, a));
@@ -195,6 +210,26 @@ void main() {
       expect(find.text('urdu 2:1'), findsOneWidget);
       expect(find.text('Pickthall'), findsNWidgets(5));
       expect(find.text('Urdu one'), findsNWidgets(5));
+    });
+
+    testWidgets("a caller's translations (a study plan's) override Settings without changing them", (tester) async {
+      await pumpView(tester, translations: const ['ur.x', 'en.pickthall']);
+      expect(find.text('urdu 2:1'), findsOneWidget);
+      expect(find.text('1. pick 2:1'), findsOneWidget);
+      expect(find.textContaining('sahih'), findsNothing);
+      // Urdu first, as the caller ordered them.
+      expect(tester.getTopLeft(find.text('urdu 2:1')).dy, lessThan(tester.getTopLeft(find.text('1. pick 2:1')).dy));
+      expect(settings.contextTranslations, ['en.sahih']);
+      // A change in Settings does not reach this view.
+      settings.contextTranslations = const [];
+      await tester.pumpAndSettle();
+      expect(find.text('urdu 2:1'), findsOneWidget);
+    });
+
+    testWidgets('Arabic only for one caller', (tester) async {
+      await pumpView(tester, translations: const []);
+      expect(find.textContaining('sahih'), findsNothing);
+      expect(find.byKey(const ValueKey('cx_ayah_2:1')), findsOneWidget);
     });
 
     testWidgets('swipe and buttons move between rukus', (tester) async {

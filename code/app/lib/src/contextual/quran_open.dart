@@ -29,7 +29,7 @@ Future<void> openQuran(
   }
   final source = ContextSource.of(content);
   final divisions = await source.divisions();
-  final at = surah != null ? source.index.of(surah, ayah ?? 1) : await source.firstAyahOfPage(page);
+  final at = surah != null ? source.index.of(surah, ayah ?? 1) : await source.firstAyahOfPage(page, content.edition);
   if (!context.mounted || divisions.isEmpty || at == null) return;
   final division = divisions.firstWhere((d) => d.id == settings.divisionId, orElse: () => divisions.first);
   final (s, a) = source.index.at(at);

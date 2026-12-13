@@ -133,13 +133,18 @@ const recordTimeline = bool.fromEnvironment('PERF_TIMELINE');
 Future<void> measure(IntegrationTestWidgetsFlutterBinding binding, String reportKey, Future<void> Function() action) =>
     recordTimeline ? binding.watchPerformance(action, reportKey: reportKey) : action();
 
-/// Shows [edition]'s pages for this test, and puts back the reader's own
-/// choice afterwards (phone checks keep the app's data).
+/// Shows [edition]'s pages for this test, in the page view (a surah opens
+/// the mushaf, not the Contextual view), and puts back the reader's own
+/// choices afterwards (phone checks keep the app's data).
 Future<Settings> useMushaf(MushafEdition edition) async {
   final prefs = await SharedPreferences.getInstance();
-  final before = prefs.getString('mushaf');
-  addTearDown(() => before == null ? prefs.remove('mushaf') : prefs.setString('mushaf', before));
-  return (await Settings.load())..mushaf = edition;
+  for (final key in ['mushaf', 'reading_view']) {
+    final before = prefs.getString(key);
+    addTearDown(() => before == null ? prefs.remove(key) : prefs.setString(key, before));
+  }
+  return (await Settings.load())
+    ..mushaf = edition
+    ..readingView = ReadingView.page;
 }
 
 void main() {

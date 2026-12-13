@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../content.dart';
+import '../mushaf_choice/edition.dart';
 import '../verse.dart';
 
 /// Divisions of the Quran into reading units, for the Contextual reading
@@ -83,8 +84,8 @@ abstract class ContextSource {
   Future<List<TranslationInfo>> translations();
   Future<List<ContextAyah>> ayahs(DivisionUnit unit, List<String> translationIds);
 
-  /// The first ayah on mushaf page [page], as an index.
-  Future<int?> firstAyahOfPage(int page);
+  /// The first ayah on page [page] of [edition]'s mushaf, as an index.
+  Future<int?> firstAyahOfPage(int page, [MushafEdition edition = MushafEdition.madinah]);
 
   /// The source for [content], made once.
   static ContextSource of(Content content) => _sources[content] ??= SqlContextSource(content.db, content.surahs);
@@ -184,8 +185,14 @@ class SqlContextSource implements ContextSource {
   }
 
   @override
-  Future<int?> firstAyahOfPage(int page) async {
-    final r = await db.rawQuery('SELECT surah, ayah FROM ayah WHERE page = ? ORDER BY surah, ayah LIMIT 1', [page]);
+  Future<int?> firstAyahOfPage(int page, [MushafEdition edition = MushafEdition.madinah]) async {
+    final r = edition == MushafEdition.indopak
+        ? await db.rawQuery(
+            'SELECT w.surah, w.ayah FROM indopak_word i JOIN word w USING (qul_id) WHERE i.page = ? '
+            'ORDER BY w.surah, w.ayah LIMIT 1',
+            [page],
+          )
+        : await db.rawQuery('SELECT surah, ayah FROM ayah WHERE page = ? ORDER BY surah, ayah LIMIT 1', [page]);
     return r.isEmpty ? null : index.of(r.first['surah'] as int, r.first['ayah'] as int);
   }
 }

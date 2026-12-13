@@ -77,7 +77,12 @@ class UnitBand extends StatelessWidget {
                           height: 4,
                           margin: const EdgeInsets.symmetric(horizontal: 1),
                           decoration: BoxDecoration(
-                            color: i == ayah ? pal.accent : pal.accent.withValues(alpha: i < ayah ? 0.45 : 0.15),
+                            // Read so far in the accent; still to come in faint ink.
+                            color: i == ayah
+                                ? pal.accent
+                                : i < ayah
+                                ? pal.accent.withValues(alpha: 0.5)
+                                : pal.ink.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),

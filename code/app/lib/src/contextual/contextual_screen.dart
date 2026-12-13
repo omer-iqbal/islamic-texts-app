@@ -20,12 +20,18 @@ typedef OpenVerse = Future<int?> Function(BuildContext context, int surah, int a
 /// Opens the Contextual reading view at the unit [unitKey] ('ruku:12'),
 /// optionally with [ayah] ('2:255') marked and a [bar] under it.
 /// Study plans whose study unit is a ruku use this. An unknown key opens
-/// the reader's chosen division at its first unit.
+/// the first division at its first unit.
+///
+/// [translations] overrides the app's Settings for this view only (a study
+/// plan keeps its own): translation ids ('en.sahih', see
+/// [ContextSource.translations]) in the order shown, or `const []` for the
+/// Arabic alone. Null: the app's Settings. Settings are never written.
 Future<void> openContextual(
   BuildContext context,
   Content content,
   String unitKey, {
   String? ayah,
+  List<String>? translations,
   ContextualBar? bar,
 }) async {
   final source = ContextSource.of(content);
@@ -42,6 +48,7 @@ Future<void> openContextual(
         division: division,
         unit: unit.seq,
         ayah: marked,
+        translations: translations,
         bar: bar,
         openVerse: verseOpener(content),
         onUnit: (u) => saveLastUnit(content, u),
@@ -113,6 +120,7 @@ class ContextualScreen extends StatefulWidget {
     this.bar,
     this.onUnit,
     this.settings,
+    this.translations,
   });
   final ContextSource source;
   final Division division;
@@ -124,6 +132,9 @@ class ContextualScreen extends StatefulWidget {
 
   /// Opens the Settings page (the gear at the top).
   final VoidCallback? settings;
+
+  /// Translation ids to show instead of the app's Settings ([] = Arabic only).
+  final List<String>? translations;
 
   @override
   State<ContextualScreen> createState() => _ContextualScreenState();
@@ -212,6 +223,7 @@ class _ContextualScreenState extends State<ContextualScreen> {
           unit: units[i],
           marked: _marked,
           translations: _translations,
+          ids: widget.translations,
           onTap: _openVerse,
           onGo: _go,
         ),
@@ -229,6 +241,7 @@ class _UnitPage extends StatefulWidget {
     required this.unit,
     required this.marked,
     required this.translations,
+    required this.ids,
     required this.onTap,
     required this.onGo,
   });
@@ -236,6 +249,7 @@ class _UnitPage extends StatefulWidget {
   final DivisionUnit unit;
   final int? marked;
   final Map<String, TranslationInfo> translations;
+  final List<String>? ids; // the caller's translations, else Settings'
   final void Function(ContextAyah) onTap;
   final void Function(int seq) onGo;
 
@@ -258,7 +272,7 @@ class _UnitPageState extends State<_UnitPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final ids = Settings.of(context).contextTranslations;
+    final ids = widget.ids ?? Settings.of(context).contextTranslations;
     if (_loadedFor == null || _loadedFor!.join(',') != ids.join(',')) _load(ids);
   }
 
@@ -269,7 +283,7 @@ class _UnitPageState extends State<_UnitPage> {
     _scrolledTo = m;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final c = _keys[m]?.currentContext;
-      if (c != null && c.mounted) Scrollable.ensureVisible(c, alignment: 0.2);
+      if (c != null && c.mounted) Scrollable.ensureVisible(c);
     });
   }
 
@@ -280,7 +294,7 @@ class _UnitPageState extends State<_UnitPage> {
     _scrollToMarked();
     final pal = Palette.of(context);
     final settings = Settings.of(context);
-    final ids = settings.contextTranslations;
+    final ids = widget.ids ?? settings.contextTranslations;
     final u = widget.unit;
     final surahs = widget.source.surahs;
     final index = widget.source.index;
@@ -300,6 +314,7 @@ class _UnitPageState extends State<_UnitPage> {
             ),
           ),
           for (final a in ayahs) ...[
+            if (a != ayahs.first && a.ayah != 1) Divider(height: 1, color: pal.ink.withValues(alpha: 0.08)),
             if (a.ayah == 1)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
