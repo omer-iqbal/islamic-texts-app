@@ -558,6 +558,98 @@ class StudyStore {
     });
   }
 
+  /// How each passage was rated: target key to (last rating, ratings given).
+  Future<Map<String, (Rating, int)>> ratings(String planId) async {
+    final out = <String, (Rating, int)>{};
+    for (final r in await db.query(
+      'review_log',
+      where: 'plan_id = ?',
+      whereArgs: [planId],
+      orderBy: 'reviewed_at, rowid',
+    )) {
+      final key = r['target_key'] as String;
+      out[key] = (Rating.values.byName(r['rating'] as String), (out[key]?.$2 ?? 0) + 1);
+    }
+    return out;
+  }
+
+  /// Whether [s]'s rating can still be changed: it was rated once and has
+  /// not come back as a review since.
+  Future<bool> canCorrect(String planId, PlanSection s, QuranLayout layout) async =>
+      s.isRead && ((await ratings(planId))[_key(s, layout)]?.$2 ?? 0) <= 1;
+
+  String _key(PlanSection s, QuranLayout layout) => '${layout.keyAt(s.range.first)}-${layout.keyAt(s.range.last)}';
+
+  /// Changes the rating a read section was given, as if [rating] had been
+  /// chosen on the day it was read. Only while [canCorrect].
+  Future<void> correctRating(String planId, PlanSection s, Rating rating, QuranLayout layout) async {
+    if (!await canCorrect(planId, s, layout)) throw StateError('${_key(s, layout)} was reviewed since');
+    final pl = (await plan(planId))!;
+    final key = _key(s, layout);
+    final next = pl.intervals.next(ReviewState.fresh, rating);
+    await db.transaction((t) async {
+      final now = _now();
+      final rows = await t.query('item', where: 'plan_id = ? AND target_key = ?', whereArgs: [planId, key]);
+      String? itemId = rows.isEmpty ? null : rows.first['id'] as String;
+      if (next.done) {
+        if (itemId != null) {
+          await t.update('item', {'deleted': 1, 'updated_at': now}, where: 'id = ?', whereArgs: [itemId]);
+        }
+        itemId = null;
+      } else {
+        final values = {
+          'state': 'review',
+          'due': dayKey(addDays(parseDay(s.readOn!), next.days)),
+          'hard_step': next.hardStep,
+          'easy_step': next.easyStep,
+          'reps': 1,
+          'last_rating': rating.name,
+          'deleted': 0,
+          'updated_at': now,
+        };
+        if (itemId == null) {
+          itemId = uuidV7();
+          await t.insert('item', {
+            ...values,
+            'id': itemId,
+            'plan_id': planId,
+            'target_key': key,
+            'kind': 'section',
+            'created_at': now,
+            'device_id': deviceId,
+          });
+        } else {
+          await t.update('item', values, where: 'id = ?', whereArgs: [itemId]);
+        }
+      }
+      // The correction replaces the first rating in the log.
+      await t.update(
+        'review_log',
+        {'rating': rating.name, 'interval_days': next.days, 'item_id': itemId},
+        where: 'plan_id = ? AND target_key = ?',
+        whereArgs: [planId, key],
+      );
+    });
+  }
+
+  /// Takes back a section's reading (read by mistake): it is unread again,
+  /// back in the plan's queue, and its rating is gone. Only while [canCorrect].
+  Future<void> markUnread(String planId, PlanSection s, QuranLayout layout) async {
+    if (!await canCorrect(planId, s, layout)) throw StateError('${_key(s, layout)} was reviewed since');
+    final key = _key(s, layout);
+    await db.transaction((t) async {
+      final now = _now();
+      await t.update('section', {'read_on': null, 'updated_at': now}, where: 'id = ?', whereArgs: [s.id]);
+      await t.update(
+        'item',
+        {'deleted': 1, 'updated_at': now},
+        where: 'plan_id = ? AND target_key = ?',
+        whereArgs: [planId, key],
+      );
+      await t.delete('review_log', where: 'plan_id = ? AND target_key = ?', whereArgs: [planId, key]);
+    });
+  }
+
   /// Rates a due review item.
   Future<void> rateItem(String planId, DueItem item, Rating rating, DateTime today) =>
       db.transaction((t) => _rate(t, planId, item.targetKey, item.kind, rating, today));

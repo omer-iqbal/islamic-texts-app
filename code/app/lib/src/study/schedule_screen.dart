@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../settings.dart';
+import 'intervals.dart';
 import 'plan_day.dart';
 import 'reading_bar.dart';
 import 'store.dart';
@@ -23,12 +24,27 @@ class ScheduleScreen extends StatefulWidget {
 
 class _ScheduleScreenState extends State<ScheduleScreen> {
   late Future<PlanSnapshot?> _snap = _load();
+  Map<String, (Rating, int)> _ratings = const {};
   final _scroll = ScrollController();
   bool _scrolled = false;
 
   StudyEnv get env => widget.env;
 
-  Future<PlanSnapshot?> _load() => env.store.snapshot(widget.planId, env.layout, env.today);
+  Future<PlanSnapshot?> _load() async {
+    final snap = await env.store.snapshot(widget.planId, env.layout, env.today);
+    _ratings = await env.store.ratings(widget.planId);
+    return snap;
+  }
+
+  /// Changes a read day's rating, or takes the reading back.
+  Future<void> _correct(PlanSnapshot s, PlanSection x, String choice) async {
+    if (choice == 'unread') {
+      await env.store.markUnread(s.plan.id, x, env.layout);
+    } else {
+      await env.store.correctRating(s.plan.id, x, Rating.values.byName(choice), env.layout);
+    }
+    env.changed();
+  }
 
   void _reload() {
     if (!mounted) return;
@@ -109,6 +125,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               final r = rows[i];
               final x = r.section;
               final isToday = !x.isRead && inToday.contains(x.id);
+              final key = '${env.layout.keyAt(x.range.first)}-${env.layout.keyAt(x.range.last)}';
+              final rated = x.isRead ? _ratings[key] : null;
               // Day i + 1 of the queue: read days in the order read, then the days ahead.
               final day = i + 1;
               return ListTile(
@@ -134,14 +152,39 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 title: Text(env.rangeLabel(x.range.first, x.range.last)),
                 subtitle: Text(
                   '${env.pageLabel(x.range.first, x.range.last)} · ${(x.lines / 15).toStringAsFixed(1)} pages'
-                  '${isToday ? ' · today' : ''}',
+                  '${isToday ? ' · today' : ''}'
+                  '${rated == null ? '' : ' · ${_ratingNames[rated.$1]}'}',
                 ),
-                trailing: x.isRead ? Icon(Icons.check, color: pal.accent, semanticLabel: 'read') : null,
+                trailing: x.isRead ? _readMenu(s, x, rated, pal) : null,
                 onTap: () => openReading(context, env, SectionReading(s.plan.id, x, ahead: !inToday.contains(x.id))),
               );
             },
           ),
         ),
+      ],
+    );
+  }
+
+  static const _ratingNames = {Rating.done: 'Done', Rating.easy: 'Easy', Rating.hard: 'Hard'};
+
+  /// A read day's menu: change its rating or take the reading back, until
+  /// it has come back as a review.
+  Widget _readMenu(PlanSnapshot s, PlanSection x, (Rating, int)? rated, Palette pal) {
+    final key = env.layout.keyAt(x.range.first);
+    final icon = Icon(Icons.check, color: pal.accent, semanticLabel: 'read');
+    if (rated != null && rated.$2 > 1) {
+      return Tooltip(message: 'Reviewed since: rate it when it comes back', child: icon);
+    }
+    return PopupMenuButton<String>(
+      key: ValueKey('sched_menu_$key'),
+      tooltip: 'Change the rating',
+      icon: icon,
+      onSelected: (c) => _correct(s, x, c),
+      itemBuilder: (_) => [
+        for (final r in Rating.values)
+          if (r != rated?.$1)
+            PopupMenuItem(value: r.name, key: ValueKey('rerate_${r.name}'), child: Text('Rated ${_ratingNames[r]}')),
+        const PopupMenuItem(value: 'unread', key: ValueKey('rerate_unread'), child: Text('Not read yet')),
       ],
     );
   }

@@ -149,6 +149,41 @@ void main() {
       expect(log.map((r) => r['rating']), ['done', 'hard', 'easy', 'hard']);
     });
 
+    test('a rating can be changed, or the reading taken back, until it comes back as a review', () async {
+      final pl = await store.createQuranPlan(
+        layout,
+        name: 'Q',
+        days: 10,
+        intervals: const Intervals(hard: [2, 5], easy: [20]),
+        startDate: day1,
+      );
+      var s = (await store.snapshot(pl.id, layout, day1))!;
+      await store.rateSection(pl.id, s.sections[0], Rating.easy, layout, day1);
+      await store.rateSection(pl.id, s.sections[1], Rating.done, layout, day1);
+      s = (await store.snapshot(pl.id, layout, day1))!;
+      // Easy meant for one page only: it was Hard, due 2 days after it was read.
+      await store.correctRating(pl.id, s.sections[0], Rating.hard, layout);
+      expect((await store.dueItems(pl.id, DateTime(2026, 12, 14))).single.targetKey, '1:1-1:10');
+      expect((await store.ratings(pl.id))['1:1-1:10'], (Rating.hard, 1));
+      // Done becomes Easy (due in 20 days); then Hard back to Done (nothing due).
+      await store.correctRating(pl.id, s.sections[1], Rating.easy, layout);
+      expect((await store.dueItems(pl.id, DateTime(2027, 1, 1))).map((d) => d.targetKey), contains('1:11-1:20'));
+      await store.correctRating(pl.id, s.sections[0], Rating.done, layout);
+      expect((await store.dueItems(pl.id, DateTime(2026, 12, 14))), isEmpty);
+      // Taken back: unread, first in today again, no rating.
+      await store.markUnread(pl.id, s.sections[0], layout);
+      s = (await store.snapshot(pl.id, layout, DateTime(2026, 12, 13)))!;
+      expect(s.sections[0].isRead, isFalse);
+      expect(s.today.first.range.first, 0);
+      expect((await store.ratings(pl.id)).containsKey('1:1-1:10'), isFalse);
+      // Once reviewed again, the first rating stands.
+      final due = (await store.dueItems(pl.id, DateTime(2027, 1, 1))).single;
+      await store.rateItem(pl.id, due, Rating.easy, DateTime(2027, 1, 1));
+      s = (await store.snapshot(pl.id, layout, DateTime(2027, 1, 1)))!;
+      expect(await store.canCorrect(pl.id, s.sections[1], layout), isFalse);
+      expect(store.correctRating(pl.id, s.sections[1], Rating.hard, layout), throwsStateError);
+    });
+
     test('a plan that starts later has nothing to read before its first day', () async {
       final pl = await store.createQuranPlan(layout, name: 'Q', days: 10, startDate: DateTime(2026, 12, 20));
       var s = (await store.snapshot(pl.id, layout, day1))!;

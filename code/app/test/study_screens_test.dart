@@ -171,6 +171,23 @@ void main() {
     expect(find.textContaining('1 day ahead'), findsNothing, reason: "today's own share is still unread");
   });
 
+  testWidgets('day by day: a read day shows its rating, which can be changed or taken back', (tester) async {
+    await createPlan(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('today_1:1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('rate_easy')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('plan_schedule')));
+    final day1 = find.byKey(const ValueKey('sched_1:1'));
+    expect(find.descendant(of: day1, matching: find.textContaining('· Easy')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('sched_menu_1:1')));
+    expect(find.byKey(const ValueKey('rerate_easy')), findsNothing, reason: 'it is Easy now');
+    await tapAndSettle(tester, find.byKey(const ValueKey('rerate_hard')));
+    expect(find.descendant(of: day1, matching: find.textContaining('· Hard')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('sched_menu_1:1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('rerate_unread')));
+    expect(find.byKey(const ValueKey('sched_menu_1:1')), findsNothing);
+    expect(find.descendant(of: day1, matching: find.textContaining('today')), findsOneWidget);
+  });
+
   testWidgets('missed days: behind, then re-planned to keep the end date', (tester) async {
     await createPlan(tester);
     now = DateTime(2026, 12, 16, 9);
