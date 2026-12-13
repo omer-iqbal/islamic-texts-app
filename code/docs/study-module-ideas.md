@@ -21,6 +21,41 @@ A study plan is the app's equivalent of an Anki deck. You can have several at on
 
 Scope is stored as a list of ranges (pages, or hadith keys in order), so chosen surahs and books later are only a new picker on the same data.
 
+### Revisions decided 2026-12-13
+
+From the user's review after a day of use. These replace the matching parts of the sections below.
+
+- **Two kinds of plan:**
+  - **Scheduled:** a scope cut into days, read in order (as built).
+  - **Free-form log:** no schedule. You read any page or ruku and mark it read; the plan logs what was read on which day. A unit read before says so ("read 2 times, last 2026-12-01"), and can be logged again. The plan shows its coverage: which pages or rukus have been read, and how often.
+- **Each plan keeps its own reading settings,** copied from the app's settings when it is created and changed only in the plan:
+  - the mushaf (Madinah or IndoPak);
+  - the view (page, or the contextual ruku view);
+  - the text (Arabic only, or with chosen translations);
+  - the study and rating unit (page, ruku or ayah);
+  - for scheduled plans, how days are cut (follow the text, or strictly even by pages).
+
+  Changing the app's settings, or another plan's, never changes a plan. For example: a Ramadan plan for qiraat practice, Arabic only, strict page by page, in 30 days; and a year-long plan in the ruku view with chosen Urdu translations. The contextual-view and IndoPak sessions provide entry points that take these settings as arguments.
+- **The study unit:** page, ruku or ayah, chosen when the plan is created. Page and ruku are recommended for larger daily reading, ayah for very small daily reading (less than a page or a ruku a day). With the ruku unit, reading uses the contextual ruku view.
+- **Days are a queue.** Day N is the Nth passage read. Reading day 10's passage on day 2 makes it day 2, and the rest move up. Read days show the date they were read; days ahead are projected from today.
+- **A future start date** is allowed. Nothing is due before it.
+- **Missed days:** the plan asks what to do:
+  - catch up;
+  - keep the end date and raise the daily amount;
+  - keep the daily amount and move the end date;
+  - give a new end date or daily amount.
+
+  Only the unread part is re-cut; what was read never changes.
+- **Strict plans and the mushaf:** a strictly even plan is cut by one mushaf's pages. If the plan's mushaf changes, the app asks whether to re-cut the unread part by the new mushaf's pages.
+- **Ratings:**
+  - "Hard ayah" and its note are removed. Notes on ayahs become their own feature, for any ayah, in or out of a plan (later; not part of plans).
+  - The rating buttons stay on the passage's last page.
+  - "Stop here" counts what was read so far; the rest stays for the next sitting.
+  - A rating can be changed later from the day-by-day list.
+- **Home:**
+  - One tile at the top for each plan with reading today ("Al-An'am 21-35", later "Bukhari 102-121").
+  - A "+" on the Study plans heading starts a new plan.
+
 ### Daily sections: following the text (revised 2026-12-13)
 
 When you create a Quran plan, the app cuts its scope into daily sections once and stores them. Two ways to cut:
