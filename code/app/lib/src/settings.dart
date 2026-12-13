@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
-import 'urdu.dart';
 
 /// The reader's settings (plan section 9.1): theme and two text sizes,
 /// kept in shared preferences. Screens read them with [Settings.of], so a
@@ -37,19 +36,10 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The font of Urdu text (urdu.dart): Noto Nastaliq Urdu or the device's own.
-  UrduFont get urduFont => UrduFont.values.asNameMap()[_prefs.getString('urdu_font')] ?? UrduFont.nastaliq;
-  set urduFont(UrduFont f) {
-    _prefs.setString('urdu_font', f.name);
-    notifyListeners();
-  }
-
   /// Multipliers for text whose default size differs from the slider's.
   double get arabicScale => arabicSize / arabicDefault;
   double get englishScale => englishSize / englishDefault;
 }
-
-enum UrduFont { nastaliq, system }
 
 class SettingsScope extends InheritedNotifier<Settings> {
   const SettingsScope({super.key, required Settings settings, required super.child}) : super(notifier: settings);
@@ -191,8 +181,6 @@ class SettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             const TextSizeControls(),
-            const SizedBox(height: 28),
-            const UrduFontControl(),
           ],
         ),
       ),

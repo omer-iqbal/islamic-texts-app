@@ -28,19 +28,19 @@ again, use `UrduText` or `urduStyle` from `lib/src/urdu.dart`.
 
 ## Style
 
-- `urdu.dart`: `urduStyle(font, scale:)`. Nastaliq: size 20, line height 2.1
+- `urdu.dart`: `urduStyle(scale:)`. Nastaliq: size 20, line height 2.1
   (Naskh was 18 at 1.5). Nastaliq letters rise and fall diagonally and its marks
   reach far above and below the line; at 1.5 they overlap the lines around.
 - Text is right to left. The size follows the English text-size slider.
 
-## The setting
+## No font setting
 
-`Settings.urduFont` (`UrduFont.nastaliq` default, or `UrduFont.system`, "Current
-font"), stored under `urdu_font`. The control (`UrduFontControl`, with a one-line
-preview) is at the bottom of the Settings screen.
+There is no "Urdu font" option. The app offers no font choice for any script,
+so Urdu gets none either (the user's decision, 2026-12-13; an option was built
+and removed the same day). To try another font, change `nastaliqFamily` and the
+`pubspec.yaml` entry.
 
 ## Tests
 
-`test/urdu_font_test.dart`: Urdu text gets the chosen font and right-to-left
-direction; the system choice drops the family and the extra line height; the
-size slider scales it; the Settings control and screen.
+`test/urdu_font_test.dart`: Urdu text gets Noto Nastaliq Urdu, right-to-left
+direction and the Nastaliq line height; the size slider scales it.
