@@ -650,6 +650,35 @@ class StudyStore {
     });
   }
 
+  /// Stops reading [s] partway: the part before ayah index [at] is read
+  /// today and rated [rating]; the rest stays unread, a section of its own
+  /// that comes next. Returns the part read.
+  Future<QuranSection> stopAt(
+    String planId,
+    PlanSection s,
+    int at,
+    Rating rating,
+    QuranLayout layout,
+    DateTime today,
+  ) async {
+    if (s.isRead || at <= s.range.first || at > s.range.last) {
+      throw ArgumentError('cannot stop ${s.range} at $at');
+    }
+    final pl = (await plan(planId))!;
+    final parts = splitAt([s.range], at, layout.lines);
+    final start = layout.indexOf(pl.startKey);
+    await db.transaction((t) async {
+      final now = _now();
+      await t.update('section', {'deleted': 1, 'updated_at': now}, where: 'id = ?', whereArgs: [s.id]);
+      await t.insert('section', {..._sectionRow(planId, parts[0], layout, start, now), 'read_on': dayKey(today)});
+      await t.insert('section', _sectionRow(planId, parts[1], layout, start, now));
+      final key = '${layout.keyAt(parts[0].first)}-${layout.keyAt(parts[0].last)}';
+      await _rate(t, planId, key, 'section', rating, today, keepScheduled: true);
+      await _closeReadDetours(t, planId, layout);
+    });
+    return parts[0];
+  }
+
   /// Rates a due review item.
   Future<void> rateItem(String planId, DueItem item, Rating rating, DateTime today) =>
       db.transaction((t) => _rate(t, planId, item.targetKey, item.kind, rating, today));

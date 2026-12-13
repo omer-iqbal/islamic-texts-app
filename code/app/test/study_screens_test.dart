@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/study/entry.dart';
+import 'package:mushaf_study/src/study/home_section.dart';
+import 'package:mushaf_study/src/study/intervals.dart';
 import 'package:mushaf_study/src/study/layout.dart';
 import 'package:mushaf_study/src/study/new_plan_screen.dart';
-import 'package:mushaf_study/src/study/home_section.dart';
 import 'package:mushaf_study/src/study/plan_screen.dart';
 import 'package:mushaf_study/src/study/plans_screen.dart';
 import 'package:mushaf_study/src/study/quran_sections.dart';
@@ -296,6 +297,50 @@ void main() {
     await pumpApp(tester, bar(2));
     expect(find.byKey(const ValueKey('rate_later')), findsNothing);
     expect(find.byKey(const ValueKey('rate_done')), findsOneWidget);
+  });
+
+  testWidgets('Stop here: the part read is rated, the rest stays in today and comes next', (tester) async {
+    await store.createQuranPlan(layout, name: 'Two a day', pagesPerDay: 2, startDate: now);
+    final plan = (await store.plans()).single;
+    final x = (await store.snapshot(plan.id, layout, now))!.today.single;
+    await pumpApp(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            key: const ValueKey('go'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  body: const SizedBox.shrink(),
+                  bottomNavigationBar: ReadingBar(env: env, reading: SectionReading(plan.id, x), page: 1),
+                ),
+              ),
+            ),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('go')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('stop_here')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('stop_easy')));
+    expect(find.byKey(const ValueKey('go')), findsOneWidget, reason: 'back from the mushaf');
+    final s = (await store.snapshot(plan.id, layout, now))!;
+    final read = s.sections.where((y) => y.isRead).single;
+    expect(read.range.first, x.range.first);
+    expect(layout.endPage(read.range.last), 1);
+    expect(layout.startPage(read.range.last + 1), 2);
+    expect(s.today.single.range, QuranSection(read.range.last + 1, x.range.last, x.lines - read.lines));
+    expect((await store.ratings(plan.id)).values.single, (Rating.easy, 1));
+    // Again, or on its last page: nothing to stop.
+    await pumpApp(
+      tester,
+      Scaffold(
+        bottomNavigationBar: ReadingBar(env: env, reading: SectionReading(plan.id, read), page: 1),
+      ),
+    );
+    expect(find.byKey(const ValueKey('stop_here')), findsNothing);
   });
 
   testWidgets('two detours: newest first, reordered, then ended', (tester) async {

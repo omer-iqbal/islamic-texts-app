@@ -62,10 +62,54 @@ class ReadingBar extends StatelessWidget {
     if (context.mounted) Navigator.of(context).pop();
   }
 
+  /// Where "Stop here" on [page] splits the passage: the index of the
+  /// first ayah not read, or null when it cannot stop on this page.
+  int? _stopAt() {
+    final r = reading;
+    if (r is! SectionReading || r.section.isRead) return null;
+    var at = r.first;
+    while (at <= r.last && env.layout.endPage(at) <= page) {
+      at++;
+    }
+    return at > r.first && at <= r.last ? at : null;
+  }
+
+  /// Stops on this page: the part read is rated, the rest stays for later.
+  Future<void> _stop(BuildContext context, int at) async {
+    final r = reading as SectionReading;
+    final rating = await showDialog<Rating>(
+      context: context,
+      builder: (context) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: AlertDialog(
+          title: Text('Stop at the end of p. $page?'),
+          content: Text(
+            'You read ${env.rangeLabel(r.first, at - 1)}: rate it now. The rest, '
+            '${env.rangeLabel(at, r.last)}, stays in today\'s reading and comes first tomorrow.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+            for (final (key, label, rating) in const [
+              ('stop_done', 'Done', Rating.done),
+              ('stop_easy', 'Easy', Rating.easy),
+              ('stop_hard', 'Hard', Rating.hard),
+            ])
+              TextButton(key: ValueKey(key), onPressed: () => Navigator.of(context).pop(rating), child: Text(label)),
+          ],
+        ),
+      ),
+    );
+    if (rating == null) return;
+    await env.store.stopAt(r.planId, r.section, at, rating, env.layout, env.today);
+    env.changed();
+    if (context.mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final pal = Palette.of(context);
     final r = reading;
+    final stopAt = _stopAt();
     final last = env.layout.endPage(r.last);
     final where = page < last ? 'to p. $last' : 'ends on this page';
     Widget rate(String key, String label, Rating rating) => Expanded(
@@ -107,12 +151,23 @@ class ReadingBar extends StatelessWidget {
                 if (page < last)
                   SizedBox(
                     height: 40,
-                    child: Center(
-                      child: Text(
-                        'Keep reading: rate it on p. $last',
-                        key: const ValueKey('rate_later'),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: pal.accent),
-                      ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Keep reading: rate it on p. $last',
+                            key: const ValueKey('rate_later'),
+                            textAlign: stopAt == null ? TextAlign.center : TextAlign.start,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: pal.accent),
+                          ),
+                        ),
+                        if (stopAt != null)
+                          TextButton(
+                            key: const ValueKey('stop_here'),
+                            onPressed: () => _stop(context, stopAt),
+                            child: const Text('Stop here'),
+                          ),
+                      ],
                     ),
                   )
                 else
