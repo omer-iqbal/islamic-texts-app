@@ -115,20 +115,24 @@ class ScheduledSection {
 
 /// The whole plan, day by day: read sections on the day they were read,
 /// then the unread ones on the days Today will offer them at [target]
-/// lines a day, starting with what is left of [today]. Detours count as
+/// lines a day, starting with what is left of [today] (or on [start], for
+/// a plan that starts later). Detours count as
 /// in Today. In day order; read sections first within a day.
 List<ScheduledSection> planSchedule(
   List<PlanSection> sections,
   List<Detour> detours, {
   required double target,
   required DateTime today,
+  DateTime? start,
 }) {
   final read = [
     for (final s in sections)
       if (s.isRead) s,
   ]..sort((a, b) => a.readOn!.compareTo(b.readOn!));
   final out = [for (final s in read) ScheduledSection(parseDay(s.readOn!), s)];
-  final day0 = DateTime(today.year, today.month, today.day);
+  // Projected days run from today, or from the plan's start if it is later.
+  final from = start != null && start.isAfter(today) ? start : today;
+  final day0 = DateTime(from.year, from.month, from.day);
   // Each projected day marks its sections read on that day, as if done.
   final cur = [...sections];
   final at = {for (final (i, s) in cur.indexed) s.id: i};
@@ -153,7 +157,8 @@ class PlanProgress {
     required this.expectedLines,
     required this.target,
     required this.today,
-  });
+    DateTime? start,
+  }) : start = start ?? today;
 
   final int readLines, totalLines;
 
@@ -163,6 +168,12 @@ class PlanProgress {
   /// Lines a day.
   final double target;
   final DateTime today;
+
+  /// The plan's first day; it may be after [today].
+  final DateTime start;
+
+  /// Whether the plan starts after today: nothing is due yet.
+  bool get notStarted => today.isBefore(start);
 
   double get fraction => totalLines == 0 ? 1 : readLines / totalLines;
 
@@ -185,6 +196,7 @@ class PlanProgress {
   DateTime get endDate {
     final left = totalLines - readLines;
     if (left <= 0) return today;
+    if (notStarted) return addDays(start, (left / target).ceil() - 1);
     final fromTomorrow = readLines >= expectedLines;
     return addDays(today, (left / target).ceil() - (fromTomorrow ? 0 : 1));
   }
@@ -209,5 +221,6 @@ PlanProgress planProgress(
     expectedLines: (active * target).clamp(0, total.toDouble()),
     target: target,
     today: DateTime(today.year, today.month, today.day),
+    start: DateTime(start.year, start.month, start.day),
   );
 }

@@ -75,7 +75,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   Widget _body(BuildContext context, PlanSnapshot s) {
     final pal = Palette.of(context);
     final today = env.today;
-    final rows = planSchedule(s.sections, s.detours, target: s.progress.target, today: today);
+    final rows = planSchedule(s.sections, s.detours, target: s.progress.target, today: today, start: s.plan.startDate);
     final inToday = {for (final x in s.today) x.id};
     // Open on today (or the first day still to read), once.
     final first = rows.indexWhere((r) => !r.section.isRead || !r.day.isBefore(today));
@@ -92,7 +92,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
           child: Text(
-            'Read days show when you read them. Days ahead are at the plan\'s pace from today'
+            'Days are numbered in the order you read them, with the date you read each. Days ahead are '
+            'at the plan\'s pace from ${s.progress.notStarted ? 'its start' : 'today'}'
             '${s.plan.paused ? ' (the plan is paused)' : ''}. Tap one to read it now; '
             'rating it counts as that day\'s reading.',
             style: Theme.of(context).textTheme.bodySmall,
@@ -108,29 +109,27 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               final r = rows[i];
               final x = r.section;
               final isToday = !x.isRead && inToday.contains(x.id);
-              final day = daysBetween(s.plan.startDate, r.day) + 1;
-              final newDay = i == 0 || rows[i - 1].day != r.day;
+              // Day i + 1 of the queue: read days in the order read, then the days ahead.
+              final day = i + 1;
               return ListTile(
                 key: ValueKey('sched_${env.layout.keyAt(x.range.first)}'),
                 leading: SizedBox(
                   width: 64,
-                  child: newDay
-                      ? FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Day $day',
-                                style: TextStyle(color: pal.accent, fontWeight: FontWeight.w600),
-                              ),
-                              Text('${r.day.day} ${_months[r.day.month - 1]}', style: const TextStyle(fontSize: 12)),
-                            ],
-                          ),
-                        )
-                      : null,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Day $day',
+                          style: TextStyle(color: pal.accent, fontWeight: FontWeight.w600),
+                        ),
+                        Text('${r.day.day} ${_months[r.day.month - 1]}', style: const TextStyle(fontSize: 12)),
+                      ],
+                    ),
+                  ),
                 ),
                 title: Text(env.rangeLabel(x.range.first, x.range.last)),
                 subtitle: Text(

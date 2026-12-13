@@ -7,6 +7,7 @@ import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/study/entry.dart';
 import 'package:mushaf_study/src/study/layout.dart';
 import 'package:mushaf_study/src/study/new_plan_screen.dart';
+import 'package:mushaf_study/src/study/plan_screen.dart';
 import 'package:mushaf_study/src/study/plans_screen.dart';
 import 'package:mushaf_study/src/study/quran_sections.dart';
 import 'package:mushaf_study/src/study/reading_bar.dart';
@@ -84,7 +85,7 @@ void main() {
     expect(find.byKey(const ValueKey('plan_body')), findsOneWidget);
     expect(find.byKey(const ValueKey('today_1:1')), findsOneWidget);
     expect(find.text('First 1–5'), findsOneWidget);
-    expect(find.textContaining('Day 1 of 20'), findsOneWidget);
+    expect(find.textContaining('0 of 20 days read'), findsOneWidget);
     // Back on the list, the plan shows today's reading.
     await tapAndSettle(tester, find.byKey(const ValueKey('close')));
     expect(find.textContaining('Today: First 1–5'), findsOneWidget);
@@ -153,17 +154,30 @@ void main() {
     expect(find.descendant(of: day3, matching: find.text('Day 3')), findsOneWidget);
     expect(find.descendant(of: day3, matching: find.text('14 Dec')), findsOneWidget);
     expect(find.descendant(of: day3, matching: find.textContaining('p. 3 ·')), findsOneWidget);
-    expect(find.text('Day 20'), findsOneWidget, reason: 'every day of the plan is listed');
+    final list = tester.widget<ListView>(find.byKey(const ValueKey('schedule_list')));
+    expect(list.childrenDelegate.estimatedChildCount, 20, reason: 'every day of the plan is listed');
     await tapAndSettle(tester, day3);
     expect(opened.single, (3, null));
     expect(find.textContaining('Ahead: First 11–15'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('rate_done')));
     // Back on the list: day 3's section is read today, and today's own reading is still first.
+    await tester.drag(find.byKey(const ValueKey('schedule_list')), const Offset(0, 400));
+    await tester.pumpAndSettle();
     expect(find.descendant(of: day3, matching: find.byIcon(Icons.check)), findsOneWidget);
     expect(find.descendant(of: day3, matching: find.text('Day 1')), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('close')));
     expect(find.byKey(const ValueKey('today_1:1')), findsOneWidget);
     expect(find.textContaining('1 day ahead'), findsNothing, reason: "today's own share is still unread");
+  });
+
+  testWidgets('a plan that starts later: nothing to read yet, its days listed from its start', (tester) async {
+    final plan = await store.createQuranPlan(layout, name: 'Ramadan', days: 20, startDate: DateTime(2026, 12, 20));
+    await pumpApp(tester, PlanScreen(env: env, planId: plan.id));
+    expect(find.byKey(const ValueKey('not_started')), findsOneWidget);
+    expect(find.textContaining('Starts 2026-12-20 · 20 days · ends 2027-01-08'), findsOneWidget);
+    expect(find.byKey(const ValueKey('read_on')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('plan_schedule')));
+    expect(find.descendant(of: find.byKey(const ValueKey('sched_1:1')), matching: find.text('20 Dec')), findsOneWidget);
   });
 
   testWidgets('the rating buttons wait for the last page of the passage', (tester) async {
@@ -179,29 +193,10 @@ void main() {
     await pumpApp(tester, bar(1));
     expect(find.byKey(const ValueKey('rate_later')), findsOneWidget);
     expect(find.byKey(const ValueKey('rate_done')), findsNothing);
-    expect(find.byKey(const ValueKey('hard_ayah')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hard_ayah')), findsNothing, reason: 'Hard ayah was removed (2026-12-13)');
     await pumpApp(tester, bar(2));
     expect(find.byKey(const ValueKey('rate_later')), findsNothing);
     expect(find.byKey(const ValueKey('rate_done')), findsOneWidget);
-  });
-
-  testWidgets('Hard on one ayah brings back its ruku with the ayah highlighted', (tester) async {
-    await createPlan(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('today_1:1')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('hard_ayah')));
-    expect(find.byKey(const ValueKey('hard_1:5')), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('hard_1:3')));
-    await tester.enterText(find.byKey(const ValueKey('hard_note')), 'which antecedent?');
-    await tapAndSettle(tester, find.byKey(const ValueKey('hard_note_ok')));
-    expect(find.textContaining('its ruku will come back'), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('rate_done')));
-    now = DateTime(2026, 12, 15, 9);
-    env.changed();
-    await tester.pumpAndSettle();
-    expect(find.textContaining('hard: 3 (which antecedent?)'), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('due_1:1-1:5')));
-    expect(opened.last, (1, '1:3'), reason: 'the review opens on the hard ayah');
-    expect(find.textContaining('Review: First 1–5'), findsOneWidget);
   });
 
   testWidgets('two detours: newest first, reordered, then ended', (tester) async {

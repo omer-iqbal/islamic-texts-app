@@ -134,6 +134,15 @@ void main() {
       expect(behind.daysAhead, -1, reason: "yesterday's share is unread; today's is still to come");
       expect(behind.endDate, DateTime(2026, 12, 11), reason: 'nine sections left, today included');
     });
+    test('a plan that starts later: nothing is due, and it ends its days after its start', () {
+      final p = planProgress(sections(), start: DateTime(2026, 12, 20), days: 10, today: DateTime(2026, 12, 13));
+      expect(p.notStarted, isTrue);
+      expect(p.daysAhead, 0);
+      expect(p.endDate, DateTime(2026, 12, 29));
+      final rows = planSchedule(sections(), const [], target: 30, today: DateTime(2026, 12, 13), start: p.start);
+      expect(dayKey(rows.first.day), '2026-12-20');
+      expect(dayKey(rows.last.day), '2026-12-29');
+    });
     test('paused days do not count against the plan', () {
       final p = planProgress(
         sections(read: {0: 'x'}),

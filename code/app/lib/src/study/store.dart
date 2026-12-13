@@ -138,7 +138,7 @@ class PlanSnapshot {
   int get dueCount => due.length;
 
   /// What "Read on" offers once today's reading is done (null while paused).
-  PlanSection? get next => plan.paused ? null : nextReading(sections, detours, today);
+  PlanSection? get next => plan.paused || progress.notStarted ? null : nextReading(sections, detours, today);
 }
 
 class StoredDetour extends Detour {
@@ -403,7 +403,7 @@ class StudyStore {
     // Days paused so far, including a pause still running.
     final paused = pl.pausedDays + (pl.pausedSince == null ? 0 : daysBetween(parseDay(pl.pausedSince!), today));
     final progress = planProgress(sections, start: pl.startDate, days: pl.days, today: today, pausedDays: paused);
-    final todays = pl.paused
+    final todays = pl.paused || today.isBefore(pl.startDate)
         ? const <PlanSection>[]
         : todaysReading(sections, detours, target: progress.target, today: dayKey(today));
     final due = pl.paused ? const <DueItem>[] : await dueItems(planId, today);
@@ -441,37 +441,6 @@ class StudyStore {
   /// Rates a due review item.
   Future<void> rateItem(String planId, DueItem item, Rating rating, DateTime today) =>
       db.transaction((t) => _rate(t, planId, item.targetKey, item.kind, rating, today));
-
-  /// Marks one ayah Hard while reading: its whole ruku comes back on the
-  /// Hard intervals with the ayah highlighted. [note] says why.
-  /// A ruku already waiting for review only gains the ayah, and comes back
-  /// no later than a first Hard would bring it.
-  Future<void> markAyahHard(String planId, String ayahKey, QuranLayout layout, DateTime today, {String note = ''}) {
-    final (a, b) = rukuRange(layout.ayahs, layout.indexOf(ayahKey));
-    final key = '${layout.keyAt(a)}-${layout.keyAt(b)}';
-    return db.transaction((t) async {
-      final rows = await t.query(
-        'item',
-        where: "plan_id = ? AND target_key = ? AND state = 'review' AND deleted = 0",
-        whereArgs: [planId, key],
-      );
-      if (rows.isEmpty) {
-        await _rate(t, planId, key, 'ruku', Rating.hard, today, focus: ayahKey);
-      } else {
-        final pl = _plan((await t.query('plan', where: 'id = ?', whereArgs: [planId])).first);
-        final soon = dayKey(addDays(today, pl.intervals.hard.first));
-        final due = rows.first['due'] as String;
-        final focus = {...(jsonDecode(rows.first['focus'] as String) as List).cast<String>(), ayahKey}.toList();
-        await t.update(
-          'item',
-          {'focus': jsonEncode(focus), 'due': due.compareTo(soon) <= 0 ? due : soon, 'updated_at': _now()},
-          where: 'id = ?',
-          whereArgs: [rows.first['id']],
-        );
-      }
-      await _mark(t, ayahKey, 'hard', true, note: note);
-    });
-  }
 
   Future<void> _rate(
     Transaction t,

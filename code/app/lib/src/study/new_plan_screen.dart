@@ -36,6 +36,7 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
   final _hard = TextEditingController(text: Intervals.standard.hard.join(', '));
   final _easy = TextEditingController(text: Intervals.standard.easy.join(', '));
   int _surah = 1;
+  late DateTime _start = env.today;
   bool _byPages = true;
   bool _ruku = true;
   bool _saving = false;
@@ -91,7 +92,7 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
       pagesPerDay: _byPages ? _amountValue : null,
       division: _ruku ? Division.flexible : Division.strict,
       intervals: Intervals(hard: parseDays(_hard.text)!, easy: parseDays(_easy.text)!),
-      startDate: env.today,
+      startDate: _start,
     );
     env.changed();
     if (mounted) Navigator.of(context).pop(plan.id);
@@ -132,7 +133,23 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
             ),
             const SizedBox(height: 4),
             Text('The plan reads on to the end and then from al-Fatihah up to here.', style: theme.bodySmall),
-            const SizedBox(height: 16),
+            ListTile(
+              key: const ValueKey('plan_start_date'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('First day'),
+              subtitle: Text(_start == env.today ? 'Today, ${dayKey(_start)}' : dayKey(_start)),
+              trailing: const Icon(Icons.edit_calendar_outlined),
+              onTap: () async {
+                final d = await showDatePicker(
+                  context: context,
+                  initialDate: _start,
+                  firstDate: env.today,
+                  lastDate: addDays(env.today, 5 * 366),
+                );
+                if (d != null) setState(() => _start = DateTime(d.year, d.month, d.day));
+              },
+            ),
+            const SizedBox(height: 8),
             SegmentedButton<bool>(
               key: const ValueKey('plan_pace_kind'),
               segments: const [
@@ -181,7 +198,7 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
             const SizedBox(height: 16),
             Text(
               problem ??
-                  '$days days, finishing ${dayKey(addDays(env.today, days! - 1))} '
+                  '$days days, finishing ${dayKey(addDays(_start, days! - 1))} '
                       '(about ${(env.layout.totalLines / days / 15).toStringAsFixed(1)} pages a day).',
               key: const ValueKey('plan_preview'),
               style: theme.bodyMedium?.copyWith(color: problem == null ? null : Theme.of(context).colorScheme.error),

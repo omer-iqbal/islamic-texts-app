@@ -9,19 +9,21 @@ import 'schedule_screen.dart';
 import 'store.dart';
 import 'study.dart';
 
-/// One line of a plan's state: "Day 12 of 302 · 2 days ahead · ends 2027-10-08".
+/// One line of a plan's state: "12 of 302 days read · 2 days ahead · ends 2027-10-08".
+/// Days count as a queue: each passage read is the next day read.
 String progressLine(PlanSnapshot s) {
   final p = s.progress;
   if (p.finished) return 'Finished';
-  final day = daysBetween(s.plan.startDate, p.today) + 1;
+  final total = s.sections.length;
+  if (p.notStarted) return 'Starts ${dayKey(p.start)} · $total days · ends ${dayKey(p.endDate)}';
+  final read = s.sections.where((x) => x.isRead).length;
   final ahead = p.daysAhead;
   final pace = ahead == 0
       ? 'on schedule'
       : ahead > 0
       ? '$ahead day${ahead == 1 ? '' : 's'} ahead'
       : '${-ahead} day${ahead == -1 ? '' : 's'} behind';
-  return '${s.plan.paused ? 'Paused · ' : ''}Day $day of ${s.plan.days + s.plan.pausedDays} · $pace '
-      '· ends ${dayKey(p.endDate)}';
+  return '${s.plan.paused ? 'Paused · ' : ''}$read of $total days read · $pace · ends ${dayKey(p.endDate)}';
 }
 
 /// A plan's day: today's reading (open detours first), the reviews due,
@@ -202,6 +204,12 @@ class _PlanScreenState extends State<PlanScreen> {
         header('Today'),
         if (s.plan.paused)
           const ListTile(title: Text('Paused. Resume from the menu to read on.'))
+        else if (s.progress.notStarted)
+          ListTile(
+            key: const ValueKey('not_started'),
+            title: Text('The plan starts on ${dayKey(s.progress.start)}.'),
+            subtitle: const Text('Its days are listed in "The whole plan, day by day".'),
+          )
         else if (s.today.isEmpty)
           ListTile(
             key: const ValueKey('today_done'),

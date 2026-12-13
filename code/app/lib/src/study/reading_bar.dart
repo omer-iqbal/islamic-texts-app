@@ -43,7 +43,7 @@ Future<void> openReading(BuildContext context, StudyEnv env, Reading r) {
 }
 
 /// The bar under the mushaf while reading for a plan: where the passage
-/// runs, Done / Easy / Hard for the whole passage, and Hard for one ayah.
+/// runs, and Done / Easy / Hard for the whole passage on its last page.
 class ReadingBar extends StatelessWidget {
   const ReadingBar({super.key, required this.env, required this.reading, required this.page});
   final StudyEnv env;
@@ -60,56 +60,6 @@ class ReadingBar extends StatelessWidget {
     }
     env.changed();
     if (context.mounted) Navigator.of(context).pop();
-  }
-
-  /// The passage's ayahs on [page], to pick the hard one.
-  List<int> _ayahsOnPage() => [
-    for (var i = reading.first; i <= reading.last; i++)
-      if (env.layout.startPage(i) <= page && page <= env.layout.endPage(i)) i,
-  ];
-
-  Future<void> _hardAyah(BuildContext context) async {
-    final options = _ayahsOnPage();
-    final picked = await showModalBottomSheet<int>(
-      context: context,
-      builder: (context) => Directionality(
-        textDirection: TextDirection.ltr,
-        child: SafeArea(
-          child: ListView(
-            key: const ValueKey('hard_ayah_list'),
-            shrinkWrap: true,
-            children: [
-              const ListTile(
-                title: Text('Which ayah is hard?'),
-                subtitle: Text('Its ruku comes back, with it highlighted.'),
-              ),
-              if (options.isEmpty) const ListTile(title: Text('No ayah of this passage is on this page.')),
-              for (final i in options)
-                ListTile(
-                  key: ValueKey('hard_${env.layout.keyAt(i)}'),
-                  title: Text('${env.surahName(env.layout.ayahs[i].surah)} ${env.layout.ayahs[i].ayah}'),
-                  onTap: () => Navigator.of(context).pop(i),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (picked == null || !context.mounted) return;
-    final key = env.layout.keyAt(picked);
-    final note = await showDialog<String>(context: context, builder: (_) => const _HardNoteDialog());
-    if (note == null) return;
-    await env.store.markAyahHard(reading.planId, key, env.layout, env.today, note: note);
-    env.changed();
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${env.surahName(env.layout.ayahs[picked].surah)} ${env.layout.ayahs[picked].ayah}: its ruku will come back',
-          ),
-        ),
-      );
-    }
   }
 
   @override
@@ -151,11 +101,6 @@ class ReadingBar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    TextButton(
-                      key: const ValueKey('hard_ayah'),
-                      onPressed: () => _hardAyah(context),
-                      child: const Text('Hard ayah…'),
-                    ),
                   ],
                 ),
                 // Rating is for the whole passage, so it waits for its last page.
@@ -185,44 +130,4 @@ class ReadingBar extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Asks why an ayah is hard (optional); pops with the note, or null to cancel.
-class _HardNoteDialog extends StatefulWidget {
-  const _HardNoteDialog();
-
-  @override
-  State<_HardNoteDialog> createState() => _HardNoteDialogState();
-}
-
-class _HardNoteDialogState extends State<_HardNoteDialog> {
-  final _note = TextEditingController();
-
-  @override
-  void dispose() {
-    _note.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: AlertDialog(
-      title: const Text('Mark hard'),
-      content: TextField(
-        key: const ValueKey('hard_note'),
-        controller: _note,
-        autofocus: true,
-        decoration: const InputDecoration(labelText: 'Why? (optional)', hintText: 'a word, the grammar, the meaning'),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        TextButton(
-          key: const ValueKey('hard_note_ok'),
-          onPressed: () => Navigator.of(context).pop(_note.text.trim()),
-          child: const Text('Mark hard'),
-        ),
-      ],
-    ),
-  );
 }
