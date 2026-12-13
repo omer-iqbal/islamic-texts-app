@@ -27,9 +27,22 @@ class ReviewReading extends Reading {
   final DueItem item;
 }
 
-/// Opens the mushaf at the first page of [r], with the rating bar under it.
+/// Opens [r] the way its plan reads: the mushaf at its first page, or,
+/// for a plan that reads ruku by ruku, the contextual view at its first
+/// ruku, with the plan's translations; the rating bar under either.
 /// A review opens with its first hard ayah highlighted.
-Future<void> openReading(BuildContext context, StudyEnv env, Reading r) {
+Future<void> openReading(BuildContext context, StudyEnv env, Reading r) async {
+  final plan = await env.store.plan(r.planId);
+  if (!context.mounted) return;
+  final open = env.openUnit;
+  if (open != null && plan != null && plan.settings.view == 'contextual') {
+    return open(
+      context,
+      at: r.first,
+      translations: plan.settings.translations,
+      bar: (context, first, last) => ReadingBar(env: env, reading: r, page: env.layout.endPage(last), shownLast: last),
+    );
+  }
   final ayah = r is ReviewReading && r.item.focus.isNotEmpty ? r.item.focus.first : env.layout.keyAt(r.first);
   final page = r is ReviewReading && r.item.focus.isNotEmpty
       ? env.layout.startPage(env.layout.indexOf(r.item.focus.first))
@@ -45,10 +58,16 @@ Future<void> openReading(BuildContext context, StudyEnv env, Reading r) {
 /// The bar under the mushaf while reading for a plan: where the passage
 /// runs, and Done / Easy / Hard for the whole passage on its last page.
 class ReadingBar extends StatelessWidget {
-  const ReadingBar({super.key, required this.env, required this.reading, required this.page});
+  const ReadingBar({super.key, required this.env, required this.reading, required this.page, this.shownLast});
   final StudyEnv env;
   final Reading reading;
   final int page;
+
+  /// In the contextual view: the last ayah (index) of the ruku on screen.
+  final int? shownLast;
+
+  /// Whether the passage's end is on screen: rating waits for it.
+  bool get _atEnd => shownLast != null ? shownLast! >= reading.last : page >= env.layout.endPage(reading.last);
 
   Future<void> _rate(BuildContext context, Rating rating) async {
     final r = reading;
@@ -67,6 +86,7 @@ class ReadingBar extends StatelessWidget {
   int? _stopAt() {
     final r = reading;
     if (r is! SectionReading || r.section.isRead) return null;
+    if (shownLast case final shown?) return shown >= r.first && shown < r.last ? shown + 1 : null;
     var at = r.first;
     while (at <= r.last && env.layout.endPage(at) <= page) {
       at++;
@@ -82,7 +102,7 @@ class ReadingBar extends StatelessWidget {
       builder: (context) => Directionality(
         textDirection: TextDirection.ltr,
         child: AlertDialog(
-          title: Text('Stop at the end of p. $page?'),
+          title: Text(shownLast == null ? 'Stop at the end of p. $page?' : 'Stop after this ruku?'),
           content: Text(
             'You read ${env.rangeLabel(r.first, at - 1)}: rate it now. The rest, '
             '${env.rangeLabel(at, r.last)}, stays in today\'s reading and comes first tomorrow.',
@@ -111,7 +131,7 @@ class ReadingBar extends StatelessWidget {
     final r = reading;
     final stopAt = _stopAt();
     final last = env.layout.endPage(r.last);
-    final where = page < last ? 'to p. $last' : 'ends on this page';
+    final where = _atEnd ? 'ends ${shownLast == null ? 'on this page' : 'in this ruku'}' : 'to p. $last';
     Widget rate(String key, String label, Rating rating) => Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -148,14 +168,17 @@ class ReadingBar extends StatelessWidget {
                   ],
                 ),
                 // Rating is for the whole passage, so it waits for its last page.
-                if (page < last)
+                if (!_atEnd)
                   SizedBox(
                     height: 40,
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
-                            'Keep reading: rate it on p. $last',
+                            shownLast == null
+                                ? 'Keep reading: rate it on p. $last'
+                                : 'Keep reading: rate it after ${env.surahName(env.layout.ayahs[r.last].surah)} '
+                                      '${env.layout.ayahs[r.last].ayah}',
                             key: const ValueKey('rate_later'),
                             textAlign: stopAt == null ? TextAlign.center : TextAlign.start,
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: pal.accent),

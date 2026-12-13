@@ -11,6 +11,7 @@ import 'package:mushaf_study/src/study/intervals.dart';
 import 'package:mushaf_study/src/study/layout.dart';
 import 'package:mushaf_study/src/study/new_plan_screen.dart';
 import 'package:mushaf_study/src/study/plan_screen.dart';
+import 'package:mushaf_study/src/study/plan_settings.dart';
 import 'package:mushaf_study/src/study/plans_screen.dart';
 import 'package:mushaf_study/src/study/quran_sections.dart';
 import 'package:mushaf_study/src/study/reading_bar.dart';
@@ -30,6 +31,7 @@ void main() {
   late StudyEnv env;
   late DateTime now;
   late List<(int, String?)> opened;
+  late List<(int, List<String>?)> openedUnits;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('study_screens_test');
@@ -37,6 +39,7 @@ void main() {
     store = await StudyStore.open(p.join(dir.path, 'study.sqlite'), factory: databaseFactoryFfiNoIsolate);
     now = DateTime(2026, 12, 12, 9);
     opened = [];
+    openedUnits = [];
     env = StudyEnv(
       store: store,
       layout: layout,
@@ -51,6 +54,26 @@ void main() {
           ),
         );
       },
+      // A stand-in for the contextual view: one ruku at a time, and a button to the next.
+      openUnit: (context, {required at, translations, required bar}) {
+        openedUnits.add((at, translations));
+        var unit = rukuRange(layout.ayahs, at);
+        return Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => StatefulBuilder(
+              builder: (c, setState) => Scaffold(
+                body: TextButton(
+                  key: const ValueKey('next_ruku'),
+                  onPressed: () => setState(() => unit = rukuRange(layout.ayahs, unit.$2 + 1)),
+                  child: Text('ruku ${unit.$1}-${unit.$2}'),
+                ),
+                bottomNavigationBar: bar(c, unit.$1, unit.$2),
+              ),
+            ),
+          ),
+        );
+      },
+      translations: () async => const [('en.sahih', 'Saheeh International (en)'), ('ur.maududi', 'Maududi (ur)')],
     );
   });
   tearDown(() async {
@@ -291,6 +314,38 @@ void main() {
     expect(find.byKey(const ValueKey('read_on')), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('plan_schedule')));
     expect(find.descendant(of: find.byKey(const ValueKey('sched_1:1')), matching: find.text('20 Dec')), findsOneWidget);
+  });
+
+  testWidgets('a plan that reads ruku by ruku, with its own translations, rates after its last ruku', (tester) async {
+    await pumpApp(tester, PlansScreen(env: env, backupTo: dir.path));
+    await tapAndSettle(tester, find.byKey(const ValueKey('new_plan_button')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('new_scheduled')));
+    await tester.enterText(find.byKey(const ValueKey('plan_name')), 'Urdu');
+    await tapAndSettle(tester, find.text('Ruku by ruku'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('plan_tr_ur.maududi')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('plan_create')));
+    final plan = (await store.plans()).single;
+    expect(plan.settings, const PlanSettings(view: 'contextual', translations: ['ur.maududi']));
+    // Two pages a day: two rukus. The first has Stop here; the second, the ratings.
+    await tapAndSettle(tester, find.byKey(const ValueKey('today_1:1')));
+    expect(openedUnits.single.$1, 0);
+    expect(openedUnits.single.$2, ['ur.maududi']);
+    expect(opened, isEmpty, reason: 'not the mushaf');
+    expect(find.text('Keep reading: rate it after First 10'), findsOneWidget);
+    expect(find.byKey(const ValueKey('stop_here')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('next_ruku')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('rate_done')));
+    final s = (await store.snapshot(plan.id, layout, now))!;
+    expect(s.sections.first.isRead, isTrue);
+    expect(s.sections.first.range.last, 9);
+    // From the plan's menu, back to mushaf pages: this plan only, and the next reading opens the mushaf.
+    await tapAndSettle(tester, find.byKey(const ValueKey('plan_menu')));
+    await tapAndSettle(tester, find.text('How you read…'));
+    await tapAndSettle(tester, find.text('Mushaf pages'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('reading_settings_ok')));
+    expect((await store.plan(plan.id))!.settings, const PlanSettings());
+    await tapAndSettle(tester, find.byKey(const ValueKey('read_on')));
+    expect(opened.single.$1, 3);
   });
 
   testWidgets('the rating buttons wait for the last page of the passage', (tester) async {

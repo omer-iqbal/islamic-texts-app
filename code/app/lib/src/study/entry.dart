@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../content.dart';
+import '../contextual/contextual_screen.dart';
+import '../contextual/divisions.dart';
 import '../mushaf.dart';
 import '../mushaf_choice/edition.dart';
 import 'home_section.dart';
@@ -24,11 +26,30 @@ OpenPage mushafOpener(Content content) =>
     (context, {required page, ayah, bar}) =>
         Navigator.of(context).push(SlideFromRight((_) => studyMushafScreen(content, page: page, ayah: ayah, bar: bar)));
 
+/// Opens the contextual view for plans that read ruku by ruku: the ruku
+/// holding ayah index `at`, with the plan's bar under each ruku.
+OpenUnit contextualOpener(Content content) => (context, {required at, translations, required bar}) async {
+  final divisions = await ContextSource.of(content).divisions();
+  if (!context.mounted || divisions.isEmpty) return;
+  final ruku = divisions.firstWhere((d) => d.id == 'ruku', orElse: () => divisions.first);
+  // The plan's own translations wait for openContextual's per-call setting (contextual session).
+  await openContextual(context, content, ruku.unitAt(at).key, bar: (c, unit) => bar(c, unit.first, unit.last));
+};
+
+Future<StudyEnv> _studyEnv(Content content) => Study.env(
+  content,
+  mushafOpener(content),
+  openUnit: contextualOpener(content),
+  translations: () async => [
+    for (final t in await ContextSource.of(content).translations()) (t.id, '${t.translator} (${t.language})'),
+  ],
+);
+
 /// Home's way in: opens study.sqlite on first use, then the plans.
 Future<void> openStudy(BuildContext context, Content content) async {
   final StudyEnv env;
   try {
-    env = await Study.env(content, mushafOpener(content));
+    env = await _studyEnv(content);
   } on StudyStoreTooNew catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -50,7 +71,7 @@ Future<void> openStudy(BuildContext context, Content content) async {
 
 /// Home's study section: today's reading for each plan, and a new plan.
 Widget studyHome(Content content) =>
-    StudyHomeSection(env: () => Study.env(content, mushafOpener(content)), openPlans: (c) => openStudy(c, content));
+    StudyHomeSection(env: () => _studyEnv(content), openPlans: (c) => openStudy(c, content));
 
 const _files = MethodChannel('mushaf_study/files');
 

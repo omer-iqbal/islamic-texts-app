@@ -6,6 +6,7 @@ import 'intervals.dart';
 import 'plan_day.dart';
 import 'quran_sections.dart';
 import 'reading_bar.dart';
+import 'reading_settings.dart';
 import 'schedule_screen.dart';
 import 'store.dart';
 import 'study.dart';
@@ -124,6 +125,12 @@ class _PlanScreenState extends State<PlanScreen> {
         await env.store.pause(id, env.today);
       case 'resume':
         await env.store.resume(id, env.today);
+      case 'reading':
+        final v = await askReadingSettings(context, env, s.plan.settings);
+        if (v == null) return;
+        await env.store.setSettings(s.plan.id, v.view == 'contextual' ? v : v.copyWith(translations: const []));
+        env.changed();
+        return;
       case 'replan':
         await _replan(s);
         return;
@@ -172,6 +179,7 @@ class _PlanScreenState extends State<PlanScreen> {
                       const PopupMenuItem(value: 'resume', child: Text('Resume'))
                     else
                       const PopupMenuItem(value: 'pause', child: Text('Pause')),
+                    const PopupMenuItem(value: 'reading', child: Text('How you read…')),
                     if (!s.progress.finished) const PopupMenuItem(value: 'replan', child: Text('Re-plan…')),
                     const PopupMenuItem(value: 'archive', child: Text('Archive')),
                   ],

@@ -11,6 +11,16 @@ typedef OpenPage = Future<void> Function(BuildContext context, {required int pag
 /// Builds the bar under the mushaf for the page on screen.
 typedef StudyBar = Widget Function(BuildContext context, int page);
 
+/// Opens the contextual view (a ruku at a time) at ayah index [at], with
+/// [translations] (null: the app's; empty: Arabic only) and [bar] under
+/// each unit, given its first and last ayah index.
+typedef OpenUnit = Future<void> Function(
+  BuildContext context, {
+  required int at,
+  List<String>? translations,
+  required Widget Function(BuildContext context, int first, int last) bar,
+});
+
 /// What the study screens share: the store, the Quran layout, the surahs'
 /// names and a way to open the mushaf. Screens listen to it and redraw
 /// after a rating or any other change ([changed]).
@@ -20,6 +30,8 @@ class StudyEnv extends ChangeNotifier {
     required this.layout,
     required this.surahs,
     required this.openPage,
+    this.openUnit,
+    this.translations,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -27,6 +39,13 @@ class StudyEnv extends ChangeNotifier {
   final QuranLayout layout;
   final List<Surah> surahs;
   final OpenPage openPage;
+
+  /// The contextual view, for plans that read ruku by ruku; null where
+  /// there is none (those plans then open the mushaf).
+  final OpenUnit? openUnit;
+
+  /// The translations a plan can show: (id, name), like ('ur.maududi', 'Maududi (ur)').
+  final Future<List<(String, String)>> Function()? translations;
   final DateTime Function() _clock;
 
   /// Today's local date (no time of day).
@@ -85,9 +104,21 @@ class Study {
     }
   }
 
-  static Future<StudyEnv> env(Content content, OpenPage openPage) => _env ??= () async {
+  static Future<StudyEnv> env(
+    Content content,
+    OpenPage openPage, {
+    OpenUnit? openUnit,
+    Future<List<(String, String)>> Function()? translations,
+  }) => _env ??= () async {
     final store = await Study.store();
     final layout = await QuranLayout.load(content.db);
-    return StudyEnv(store: store, layout: layout, surahs: content.surahs, openPage: openPage);
+    return StudyEnv(
+      store: store,
+      layout: layout,
+      surahs: content.surahs,
+      openPage: openPage,
+      openUnit: openUnit,
+      translations: translations,
+    );
   }();
 }

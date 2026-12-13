@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../settings.dart';
 import 'intervals.dart';
 import 'plan_day.dart';
+import 'plan_settings.dart';
 import 'quran_sections.dart';
+import 'reading_settings.dart';
 import 'study.dart';
 
 /// Parses "3, 7, 14, 30" into days; null if any entry is not a positive whole number.
@@ -40,6 +43,19 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
   bool _byPages = true;
   bool _ruku = true;
   bool _saving = false;
+
+  /// The plan's own reading settings; translations copied from the app's settings once.
+  PlanSettings _settings = const PlanSettings();
+  bool _copied = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_copied) return;
+    _copied = true;
+    final app = context.dependOnInheritedWidgetOfExactType<SettingsScope>()?.notifier;
+    if (app != null) _settings = _settings.copyWith(translations: List.of(app.contextTranslations));
+  }
 
   StudyEnv get env => widget.env;
 
@@ -92,6 +108,7 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
       pagesPerDay: _byPages ? _amountValue : null,
       division: _ruku ? Division.flexible : Division.strict,
       intervals: Intervals(hard: parseDays(_hard.text)!, easy: parseDays(_easy.text)!),
+      settings: _settings.view == 'contextual' ? _settings : _settings.copyWith(translations: const []),
       startDate: _start,
     );
     env.changed();
@@ -181,6 +198,10 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
               value: _ruku,
               onChanged: (v) => setState(() => _ruku = v),
             ),
+            const SizedBox(height: 8),
+            Text('How you read', style: theme.titleSmall),
+            const SizedBox(height: 6),
+            ReadingSettingsControl(env: env, value: _settings, onChanged: (v) => setState(() => _settings = v)),
             const SizedBox(height: 8),
             Text('Intervals (days)', style: theme.titleSmall),
             TextField(
