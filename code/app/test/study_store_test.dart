@@ -241,11 +241,11 @@ void main() {
 
   test('layout from content.sqlite: end lines, rukus and first pages', () async {
     final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
-    await db.execute('CREATE TABLE ayah (surah INTEGER, ayah INTEGER, ruku INTEGER)');
+    await db.execute('CREATE TABLE ayah (surah INTEGER, ayah INTEGER, ruku INTEGER, juz INTEGER)');
     await db.execute('CREATE TABLE word (surah INTEGER, ayah INTEGER, page INTEGER, line INTEGER)');
     // 1:1 on page 1 lines 1-15; 1:2 starts on that same line 15, ends on page 2 line 3.
     for (final (s, a, r) in [(1, 1, 1), (1, 2, 1), (2, 1, 2)]) {
-      await db.insert('ayah', {'surah': s, 'ayah': a, 'ruku': r});
+      await db.insert('ayah', {'surah': s, 'ayah': a, 'ruku': r, 'juz': 1});
     }
     for (final (s, a, pg, l) in [(1, 1, 1, 1), (1, 1, 1, 15), (1, 2, 1, 15), (1, 2, 2, 3), (2, 1, 2, 4)]) {
       await db.insert('word', {'surah': s, 'ayah': a, 'page': pg, 'line': l});

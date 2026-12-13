@@ -51,8 +51,14 @@ class QuranLayout {
         r['k'] as String: (r['s'] as int, r['e'] as int),
     };
     final ayahs = [
-      for (final r in await content.rawQuery('SELECT surah, ayah, ruku FROM ayah ORDER BY surah, ayah'))
-        QuranAyah(r['surah'] as int, r['ayah'] as int, words['${r['surah']}:${r['ayah']}']!.$2, r['ruku'] as int),
+      for (final r in await content.rawQuery('SELECT surah, ayah, ruku, juz FROM ayah ORDER BY surah, ayah'))
+        QuranAyah(
+          r['surah'] as int,
+          r['ayah'] as int,
+          words['${r['surah']}:${r['ayah']}']!.$2,
+          r['ruku'] as int,
+          juz: r['juz'] as int,
+        ),
     ];
     return QuranLayout(ayahs, startPages: [for (final a in ayahs) words[a.key]!.$1]);
   }

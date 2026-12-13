@@ -19,8 +19,8 @@ List<int>? parseDays(String text) {
   return out;
 }
 
-/// A new Quran plan: where it starts, how fast it goes, whether days end
-/// on a ruku, and the intervals Easy and Hard bring a passage back on.
+/// A new Quran plan: where it starts, how fast it goes, whether days follow
+/// with the text (surahs, rukus) or strictly by pages, and the intervals Easy and Hard bring a passage back on.
 /// Pops with the new plan's id.
 class NewPlanScreen extends StatefulWidget {
   const NewPlanScreen({super.key, required this.env});
@@ -89,7 +89,7 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
       startKey: '$_surah:1',
       days: _byPages ? null : _days,
       pagesPerDay: _byPages ? _amountValue : null,
-      division: _ruku ? Division.ruku : Division.strict,
+      division: _ruku ? Division.flexible : Division.strict,
       intervals: Intervals(hard: parseDays(_hard.text)!, easy: parseDays(_easy.text)!),
       startDate: env.today,
     );
@@ -156,8 +156,11 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
             SwitchListTile(
               key: const ValueKey('plan_ruku'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('End each day on a ruku when one is close'),
-              subtitle: const Text('Within 8 lines (about half a page); off: cut strictly by lines.'),
+              title: const Text('Follow the text'),
+              subtitle: const Text(
+                'Days end with a surah or a ruku where they can, and a short surah is read on one day. '
+                'Off: strictly even, every day ending at a page end.',
+              ),
               value: _ruku,
               onChanged: (v) => setState(() => _ruku = v),
             ),

@@ -233,7 +233,7 @@ class StudyStore {
     String startKey = '1:1',
     int? days,
     double? pagesPerDay,
-    Division division = Division.ruku,
+    Division division = Division.flexible,
     int tolerance = 8,
     Intervals intervals = Intervals.standard,
     required DateTime startDate,
@@ -241,7 +241,7 @@ class StudyStore {
     assert((days == null) != (pagesPerDay == null), 'give days or pagesPerDay');
     final start = layout.indexOf(startKey);
     final n = days ?? daysForPages(layout.totalLines, pagesPerDay!);
-    final cut = cutSections(layout.ayahs, days: n, start: start, division: division, tolerance: tolerance);
+    final cut = cutSections(layout.ayahs, days: n, start: start, division: division);
     final id = uuidV7(), now = _now();
     await db.transaction((t) async {
       await t.insert('plan', {
@@ -286,7 +286,7 @@ class StudyStore {
     startKey: (jsonDecode(r['scope'] as String) as Map)['start'] as String,
     days: r['days'] as int,
     pace: (jsonDecode(r['pace'] as String) as Map).cast<String, dynamic>(),
-    division: Division.values.byName(r['division'] as String),
+    division: Division.parse(r['division'] as String),
     tolerance: r['tolerance'] as int,
     intervals: Intervals.fromJson(r['rule'] as String),
     startDate: parseDay(r['start_date'] as String),

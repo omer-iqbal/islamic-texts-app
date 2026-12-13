@@ -21,18 +21,29 @@ A study plan is the app's equivalent of an Anki deck. You can have several at on
 
 Scope is stored as a list of ranges (pages, or hadith keys in order), so chosen surahs and books later are only a new picker on the same data.
 
-### Daily sections and ruku alignment
+### Daily sections: following the text (revised 2026-12-13)
 
-When you create a Quran plan, the app cuts the whole scope into daily sections once and stores them. With alignment on, each section ends at the ruku end nearest its target, if one is within half a page (8 lines); otherwise it ends at the nearest ayah end. Each target is taken from the overall schedule, so a long day is made up by a shorter one and the end date holds.
+When you create a Quran plan, the app cuts its scope into daily sections once and stores them. Two ways to cut:
 
-Simulated on the real layout (556 rukus, median 16 lines each):
+- **Follow the text** (the default): the cut is the best over the whole plan, not day by day. It weighs each day's length against the target, how far the plan drifts from its schedule, and where each day ends: a surah end costs nothing, a ruku end a little, a plain ayah end more, and ending inside a surah shorter than 1.5 days' reading costs the most, so that it is read on one day. Days stay within half to one and a half times the target where the text allows. Code: `cutSections` in `code/app/lib/src/study/quran_sections.dart`, weights in `CutWeights`.
+- **Strictly even**: every day ends at a page end (no Madinah page ends inside an ayah), as near the schedule as the pages allow.
+- **Ramadan from the 1st:** a fixed plan of a juz a day (`juzSections`). Started later, the whole Quran is cut into the days left.
 
-| Plan | Target a day | Sections ending on a ruku | Shortest | Typical | Longest |
-| --- | --- | --- | --- | --- | --- |
-| 300 days | 30 lines (2.0 pages) | 264 of 300 (88%) | 14 lines | 31 lines | 45 lines |
-| 365 days | 25 lines (1.6 pages) | 336 of 365 (92%) | 10 lines | 25 lines | 40 lines |
+The scenarios in `code/app/test/study_cut_scenarios_test.dart`, on the real Madinah layout (556 rukus):
 
-Allowing a whole page (15 lines) puts every section on a ruku end, but some days reach 53 lines (3.5 pages). Hadith plans align the same way to chapter ends: chapters hold 2-4.5 hadith on average.
+| Plan | Days | End with a surah | With a ruku | Plain ayah end | Short surahs split | Day length (target) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 pages a day | 302 | 78 | 224 | 0 | 0 | 15-45 lines (30) |
+| 300 days from al-An'am | 300 | 78 | 221 | 1 | 0 | 16-45 lines (30) |
+| Ramadan, started on the 5th | 26 | 25 | 1 | 0 | 0 | 202-464 lines (348) |
+| al-Baqarah in 3 days | 3 | 1 | 2 | 0 | 0 | 237-247 lines (242) |
+| 1 year | 365 | 84 | 281 | 0 | 0 | 13-37 lines (25) |
+| 2 years | 730 | 102 | 414 | 214 | 0 | 7-18 lines (12) |
+| Strictly even, 2 pages a day | 302 | 27 | 38 | 237 | 14 | 23-37 lines (30) |
+
+The old rule (the nearest ruku end within 8 lines) split 11 short surahs in the 300-day plan from al-An'am, among them al-Mulk, and ended 37 days on a plain ayah. In the 2-year plan a day (12 lines) is shorter than most rukus, so many days end on a plain ayah; every day still ends on an ayah end. Cutting a plan takes about 30 ms on the PC.
+
+Hadith plans can follow the text the same way, with book and chapter ends in place of surah and ruku ends: chapters hold 2-4.5 hadith on average.
 
 Changing the pace later re-cuts only the sections you have not read yet.
 

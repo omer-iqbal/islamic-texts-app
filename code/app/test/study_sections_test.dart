@@ -33,25 +33,27 @@ void main() {
     expect(s.every((x) => x.lines == 30), isTrue);
   });
 
-  test('ruku: ends on a ruku end within the tolerance, keeps to the schedule', () {
+  test('flexible: ends on ruku ends and keeps to the schedule', () {
     // Rukus of 5 ayahs = 15 lines; a 32-line day is not a multiple of 15.
     final a = layout(160); // 480 lines, 15 days of 32 lines
-    final s = cutSections(a, days: 15, tolerance: 8);
+    final s = cutSections(a, days: 15);
     expect(s, hasLength(15));
     expect(s.every((x) => isRukuEnd(a, x.last)), isTrue);
     expect(s.fold<int>(0, (t, x) => t + x.lines), 480);
-    // Each end stays within the tolerance of its share of the schedule.
+    // Each end stays within half a day of its share of the schedule.
     var cum = 0;
     for (var i = 0; i < s.length; i++) {
       cum += s[i].lines;
-      expect((cum - (i + 1) * 32).abs(), lessThanOrEqualTo(8));
+      expect((cum - (i + 1) * 32).abs(), lessThanOrEqualTo(16));
     }
   });
 
-  test('ruku: falls back to the nearest ayah end when no ruku end is close', () {
-    final a = layout(100, perRuku: 50); // rukus of 150 lines
-    final s = cutSections(a, days: 10, tolerance: 8);
-    expect(s.map((x) => x.lines).toSet(), {30});
+  test('flexible: a surah end wins over a ruku end, a ruku end over a plain ayah end', () {
+    // Surahs of 50 ayahs (150 lines); rukus of 5 ayahs. Days of 141 lines:
+    // the surah end at 150 beats the ruku end at 135, which is nearer.
+    expect(cutSections(layout(94), days: 2).first.lines, 150);
+    // With no ruku end near (rukus of 150 lines), days are exactly even.
+    expect(cutSections(layout(100, perRuku: 50), days: 10).map((x) => x.lines).toSet(), {30});
   });
 
   test('start anywhere: wraps round to the beginning, never across the end', () {
