@@ -1,7 +1,8 @@
 # IndoPak mushaf (610 pages): research and decisions
 
-Status, 2026-12-13: **phase 1 (research) done; waiting for the user's choice
-and downloads.** Nothing is built yet. The Madinah mushaf (QUL qpc-hafs text,
+Status, 2026-12-13: **the user chose A (KFGQPC Nastaleeq) and approved the
+region list.** The files are downloaded and measured (see "Measured"). Phase 2
+is next. The Madinah mushaf (QUL qpc-hafs text,
 V1 layout, V1 page fonts) stays as it is; the IndoPak mushaf is added beside it.
 
 ## The user's request and decisions
@@ -79,12 +80,103 @@ new pipeline step (any failure stops the build):
 6. Layout: every word id exactly once in reading order across the 610 pages;
    lines 1..15; the line types the layout uses (surah header, basmala, ayah);
    every surah's header before its first word.
+7. For study plans (session E asked): how many pages end inside an ayah
+   (none do in the Madinah mushaf; "strictly even" plans cut only at page
+   ends), and how many lines pages 1 and 2 have (8 in the Madinah mushaf).
 
 If (1)-(3) fail for some words, those words need a mapping file
 (`data/overrides/indopak_word_map.csv`, like `qac_word_map.csv`). That would
 be found and decided before building the app side.
 
-## Default by region (proposal)
+## Measured (2026-12-13, files downloaded, counts only)
+
+Files: `tarteel/qpc-nastaleeq-15-lines.db` (layout, "QPC Hafs Nastaleeq 15
+lines", 610 pages × 15), `tarteel/qpc-nastaleeq.db` (words, the same schema as
+`qpc-hafs-word-by-word.db`), `fonts/KFGQPCNastaleeq-Regular.ttf`.
+
+**Words: they join our keys by QUL id with no mapping file.**
+- 83,668 rows. Ids 1..83,668: none missing, none extra.
+- `location` and surah/ayah/word equal our `key` for every id.
+- No empty texts. No digits in any ordinary word, so the 6,236 ayah-end
+  markers are on the same ids.
+- **Pause signs.** This font draws the IndoPak pause (waqf) signs from code
+  points U+FD30..U+FDFF, not the standard U+06D6..U+06DC (used only 6 times).
+  5,209 words and 2,759 ayah-end markers carry one.
+- **Spellings.** After dropping those signs, 75,677 words have the same
+  letters as ours. 1,755 differ: 1,741 only by an alif (the IndoPak spelling
+  writes a full alif) and 14 by another letter. The keys don't depend on this.
+- **Inner spaces.** 7 words have one: `3:165:1`, `37:17:1`, `37:130:3`,
+  `56:48:1`, `59:2:19` and `72:16:1` are written as two parts, and `2:10:9`
+  has a pause sign set apart. Each is still one word and one tap.
+  `6:1:1` holds 2 no-break spaces (U+00A0).
+- **Font.** It has a glyph for every code point in the text except U+00A0
+  (2 uses, at the edges of `6:1:1`). Script 12 drops them.
+
+**Layout: complete, apart from gaps and two errors that script 12
+(`code/pipeline/12_indopak_layout.py`) fills and fixes.**
+- 610 pages, 8,903 lines. Lines are numbered 1..n on every page.
+- **Every page ends at the end of an ayah:** 0 pages end inside an ayah,
+  the same as in the Madinah mushaf. So "strictly even" study plans work
+  unchanged.
+- **Surah headers and basmalas are missing.** There is 1 `surah_name` row
+  (page 1), no `basmallah` rows and 8,902 `ayah` rows. On 606 of the 610 pages, the missing lines are
+  exactly 2 for each surah that starts there (header + basmala; 1 for
+  surah 9). The other four:
+  - page 1 has 7 lines: header + 6 ayah lines;
+  - page 2 has 7 lines: header, basmala and 5 ayah lines;
+  - page 610 (the last) has 10 lines: two surah starts and 6 ayah lines;
+  - page 261: QUL's line 12 runs together the end of surah 14 and the start
+    of surah 15 (67 letters, where other lines hold 37-44). Script 12
+    splits it before `15:1:1`. With the header and basmala added, the page
+    has 15 lines.
+
+  Script 12 puts each header (and basmala) on the lines just before the
+  surah's first word, on that page. That gives every page 15 lines except
+  pages 1 and 2 (7 each) and 610 (10). 38 surahs start on line 1 of a page.
+- **One overlap.** Page 304 line 3 starts at `18:98:8`, but line 2 already
+  ends at `18:98:12`, so 5 words are listed twice. Letter counts settle it:
+  with line 3 starting at `18:98:13`, lines 2 and 3 hold 35 and 40 letters
+  (other lines on the page hold 39-45). The other cut would give 18 and 57.
+  Fix: `data/overrides/indopak_layout_fixes.csv` sets page 304 line 3's first
+  word to `18:98:13`, and splits page 261 line 12. Each fix names the raw
+  value it replaces, so a new download that differs fails script 12.
+- **For study plans (session E).**
+  - Pages 1 and 2 have 7 lines each. Madinah's have 8.
+  - No page ends inside an ayah.
+  - Each juz (para) starts at the top of a page, but the IndoPak paras
+    start at different ayahs in 7 places. The IndoPak para starts at the
+    page-top ayah; the Madinah juz starts:
+
+    | Juz | IndoPak | Madinah |
+    |---|---|---|
+    | 4 | 3:92 | 3:93 |
+    | 7 | 5:83 | 5:82 |
+    | 11 | 9:94 | 9:93 |
+    | 14 | 15:2 | 15:1 |
+    | 20 | 27:60 | 27:56 |
+    | 21 | 29:45 | 29:46 |
+    | 23 | 36:22 | 36:28 |
+
+    These are the usual IndoPak para starts. Script 12 stores them as
+    `indopak_juz` so that juz-based plans can follow the reader's mushaf.
+- **11,425 words have a different page number** from their Madinah page.
+
+## KFGQPC's own website
+
+KFGQPC (qurancomplex.gov.sa) is the publisher. QUL (Tarteel) built the
+word-by-word and layout databases from KFGQPC's material.
+
+KFGQPC's site, checked 2026-12-13, is a trial launch (v0.4.0):
+- It offers 22 fonts (Naskh, Kufic, Sindhi and others) as direct TTF
+  downloads. None is the Nastaleeq font.
+- It has no layout or word-by-word data. A developer platform with the text
+  in CSV, JSON, SQL and other formats is marked "coming soon".
+- It shows no font licence, only "all rights reserved".
+
+So QUL is the practical source today. Permission for a public release would
+come from KFGQPC (info@qurancomplex.gov.sa).
+
+## Default by region (approved by the user, 2026-12-13)
 
 IndoPak is preselected when the phone's region is one of:
 
@@ -116,18 +208,19 @@ For choice B, instead (or as well, to compare the counts):
 | https://qul.tarteel.ai/resources/quran-script/indopak-nastaleeq-script-word-by-word | SQLite | `data/raw/tarteel/` |
 | https://qul.tarteel.ai/resources/font/indopak-nastaleeq-font | TTF | `data/raw/fonts/` |
 
-## Phase 2 plan (after the go-ahead)
+## Phase 2
 
-- **Pipeline:** a new script `11_layout_indopak.py` runs after 10 and runs
-  the checks above. It writes:
+- **Pipeline (built 2026-12-13).** Script `12_indopak_layout.py` runs after
+  01 and runs the checks above. It writes:
   - `indopak_word(qul_id, page, line, text)`, so the `word` table and
     script 10 stay untouched;
-  - `indopak_line`, the same shape as `mushaf_line`;
-  - `output/reports/11_layout_indopak.md`.
+  - `indopak_line`, the same shape as `mushaf_line`, headers included;
+  - `indopak_juz`;
+  - `output/reports/12_indopak_layout.md`.
 
-  `app_bundle.py` (a short claim) copies the font into `assets/fonts/`, and
-  the font goes into `pubspec.yaml`. Size: about 113 KB of font, plus about
-  1.5 MB more in the database.
+  `app_bundle.py` copies the tables into the app's `content.sqlite` and the
+  font to `assets/fonts/indopak.ttf`. The font still has to be declared in
+  `pubspec.yaml`.
 - **App:** the page view draws IndoPak pages with the one Unicode font,
   justified with the per-line word spacing the V1 pages already use. The
   code goes in new files under `code/app/lib/src/mushaf_choice/`, with
@@ -142,5 +235,5 @@ For choice B, instead (or as well, to compare the counts):
   reads `word.page`/`word.line`. The IndoPak layout also has 15 lines a
   page, on 610 pages, with different page breaks. It needs a source for
   each mushaf: `indopak_word.page`/`line` instead of `word.page`/`line`.
-- **Checks:** unit tests for script 11; widget tests for the chooser, the setting
+- **Checks:** unit tests for script 12 (done); widget tests for the chooser, the setting
   and an IndoPak page; the gate; a phone check of both mushafs.

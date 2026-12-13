@@ -15,6 +15,9 @@ layout; "QUL" (Quranic Universal Library, by Tarteel) is the website the
 | V1 glyph codes | `data/raw/tarteel/qpc-v1-glyph-codes-wbw.db` | For each word, the characters that draw it in its page's V1 font; same word ids and keys as ours | 10 |
 | V1 page fonts | `data/raw/fonts/QPC V1 Font.ttf` | Despite the name, a zip of 604 fonts `p1.ttf`..`p604.ttf`, one per page; the app draws page N with `pN.ttf` and the V1 glyph codes | app_bundle |
 | Hafs font | `data/raw/fonts/UthmanicHafs_V22.ttf` | KFGQPC Uthmanic Hafs Unicode font, for "our words" outside the page view (Verse and Word screens) | app_bundle |
+| IndoPak layout | `data/raw/tarteel/qpc-nastaleeq-15-lines.db` | Which words go on which line of the 610-page IndoPak (KFGQPC Nastaleeq) mushaf; QUL leaves out the surah-header and basmala lines, and two lines need the fixes in `indopak_layout_fixes.csv` | 12 |
+| IndoPak text | `data/raw/tarteel/qpc-nastaleeq.db` | The IndoPak spelling of every word, drawn only on IndoPak pages; same word ids and keys as "our words" | 12 |
+| IndoPak font | `data/raw/fonts/KFGQPCNastaleeq-Regular.ttf` | KFGQPC Nastaleeq, one Unicode font for every IndoPak page | 12, app_bundle |
 | Tanzil text | `data/raw/tanzil/quran-uthmani.xml` | Independent text used to cross-check the KFGQPC text | 01, 02 |
 | Tanzil metadata | `data/raw/tanzil/quran-data.xml` | Surahs and their names, pages, juz, quarters, rukus, sajdas | 01 |
 | QAC | `data/raw/quranic-corpus-morphology-0.4.txt` | Quranic Arabic Corpus: roots, lemmas and grammar for every word, in Buckwalter transliteration | 02, 03 |
@@ -52,3 +55,4 @@ layout; "QUL" (Quranic Universal Library, by Tarteel) is the website the
 | `qac_word_map.csv` | Where QAC numbers a word differently from the KFGQPC text: which QAC segment belongs to which of our words | 02, 03 |
 | `lane_entry_roots.csv` | Lane entries the Perseus source files under another root's key, or that hold two articles: the right root or roots for each, checked against the source key | 07 |
 | `lane_word_overrides.csv` | Quran lemmas (QAC lemma and part of speech) whose Lane passages were decided by hand: the passages in order, or none for the whole entry; checked against the lemma's root | 07 |
+| `indopak_layout_fixes.csv` | Lines of the QUL IndoPak layout that are wrong (a run of words listed twice, two lines run together): the fix, and the raw value it replaces | 12 |

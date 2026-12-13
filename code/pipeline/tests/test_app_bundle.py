@@ -30,7 +30,7 @@ def build_content(out: Path) -> Path:
     db = out / "content.sqlite"
     with contextlib.redirect_stdout(io.StringIO()):
         for script in ("01_text_import.py", "03_qac_morphology.py", "05_lane_import.py",
-                       "08_translations_import.py", "10_layout.py"):
+                       "08_translations_import.py", "10_layout.py", "12_indopak_layout.py"):
             code = common.load_script(script).run(common.SAMPLES_DIR, db, out / "r", partial=True)
             assert code == 0, script
         assert common.load_script("07_lane_links.py").run(db, out / "r", partial=True) == 0, "07_lane_links.py"
@@ -53,6 +53,7 @@ def make_raw(raw: Path, names: list[str], payload: bytes = FAKE_FONT) -> None:
         for n in names:
             z.writestr(n, payload)
     (raw / bundle.HAFS_FONT).write_bytes(FAKE_FONT)
+    (raw / bundle.INDOPAK_FONT).write_bytes(FAKE_FONT)
     for src in bundle.SURAH_FONTS:
         (raw / src).write_bytes(FAKE_FONT)
 
@@ -94,8 +95,11 @@ class Bundle(unittest.TestCase):
         self.assertTrue((self.assets / "fonts" / "hafs.ttf").exists())
         self.assertTrue((self.assets / "fonts" / "surah_name.ttf").exists())
         self.assertTrue((self.assets / "fonts" / "surah_header.ttf").exists())
+        self.assertTrue((self.assets / "fonts" / "indopak.ttf").exists())
         con = sqlite3.connect(self.assets / "content.sqlite")
         try:
+            self.assertEqual(con.execute("SELECT count(*) FROM indopak_word").fetchone(), (6439,))
+            self.assertEqual(con.execute("SELECT count(*) FROM indopak_juz").fetchone(), (3,))
             self.assertEqual(con.execute("SELECT count(*) FROM word WHERE glyph_v1 IS NULL").fetchone(), (0,))
             self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'dict_segment'").fetchone(),
                              (0,))  # Lane lives in its own file
@@ -143,6 +147,14 @@ class Bundle(unittest.TestCase):
         code, out = run(self.raw, self.db, self.assets)
         self.assertEqual(code, 1)
         self.assertIn("entries are not fonts", out)
+
+    def test_indopak_font_not_a_font_fails(self):
+        make_raw(self.raw, ALL_PAGES)
+        (self.raw / bundle.INDOPAK_FONT).write_bytes(b"<html>")
+        code, out = run(self.raw, self.db, self.assets)
+        self.assertEqual(code, 1)
+        self.assertIn("IndoPak font: fonts/KFGQPCNastaleeq-Regular.ttf is not a TrueType/OpenType file", out)
+        self.assertFalse(self.assets.exists())
 
     def test_old_assets_kept_on_failure(self):
         self.assets.mkdir()

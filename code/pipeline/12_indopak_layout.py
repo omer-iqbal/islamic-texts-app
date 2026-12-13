@@ -1,0 +1,546 @@
+"""12 - IndoPak mushaf: the KFGQPC Nastaleeq 610-page, 15-line layout.
+
+Places every word on its page and line of the KFGQPC IndoPak (Nastaleeq)
+mushaf, beside the Madinah layout of script 10 (which this script does not
+touch), and stores each word's IndoPak spelling, drawn with the one KFGQPC
+Nastaleeq Unicode font. Word ids and keys are QUL's, the same as ours, so
+taps, the Word screen and the Lane links work unchanged.
+Decisions: code/docs/indopak-mushaf.md.
+
+Reads
+    tarteel/qpc-nastaleeq-15-lines.db   layout (raw): one row per line, with
+                                        first/last word id; QUL leaves out the
+                                        surah-header and basmala lines
+    tarteel/qpc-nastaleeq.db            IndoPak text, one row per word id
+    fonts/KFGQPCNastaleeq-Regular.ttf   the font (cmap only; not in samples)
+    data/overrides/indopak_layout_fixes.csv   hand-checked layout fixes
+    output/content/content.sqlite       word, ayah (built by 01)
+
+Checks (any failure: exit code 1, nothing written)
+    info      610 pages of 15 lines
+    words     one text row per word id of the word table, location and
+              surah:ayah:word equal to our key, no empty text; every
+              ayah-end marker holds its ayah number in Arabic-Indic digits
+              and no letters (pause signs U+FD30..U+FDFF allowed); no
+              ordinary word holds a digit
+    font      every code point of the text is in the font's cmap (U+00A0,
+              replaced by a space, excepted)
+    fixes     each fix names the value the raw layout holds now
+    lines     line numbers 1..n per page; types ayah or surah_name; ayah
+              lines have first <= last word id
+    words     after the fixes, every word id exactly once, in order
+    headers   a surah header (and basmala, except surahs 1 and 9) is put on
+              the lines just before each surah's first word; then every page
+              has 15 lines except the expected short pages
+    pages     no page ends inside an ayah (study plans rely on this)
+    juz       each IndoPak para starts at the top of a page: the page-top
+              ayah nearest the Madinah juz start; where they differ, as
+              expected (the usual IndoPak para starts)
+
+Writes
+    indopak_word(qul_id, page, line, text)            for every word
+    indopak_line(page, line, line_type, is_centered, surah,
+                 first_word_key, last_word_key)       same shape as mushaf_line
+    indopak_juz(juz, surah, ayah, page)               IndoPak para starts
+    index indopak_word_page_line on indopak_word(page, line, qul_id)
+
+Reports
+    output/reports/12_indopak_layout.md     counts and keys only (no text)
+
+Usage (from the project root, after 01)
+    python code/pipeline/12_indopak_layout.py
+    python code/pipeline/12_indopak_layout.py --samples
+"""
+
+from __future__ import annotations
+
+import csv
+import os
+import sqlite3
+import struct
+import sys
+import unicodedata
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common  # noqa: E402
+
+SCRIPT = "12_indopak_layout.py"
+VERSION = "1.0"
+
+LAYOUT_DB = Path("tarteel") / "qpc-nastaleeq-15-lines.db"
+TEXT_DB = Path("tarteel") / "qpc-nastaleeq.db"
+FONT = Path("fonts") / "KFGQPCNastaleeq-Regular.ttf"
+FIXES_CSV = "indopak_layout_fixes.csv"
+PAGES = 610
+LINES_PER_PAGE = 15
+# Pages with fewer than 15 lines once the headers are in: the two opening
+# pages and the last page.
+SHORT_PAGES = {1: 7, 2: 7, 610: 10}
+SURAHS = 114
+NO_BASMALA = {1, 9}
+NBSP = " "
+DIGITS = {chr(0x0660 + d): d for d in range(10)}
+PAUSE_SIGNS = range(0xFD30, 0xFE00)  # this font's IndoPak pause signs
+# Madinah juz start -> IndoPak para start, where they differ (ayah keys).
+JUZ_DIFFERENCES = {4: "3:92", 7: "5:83", 11: "9:94", 14: "15:2", 20: "27:60", 21: "29:45", 23: "36:22"}
+
+
+@dataclass
+class Line:
+    page: int
+    line: int
+    kind: str
+    centered: int
+    first: int | None
+    last: int | None
+    surah: int | None
+
+
+@dataclass
+class Word:
+    key: str
+    surah: int
+    ayah: int
+    position: int
+    kind: str
+
+
+@dataclass
+class Result:
+    errors: list[str] = field(default_factory=list)
+    checks: list[str] = field(default_factory=list)
+    stats: Counter = field(default_factory=Counter)
+    lines: list[Line] = field(default_factory=list)  # with headers, renumbered
+    place: dict[int, tuple[int, int]] = field(default_factory=dict)
+    text: dict[int, str] = field(default_factory=dict)
+    juz: list[tuple[int, int, int, int]] = field(default_factory=list)  # juz, surah, ayah, page
+    partial: bool = False
+
+
+def _int(value) -> int | None:
+    if value is None or value == "":
+        return None
+    return int(value)
+
+
+def load_layout(path: Path) -> tuple[tuple | None, list[Line]]:
+    con = common.open_raw_sqlite(path)
+    try:
+        info = con.execute("SELECT name, number_of_pages, lines_per_page, font_name FROM info").fetchall()
+        rows = con.execute(
+            "SELECT page_number, line_number, line_type, is_centered, first_word_id, last_word_id, surah_number "
+            "FROM pages ORDER BY page_number, line_number").fetchall()
+    finally:
+        con.close()
+    lines = [Line(int(p), int(n), t, int(c or 0), _int(f), _int(la), _int(s)) for p, n, t, c, f, la, s in rows]
+    return (info[0] if len(info) == 1 else None), lines
+
+
+def load_text(path: Path) -> list[tuple]:
+    con = common.open_raw_sqlite(path)
+    try:
+        return con.execute("SELECT id, location, surah, ayah, word, text FROM words ORDER BY id").fetchall()
+    finally:
+        con.close()
+
+
+def load_content(db: Path) -> tuple[dict[int, Word], dict[tuple[int, int], int]]:
+    con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
+    try:
+        words = {q: Word(k, s, a, p, kind) for q, k, s, a, p, kind in con.execute(
+            "SELECT qul_id, key, surah, ayah, position, kind FROM word")}
+        juz = {(s, a): j for s, a, j in con.execute("SELECT surah, ayah, juz FROM ayah")}
+    finally:
+        con.close()
+    return words, juz
+
+
+def load_fixes(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def font_codepoints(path: Path) -> set[int]:
+    """Code points in a TrueType font's cmap (formats 4 and 12)."""
+    b = path.read_bytes()
+    n = struct.unpack(">H", b[4:6])[0]
+    tables = {b[12 + 16 * i:16 + 16 * i]: struct.unpack(">I", b[20 + 16 * i:24 + 16 * i])[0] for i in range(n)}
+    off = tables[b"cmap"]
+    cps: set[int] = set()
+    for i in range(struct.unpack(">H", b[off + 2:off + 4])[0]):
+        s = off + struct.unpack(">I", b[off + 8 + 8 * i:off + 12 + 8 * i])[0]
+        fmt = struct.unpack(">H", b[s:s + 2])[0]
+        if fmt == 4:
+            seg2 = struct.unpack(">H", b[s + 6:s + 8])[0]
+            ends = struct.unpack(f">{seg2 // 2}H", b[s + 14:s + 14 + seg2])
+            starts = struct.unpack(f">{seg2 // 2}H", b[s + 16 + seg2:s + 16 + 2 * seg2])
+            for a, z in zip(starts, ends):
+                cps.update(range(a, z + 1))
+        elif fmt == 12:
+            for g in range(struct.unpack(">I", b[s + 12:s + 16])[0]):
+                a, z = struct.unpack(">II", b[s + 16 + 12 * g:s + 24 + 12 * g])
+                cps.update(range(a, z + 1))
+    cps.discard(0xFFFF)
+    return cps
+
+
+def check_text(rows: list[tuple], words: dict[int, Word], font: set[int] | None, res: Result) -> None:
+    err = res.errors.append
+    seen = Counter(r[0] for r in rows)
+    repeated = sorted(q for q, n in seen.items() if n > 1)
+    missing = sorted(set(words) - set(seen))
+    unknown = sorted(set(seen) - set(words))
+    mismatched, empty, bad_end, digit_in_word = [], [], [], []
+    for qid, location, s, a, w, text in rows:
+        word = words.get(qid)
+        if word is None:
+            continue
+        if location != word.key or f"{s}:{a}:{w}" != word.key:
+            mismatched.append(word.key)
+        if not text or not text.strip():
+            empty.append(word.key)
+            continue
+        digits = "".join(c for c in text if c in DIGITS)
+        if word.kind == "ayah_end":
+            letters = [c for c in text if unicodedata.category(c) == "Lo" and ord(c) not in PAUSE_SIGNS]
+            number = int("".join(str(DIGITS[c]) for c in digits)) if digits else None
+            if letters or number != word.ayah:
+                bad_end.append(word.key)
+        elif digits:
+            digit_in_word.append(word.key)
+    problems = [f"{len(x)} {what}" + (f" (first {x[0]})" if x else "")
+                for what, x in (("repeated ids", repeated), ("word ids missing", missing),
+                                ("ids not in the word table", unknown), ("keys differ", mismatched),
+                                ("empty texts", empty), ("ayah-end markers without their number", bad_end),
+                                ("words holding a digit", digit_in_word)) if x]
+    if problems:
+        err("words: " + ", ".join(problems))
+        return
+    res.text = {r[0]: r[5].strip().replace(NBSP, " ") for r in rows}
+    res.checks.append(f"words: {len(rows)} IndoPak texts, one per word id, every key equal to ours; "
+                      f"all {sum(1 for w in words.values() if w.kind == 'ayah_end')} ayah-end markers "
+                      "hold their ayah number")
+    st = res.stats
+    st["texts with a no-break space (replaced by a space)"] = sum(1 for r in rows if NBSP in r[5])
+    st["texts with an inner space (one word, written in two parts)"] = sum(
+        1 for t in res.text.values() if " " in t)
+    st["words carrying a pause sign (U+FD30..U+FDFF)"] = sum(
+        1 for q, t in res.text.items() if words[q].kind == "word" and any(ord(c) in PAUSE_SIGNS for c in t))
+    st["ayah-end markers carrying a pause sign"] = sum(
+        1 for q, t in res.text.items() if words[q].kind == "ayah_end" and any(ord(c) in PAUSE_SIGNS for c in t))
+    if font is None:
+        res.checks.append("font: not checked (no font file in this input folder)")
+        return
+    used = Counter(c for t in res.text.values() for c in t if c != " ")
+    absent = sorted(c for c in used if ord(c) not in font)
+    if absent:
+        err(f"font: {len(absent)} code points not in the font, first "
+            + ", ".join(f"U+{ord(c):04X}" for c in absent[:5]))
+    else:
+        res.checks.append(f"font: all {len(used)} distinct code points of the text are in the font")
+
+
+def apply_fixes(lines: list[Line], fixes: list[dict], words: dict[int, Word], res: Result) -> list[Line]:
+    """Hand-checked fixes (data/overrides/indopak_layout_fixes.csv), each
+    naming the raw value it replaces, so a changed download is caught.
+    Fields: first_word / last_word set a line's first or last word;
+    split ends the line (whose last word is raw_key) before fixed_key, and
+    puts the rest on a new line after it."""
+    by_key = {w.key: q for q, w in words.items()}
+    at = {(ln.page, ln.line): ln for ln in lines}
+    after: dict[int, Line] = {}  # id(line) -> new line that follows it
+    done = []
+    for fx in fixes:
+        where = f"page {fx['page']} line {fx['line']} {fx['field']}"
+        ln = at.get((int(fx["page"]), int(fx["line"])))
+        if ln is None:
+            if not res.partial:
+                res.errors.append(f"fixes: {where}: no such line")
+            continue
+        if fx["field"] not in ("first_word", "last_word", "split"):
+            res.errors.append(f"fixes: {where}: unknown field")
+            continue
+        attr = "first" if fx["field"] == "first_word" else "last"
+        now = words[getattr(ln, attr)].key if getattr(ln, attr) in words else None
+        target = by_key.get(fx["fixed_key"])
+        inside = target is not None and ln.first < target <= ln.last
+        if now != fx["raw_key"] or target is None or (fx["field"] == "split" and not inside):
+            res.errors.append(f"fixes: {where} is {now}, the fix expects {fx['raw_key']} -> {fx['fixed_key']}; "
+                              "the download changed: review the fix")
+            continue
+        if fx["field"] == "split":
+            after[id(ln)] = Line(ln.page, ln.line, "ayah", 0, target, ln.last, None)
+            ln.last = target - 1
+        else:
+            setattr(ln, attr, target)
+        done.append(where)
+    if done:
+        res.checks.append(f"fixes: {len(done)} applied ({'; '.join(done)}), each from the value the raw layout holds")
+    res.stats["layout fixes applied"] = len(done)
+    out = []
+    for ln in lines:
+        out.append(ln)
+        if id(ln) in after:
+            out.append(after[id(ln)])
+    return out
+
+
+def add_headers(lines: list[Line], words: dict[int, Word]) -> list[Line]:
+    """Put a surah header (and basmala) just before each surah's first word,
+    on its page, and renumber that page's lines. A header row the layout
+    already has (page 1) is kept."""
+    out: list[Line] = []
+    for ln in lines:
+        if ln.kind == "ayah":
+            w = words[ln.first]
+            if (w.ayah, w.position) == (1, 1):
+                if not (out and out[-1].kind == "surah_name" and out[-1].surah == w.surah):
+                    out.append(Line(ln.page, 0, "surah_name", 1, None, None, w.surah))
+                if w.surah not in NO_BASMALA:
+                    out.append(Line(ln.page, 0, "basmallah", 1, None, None, None))
+        out.append(Line(ln.page, 0, ln.kind, ln.centered, ln.first, ln.last, ln.surah))
+    count: Counter = Counter()
+    for ln in out:
+        count[ln.page] += 1
+        ln.line = count[ln.page]
+    return out
+
+
+def check(info, lines: list[Line], words: dict[int, Word], juz_of: dict, fixes: list[dict],
+          partial: bool, res: Result) -> None:
+    err = res.errors.append
+    if info is None:
+        err("info: expected exactly one row")
+    elif (info[1], info[2]) != (PAGES, LINES_PER_PAGE):
+        err(f"info: {info[1]} pages of {info[2]} lines, expected {PAGES} of {LINES_PER_PAGE}")
+
+    by_page: dict[int, list[int]] = defaultdict(list)
+    for ln in lines:
+        by_page[ln.page].append(ln.line)
+    last_page = max(by_page) if partial and by_page else PAGES
+    if sorted(by_page) != list(range(1, last_page + 1)):
+        err(f"pages: not 1..{last_page}")
+    bad = [p for p, ns in sorted(by_page.items()) if ns != list(range(1, len(ns) + 1))]
+    if bad:
+        err(f"pages: line numbers not 1..n on {len(bad)} pages, first {bad[:5]}")
+    bad_lines = [f"page {ln.page} line {ln.line}" for ln in lines
+                 if not ((ln.kind == "ayah" and ln.first is not None and ln.last is not None and ln.first <= ln.last)
+                         or (ln.kind == "surah_name" and ln.surah is not None and ln.first is None))]
+    if bad_lines:
+        err(f"lines: {len(bad_lines)} malformed, first {bad_lines[:5]}")
+    if res.errors:
+        return
+    res.checks.append(f"lines: {len(lines)} lines on {len(by_page)} pages, every one well formed, "
+                      "numbered 1..n on each page")
+    res.stats["raw layout lines: ayah"] = sum(1 for ln in lines if ln.kind == "ayah")
+    res.stats["raw layout lines: surah_name"] = sum(1 for ln in lines if ln.kind == "surah_name")
+
+    res.partial = partial
+    lines = apply_fixes(lines, fixes, words, res)
+    if res.errors:
+        return
+
+    sequence = [q for ln in lines if ln.kind == "ayah" for q in range(ln.first, ln.last + 1)]
+    if sequence != sorted(words):
+        seen = Counter(sequence)
+        repeated = sorted(q for q, n in seen.items() if n > 1)
+        missing = sorted(set(words) - set(seen))
+        detail = f"{len(repeated)} repeated, {len(missing)} missing"
+        if repeated:
+            detail += f", first repeated {words[repeated[0]].key if repeated[0] in words else repeated[0]}"
+        err(f"words: word ids not each exactly once in order ({detail})")
+        return
+    res.checks.append(f"words: {len(sequence)} word ids (ayah-end markers included) each once, in reading order")
+
+    full = add_headers(lines, words)
+    res.lines = full
+    for ln in full:
+        if ln.kind == "ayah":
+            for q in range(ln.first, ln.last + 1):
+                res.place[q] = (ln.page, ln.line)
+    count = Counter(ln.page for ln in full)
+    wrong = [(p, n) for p, n in sorted(count.items()) if n != SHORT_PAGES.get(p, LINES_PER_PAGE)
+             and not (partial and p == last_page)]
+    headers = [ln.surah for ln in full if ln.kind == "surah_name"]
+    first_surah = min(w.surah for w in words.values())
+    if headers != list(range(first_surah, first_surah + len(headers))) or (not partial and len(headers) != SURAHS):
+        err(f"headers: {len(headers)} surah headers, not in order")
+    if wrong:
+        err(f"headers: with headers and basmalas in place, {len(wrong)} pages have an unexpected line count, "
+            f"first {wrong[:5]} (expected 15, or {SHORT_PAGES})")
+        return
+    res.checks.append(f"headers: {len(headers)} surah headers and "
+                      f"{sum(1 for ln in full if ln.kind == 'basmallah')} basmalas put before the surahs' "
+                      f"first words; every page has 15 lines except {SHORT_PAGES}")
+
+    page_last: dict[int, int] = {}
+    page_first: dict[int, int] = {}
+    for ln in full:
+        if ln.kind == "ayah":
+            page_first.setdefault(ln.page, ln.first)
+            page_last[ln.page] = ln.last
+    mid = [p for p, q in sorted(page_last.items()) if words[q].kind != "ayah_end"]
+    if mid:
+        err(f"pages: {len(mid)} pages end inside an ayah, first {mid[:5]}")
+        return
+    res.checks.append(f"pages: all {len(page_last)} pages end at the end of an ayah")
+
+    # IndoPak para starts: the page-top ayah nearest each Madinah juz start.
+    tops = sorted(page_first.values())
+    madinah: dict[int, int] = {}
+    for q in sorted(words):
+        madinah.setdefault(juz_of[(words[q].surah, words[q].ayah)], q)
+    differ = {}
+    for j, q in sorted(madinah.items()):
+        if j == min(madinah) and partial and q != 1:
+            continue
+        top = min(tops, key=lambda t: (abs(t - q), t))
+        w = words[top]
+        res.juz.append((j, w.surah, w.ayah, res.place[top][0]))
+        if top != q:
+            differ[j] = f"{w.surah}:{w.ayah}"
+    expected = {j: k for j, k in JUZ_DIFFERENCES.items() if j in madinah}
+    if differ != expected:
+        err(f"juz: IndoPak para starts differ from the Madinah juz at {differ}, expected {expected}")
+        return
+    res.checks.append(f"juz: {len(res.juz)} paras, each at the top of a page; {len(differ)} start at another "
+                      f"ayah than the Madinah juz, as expected ({', '.join(f'{j}: {k}' for j, k in differ.items())})")
+
+    st = res.stats
+    st["pages"] = len(count)
+    for ln in full:
+        st[f"lines: {ln.kind}"] += 1
+    st["lines centred"] = sum(ln.centered for ln in full)
+    st["surahs starting on line 1 of a page (header on lines 1-2)"] = sum(
+        1 for ln in full if ln.kind == "surah_name" and ln.line == 1 and ln.page > 1)
+    pages_of_ayah: dict[tuple[int, int], set] = defaultdict(set)
+    for q, (p, _) in res.place.items():
+        pages_of_ayah[(words[q].surah, words[q].ayah)].add(p)
+    st["ayahs continuing onto the next page"] = sum(1 for v in pages_of_ayah.values() if len(v) > 1)
+
+
+def provenance_root(*paths: Path) -> Path:
+    """The project root, or (inputs copied elsewhere, as in tests) the folder
+    that holds them all."""
+    if all(p.resolve().is_relative_to(common.PROJECT_ROOT) for p in paths):
+        return common.PROJECT_ROOT
+    return Path(os.path.commonpath([p.resolve() for p in paths]))
+
+
+def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = common.OVERRIDES_DIR) -> int:
+    layout_path, text_path, font_path = raw / LAYOUT_DB, raw / TEXT_DB, raw / FONT
+    fixes_path = overrides / FIXES_CSV
+    print(f"{SCRIPT} v{VERSION} ({'samples' if partial else 'raw'})")
+    needed = [layout_path, text_path, fixes_path, db] + ([] if partial else [font_path])
+    for p in needed:
+        if not p.exists():
+            print(f"  FAIL missing input {p}" + (" (run 01 first)" if p == db else ""))
+            return 1
+    info, lines = load_layout(layout_path)
+    words, juz_of = load_content(db)
+    res = Result()
+    font = font_codepoints(font_path) if font_path.exists() else None
+    check_text(load_text(text_path), words, font, res)
+    if not res.errors:
+        check(info, lines, words, juz_of, load_fixes(fixes_path), partial, res)
+    if res.errors:
+        for e in res.errors:
+            print(f"  FAIL {e}")
+        print("Nothing written.")
+        return 1
+
+    key = {q: w.key for q, w in words.items()}
+    con = common.connect(db)
+    try:
+        with con:
+            con.executescript("""
+                DROP TABLE IF EXISTS indopak_word;
+                DROP TABLE IF EXISTS indopak_line;
+                DROP TABLE IF EXISTS indopak_juz;
+                CREATE TABLE indopak_word (
+                    qul_id INTEGER PRIMARY KEY,   -- = word.qul_id
+                    page   INTEGER NOT NULL,
+                    line   INTEGER NOT NULL,
+                    text   TEXT NOT NULL);        -- IndoPak spelling, KFGQPC Nastaleeq font
+                CREATE TABLE indopak_line (
+                    page           INTEGER NOT NULL,
+                    line           INTEGER NOT NULL,
+                    line_type      TEXT NOT NULL CHECK (line_type IN ('ayah', 'surah_name', 'basmallah')),
+                    is_centered    INTEGER NOT NULL,
+                    surah          INTEGER,
+                    first_word_key TEXT,
+                    last_word_key  TEXT,
+                    PRIMARY KEY (page, line)) WITHOUT ROWID;
+                CREATE TABLE indopak_juz (
+                    juz   INTEGER PRIMARY KEY,
+                    surah INTEGER NOT NULL,
+                    ayah  INTEGER NOT NULL,
+                    page  INTEGER NOT NULL);
+            """)
+            con.executemany("INSERT INTO indopak_word VALUES (?,?,?,?)",
+                            [(q, p, n, res.text[q]) for q, (p, n) in sorted(res.place.items())])
+            con.executemany("INSERT INTO indopak_line VALUES (?,?,?,?,?,?,?)", [
+                (ln.page, ln.line, ln.kind, ln.centered, ln.surah,
+                 key[ln.first] if ln.first is not None else None,
+                 key[ln.last] if ln.last is not None else None) for ln in res.lines])
+            con.executemany("INSERT INTO indopak_juz VALUES (?,?,?,?)", res.juz)
+            con.execute("CREATE INDEX indopak_word_page_line ON indopak_word(page, line, qul_id)")
+            n = con.execute("SELECT count(*) FROM indopak_word").fetchone()[0]
+            if n != len(words):
+                raise RuntimeError(f"{n} IndoPak words written for {len(words)} words")
+            con.execute("ANALYZE")
+            root = provenance_root(layout_path, text_path, fixes_path)
+            common.record_provenance(con, ["indopak_line", "indopak_juz", "indopak_word.page_line"],
+                                     [layout_path, fixes_path], root, SCRIPT, VERSION)
+            common.record_provenance(con, ["indopak_word.text"], [text_path], root, SCRIPT, VERSION)
+    except RuntimeError as e:
+        print(f"  FAIL {e}")
+        print("Nothing written.")
+        return 1
+    finally:
+        con.close()
+
+    write_report(reports, res, info, [layout_path, text_path] + ([font_path] if font else []), raw, partial)
+    for c in res.checks:
+        print(f"  ok   {c}")
+    for k in sorted(res.stats):
+        print(f"  {k:62} {res.stats[k]:7,d}")
+    print(f"Report: {reports / '12_indopak_layout.md'}")
+    return 0
+
+
+def write_report(reports: Path, res: Result, info: tuple, sources: list[Path], raw: Path, partial: bool) -> None:
+    reports.mkdir(parents=True, exist_ok=True)
+    out = [
+        "# 12 IndoPak mushaf layout", "",
+        f"Script `{SCRIPT}` v{VERSION}. " + ("**Sample run** (data/samples)." if partial else "Full run on data/raw."), "",
+        f"Layout: {info[0]} ({info[1]} pages, {info[2]} lines, font name `{info[3]}`).", "",
+        "Counts and keys only. Decisions: `code/docs/indopak-mushaf.md`.", "",
+        "## Checks", "", *[f"- passed: {c}" for c in res.checks], "",
+        "## Counts", "", "| Measure | Count |", "| --- | ---: |",
+        *[f"| {k} | {v:,} |" for k, v in sorted(res.stats.items())], "",
+        "## IndoPak para starts", "", "| Juz | Ayah | Page |", "| ---: | --- | ---: |",
+        *[f"| {j} | {s}:{a} | {p} |" for j, s, a, p in res.juz], "",
+        "## Written", "",
+        "- `indopak_word`: page, line and IndoPak text for every word id",
+        "- `indopak_line`: one row per line, headers and basmalas included",
+        "- `indopak_juz`: the IndoPak para starts", "",
+        "## Sources", "", "| File | SHA-256 |", "| --- | --- |",
+        *[f"| `{p.relative_to(raw).as_posix()}` | `{common.sha256_of(p)}` |" for p in sources],
+    ]
+    (reports / "12_indopak_layout.md").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
+
+
+def main() -> int:
+    common.utf8_console()
+    if "--samples" in sys.argv[1:]:
+        out = common.SAMPLE_BUILD_DIR
+        return run(common.SAMPLES_DIR, out / "content.sqlite", out / "reports", partial=True)
+    return run(common.RAW_DIR, common.CONTENT_DB, common.REPORTS_DIR, partial=False)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

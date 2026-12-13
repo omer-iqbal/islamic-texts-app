@@ -1,0 +1,284 @@
+"""Tests for 12_indopak_layout.py, built from data/samples/ (IndoPak pages 1-49, surahs 1-2).
+
+Run from the project root:
+    python -m unittest discover -s code/pipeline/tests
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import shutil
+import sqlite3
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+PIPELINE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PIPELINE))
+
+import common  # noqa: E402
+
+t01 = common.load_script("01_text_import.py")
+t12 = common.load_script("12_indopak_layout.py")
+
+FIXES_HEADER = "page,line,field,raw_key,fixed_key,reason\n"
+
+
+def build(out: Path) -> None:
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert t01.run(common.SAMPLES_DIR, out / "content.sqlite", out / "r", partial=True) == 0
+
+
+def run12(raw: Path, out: Path, overrides: Path = common.OVERRIDES_DIR) -> tuple[int, str]:
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = t12.run(raw, out / "content.sqlite", out / "r", partial=True, overrides=overrides)
+    return code, buf.getvalue()
+
+
+class SampleRun(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        out = Path(cls.tmp.name)
+        build(out)
+        cls.code, cls.out = run12(common.SAMPLES_DIR, out)
+        cls.con = sqlite3.connect(out / "content.sqlite")
+        cls.reports = out / "r"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.con.close()
+        cls.tmp.cleanup()
+
+    def q(self, sql, *args):
+        return self.con.execute(sql, args).fetchall()
+
+    def test_passes(self):
+        self.assertEqual(self.code, 0, self.out)
+
+    def test_every_word_placed_with_text(self):
+        self.assertEqual(self.q("SELECT count(*) FROM word w JOIN indopak_word i USING (qul_id)"), [(6439,)])
+        self.assertEqual(self.q("SELECT count(*) FROM indopak_word WHERE text = '' OR instr(text, char(160))"), [(0,)])
+        self.assertEqual(self.q("SELECT min(page), max(page) FROM indopak_word"), [(1, 49)])
+
+    def test_madinah_layout_untouched(self):
+        # Script 12 writes only its own tables: word.page stays as 01 left it.
+        self.assertEqual(self.q("SELECT count(*) FROM word WHERE page IS NOT NULL"), [(0,)])
+
+    def test_first_pages_get_headers(self):
+        # Page 1: QUL's own header row, then al-Fatiha (its basmala is ayah 1); 7 lines.
+        self.assertEqual(self.q("SELECT line, line_type, surah FROM indopak_line WHERE page = 1 AND line = 1"),
+                         [(1, "surah_name", 1)])
+        self.assertEqual(self.q("SELECT i.page, i.line FROM indopak_word i JOIN word w USING (qul_id) "
+                                "WHERE w.key = '1:1:1'"), [(1, 2)])
+        # Page 2: header and basmala added by the script, then 2:1:1 on line 3; 7 lines.
+        self.assertEqual(self.q("SELECT line, line_type, surah, is_centered FROM indopak_line "
+                                "WHERE page = 2 AND line <= 2"),
+                         [(1, "surah_name", 2, 1), (2, "basmallah", None, 1)])
+        self.assertEqual(self.q("SELECT i.page, i.line FROM indopak_word i JOIN word w USING (qul_id) "
+                                "WHERE w.key = '2:1:1'"), [(2, 3)])
+        self.assertEqual(self.q("SELECT page, count(*) FROM indopak_line WHERE page <= 2 GROUP BY page"),
+                         [(1, 7), (2, 7)])
+
+    def test_other_pages_have_15_lines(self):
+        self.assertEqual(self.q("SELECT count(*) FROM (SELECT page FROM indopak_line WHERE page > 2 "
+                                "GROUP BY page HAVING count(*) != 15)"), [(0,)])
+
+    def test_line_keys_match_word_lines(self):
+        bad = self.q("""SELECT m.page, m.line FROM indopak_line m
+                        JOIN word f ON f.key = m.first_word_key JOIN indopak_word fi ON fi.qul_id = f.qul_id
+                        JOIN word l ON l.key = m.last_word_key JOIN indopak_word li ON li.qul_id = l.qul_id
+                        WHERE m.line_type = 'ayah'
+                          AND (fi.page, fi.line, li.page, li.line) IS NOT (m.page, m.line, m.page, m.line)""")
+        self.assertEqual(bad, [])
+
+    def test_juz(self):
+        self.assertEqual(self.q("SELECT juz, surah, ayah, page FROM indopak_juz"),
+                         [(1, 1, 1, 1), (2, 2, 142, 22), (3, 2, 253, 42)])
+
+    def test_page_query_uses_index(self):
+        plan = " ".join(r[3] for r in self.q(
+            "EXPLAIN QUERY PLAN SELECT qul_id, line FROM indopak_word WHERE page = 2 ORDER BY line, qul_id"))
+        self.assertIn("indopak_word_page_line", plan)
+        self.assertNotIn("TEMP B-TREE", plan)
+
+    def test_provenance(self):
+        self.assertEqual(self.q("SELECT source_file FROM provenance WHERE table_name = 'indopak_word.text'"),
+                         [("data/samples/tarteel/qpc-nastaleeq.db",)])
+
+    def test_output_and_report_are_ascii(self):
+        md = (self.reports / "12_indopak_layout.md").read_text(encoding="utf-8")
+        self.assertTrue(md.isascii())
+        self.assertTrue(self.out.isascii())
+        self.assertIn("## IndoPak para starts", md)
+
+
+class Units(unittest.TestCase):
+    W = t12.Word
+
+    def words(self):
+        # surah 8's last ayah (2 words + end), surah 9 (no basmala), surah 10.
+        w = {1: self.W("8:75:1", 8, 75, 1, "word"), 2: self.W("8:75:2", 8, 75, 2, "ayah_end"),
+             3: self.W("9:1:1", 9, 1, 1, "word"), 4: self.W("9:1:2", 9, 1, 2, "ayah_end"),
+             5: self.W("10:1:1", 10, 1, 1, "word"), 6: self.W("10:1:2", 10, 1, 2, "ayah_end")}
+        return w
+
+    def test_headers_before_first_words(self):
+        L = t12.Line
+        lines = [L(5, 1, "ayah", 0, 1, 2, None), L(5, 2, "ayah", 0, 3, 4, None), L(6, 1, "ayah", 0, 5, 6, None)]
+        out = [(ln.page, ln.line, ln.kind, ln.surah) for ln in t12.add_headers(lines, self.words())]
+        self.assertEqual(out, [(5, 1, "ayah", None), (5, 2, "surah_name", 9), (5, 3, "ayah", None),
+                               (6, 1, "surah_name", 10), (6, 2, "basmallah", None), (6, 3, "ayah", None)])
+
+    def test_existing_header_kept(self):
+        L = t12.Line
+        lines = [L(1, 1, "surah_name", 1, None, None, 10), L(1, 2, "ayah", 0, 5, 6, None)]
+        out = [(ln.line, ln.kind) for ln in t12.add_headers(lines, self.words())]
+        self.assertEqual(out, [(1, "surah_name"), (2, "basmallah"), (3, "ayah")])
+
+    def fix(self, lines, rows, partial=False):
+        res = t12.Result(partial=partial)
+        fixes = [dict(zip(("page", "line", "field", "raw_key", "fixed_key"), r)) for r in rows]
+        return t12.apply_fixes(lines, fixes, self.words(), res), res
+
+    def test_fix_first_word(self):
+        L = t12.Line
+        lines = [L(5, 1, "ayah", 0, 1, 4, None), L(5, 2, "ayah", 0, 3, 6, None)]
+        out, res = self.fix(lines, [("5", "2", "first_word", "9:1:1", "10:1:1")])
+        self.assertEqual(res.errors, [])
+        self.assertEqual([(ln.first, ln.last) for ln in out], [(1, 4), (5, 6)])
+
+    def test_fix_split(self):
+        L = t12.Line
+        out, res = self.fix([L(5, 1, "ayah", 0, 1, 6, None)], [("5", "1", "split", "10:1:2", "9:1:1")])
+        self.assertEqual(res.errors, [])
+        self.assertEqual([(ln.first, ln.last) for ln in out], [(1, 2), (3, 6)])
+
+    def test_fix_on_changed_download_fails(self):
+        L = t12.Line
+        _, res = self.fix([L(5, 1, "ayah", 0, 1, 4, None)], [("5", "1", "first_word", "9:1:1", "8:75:2")])
+        self.assertIn("the download changed", res.errors[0])
+
+    def test_fix_for_a_page_outside_the_sample(self):
+        L = t12.Line
+        _, res = self.fix([L(5, 1, "ayah", 0, 1, 4, None)], [("304", "3", "first_word", "x", "y")], partial=True)
+        self.assertEqual(res.errors, [])
+        _, res = self.fix([L(5, 1, "ayah", 0, 1, 4, None)], [("304", "3", "first_word", "x", "y")])
+        self.assertIn("no such line", res.errors[0])
+
+    def test_font_coverage(self):
+        rows = [(1, "8:75:1", 8, 75, 1, chr(0x0628)), (2, "8:75:2", 8, 75, 2, chr(0x0667) + chr(0x0665))]
+        words = {k: v for k, v in self.words().items() if k <= 2}
+        res = t12.Result()
+        t12.check_text(rows, words, {0x0628}, res)
+        self.assertEqual(res.errors, ["font: 2 code points not in the font, first U+0665, U+0667"])
+        res = t12.Result()
+        t12.check_text(rows, words, {0x0628, 0x0665, 0x0667}, res)
+        self.assertEqual(res.errors, [])
+
+
+class Failures(unittest.TestCase):
+    """Each test breaks one thing in a copy of the sample files."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name)
+        build(self.out)
+        self.raw = self.out / "raw"
+        (self.raw / "tarteel").mkdir(parents=True)
+        for name in ("qpc-nastaleeq-15-lines.db", "qpc-nastaleeq.db"):
+            shutil.copy(common.SAMPLES_DIR / "tarteel" / name, self.raw / "tarteel" / name)
+        self.layout = self.raw / "tarteel" / "qpc-nastaleeq-15-lines.db"
+        self.text = self.raw / "tarteel" / "qpc-nastaleeq.db"
+        self.overrides = self.out / "overrides"
+        self.overrides.mkdir()
+        (self.overrides / t12.FIXES_CSV).write_text(FIXES_HEADER, encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def edit(self, db, sql, *args):
+        con = sqlite3.connect(db)
+        with con:
+            con.execute(sql, args)
+        con.close()
+
+    def key_of(self, qid):
+        con = sqlite3.connect(self.text)
+        try:
+            return con.execute("SELECT location FROM words WHERE id = ?", (qid,)).fetchone()[0]
+        finally:
+            con.close()
+
+    def line(self, page, line):
+        con = sqlite3.connect(self.layout)
+        try:
+            return con.execute("SELECT first_word_id, last_word_id FROM pages WHERE page_number = ? "
+                               "AND line_number = ?", (page, line)).fetchone()
+        finally:
+            con.close()
+
+    def assert_fails(self, message):
+        code, out = run12(self.raw, self.out, self.overrides)
+        self.assertEqual(code, 1, out)
+        self.assertIn(message, out)
+        self.assertIn("Nothing written.", out)
+        con = sqlite3.connect(self.out / "content.sqlite")
+        self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'indopak_word'").fetchone(),
+                         (0,))
+        con.close()
+
+    def test_overlap_fails(self):
+        self.edit(self.layout, "UPDATE pages SET first_word_id = first_word_id - 2 "
+                               "WHERE page_number = 3 AND line_number = 4")
+        self.assert_fails("words: word ids not each exactly once in order (2 repeated")
+
+    def test_overlap_fixed_by_override(self):
+        first, _ = self.line(3, 4)
+        self.edit(self.layout, "UPDATE pages SET first_word_id = first_word_id - 2 "
+                               "WHERE page_number = 3 AND line_number = 4")
+        (self.overrides / t12.FIXES_CSV).write_text(
+            FIXES_HEADER + f"3,4,first_word,{self.key_of(first - 2)},{self.key_of(first)},test\n", encoding="utf-8")
+        code, out = run12(self.raw, self.out, self.overrides)
+        self.assertEqual(code, 0, out)
+        self.assertIn("fixes: 1 applied", out)
+
+    def test_merged_lines_fail(self):
+        # Join page 2's two last lines into one: the page is then a line short.
+        first, _ = self.line(2, 4)
+        _, last = self.line(2, 5)
+        self.edit(self.layout, "UPDATE pages SET last_word_id = ? WHERE page_number = 2 AND line_number = 4", last)
+        self.edit(self.layout, "DELETE FROM pages WHERE page_number = 2 AND line_number = 5")
+        self.assert_fails("headers: with headers and basmalas in place, 1 pages have an unexpected line count, "
+                          "first [(2, 6)]")
+
+    def test_page_ending_inside_an_ayah_fails(self):
+        # Move page 3's last word (an ayah-end marker) to the top of page 4.
+        self.edit(self.layout, "UPDATE pages SET last_word_id = last_word_id - 1 "
+                               "WHERE page_number = 3 AND line_number = 15")
+        self.edit(self.layout, "UPDATE pages SET first_word_id = first_word_id - 1 "
+                               "WHERE page_number = 4 AND line_number = 1")
+        self.assert_fails("pages: 1 pages end inside an ayah, first [3]")
+
+    def test_ayah_number_wrong(self):
+        self.edit(self.text, "UPDATE words SET text = char(1635) WHERE location = '1:2:5'")
+        self.assert_fails("words: 1 ayah-end markers without their number (first 1:2:5)")
+
+    def test_key_differs(self):
+        self.edit(self.text, "UPDATE words SET location = '2:5:9' WHERE location = '2:5:8'")
+        self.assert_fails("words: 1 keys differ (first 2:5:8)")
+
+    def test_empty_text(self):
+        self.edit(self.text, "UPDATE words SET text = ' ' WHERE location = '1:3:1'")
+        self.assert_fails("words: 1 empty texts (first 1:3:1)")
+
+    def test_wrong_info(self):
+        self.edit(self.layout, "UPDATE info SET number_of_pages = 604")
+        self.assert_fails("info: 604 pages of 15 lines")
+
+
+if __name__ == "__main__":
+    unittest.main()

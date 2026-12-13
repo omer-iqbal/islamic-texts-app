@@ -1,0 +1,3 @@
+page,line,field,raw_key,fixed_key,reason
+304,3,first_word,18:98:8,18:98:13,"QUL lists 18:98:8..12 on both line 2 (which ends at 18:98:12) and line 3; letter counts with line 3 starting at 18:98:13 are 35 and 40 for lines 2 and 3 (other lines on the page: 39-45), with 18:98:8 they would be 18 and 57. Measured 2026-12-13"
+261,12,split,15:1:7,15:1:1,"QUL's line 12 runs from 14:52:5 across the surah boundary to 15:1:7 (67 letters; other lines on the page: 37-44). Split before 15:1:1: the end of surah 14 stays on line 12, surah 15's header and basmala follow, then 15:1:1..7, giving the page 15 lines like every page with one surah start. Measured 2026-12-13"
