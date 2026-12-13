@@ -34,6 +34,8 @@ def build_content(out: Path) -> Path:
             code = common.load_script(script).run(common.SAMPLES_DIR, db, out / "r", partial=True)
             assert code == 0, script
         assert common.load_script("07_lane_links.py").run(db, out / "r", partial=True) == 0, "07_lane_links.py"
+        assert common.load_script("11_divisions.py").run(common.OVERRIDES_DIR, db, out / "r", partial=True) == 0, \
+            "11_divisions.py"
         h01 = common.load_script("h01_hadith_import.py")
         code = h01.run(common.SAMPLES_DIR, db, review_csv=out / "hadith_review.csv", report=out / "r" / "h01.md")
         assert code == 0, "h01_hadith_import.py"
@@ -102,6 +104,8 @@ class Bundle(unittest.TestCase):
             plan = " ".join(r[3] for r in con.execute(
                 "EXPLAIN QUERY PLAN SELECT glyph_v1 FROM word WHERE page = 2 ORDER BY line, qul_id"))
             self.assertIn("word_page_line", plan)
+            self.assertEqual(con.execute("SELECT first_surah, first_ayah, last_ayah FROM division_unit "
+                                         "WHERE division_id = 'ruku' AND seq = 1").fetchone(), (1, 1, 7))
         finally:
             con.close()
         lane = sqlite3.connect(self.assets / "lane.sqlite")

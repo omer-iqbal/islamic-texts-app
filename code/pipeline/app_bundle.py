@@ -22,7 +22,7 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
                        database when its hash changes), row counts, build time
 
 Reads
-    output/content/content.sqlite                (01, 03, 05, 08, 10 done)
+    output/content/content.sqlite                (01, 03, 05, 08, 10, 11 done)
     data/raw/fonts/QPC V1 Font.ttf               a zip of p1.ttf..p604.ttf
     data/raw/fonts/UthmanicHafs_V22.ttf
 
@@ -52,7 +52,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "1.1"
+VERSION = "1.2"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
@@ -81,6 +81,8 @@ TABLES: dict[str, list[str] | None] = {
     "translation_text": None,
     "provenance": None,
     "hadith_collection": None,  # the home screen lists the collections before hadith.sqlite is copied
+    "division": None,  # reading units of the Contextual reading view, by 11_divisions.py
+    "division_unit": None,
 }
 # hadith.sqlite: the collections' text, numbers, words and analysis (h01, h02), copied in the background
 HADITH_TABLES: dict[str, list[str] | None] = {
@@ -124,6 +126,7 @@ INDEXES = [
     "CREATE UNIQUE INDEX root_bw ON root(root_bw)",
     "CREATE INDEX word_root_key ON word_root(word_key)",
     "CREATE UNIQUE INDEX translation_text_key ON translation_text(surah, ayah, translation_id)",
+    "CREATE UNIQUE INDEX division_unit_seq ON division_unit(division_id, seq)",
 ]
 LANE_INDEXES = [
     "CREATE INDEX dict_entry_root_bw ON dict_entry_root(root_bw)",
