@@ -66,9 +66,18 @@ class TranslationInfo {
 }
 
 /// One ayah as the Contextual view shows it: its words, the end-of-ayah
-/// mark, and the chosen translations by translation id.
+/// mark, and the chosen translations by translation id. [edition] is the
+/// mushaf whose script the words are in (and so the font that draws them).
 class ContextAyah {
-  const ContextAyah(this.surah, this.ayah, this.words, this.end, this.translations);
+  const ContextAyah(
+    this.surah,
+    this.ayah,
+    this.words,
+    this.end,
+    this.translations, {
+    this.edition = MushafEdition.madinah,
+  });
+  final MushafEdition edition;
   final int surah, ayah;
   final List<String> words;
   final String end;
@@ -82,7 +91,13 @@ abstract class ContextSource {
   AyahIndex get index;
   Future<List<Division>> divisions();
   Future<List<TranslationInfo>> translations();
-  Future<List<ContextAyah>> ayahs(DivisionUnit unit, List<String> translationIds);
+
+  /// The ayahs of [unit], in [edition]'s script (IndoPak: the KFGQPC Nastaleeq text).
+  Future<List<ContextAyah>> ayahs(
+    DivisionUnit unit,
+    List<String> translationIds, [
+    MushafEdition edition = MushafEdition.madinah,
+  ]);
 
   /// The first ayah on page [page] of [edition]'s mushaf, as an index.
   Future<int?> firstAyahOfPage(int page, [MushafEdition edition = MushafEdition.madinah]);
@@ -153,13 +168,19 @@ class SqlContextSource implements ContextSource {
   }
 
   @override
-  Future<List<ContextAyah>> ayahs(DivisionUnit unit, List<String> translationIds) async {
+  Future<List<ContextAyah>> ayahs(
+    DivisionUnit unit,
+    List<String> translationIds, [
+    MushafEdition edition = MushafEdition.madinah,
+  ]) async {
     final (where, args) = _range(unit.first, unit.last);
     final words = <String, List<String>>{}, ends = <String, String>{};
-    for (final r in await db.rawQuery(
-      'SELECT surah, ayah, kind, text FROM word WHERE $where ORDER BY surah, ayah, position',
-      args,
-    )) {
+    final sql = edition == MushafEdition.indopak
+        // The same word keys (qul_id) in both scripts.
+        ? 'SELECT w.surah, w.ayah, w.kind, i.text FROM word w JOIN indopak_word i USING (qul_id) '
+              'WHERE $where ORDER BY w.surah, w.ayah, w.position'
+        : 'SELECT surah, ayah, kind, text FROM word WHERE $where ORDER BY surah, ayah, position';
+    for (final r in await db.rawQuery(sql, args)) {
       final key = '${r['surah']}:${r['ayah']}';
       if (r['kind'] == 'ayah_end') {
         ends[key] = r['text'] as String;
@@ -180,7 +201,14 @@ class SqlContextSource implements ContextSource {
     return [
       for (var i = unit.first; i <= unit.last; i++)
         if (index.at(i) case (final s, final a))
-          ContextAyah(s, a, words['$s:$a'] ?? const [], ends['$s:$a'] ?? '', texts['$s:$a'] ?? const {}),
+          ContextAyah(
+            s,
+            a,
+            words['$s:$a'] ?? const [],
+            ends['$s:$a'] ?? '',
+            texts['$s:$a'] ?? const {},
+            edition: edition,
+          ),
     ];
   }
 

@@ -291,3 +291,17 @@ For choice B, instead (or as well, to compare the counts):
 - **Seen on the phone:** pages 2, 3 and 610 (lines within the margins,
   circled ayah numbers, centred short pages, both surah headers on page
   610), the Settings row, and the surah list's IndoPak page numbers.
+
+### The Contextual (ruku) view in the IndoPak script (2026-12-13)
+
+- The user saw the IndoPak font only on the page view: the ruku view always
+  drew the Madinah (Hafs) text. It now follows the chosen mushaf.
+  `SqlContextSource.ayahs(unit, ids, edition)` reads `indopak_word.text`,
+  joined on `qul_id`, and the view draws it in the IndoPak font with no
+  letter spacing.
+- `openContextual(..., edition:)` and `ContextualScreen(edition:)` take a
+  mushaf for one view only, as `MushafScreen(edition:)` does. Null means
+  the Settings choice, and nothing is written back. A study plan can pass
+  its own.
+- Still in the Madinah script: the verse screen opened by tapping an ayah
+  (`verse.dart`).

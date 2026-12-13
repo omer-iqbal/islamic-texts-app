@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../content.dart';
+import '../mushaf_choice/edition.dart';
 import '../settings.dart';
 import '../surah_art.dart';
 import '../urdu.dart';
@@ -33,6 +34,7 @@ Future<void> openContextual(
   String? ayah,
   List<String>? translations,
   ContextualBar? bar,
+  MushafEdition? edition,
 }) async {
   final source = ContextSource.of(content);
   final divisions = await source.divisions();
@@ -49,6 +51,7 @@ Future<void> openContextual(
         unit: unit.seq,
         ayah: marked,
         translations: translations,
+        edition: edition,
         bar: bar,
         openVerse: verseOpener(content),
         onUnit: (u) => saveLastUnit(content, u),
@@ -121,6 +124,7 @@ class ContextualScreen extends StatefulWidget {
     this.onUnit,
     this.settings,
     this.translations,
+    this.edition,
   });
   final ContextSource source;
   final Division division;
@@ -135,6 +139,10 @@ class ContextualScreen extends StatefulWidget {
 
   /// Translation ids to show instead of the app's Settings ([] = Arabic only).
   final List<String>? translations;
+
+  /// The mushaf whose script to show, for this view only (a study plan keeps its own). Null: the
+  /// mushaf chosen in Settings. Settings are never written.
+  final MushafEdition? edition;
 
   @override
   State<ContextualScreen> createState() => _ContextualScreenState();
@@ -224,6 +232,7 @@ class _ContextualScreenState extends State<ContextualScreen> {
           marked: _marked,
           translations: _translations,
           ids: widget.translations,
+          edition: widget.edition ?? Settings.of(context).mushaf,
           onTap: _openVerse,
           onGo: _go,
         ),
@@ -242,6 +251,7 @@ class _UnitPage extends StatefulWidget {
     required this.marked,
     required this.translations,
     required this.ids,
+    required this.edition,
     required this.onTap,
     required this.onGo,
   });
@@ -250,6 +260,7 @@ class _UnitPage extends StatefulWidget {
   final int? marked;
   final Map<String, TranslationInfo> translations;
   final List<String>? ids; // the caller's translations, else Settings'
+  final MushafEdition edition;
   final void Function(ContextAyah) onTap;
   final void Function(int seq) onGo;
 
@@ -260,12 +271,14 @@ class _UnitPage extends StatefulWidget {
 class _UnitPageState extends State<_UnitPage> {
   List<ContextAyah>? _ayahs;
   List<String>? _loadedFor;
+  MushafEdition? _loadedEdition;
   final Map<int, GlobalKey> _keys = {};
   int? _scrolledTo;
 
   Future<void> _load(List<String> ids) async {
     _loadedFor = ids;
-    final ayahs = await widget.source.ayahs(widget.unit, ids);
+    _loadedEdition = widget.edition;
+    final ayahs = await widget.source.ayahs(widget.unit, ids, widget.edition);
     if (mounted && identical(_loadedFor, ids)) setState(() => _ayahs = ayahs);
   }
 
@@ -273,7 +286,13 @@ class _UnitPageState extends State<_UnitPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final ids = widget.ids ?? Settings.of(context).contextTranslations;
-    if (_loadedFor == null || _loadedFor!.join(',') != ids.join(',')) _load(ids);
+    if (_loadedFor == null || _loadedFor!.join(',') != ids.join(',') || _loadedEdition != widget.edition) _load(ids);
+  }
+
+  @override
+  void didUpdateWidget(_UnitPage old) {
+    super.didUpdateWidget(old);
+    if (old.edition != widget.edition) _load(_loadedFor ?? const []);
   }
 
   /// Brings the marked ayah into view once it is laid out.
@@ -403,7 +422,17 @@ class _AyahTile extends StatelessWidget {
                   ],
                 ),
                 textDirection: TextDirection.rtl,
-                style: TextStyle(fontFamily: 'Hafs', fontSize: s.arabicSize, height: 1.8, color: pal.ink),
+                key: ValueKey('cx_arabic_${ayah.key}'),
+                style: ayah.edition == MushafEdition.indopak
+                    // No letter spacing: it turns off the IndoPak font's circles around ayah numbers.
+                    ? TextStyle(
+                        fontFamily: 'IndoPak',
+                        fontSize: s.arabicSize,
+                        height: 2.0,
+                        color: pal.ink,
+                        letterSpacing: 0,
+                      )
+                    : TextStyle(fontFamily: 'Hafs', fontSize: s.arabicSize, height: 1.8, color: pal.ink),
               ),
               for (final (id, text) in shown) ...[
                 const SizedBox(height: 6),

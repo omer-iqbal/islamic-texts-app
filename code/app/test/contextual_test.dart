@@ -21,7 +21,7 @@ Future<Database> makeDb() async {
   final db = await databaseFactoryFfiNoIsolate.openDatabase(inMemoryDatabasePath);
   await db.execute('CREATE TABLE ayah (surah INT, ayah INT, page INT)');
   await db.execute('CREATE TABLE word (qul_id INT, surah INT, ayah INT, position INT, kind TEXT, text TEXT)');
-  await db.execute('CREATE TABLE indopak_word (qul_id INT, page INT)');
+  await db.execute('CREATE TABLE indopak_word (qul_id INT, page INT, text TEXT)');
   await db.execute('CREATE TABLE translation (id TEXT, translator TEXT, language TEXT, direction TEXT)');
   await db.execute('CREATE TABLE translation_text (translation_id TEXT, surah INT, ayah INT, text TEXT)');
   await db.execute('CREATE TABLE division (id TEXT, name TEXT, unit_name TEXT, sort INT)');
@@ -38,8 +38,8 @@ Future<Database> makeDb() async {
       b.insert('word', {'qul_id': id + 1, 'surah': s.id, 'ayah': a, 'position': 2, 'kind': 'ayah_end', 'text': '($a)'});
       // IndoPak pages break elsewhere: surah 2 from ayah 4 on is its page 3.
       final ip = s.id == 1 ? 1 : (a < 4 ? 2 : 3);
-      b.insert('indopak_word', {'qul_id': id, 'page': ip});
-      b.insert('indopak_word', {'qul_id': id + 1, 'page': ip});
+      b.insert('indopak_word', {'qul_id': id, 'page': ip, 'text': 'i${s.id}.$a'});
+      b.insert('indopak_word', {'qul_id': id + 1, 'page': ip, 'text': 'e$a'});
       b.insert('translation_text', {
         'translation_id': 'en.sahih',
         'surah': s.id,
@@ -133,6 +133,16 @@ void main() {
       expect(await source.firstAyahOfPage(3, MushafEdition.indopak), 10); // IndoPak page 3 starts at 2:4
       expect([for (final t in await source.translations()) t.id], ['en.pickthall', 'en.sahih', 'ur.x']);
     });
+
+    test("ayahs in the IndoPak script: the same ayahs, each word's IndoPak text", () async {
+      final ds = await source.divisions();
+      final ayahs = await source.ayahs(ds[1].unit(2)!, ['en.pickthall'], MushafEdition.indopak);
+      expect([for (final a in ayahs) a.key], ['1:5', '1:6', '1:7', '2:1', '2:2', '2:3']);
+      expect(ayahs.first.words, ['i1.5']);
+      expect((ayahs.first.end, ayahs.first.edition), ('e5', MushafEdition.indopak));
+      expect(ayahs.first.translations, {'en.pickthall': 'pick 1:5'});
+      expect((await source.ayahs(ds[1].unit(2)!, const [])).first.edition, MushafEdition.madinah);
+    });
   });
 
   group('contextual view', () {
@@ -146,6 +156,7 @@ void main() {
       int? ayah,
       ContextualBar? bar,
       List<String>? translations,
+      MushafEdition? edition,
     }) async {
       seen = [];
       verses = [];
@@ -166,6 +177,7 @@ void main() {
               ayah: ayah,
               bar: bar,
               translations: translations,
+              edition: edition,
               onUnit: seen.add,
               openVerse: (context, s, a, d) async {
                 verses.add((s, a));
@@ -197,6 +209,27 @@ void main() {
       expect(find.byKey(const ValueKey('cx_ayah_2:6')), findsNothing);
       expect(find.textContaining('pick'), findsNothing);
       expect(seen.single.key, 'ruku:2');
+    });
+
+    TextStyle arabicStyle(WidgetTester tester, String key) => tester
+        .widget<RichText>(find.descendant(of: find.byKey(ValueKey('cx_arabic_$key')), matching: find.byType(RichText)))
+        .text
+        .style!;
+
+    testWidgets("the Arabic follows Settings' mushaf; a caller's mushaf overrides it", (tester) async {
+      // Found by the user: with IndoPak chosen, the ruku view still showed the Madinah script.
+      settings.mushaf = MushafEdition.indopak;
+      await pumpView(tester);
+      expect(find.textContaining('i2.1', findRichText: true), findsOneWidget);
+      expect(find.textContaining('w2.1', findRichText: true), findsNothing);
+      final style = arabicStyle(tester, '2:1');
+      // Any letter spacing would turn off the IndoPak font's circles around ayah numbers.
+      expect((style.fontFamily, style.letterSpacing), ('IndoPak', 0));
+
+      await pumpView(tester, edition: MushafEdition.madinah);
+      expect(find.textContaining('w2.1', findRichText: true), findsOneWidget);
+      expect(arabicStyle(tester, '2:1').fontFamily, 'Hafs');
+      expect(settings.mushaf, MushafEdition.indopak, reason: 'a caller never writes Settings');
     });
 
     testWidgets('no translation, or several in list order with their names', (tester) async {
