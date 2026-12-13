@@ -38,7 +38,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
 
   /// Opens the Quran in the view chosen in Settings (page or Contextual).
   Future<void> _open({required int page, int? surah, int? ayah, bool mark = false}) async {
-    if (page < 1 || page > 604) return;
+    if (page < 1 || page > content.edition.pageCount) return; // 604 Madinah, 610 IndoPak pages
     await openQuran(context, content, page: page, surah: surah, ayah: ayah, mark: mark);
     if (mounted) setState(() {}); // "continue reading" may have changed
   }

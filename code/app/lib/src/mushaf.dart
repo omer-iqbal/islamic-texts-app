@@ -412,6 +412,9 @@ class _PageBody extends StatelessWidget {
           fontSize: layout.fontSize,
           color: pal.ink,
           height: 1.0,
+          // Not the theme's letter spacing: lines are measured without it, and any letter spacing turns off
+          // the IndoPak font's contextual forms, which draw the circle around an ayah number.
+          letterSpacing: 0,
         );
         // Pages 1 and 2 (8 lines in the Madinah mushaf, 7 in the IndoPak), and the IndoPak last page: centred.
         final short = data.lines.length < linesPerPage;

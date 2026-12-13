@@ -254,7 +254,7 @@ For choice B, instead (or as well, to compare the counts):
   - **Not yet edition-aware.** The Contextual view (session A's
     `contextual/`) finds a page's first ayah through `ayah.page`, so a
     "Continue reading" from an IndoPak page lands near, but not exactly
-    on, the right ruku.
+    on, the right ruku. Session A fixed this in 68e44ed.
 - **Study plans:** `study/layout.dart` (session E) hard-codes 15 lines and
   reads `word.page`/`word.line`. The IndoPak layout also has 15 lines a
   page, on 610 pages, with different page breaks. It needs a source for
@@ -266,3 +266,28 @@ For choice B, instead (or as well, to compare the counts):
   - `integration_test/perf_test.dart`: an IndoPak flow (pages 1-3, a verse,
     page 610). It sets the mushaf for each test and restores the phone's
     own choice afterwards.
+
+### Phone check (2026-12-13)
+
+- **Pages past 604 did not open.** The surah list ignored any page above
+  604, so surahs 110-114 (IndoPak pages 609-610) did nothing when tapped.
+  The phone test caught it. The limit now follows the mushaf's page count.
+- **Ayah numbers lost their circles, and a line ran off the page.** The
+  KFGQPC Nastaleeq font draws the circle around an ayah number itself,
+  through its contextual forms (`calt`). The ayah-end words are just the
+  digits, followed on some verses by a pause sign. Any letter spacing turns
+  those forms off. The app's theme gives text 0.25 letter spacing, and the
+  page lines inherited it. It also made each line wider than measured: a
+  Nastaleeq line is several hundred glyphs. Page text now sets
+  `letterSpacing: 0`, for both mushafs.
+  - Not a fix: U+06DD END OF AYAH before the digits draws an empty circle
+    beside them. The Extended Arabic-Indic digits (U+06F0..) draw one circle
+    per digit.
+- **Page-number badge, pages 287 and up (follow-up, both mushafs):** the
+  Hafs and Nastaleeq fonts have single-circle forms only for 1 to 286, the
+  largest ayah number. The page badge and juz number (`arabicDigits` in the
+  Hafs font, `mushaf.dart`) show page 610 as a circled 61 with a 0 beside
+  it. Ayah markers are never affected.
+- **Seen on the phone:** pages 2, 3 and 610 (lines within the margins,
+  circled ayah numbers, centred short pages, both surah headers on page
+  610), the Settings row, and the surah list's IndoPak page numbers.

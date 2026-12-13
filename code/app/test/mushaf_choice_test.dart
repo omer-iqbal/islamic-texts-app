@@ -6,6 +6,7 @@ import 'package:mushaf_study/src/mushaf.dart';
 import 'package:mushaf_study/src/mushaf_choice/chooser.dart';
 import 'package:mushaf_study/src/mushaf_choice/edition.dart';
 import 'package:mushaf_study/src/settings.dart';
+import 'package:mushaf_study/src/surah_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -262,6 +263,22 @@ void main() {
       expect(rich.text.style!.fontFamily, 'IndoPak');
     });
 
+    testWidgets('the surah list opens an IndoPak page past 604', (tester) async {
+      // Bug found on the phone: the list ignored pages above 604, so surahs 110-114 (IndoPak 609-610) did not open.
+      await tester.runAsync(() async {
+        await db.update('indopak_line', {'page': 610}, where: 'page = 2');
+        await db.update('indopak_word', {'page': 610}, where: 'page = 2');
+        content = await Content.forTest(db, await SharedPreferences.getInstance(), surahs);
+      });
+      settings.mushaf = MushafEdition.indopak;
+      settings.readingView = ReadingView.page;
+      await tester.pumpWidget(await app(settings, SurahListScreen(content: content)));
+      await tester.tap(find.byKey(const ValueKey('surah_2')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.widget<MushafScreen>(find.byType(MushafScreen)).page, 610);
+    });
+
     testWidgets('an IndoPak page: header, basmala and tappable words in the IndoPak font', (tester) async {
       settings.mushaf = MushafEdition.indopak;
       await tester.runAsync(() => content.page(2));
@@ -270,11 +287,16 @@ void main() {
         await app(
           settings,
           Scaffold(
-            body: MushafPageView(
-              content: content,
-              page: 2,
-              selected: ValueNotifier(null),
-              onTap: (w) => tapped.add(w.key),
+            // A theme's letter spacing must not reach the page: found on the phone, it turned off the font's
+            // circles around ayah numbers and pushed lines past the page edge.
+            body: DefaultTextStyle.merge(
+              style: const TextStyle(letterSpacing: 0.25),
+              child: MushafPageView(
+                content: content,
+                page: 2,
+                selected: ValueNotifier(null),
+                onTap: (w) => tapped.add(w.key),
+              ),
             ),
           ),
         ),
@@ -286,6 +308,7 @@ void main() {
         find.descendant(of: find.byKey(const ValueKey('line_2_3')), matching: find.byType(RichText)),
       );
       expect(rich.text.style!.fontFamily, 'IndoPak');
+      expect(rich.text.style!.letterSpacing, 0);
       final words = <WordSpan>[];
       rich.text.visitChildren((s) {
         if (s is WordSpan) words.add(s);
