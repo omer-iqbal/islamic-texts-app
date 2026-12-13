@@ -40,8 +40,14 @@ OpenUnit contextualOpener(Content content) => (context, {required at, translatio
   final divisions = await ContextSource.of(content).divisions();
   if (!context.mounted || divisions.isEmpty) return;
   final ruku = divisions.firstWhere((d) => d.id == 'ruku', orElse: () => divisions.first);
-  // The plan's own translations wait for openContextual's per-call setting (contextual session).
-  await openContextual(context, content, ruku.unitAt(at).key, bar: (c, unit) => bar(c, unit.first, unit.last));
+  // The plan's own translations: never written to Settings, and Settings changes don't reach them.
+  await openContextual(
+    context,
+    content,
+    ruku.unitAt(at).key,
+    translations: translations,
+    bar: (c, unit) => bar(c, unit.first, unit.last),
+  );
 };
 
 Future<StudyEnv> _studyEnv(Content content) => Study.env(
