@@ -79,3 +79,7 @@ flutter:
     - family: SurahHeader
       fonts:
         - asset: assets/fonts/surah_header.ttf
+    # Urdu text (lib/src/urdu.dart). Tracked, not generated; licence beside it.
+    - family: NotoNastaliqUrdu
+      fonts:
+        - asset: fonts/NotoNastaliqUrdu.ttf

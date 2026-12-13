@@ -5,6 +5,7 @@ import 'arabic.dart';
 import 'content.dart';
 import 'perf.dart';
 import 'settings.dart';
+import 'urdu.dart';
 import 'word.dart';
 
 /// Verse screen (plan section 2): the verse in Arabic, each word tappable,
@@ -164,11 +165,14 @@ class _VerseBodyState extends State<_VerseBody> {
             style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent),
           ),
           const SizedBox(height: 4),
-          Text(
-            t.text,
-            textDirection: t.rtl ? TextDirection.rtl : TextDirection.ltr,
-            style: TextStyle(fontSize: (t.rtl ? 18 : 16) * size.englishScale, height: 1.5),
-          ),
+          if (t.language == 'ur')
+            UrduText(t.text)
+          else
+            Text(
+              t.text,
+              textDirection: t.rtl ? TextDirection.rtl : TextDirection.ltr,
+              style: TextStyle(fontSize: (t.rtl ? 18 : 16) * size.englishScale, height: 1.5),
+            ),
           const SizedBox(height: 18),
         ],
         Text(
