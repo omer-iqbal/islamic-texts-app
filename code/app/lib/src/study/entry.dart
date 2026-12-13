@@ -4,16 +4,25 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../content.dart';
 import '../mushaf.dart';
+import '../mushaf_choice/edition.dart';
 import 'home_section.dart';
 import 'plans_screen.dart';
 import 'store.dart';
 import 'study.dart';
 
+/// The mushaf whose pages the study layout counts (layout.dart reads the
+/// Madinah `word` table). Plans open this one whatever Settings chooses,
+/// until a plan can have an IndoPak layout of its own.
+const studyEdition = MushafEdition.madinah;
+
+/// The mushaf screen for the study screens: [page] of [studyEdition], with their bar under it.
+MushafScreen studyMushafScreen(Content content, {required int page, String? ayah, StudyBar? bar}) =>
+    MushafScreen(content: content, page: page, ayah: ayah, bar: bar, edition: studyEdition);
+
 /// Opens the mushaf for the study screens, with their bar under the page.
 OpenPage mushafOpener(Content content) =>
     (context, {required page, ayah, bar}) =>
-        Navigator.of(context)
-            .push(SlideFromRight((_) => MushafScreen(content: content, page: page, ayah: ayah, bar: bar)));
+        Navigator.of(context).push(SlideFromRight((_) => studyMushafScreen(content, page: page, ayah: ayah, bar: bar)));
 
 /// Home's way in: opens study.sqlite on first use, then the plans.
 Future<void> openStudy(BuildContext context, Content content) async {

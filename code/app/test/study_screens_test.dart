@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
+import 'package:mushaf_study/src/mushaf_choice/edition.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/study/entry.dart';
 import 'package:mushaf_study/src/study/home_section.dart';
@@ -16,6 +17,7 @@ import 'package:mushaf_study/src/study/reading_bar.dart';
 import 'package:mushaf_study/src/study/store.dart';
 import 'package:mushaf_study/src/study/study.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// 100 ayahs in two surahs of 50, 3 lines each: 5 ayahs a page, a ruku every 5 ayahs.
@@ -82,6 +84,17 @@ void main() {
     expect(find.textContaining('20 days, finishing 2026-12-31'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('plan_create')));
   }
+
+  test('study opens the Madinah mushaf its pages count, whatever Settings chooses', () async {
+    final db = await databaseFactoryFfiNoIsolate.openDatabase(inMemoryDatabasePath);
+    await db.execute('CREATE TABLE word (surah INT, ayah INT, position INT, kind TEXT, glyph_v1 TEXT)');
+    SharedPreferences.setMockInitialValues({'mushaf': 'indopak'});
+    final content = await Content.forTest(db, await SharedPreferences.getInstance(), const []);
+    expect(content.edition, MushafEdition.indopak);
+    final screen = studyMushafScreen(content, page: 3);
+    expect((screen.page, screen.edition), (3, MushafEdition.madinah));
+    await db.close();
+  });
 
   testWidgets('a new plan opens on its first day', (tester) async {
     await createPlan(tester);
