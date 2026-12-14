@@ -54,7 +54,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "11_divisions.py"
-VERSION = "1.0"
+VERSION = "1.1"
 
 RUKUS = 556
 DIVISIONS_DIR = Path("divisions")  # under data/overrides
@@ -91,7 +91,7 @@ def load_ayahs(db: Path) -> list[tuple[int, int, int]]:
     """(surah, ayah, ruku) in reading order."""
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     try:
-        return con.execute("SELECT surah, ayah, ruku FROM ayah ORDER BY surah, ayah").fetchall()
+        return con.execute("SELECT surah_no, ayah_no, ruku FROM ayah ORDER BY surah_no, ayah_no").fetchall()
     finally:
         con.close()
 

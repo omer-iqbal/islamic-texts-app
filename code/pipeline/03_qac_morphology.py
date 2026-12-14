@@ -23,11 +23,11 @@ Reads
     data/reference/qac_documented.json            QAC documentation tables
 
 Writes (into content.sqlite, replacing earlier runs)
-    morph(word_key, segment_no, qac_location, segment_type, pos, form_bw, form_ar,
+    morph(word_id, segment_no, qac_location, segment_type, pos, form_bw, form_ar,
           lemma_bw, root_bw, special_bw, features, feature_codes)
     lemma(lemma_bw, lemma_ar, lemma_bare)   part of speech is per segment, in morph
     root(root_bw, root_ar)
-    word_root(word_key, root, source, is_primary, note)
+    word_root(word_id, root, source, is_primary, note)
     qac_label(kind, code, label, arabic, documented)
     provenance rows for these tables
 
@@ -55,7 +55,7 @@ import arabic  # noqa: E402
 import common  # noqa: E402
 
 SCRIPT = "03_qac_morphology.py"
-VERSION = "1.0"
+VERSION = "2.0"
 
 t02 = common.load_script("02_word_numbering_check.py")
 QAC_FILE = t02.QAC_FILE
@@ -228,14 +228,14 @@ DROP TABLE IF EXISTS root;
 DROP TABLE IF EXISTS word_root;
 DROP TABLE IF EXISTS qac_label;
 CREATE TABLE morph (
-    word_key TEXT NOT NULL, segment_no INTEGER NOT NULL, qac_location TEXT NOT NULL,
+    word_id INTEGER NOT NULL REFERENCES word (word_id), segment_no INTEGER NOT NULL, qac_location TEXT NOT NULL,
     segment_type TEXT NOT NULL, pos TEXT NOT NULL, form_bw TEXT NOT NULL, form_ar TEXT NOT NULL,
     lemma_bw TEXT, root_bw TEXT, special_bw TEXT, features TEXT NOT NULL, feature_codes TEXT NOT NULL,
-    PRIMARY KEY (word_key, segment_no));
+    PRIMARY KEY (word_id, segment_no));
 CREATE TABLE lemma (lemma_bw TEXT PRIMARY KEY, lemma_ar TEXT NOT NULL, lemma_bare TEXT NOT NULL);
 CREATE TABLE root (root_bw TEXT PRIMARY KEY, root_ar TEXT NOT NULL);
-CREATE TABLE word_root (word_key TEXT NOT NULL, root TEXT NOT NULL, source TEXT NOT NULL,
-    is_primary INTEGER NOT NULL, note TEXT, PRIMARY KEY (word_key, root, source));
+CREATE TABLE word_root (word_id INTEGER NOT NULL REFERENCES word (word_id), root TEXT NOT NULL,
+    source TEXT NOT NULL, is_primary INTEGER NOT NULL, note TEXT, PRIMARY KEY (word_id, root, source));
 CREATE TABLE qac_label (kind TEXT NOT NULL, code TEXT NOT NULL, label TEXT NOT NULL, arabic TEXT,
     documented TEXT NOT NULL, PRIMARY KEY (kind, code));
 CREATE INDEX morph_lemma ON morph(lemma_bw);
@@ -284,7 +284,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
             errors.append(f"{key[0]}:{key[1]}: QAC has {len(grouped)} words after mapping, ours {len(ours)} (see 02)")
             continue
         for pos, (word, refs) in enumerate(zip(ours, grouped), start=1):
-            word_key = f"{key[0]}:{key[1]}:{pos}"
+            word_id = word.qul_id
             word_root_seen = []
             for seg_no, ref in enumerate(refs, start=1):
                 w, i = map(int, ref.split("\t"))
@@ -294,7 +294,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
                 except Undocumented as e:
                     undocumented[str(e)] += 1
                     continue
-                morph_rows.append((word_key, seg_no, seg.location, seg.seg_type, seg.pos, seg.form_bw,
+                morph_rows.append((word_id, seg_no, seg.location, seg.seg_type, seg.pos, seg.form_bw,
                                    to_arabic(seg.form_bw), seg.lemma or None, seg.root or None,
                                    seg.special or None, seg.features, " ".join(seg.codes)))
                 if seg.lemma:
@@ -306,7 +306,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
                         word_root_seen.append(seg.root)
             for n, r in enumerate(word_root_seen):
                 note = "word has two stems with different roots" if len(word_root_seen) > 1 else None
-                word_roots.append((word_key, r, "QAC", 1 if n == 0 else 0, note))
+                word_roots.append((word_id, r, "QAC", 1 if n == 0 else 0, note))
                 if note and n == 0:
                     stats["words with two roots (second stored with is_primary = 0)"] += 1
             stats["words"] += 1

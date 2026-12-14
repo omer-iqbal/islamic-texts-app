@@ -18,6 +18,7 @@ Reads
     fonts/Indopak Nastaleeq font.ttf           the font (cmap only; not in samples)
     data/overrides/indopak_layout_fixes.csv   hand-checked layout fixes
     output/content/content.sqlite       word, ayah (built by 01)
+    (mushaf 'madinah' is not needed: script 10 and this one write their own rows)
 
 Checks (any failure: exit code 1, nothing written)
     info      610 pages of 15 lines
@@ -42,12 +43,13 @@ Checks (any failure: exit code 1, nothing written)
               ayah nearest the Madinah juz start; where they differ, as
               expected (the usual IndoPak para starts)
 
-Writes
-    indopak_word(qul_id, page, line, text)            for every word
-    indopak_line(page, line, line_type, is_centered, surah,
-                 first_word_key, last_word_key)       same shape as mushaf_line
+Writes (the rows of mushaf 'indopak' only; tables in quran_schema.py)
+    mushaf, mushaf_name                               the mushaf: 610 pages of 15 lines
+    mushaf_word(mushaf_id, word_id, page, line, text, glyph)
+                                                      every word: page, line, IndoPak text
+    mushaf_line(mushaf_id, page, line, line_type, is_centered, surah_no,
+                first_word_id, last_word_id)          headers and basmalas included
     indopak_juz(juz, surah, ayah, page)               IndoPak para starts
-    index indopak_word_page_line on indopak_word(page, line, qul_id)
 
 Reports
     output/reports/12_indopak_layout.md     counts and keys only (no text)
@@ -71,9 +73,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import quran_schema  # noqa: E402
 
 SCRIPT = "12_indopak_layout.py"
-VERSION = "2.0"
+VERSION = "3.0"
 
 LAYOUT_DB = Path("tarteel") / "qudratullah-indopak-15-lines.db"
 TEXT_DB = Path("tarteel") / "indopak-nastaleeq-word-by-word.db"
@@ -103,6 +106,10 @@ EMPTY_CIRCLE = "\uF61E"
 # fails here instead of being changed twice. (Found by the user, 2026-12-14.)
 FATIHA_NUMBER_FIXES = {f"1:{a}": EMPTY_CIRCLE if a == 1 else chr(AYAH_NUMBER_BASE + a - 1) for a in range(1, 7)}
 # Madinah juz start -> IndoPak para start, where they differ (ayah keys).
+MUSHAF = ("indopak", 610, 15, "indopak_nastaleeq")  # mushaf_id, pages, lines per page, font
+# provenance names of the tables before 3.0 (indopak_word, indopak_line)
+OLD_PROVENANCE = ["indopak_line", "indopak_word.page_line", "indopak_word.text"]
+NAMES = [("en", "IndoPak", 1)]
 JUZ_DIFFERENCES = {4: "3:92", 7: "5:83", 11: "9:94", 14: "15:2", 20: "27:60", 21: "29:45", 23: "36:22"}
 
 
@@ -168,9 +175,9 @@ def load_text(path: Path) -> list[tuple]:
 def load_content(db: Path) -> tuple[dict[int, Word], dict[tuple[int, int], int]]:
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     try:
-        words = {q: Word(k, s, a, p, kind) for q, k, s, a, p, kind in con.execute(
-            "SELECT qul_id, key, surah, ayah, position, kind FROM word")}
-        juz = {(s, a): j for s, a, j in con.execute("SELECT surah, ayah, juz FROM ayah")}
+        words = {q: Word(f"{s}:{a}:{p}", s, a, p, kind) for q, s, a, p, kind in con.execute(
+            "SELECT word_id, surah_no, ayah_no, word_position, kind FROM word")}
+        juz = {(s, a): j for s, a, j in con.execute("SELECT surah_no, ayah_no, juz FROM ayah")}
     finally:
         con.close()
     return words, juz
@@ -525,50 +532,39 @@ def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = com
         print("Nothing written.")
         return 1
 
-    key = {q: w.key for q, w in words.items()}
+    mushaf_id = MUSHAF[0]
     con = common.connect(db)
     try:
+        quran_schema.ensure(con, ["mushaf", "mushaf_name", "mushaf_word", "mushaf_line"])
+        quran_schema.drop_legacy(con, ["indopak_word", "indopak_line"])
         with con:
-            con.executescript("""
-                DROP TABLE IF EXISTS indopak_word;
-                DROP TABLE IF EXISTS indopak_line;
-                DROP TABLE IF EXISTS indopak_juz;
-                CREATE TABLE indopak_word (
-                    qul_id INTEGER PRIMARY KEY,   -- = word.qul_id
-                    page   INTEGER NOT NULL,
-                    line   INTEGER NOT NULL,
-                    text   TEXT NOT NULL);        -- IndoPak text, Indopak Nastaleeq font
-                CREATE TABLE indopak_line (
-                    page           INTEGER NOT NULL,
-                    line           INTEGER NOT NULL,
-                    line_type      TEXT NOT NULL CHECK (line_type IN ('ayah', 'surah_name', 'basmallah')),
-                    is_centered    INTEGER NOT NULL,
-                    surah          INTEGER,
-                    first_word_key TEXT,
-                    last_word_key  TEXT,
-                    PRIMARY KEY (page, line)) WITHOUT ROWID;
-                CREATE TABLE indopak_juz (
+            con.execute("DELETE FROM mushaf_word WHERE mushaf_id = ?", (mushaf_id,))
+            con.execute("DELETE FROM mushaf_line WHERE mushaf_id = ?", (mushaf_id,))
+            con.execute("DELETE FROM mushaf_name WHERE mushaf_id = ?", (mushaf_id,))
+            con.execute("INSERT INTO mushaf VALUES (?,?,?,?) ON CONFLICT (mushaf_id) DO UPDATE SET "
+                        "page_count = excluded.page_count, lines_per_page = excluded.lines_per_page, "
+                        "font = excluded.font", MUSHAF)
+            con.executemany("INSERT INTO mushaf_name VALUES (?,?,?,?)", [(mushaf_id, *n) for n in NAMES])
+            con.executemany("INSERT INTO mushaf_word VALUES (?,?,?,?,?,NULL)",
+                            [(mushaf_id, q, p, n, res.text[q]) for q, (p, n) in sorted(res.place.items())])
+            con.executemany("INSERT INTO mushaf_line VALUES (?,?,?,?,?,?,?,?)", [
+                (mushaf_id, ln.page, ln.line, ln.kind, ln.centered, ln.surah, ln.first, ln.last) for ln in res.lines])
+            con.execute("DROP TABLE IF EXISTS indopak_juz")
+            con.execute("""CREATE TABLE indopak_juz (
                     juz   INTEGER PRIMARY KEY,
                     surah INTEGER NOT NULL,
                     ayah  INTEGER NOT NULL,
-                    page  INTEGER NOT NULL);
-            """)
-            con.executemany("INSERT INTO indopak_word VALUES (?,?,?,?)",
-                            [(q, p, n, res.text[q]) for q, (p, n) in sorted(res.place.items())])
-            con.executemany("INSERT INTO indopak_line VALUES (?,?,?,?,?,?,?)", [
-                (ln.page, ln.line, ln.kind, ln.centered, ln.surah,
-                 key[ln.first] if ln.first is not None else None,
-                 key[ln.last] if ln.last is not None else None) for ln in res.lines])
+                    page  INTEGER NOT NULL)""")
             con.executemany("INSERT INTO indopak_juz VALUES (?,?,?,?)", res.juz)
-            con.execute("CREATE INDEX indopak_word_page_line ON indopak_word(page, line, qul_id)")
-            n = con.execute("SELECT count(*) FROM indopak_word").fetchone()[0]
+            n = con.execute("SELECT count(*) FROM mushaf_word WHERE mushaf_id = ?", (mushaf_id,)).fetchone()[0]
             if n != len(words):
                 raise RuntimeError(f"{n} IndoPak words written for {len(words)} words")
             con.execute("ANALYZE")
             root = provenance_root(layout_path, text_path, fixes_path)
-            common.record_provenance(con, ["indopak_line", "indopak_juz", "indopak_word.page_line"],
+            common.record_provenance(con, ["mushaf.indopak", "mushaf_line.indopak", "indopak_juz", "mushaf_word.indopak.page_line"],
                                      [layout_path, fixes_path], root, SCRIPT, VERSION)
-            common.record_provenance(con, ["indopak_word.text"], [text_path], root, SCRIPT, VERSION)
+            common.record_provenance(con, ["mushaf_word.indopak.text"], [text_path], root, SCRIPT, VERSION)
+            con.executemany("DELETE FROM provenance WHERE table_name = ?", [(t,) for t in OLD_PROVENANCE])
     except RuntimeError as e:
         print(f"  FAIL {e}")
         print("Nothing written.")
@@ -598,8 +594,9 @@ def write_report(reports: Path, res: Result, info: tuple, sources: list[Path], r
         "## IndoPak para starts", "", "| Juz | Ayah | Page |", "| ---: | --- | ---: |",
         *[f"| {j} | {s}:{a} | {p} |" for j, s, a, p in res.juz], "",
         "## Written", "",
-        "- `indopak_word`: page, line and IndoPak text for every word id",
-        "- `indopak_line`: one row per line, headers and basmalas included",
+        "- `mushaf`, `mushaf_name`: the row of mushaf `indopak`",
+        "- `mushaf_word`: page, line and IndoPak text for every word id (mushaf `indopak`)",
+        "- `mushaf_line`: one row per line, headers and basmalas included (mushaf `indopak`)",
         "- `indopak_juz`: the IndoPak para starts", "",
         "## Sources", "", "| File | SHA-256 |", "| --- | --- |",
         *[f"| `{p.relative_to(raw).as_posix()}` | `{common.sha256_of(p)}` |" for p in sources],

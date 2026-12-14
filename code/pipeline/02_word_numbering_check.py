@@ -31,7 +31,7 @@ Compares (reported for review)
             wrong word.
     Tanzil  word count per ayah (after 01's grouping of KFGQPC words that
             contain a space).
-    layout  page on which each ayah starts, against the page stored by 01
+    layout  page on which each ayah starts, against Tanzil's metadata
             from Tanzil's metadata.
 
 Reports
@@ -61,8 +61,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arabic  # noqa: E402
 import common  # noqa: E402
 
+t01 = common.load_script("01_text_import.py")
+
 SCRIPT = "02_word_numbering_check.py"
-VERSION = "1.0"
+VERSION = "1.1"
 
 QAC_FILE = Path("quranic-corpus-morphology-0.4.txt")
 LAYOUT_DB = Path("tarteel/qpc-v1-15-lines.db")
@@ -103,18 +105,20 @@ class Result:
 # Loading
 # --------------------------------------------------------------------------
 
-def load_content(db: Path) -> tuple[dict[Key, list[Word]], dict[Key, tuple[str, int]]]:
+def load_content(db: Path, raw: Path | None = None) -> tuple[dict[Key, list[Word]], dict[Key, tuple[str, int]]]:
+    """The words of each ayah, and each ayah's Tanzil text and the page it starts on in
+    Tanzil's metadata (read from [raw]; 0 without it)."""
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     try:
         words: dict[Key, list[Word]] = defaultdict(list)
         for s, a, qid, pos, kind, text in con.execute(
-                "SELECT surah, ayah, qul_id, position, kind, text FROM word ORDER BY qul_id"):
+                "SELECT surah_no, ayah_no, word_id, word_position, kind, text FROM word ORDER BY word_id"):
             words[(s, a)].append(Word(qid, pos, kind, text))
-        ayahs = {(s, a): (t, p) for s, a, t, p in con.execute(
-            "SELECT surah, ayah, text_tanzil, page FROM ayah ORDER BY surah, ayah")}
+        texts = con.execute("SELECT surah_no, ayah_no, text_tanzil FROM ayah ORDER BY surah_no, ayah_no").fetchall()
     finally:
         con.close()
-    return dict(words), ayahs
+    pages = {k: v["page"] for k, v in t01.tanzil_positions(raw).items()} if raw else {}
+    return dict(words), {(s, a): (t, pages.get((s, a), 0)) for s, a, t in texts}
 
 
 def load_qac(path: Path, res: Result) -> tuple[dict[Key, dict[int, list[str]]], set[str]]:
@@ -283,7 +287,6 @@ def check_qac(words: dict[Key, list[Word]], qac: dict[Key, dict[int, list[str]]]
 
 def check_tanzil(words: dict[Key, list[Word]], ayahs: dict[Key, tuple[str, int]],
                  keys: list[Key], res: Result) -> None:
-    t01 = common.load_script("01_text_import.py")
     for key in keys:
         kw = [t01.KWord(w.qul_id, key[0], key[1], w.position, "", w.text)
               for w in words[key] if w.kind == "word"]
@@ -445,7 +448,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
         sources.append(word_map_file)
 
     res = Result()
-    words, ayahs = load_content(db)
+    words, ayahs = load_content(db, raw)
     keys = sorted(ayahs)
     if not partial and len(keys) != 6236:
         res.errors.append(f"content database has {len(keys)} ayahs, expected 6236 (re-run 01)")

@@ -19,9 +19,14 @@ const surahs = [Surah(1, 7, true, 1, 'A', 'First', 'The first'), Surah(2, 10, fa
 
 Future<Database> makeDb() async {
   final db = await databaseFactoryFfiNoIsolate.openDatabase(inMemoryDatabasePath);
-  await db.execute('CREATE TABLE ayah (surah INT, ayah INT, page INT)');
-  await db.execute('CREATE TABLE word (qul_id INT, surah INT, ayah INT, position INT, kind TEXT, text TEXT)');
-  await db.execute('CREATE TABLE indopak_word (qul_id INT, page INT, text TEXT)');
+  await db.execute('CREATE TABLE ayah (surah_no INT, ayah_no INT)');
+  await db.execute(
+    'CREATE TABLE word (word_id INTEGER PRIMARY KEY, surah_no INT, ayah_no INT, word_position INT, kind TEXT)',
+  );
+  await db.execute(
+    'CREATE TABLE mushaf_word (mushaf_id TEXT, word_id INT, page INT, line INT, text TEXT, glyph TEXT, '
+    'PRIMARY KEY (mushaf_id, word_id))',
+  );
   await db.execute('CREATE TABLE translation (id TEXT, translator TEXT, language TEXT, direction TEXT)');
   await db.execute('CREATE TABLE translation_text (translation_id TEXT, surah INT, ayah INT, text TEXT)');
   await db.execute('CREATE TABLE division (id TEXT, name TEXT, unit_name TEXT, sort INT)');
@@ -32,14 +37,17 @@ Future<Database> makeDb() async {
   final b = db.batch();
   for (final s in surahs) {
     for (var a = 1; a <= s.ayahCount; a++) {
-      b.insert('ayah', {'surah': s.id, 'ayah': a, 'page': s.id == 1 ? 1 : (a <= 5 ? 2 : 3)});
+      b.insert('ayah', {'surah_no': s.id, 'ayah_no': a});
       final id = s.id * 100 + a * 2;
-      b.insert('word', {'qul_id': id, 'surah': s.id, 'ayah': a, 'position': 1, 'kind': 'word', 'text': 'w${s.id}.$a'});
-      b.insert('word', {'qul_id': id + 1, 'surah': s.id, 'ayah': a, 'position': 2, 'kind': 'ayah_end', 'text': '($a)'});
+      b.insert('word', {'word_id': id, 'surah_no': s.id, 'ayah_no': a, 'word_position': 1, 'kind': 'word'});
+      b.insert('word', {'word_id': id + 1, 'surah_no': s.id, 'ayah_no': a, 'word_position': 2, 'kind': 'ayah_end'});
+      final mp = s.id == 1 ? 1 : (a <= 5 ? 2 : 3);
+      b.insert('mushaf_word', {'mushaf_id': 'madinah', 'word_id': id, 'page': mp, 'line': 1, 'text': 'w${s.id}.$a'});
+      b.insert('mushaf_word', {'mushaf_id': 'madinah', 'word_id': id + 1, 'page': mp, 'line': 1, 'text': '($a)'});
       // IndoPak pages break elsewhere: surah 2 from ayah 4 on is its page 3.
       final ip = s.id == 1 ? 1 : (a < 4 ? 2 : 3);
-      b.insert('indopak_word', {'qul_id': id, 'page': ip, 'text': 'i${s.id}.$a'});
-      b.insert('indopak_word', {'qul_id': id + 1, 'page': ip, 'text': 'e$a'});
+      b.insert('mushaf_word', {'mushaf_id': 'indopak', 'word_id': id, 'page': ip, 'line': 1, 'text': 'i${s.id}.$a'});
+      b.insert('mushaf_word', {'mushaf_id': 'indopak', 'word_id': id + 1, 'page': ip, 'line': 1, 'text': 'e$a'});
       b.insert('translation_text', {
         'translation_id': 'en.sahih',
         'surah': s.id,
@@ -485,8 +493,8 @@ void main() {
       options: OpenDatabaseOptions(readOnly: true),
     );
     addTearDown(real.close);
-    final surahRows = await real.rawQuery('SELECT id, ayah_count FROM surah ORDER BY id');
-    final ss = [for (final r in surahRows) Surah(r['id'] as int, r['ayah_count'] as int, true, 1, '', '', '')];
+    final surahRows = await real.rawQuery('SELECT surah_no, ayah_count FROM surah ORDER BY surah_no');
+    final ss = [for (final r in surahRows) Surah(r['surah_no'] as int, r['ayah_count'] as int, true, 1, '', '', '')];
     final src = SqlContextSource(real, ss);
     final ruku = (await src.divisions()).firstWhere((d) => d.id == 'ruku');
     expect(ruku.units.length, 556);

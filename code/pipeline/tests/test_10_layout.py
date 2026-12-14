@@ -24,6 +24,12 @@ t01 = common.load_script("01_text_import.py")
 t10 = common.load_script("10_layout.py")
 
 
+# the Madinah mushaf's words, with each word's key s:a:w and surah
+MW = ("(SELECT x.surah_no || ':' || x.ayah_no || ':' || x.word_position AS key, x.surah_no AS surah, m.* "
+      "FROM mushaf_word m JOIN word x USING (word_id) WHERE m.mushaf_id = 'madinah')")
+ML = "(SELECT * FROM mushaf_line WHERE mushaf_id = 'madinah')"
+
+
 def build(out: Path) -> None:
     with contextlib.redirect_stdout(io.StringIO()):
         assert t01.run(common.SAMPLES_DIR, out / "content.sqlite", out / "r", partial=True) == 0
@@ -42,6 +48,10 @@ class SampleRun(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         out = Path(cls.tmp.name)
         build(out)
+        with sqlite3.connect(out / "content.sqlite") as con:  # rows of a run before 2.0
+            con.executemany("INSERT INTO provenance VALUES (?, 'x', 'x', '10_layout.py', '1.1', 'x')",
+                            [(t,) for t in t10.OLD_PROVENANCE])
+        con.close()
         cls.code, cls.out = run10(common.SAMPLES_DIR, out)
         cls.con = sqlite3.connect(out / "content.sqlite")
         cls.reports = out / "r"
@@ -58,22 +68,28 @@ class SampleRun(unittest.TestCase):
         self.assertEqual(self.code, 0, self.out)
 
     def test_every_word_placed(self):
-        self.assertEqual(self.q("SELECT count(*) FROM word WHERE page IS NULL OR line IS NULL"), [(0,)])
-        self.assertEqual(self.q("SELECT min(page), max(page) FROM word"), [(1, 49)])
+        self.assertEqual(self.q(f"SELECT count(*) FROM {MW}"), self.q("SELECT count(*) FROM word"))
+        self.assertEqual(self.q(f"SELECT min(page), max(page) FROM {MW}"), [(1, 49)])
+        self.assertEqual(self.q("SELECT * FROM mushaf"), [("madinah", 604, 15, "qpc_v1")])
+        self.assertEqual(self.q("SELECT language, name, is_primary FROM mushaf_name"), [("en", "Madinah (Uthmani)", 1)])
+
+    def test_text_is_the_word_text(self):
+        self.assertEqual(self.q(f"SELECT count(*) FROM {MW} m JOIN word w USING (word_id) WHERE m.text IS NOT w.text"),
+                         [(0,)])
 
     def test_first_pages(self):
         # Page 1: header on line 1, al-Fatiha on lines 2-8 (its basmala is ayah 1).
-        self.assertEqual(self.q("SELECT page, line FROM word WHERE key = '1:1:1'"), [(1, 2)])
-        self.assertEqual(self.q("SELECT max(line) FROM word WHERE page = 1"), [(8,)])
+        self.assertEqual(self.q(f"SELECT page, line FROM {MW} WHERE key = '1:1:1'"), [(1, 2)])
+        self.assertEqual(self.q(f"SELECT max(line) FROM {MW} WHERE page = 1"), [(8,)])
         # Page 2: header, basmala, then 2:1:1 on line 3.
-        self.assertEqual(self.q("SELECT line, line_type, surah FROM mushaf_line WHERE page = 2 AND line <= 2"),
+        self.assertEqual(self.q(f"SELECT line, line_type, surah_no FROM {ML} WHERE page = 2 AND line <= 2"),
                          [(1, "surah_name", 2), (2, "basmallah", None)])
-        self.assertEqual(self.q("SELECT page, line FROM word WHERE key = '2:1:1'"), [(2, 3)])
+        self.assertEqual(self.q(f"SELECT page, line FROM {MW} WHERE key = '2:1:1'"), [(2, 3)])
 
     def test_last_word_of_surah_2_ends_page_49(self):
-        last = self.q("SELECT key FROM word WHERE surah = 2 ORDER BY qul_id DESC LIMIT 1")[0][0]
-        self.assertEqual(self.q("SELECT page, line FROM word WHERE key = ?", last), [(49, 15)])
-        self.assertEqual(self.q("SELECT last_word_key FROM mushaf_line WHERE page = 49 AND line = 15"), [(last,)])
+        last = self.q("SELECT max(word_id) FROM word WHERE surah_no = 2")[0][0]
+        self.assertEqual(self.q(f"SELECT page, line FROM {MW} WHERE word_id = ?", last), [(49, 15)])
+        self.assertEqual(self.q(f"SELECT last_word_id FROM {ML} WHERE page = 49 AND line = 15"), [(last,)])
 
     def test_mushaf_line_rows(self):
         self.assertEqual(self.q("SELECT count(*) FROM mushaf_line"), [(721,)])
@@ -82,27 +98,30 @@ class SampleRun(unittest.TestCase):
 
     def test_line_keys_match_word_lines(self):
         # Every ayah line's first and last word sit on that line.
-        bad = self.q("""SELECT m.page, m.line FROM mushaf_line m
-                        JOIN word f ON f.key = m.first_word_key JOIN word l ON l.key = m.last_word_key
+        bad = self.q(f"""SELECT m.page, m.line FROM {ML} m
+                        JOIN {MW} f ON f.word_id = m.first_word_id JOIN {MW} l ON l.word_id = m.last_word_id
                         WHERE m.line_type = 'ayah'
                           AND (f.page, f.line, l.page, l.line) IS NOT (m.page, m.line, m.page, m.line)""")
         self.assertEqual(bad, [])
 
     def test_page_query_uses_index(self):
         plan = " ".join(r[3] for r in self.q(
-            "EXPLAIN QUERY PLAN SELECT key, line FROM word WHERE page = 2 ORDER BY line, qul_id"))
-        self.assertIn("word_page_line", plan)
+            "EXPLAIN QUERY PLAN SELECT word_id, line FROM mushaf_word WHERE mushaf_id = 'madinah' AND page = 2 "
+            "ORDER BY line, word_id"))
+        self.assertIn("mushaf_word_page", plan)
         self.assertNotIn("TEMP B-TREE", plan)
 
     def test_glyph_codes(self):
-        self.assertEqual(self.q("SELECT count(*) FROM word WHERE glyph_v1 IS NULL OR glyph_v1 = ''"), [(0,)])
+        self.assertEqual(self.q(f"SELECT count(*) FROM {MW} WHERE glyph IS NULL OR glyph = ''"), [(0,)])
         # 1:1:1 is drawn by one character of p1.ttf (code point only, no text).
-        self.assertEqual([ord(c) for c in self.q("SELECT glyph_v1 FROM word WHERE key = '1:1:1'")[0][0]], [0xFB51])
+        self.assertEqual([ord(c) for c in self.q(f"SELECT glyph FROM {MW} WHERE key = '1:1:1'")[0][0]], [0xFB51])
         self.assertIn("glyphs: 6439 V1 glyph codes", self.out)
 
     def test_provenance(self):
-        self.assertEqual(self.q("SELECT source_file FROM provenance WHERE table_name = 'mushaf_line'"),
+        self.assertEqual(self.q("SELECT source_file FROM provenance WHERE table_name = 'mushaf_line.madinah'"),
                          [("data/samples/tarteel/qpc-v1-15-lines.db",)])
+        self.assertEqual(self.q("SELECT count(*) FROM provenance WHERE table_name IN ('mushaf_line', 'word.page_line', "
+                                "'word.glyph_v1')"), [(0,)])
 
     def test_output_and_report_are_ascii(self):
         md = (self.reports / "10_layout.md").read_text(encoding="utf-8")
@@ -124,6 +143,9 @@ class Failures(unittest.TestCase):
         shutil.copy(common.SAMPLES_DIR / "tarteel" / "qpc-v1-15-lines.db", self.layout)
         self.glyphs = self.raw / "tarteel" / "qpc-v1-glyph-codes-wbw.db"
         shutil.copy(common.SAMPLES_DIR / "tarteel" / "qpc-v1-glyph-codes-wbw.db", self.glyphs)
+        (self.raw / "tanzil").mkdir()
+        self.metadata = self.raw / "tanzil" / "quran-data.xml"
+        shutil.copy(common.SAMPLES_DIR / "tanzil" / "quran-data.xml", self.metadata)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -140,7 +162,8 @@ class Failures(unittest.TestCase):
         self.assertIn(message, out)
         self.assertIn("Nothing written.", out)
         con = sqlite3.connect(self.out / "content.sqlite")
-        self.assertEqual(con.execute("SELECT count(*) FROM word WHERE page IS NOT NULL").fetchone(), (0,))
+        self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'mushaf_word'").fetchone(),
+                         (0,))
         con.close()
 
     def test_word_skipped(self):
@@ -165,11 +188,11 @@ class Failures(unittest.TestCase):
         self.assert_fails("headers:")
 
     def test_ayah_page_differs_from_tanzil(self):
-        con = sqlite3.connect(self.out / "content.sqlite")
-        with con:
-            con.execute("UPDATE ayah SET page = 40 WHERE key = '2:20'")
-        con.close()
-        self.assert_fails("pages: 1 ayahs start on a different page than Tanzil's metadata, first 2:20")
+        text = self.metadata.read_text(encoding="utf-8")
+        old = '<page index="3" sura="2" aya="6" />'
+        self.assertTrue(old in text, "page 3's marker")  # (no assertIn: it would print the file)
+        self.metadata.write_text(text.replace(old, '<page index="3" sura="2" aya="7" />'), encoding="utf-8")
+        self.assert_fails("pages: 1 ayahs start on a different page than Tanzil's metadata, first 2:6")
 
     def edit_glyphs(self, sql):
         con = sqlite3.connect(self.glyphs)

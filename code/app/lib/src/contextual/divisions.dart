@@ -169,9 +169,9 @@ class SqlContextSource implements ContextSource {
     final (s1, a1) = index.at(first);
     final (s2, a2) = index.at(last);
     return s1 == s2
-        ? ('surah = ? AND ayah BETWEEN ? AND ?', [s1, a1, a2])
+        ? ('surah_no = ? AND ayah_no BETWEEN ? AND ?', [s1, a1, a2])
         : (
-            '((surah = ? AND ayah >= ?) OR (surah > ? AND surah < ?) OR (surah = ? AND ayah <= ?))',
+            '((surah_no = ? AND ayah_no >= ?) OR (surah_no > ? AND surah_no < ?) OR (surah_no = ? AND ayah_no <= ?))',
             [s1, a1, s1, s2, s2, a2],
           );
   }
@@ -189,14 +189,19 @@ class SqlContextSource implements ContextSource {
 
   Future<List<ContextAyah>> _ayahs(int first, int last, List<String> translationIds, MushafEdition edition) async {
     final (where, args) = _range(first, last);
+    final (s1, a1) = index.at(first);
+    final (s2, a2) = index.at(last);
     final words = <String, List<String>>{}, ends = <String, String>{};
-    final sql = edition == MushafEdition.indopak
-        // The same word keys (qul_id) in both scripts.
-        ? 'SELECT w.surah, w.ayah, w.kind, i.text FROM word w JOIN indopak_word i USING (qul_id) '
-              'WHERE $where ORDER BY w.surah, w.ayah, w.position'
-        : 'SELECT surah, ayah, kind, text FROM word WHERE $where ORDER BY surah, ayah, position';
-    for (final r in await db.rawQuery(sql, args)) {
-      final key = '${r['surah']}:${r['ayah']}';
+    // Word ids run in reading order: the unit's words are one range of ids, from its first ayah's first word
+    // to its last ayah's end marker, in the mushaf's own spelling.
+    for (final r in await db.rawQuery(
+      'SELECT w.surah_no, w.ayah_no, w.kind, m.text FROM mushaf_word m JOIN word w USING (word_id) '
+      'WHERE m.mushaf_id = ? AND m.word_id BETWEEN '
+      '(SELECT word_id FROM word WHERE surah_no = ? AND ayah_no = ? AND word_position = 1) AND '
+      '(SELECT max(word_id) FROM word WHERE surah_no = ? AND ayah_no = ?) ORDER BY m.word_id',
+      [edition.name, s1, a1, s2, a2],
+    )) {
+      final key = '${r['surah_no']}:${r['ayah_no']}';
       if (r['kind'] == 'ayah_end') {
         ends[key] = r['text'] as String;
       } else {
@@ -207,7 +212,8 @@ class SqlContextSource implements ContextSource {
     if (translationIds.isNotEmpty) {
       final marks = List.filled(translationIds.length, '?').join(',');
       for (final r in await db.rawQuery(
-        'SELECT translation_id, surah, ayah, text FROM translation_text WHERE $where AND translation_id IN ($marks)',
+        'SELECT translation_id, surah, ayah, text FROM translation_text '
+        'WHERE ${where.replaceAll('surah_no', 'surah').replaceAll('ayah_no', 'ayah')} AND translation_id IN ($marks)',
         [...args, ...translationIds],
       )) {
         (texts['${r['surah']}:${r['ayah']}'] ??= {})[r['translation_id'] as String] = r['text'] as String;
@@ -229,13 +235,11 @@ class SqlContextSource implements ContextSource {
 
   @override
   Future<int?> firstAyahOfPage(int page, [MushafEdition edition = MushafEdition.madinah]) async {
-    final r = edition == MushafEdition.indopak
-        ? await db.rawQuery(
-            'SELECT w.surah, w.ayah FROM indopak_word i JOIN word w USING (qul_id) WHERE i.page = ? '
-            'ORDER BY w.surah, w.ayah LIMIT 1',
-            [page],
-          )
-        : await db.rawQuery('SELECT surah, ayah FROM ayah WHERE page = ? ORDER BY surah, ayah LIMIT 1', [page]);
-    return r.isEmpty ? null : index.of(r.first['surah'] as int, r.first['ayah'] as int);
+    final r = await db.rawQuery(
+      'SELECT w.surah_no, w.ayah_no FROM mushaf_word m JOIN word w USING (word_id) '
+      'WHERE m.mushaf_id = ? AND m.page = ? ORDER BY m.word_id LIMIT 1',
+      [edition.name, page],
+    );
+    return r.isEmpty ? null : index.of(r.first['surah_no'] as int, r.first['ayah_no'] as int);
   }
 }

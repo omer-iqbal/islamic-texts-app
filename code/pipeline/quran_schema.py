@@ -1,0 +1,139 @@
+"""The Quran tables: one declaration for the pipeline database and the app's copy
+(code/docs/schema-redesign.md).
+
+Several scripts write rows of one table (each mushaf's rows by its own script),
+so the CREATE statements live here, not in the scripts. A script calls
+ensure() for the tables it writes, then deletes and writes only its own rows.
+
+Columns marked "pipeline only" are not copied into the app (app_bundle.py
+lists the columns it copies); app_bundle.py copies every key and index here
+whose columns it copies.
+"""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+
+# table -> its CREATE TABLE and CREATE INDEX statements
+TABLES: dict[str, list[str]] = {
+    "surah": ["""CREATE TABLE surah (
+    surah_no         INTEGER PRIMARY KEY,
+    ayah_count       INTEGER NOT NULL,
+    revelation_type  TEXT NOT NULL CHECK (revelation_type IN ('meccan', 'medinan')),  -- a code
+    revelation_order INTEGER)"""],
+    "surah_name": ["""CREATE TABLE surah_name (
+    surah_no   INTEGER NOT NULL REFERENCES surah (surah_no),
+    name       TEXT NOT NULL,
+    language   TEXT NOT NULL,      -- ar, ar-Latn (transliteration), en
+    is_primary INTEGER NOT NULL,
+    source     TEXT NOT NULL,
+    PRIMARY KEY (surah_no, language, name)) WITHOUT ROWID"""],
+    "ayah": ["""CREATE TABLE ayah (
+    surah_no     INTEGER NOT NULL REFERENCES surah (surah_no),
+    ayah_no      INTEGER NOT NULL,
+    sajda        TEXT CHECK (sajda IN ('recommended', 'obligatory')),
+    juz          INTEGER NOT NULL,   -- Madinah juz, hizb quarter and ruku (Tanzil); become divisions
+    hizb_quarter INTEGER NOT NULL,
+    ruku         INTEGER NOT NULL,
+    text_tanzil  TEXT NOT NULL,      -- pipeline only: Tanzil text, verbatim (cross-check; CC BY 3.0)
+    text_norm    TEXT NOT NULL,      -- pipeline only: matching form, see arabic.match_form
+    PRIMARY KEY (surah_no, ayah_no)) WITHOUT ROWID"""],
+    "word": ["""CREATE TABLE word (
+    word_id       INTEGER PRIMARY KEY,  -- QUL's word id: 1..83,668 in reading order
+    surah_no      INTEGER NOT NULL,
+    ayah_no       INTEGER NOT NULL,
+    word_position INTEGER NOT NULL,     -- the word's place in the ayah, from 1; the ayah-end marker is last
+    kind          TEXT NOT NULL CHECK (kind IN ('word', 'ayah_end')),
+    text          TEXT NOT NULL,        -- pipeline only: KFGQPC Hafs, verbatim (each mushaf's text is in mushaf_word)
+    text_norm     TEXT NOT NULL,        -- pipeline only: matching form ('' for ayah-end markers)
+    UNIQUE (surah_no, ayah_no, word_position),
+    FOREIGN KEY (surah_no, ayah_no) REFERENCES ayah (surah_no, ayah_no))""",
+             "CREATE INDEX word_norm ON word (text_norm)"],
+    "mushaf": ["""CREATE TABLE mushaf (
+    mushaf_id      TEXT PRIMARY KEY,   -- a code: 'madinah', 'indopak'
+    page_count     INTEGER NOT NULL,
+    lines_per_page INTEGER NOT NULL,
+    font           TEXT NOT NULL,      -- a code: 'qpc_v1' (a font per page), 'indopak_nastaleeq'
+    CHECK (page_count > 0)) WITHOUT ROWID"""],
+    "mushaf_name": ["""CREATE TABLE mushaf_name (
+    mushaf_id  TEXT NOT NULL REFERENCES mushaf (mushaf_id),
+    language   TEXT NOT NULL,
+    name       TEXT NOT NULL,
+    is_primary INTEGER NOT NULL,
+    PRIMARY KEY (mushaf_id, language, name)) WITHOUT ROWID"""],
+    "mushaf_word": ["""CREATE TABLE mushaf_word (
+    mushaf_id TEXT NOT NULL REFERENCES mushaf (mushaf_id),
+    word_id   INTEGER NOT NULL REFERENCES word (word_id),
+    page      INTEGER NOT NULL,
+    line      INTEGER NOT NULL,
+    text      TEXT NOT NULL,           -- the word as this mushaf prints it (Unicode)
+    glyph     TEXT,                    -- the code that draws it in its page's font (page-font mushafs only)
+    PRIMARY KEY (mushaf_id, word_id)) WITHOUT ROWID""",
+                    "CREATE INDEX mushaf_word_page ON mushaf_word (mushaf_id, page, line)"],
+    "mushaf_line": ["""CREATE TABLE mushaf_line (
+    mushaf_id     TEXT NOT NULL REFERENCES mushaf (mushaf_id),
+    page          INTEGER NOT NULL,
+    line          INTEGER NOT NULL,
+    line_type     TEXT NOT NULL CHECK (line_type IN ('ayah', 'surah_name', 'basmallah')),
+    is_centered   INTEGER NOT NULL,
+    surah_no      INTEGER REFERENCES surah (surah_no),  -- surah_name lines only
+    first_word_id INTEGER REFERENCES word (word_id),    -- ayah lines only
+    last_word_id  INTEGER REFERENCES word (word_id),
+    PRIMARY KEY (mushaf_id, page, line)) WITHOUT ROWID"""],
+}
+
+
+def _norm(sql: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"--[^\n]*", "", sql)).strip()
+
+
+def _have(con: sqlite3.Connection, table: str) -> list[str]:
+    rows = con.execute("SELECT type, sql FROM sqlite_master WHERE tbl_name = ? AND sql IS NOT NULL "
+                       "ORDER BY type DESC, name", (table,)).fetchall()
+    return [sql for _t, sql in rows]
+
+
+def ensure(con: sqlite3.Connection, tables: list[str]) -> list[str]:
+    """Creates each of [tables] that is missing, and re-creates (empty) any whose declaration
+    changed. Call outside a transaction. Returns the tables re-created, so the caller can say
+    which other scripts must run again to refill them."""
+    recreated = []
+    for t in tables:
+        want = TABLES[t]
+        have = _have(con, t)
+        if have and sorted(map(_norm, have)) == sorted(map(_norm, want)):
+            continue
+        con.commit()
+        con.execute("PRAGMA foreign_keys = OFF")  # other tables may point at its rows
+        try:
+            with con:
+                if have:
+                    con.execute(f"DROP TABLE {t}")
+                    recreated.append(t)
+                for sql in want:
+                    con.execute(sql)
+        finally:
+            con.execute("PRAGMA foreign_keys = ON")
+    return recreated
+
+
+def drop_legacy(con: sqlite3.Connection, tables: list[str]) -> None:
+    """Drops tables of the schema before the redesign."""
+    con.commit()
+    con.execute("PRAGMA foreign_keys = OFF")
+    try:
+        with con:
+            for t in tables:
+                con.execute(f"DROP TABLE IF EXISTS {t}")
+    finally:
+        con.execute("PRAGMA foreign_keys = ON")
+
+
+def foreign_key_errors(con: sqlite3.Connection) -> list[str]:
+    """Rows that point at a row that does not exist (PRAGMA foreign_key_check), summarised by
+    table and target: '12 rows of mushaf_word -> word'."""
+    counts: dict[tuple[str, str], int] = {}
+    for table, _rowid, parent, _fk in con.execute("PRAGMA foreign_key_check"):
+        counts[(table, parent)] = counts.get((table, parent), 0) + 1
+    return [f"{n} rows of {t} -> {p}" for (t, p), n in sorted(counts.items())]

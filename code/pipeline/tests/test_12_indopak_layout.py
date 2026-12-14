@@ -26,6 +26,12 @@ t12 = common.load_script("12_indopak_layout.py")
 FIXES_HEADER = "page,line,field,raw_key,fixed_key,reason\n"
 
 
+# the IndoPak mushaf's words (i) and lines, with each word's key s:a:w
+IW = ("(SELECT x.surah_no || ':' || x.ayah_no || ':' || x.word_position AS key, m.* "
+      "FROM mushaf_word m JOIN word x USING (word_id) WHERE m.mushaf_id = 'indopak')")
+IL = "(SELECT * FROM mushaf_line WHERE mushaf_id = 'indopak')"
+
+
 def build(out: Path) -> None:
     with contextlib.redirect_stdout(io.StringIO()):
         assert t01.run(common.SAMPLES_DIR, out / "content.sqlite", out / "r", partial=True) == 0
@@ -44,6 +50,10 @@ class SampleRun(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         out = Path(cls.tmp.name)
         build(out)
+        with sqlite3.connect(out / "content.sqlite") as con:  # rows of a run before 3.0
+            con.executemany("INSERT INTO provenance VALUES (?, 'x', 'x', '12_indopak_layout.py', '2.0', 'x')",
+                            [(t,) for t in t12.OLD_PROVENANCE])
+        con.close()
         cls.code, cls.out = run12(common.SAMPLES_DIR, out)
         cls.con = sqlite3.connect(out / "content.sqlite")
         cls.reports = out / "r"
@@ -60,46 +70,48 @@ class SampleRun(unittest.TestCase):
         self.assertEqual(self.code, 0, self.out)
 
     def test_every_word_placed_with_text(self):
-        self.assertEqual(self.q("SELECT count(*) FROM word w JOIN indopak_word i USING (qul_id)"), [(6439,)])
-        self.assertEqual(self.q("SELECT count(*) FROM indopak_word WHERE text = '' OR instr(text, char(160))"), [(0,)])
-        self.assertEqual(self.q("SELECT min(page), max(page) FROM indopak_word"), [(1, 49)])
+        self.assertEqual(self.q(f"SELECT count(*) FROM word w JOIN {IW} i USING (word_id)"), [(6439,)])
+        self.assertEqual(self.q(f"SELECT count(*) FROM {IW} WHERE text = '' OR instr(text, char(160))"), [(0,)])
+        self.assertEqual(self.q(f"SELECT min(page), max(page) FROM {IW}"), [(1, 49)])
+        self.assertEqual(self.q(f"SELECT count(*) FROM {IW} WHERE glyph IS NOT NULL"), [(0,)])
+        self.assertEqual(self.q("SELECT * FROM mushaf"), [("indopak", 610, 15, "indopak_nastaleeq")])
+        self.assertEqual(self.q("SELECT language, name FROM mushaf_name"), [("en", "IndoPak")])
 
     def test_fatiha_ayah_numbers(self):
         # Found by the user: the source leaves al-Fatiha's basmala unnumbered, so 1:1 ended with an
         # empty circle and 1:2..1:6 with the numbers 1..5. Each marker now draws its own number.
-        rows = self.q("SELECT w.ayah, i.text FROM word w JOIN indopak_word i USING (qul_id) "
-                      "WHERE w.surah = 1 AND w.kind = 'ayah_end' ORDER BY w.ayah")
+        rows = self.q(f"SELECT w.ayah_no, i.text FROM word w JOIN {IW} i USING (word_id) "
+                      "WHERE w.surah_no = 1 AND w.kind = 'ayah_end' ORDER BY w.ayah_no")
         numbers = [[ord(c) - t12.AYAH_NUMBER_BASE for c in t if ord(c) in t12.PLAIN_NUMBERS] for _, t in rows]
         self.assertEqual(numbers, [[a] for a in range(1, 8)])
         self.assertFalse(any(t12.EMPTY_CIRCLE in t for _, t in rows))
 
     def test_madinah_layout_untouched(self):
-        # Script 12 writes only its own tables: word.page stays as 01 left it.
-        self.assertEqual(self.q("SELECT count(*) FROM word WHERE page IS NOT NULL"), [(0,)])
+        # Script 12 writes only its own mushaf's rows.
+        self.assertEqual(self.q("SELECT DISTINCT mushaf_id FROM mushaf_word"), [("indopak",)])
+        self.assertEqual(self.q("SELECT DISTINCT mushaf_id FROM mushaf_line"), [("indopak",)])
 
     def test_first_pages_headers(self):
         # Page 1: the header, then al-Fatiha (its basmala is ayah 1); 8 lines.
-        self.assertEqual(self.q("SELECT line, line_type, surah FROM indopak_line WHERE page = 1 AND line = 1"),
+        self.assertEqual(self.q(f"SELECT line, line_type, surah_no FROM {IL} WHERE page = 1 AND line = 1"),
                          [(1, "surah_name", 1)])
-        self.assertEqual(self.q("SELECT i.page, i.line FROM indopak_word i JOIN word w USING (qul_id) "
-                                "WHERE w.key = '1:1:1'"), [(1, 2)])
+        self.assertEqual(self.q(f"SELECT page, line FROM {IW} WHERE key = '1:1:1'"), [(1, 2)])
         # Page 2: header and basmala, then 2:1:1 on line 3; 8 lines.
-        self.assertEqual(self.q("SELECT line, line_type, surah, is_centered FROM indopak_line "
+        self.assertEqual(self.q(f"SELECT line, line_type, surah_no, is_centered FROM {IL} "
                                 "WHERE page = 2 AND line <= 2"),
                          [(1, "surah_name", 2, 1), (2, "basmallah", None, 1)])
-        self.assertEqual(self.q("SELECT i.page, i.line FROM indopak_word i JOIN word w USING (qul_id) "
-                                "WHERE w.key = '2:1:1'"), [(2, 3)])
-        self.assertEqual(self.q("SELECT page, count(*) FROM indopak_line WHERE page <= 2 GROUP BY page"),
+        self.assertEqual(self.q(f"SELECT page, line FROM {IW} WHERE key = '2:1:1'"), [(2, 3)])
+        self.assertEqual(self.q(f"SELECT page, count(*) FROM {IL} WHERE page <= 2 GROUP BY page"),
                          [(1, 8), (2, 8)])
 
     def test_other_pages_have_15_lines(self):
-        self.assertEqual(self.q("SELECT count(*) FROM (SELECT page FROM indopak_line WHERE page > 2 "
+        self.assertEqual(self.q(f"SELECT count(*) FROM (SELECT page FROM {IL} WHERE page > 2 "
                                 "GROUP BY page HAVING count(*) != 15)"), [(0,)])
 
     def test_line_keys_match_word_lines(self):
-        bad = self.q("""SELECT m.page, m.line FROM indopak_line m
-                        JOIN word f ON f.key = m.first_word_key JOIN indopak_word fi ON fi.qul_id = f.qul_id
-                        JOIN word l ON l.key = m.last_word_key JOIN indopak_word li ON li.qul_id = l.qul_id
+        bad = self.q(f"""SELECT m.page, m.line FROM {IL} m
+                        JOIN {IW} fi ON fi.word_id = m.first_word_id
+                        JOIN {IW} li ON li.word_id = m.last_word_id
                         WHERE m.line_type = 'ayah'
                           AND (fi.page, fi.line, li.page, li.line) IS NOT (m.page, m.line, m.page, m.line)""")
         self.assertEqual(bad, [])
@@ -110,12 +122,15 @@ class SampleRun(unittest.TestCase):
 
     def test_page_query_uses_index(self):
         plan = " ".join(r[3] for r in self.q(
-            "EXPLAIN QUERY PLAN SELECT qul_id, line FROM indopak_word WHERE page = 2 ORDER BY line, qul_id"))
-        self.assertIn("indopak_word_page_line", plan)
+            "EXPLAIN QUERY PLAN SELECT word_id, line FROM mushaf_word WHERE mushaf_id = 'indopak' AND page = 2 "
+            "ORDER BY line, word_id"))
+        self.assertIn("mushaf_word_page", plan)
         self.assertNotIn("TEMP B-TREE", plan)
 
     def test_provenance(self):
-        self.assertEqual(self.q("SELECT source_file FROM provenance WHERE table_name = 'indopak_word.text'"),
+        self.assertEqual(self.q("SELECT count(*) FROM provenance WHERE table_name LIKE 'indopak_word%' "
+                                "OR table_name = 'indopak_line'"), [(0,)])
+        self.assertEqual(self.q("SELECT source_file FROM provenance WHERE table_name = 'mushaf_word.indopak.text'"),
                          [("data/samples/tarteel/indopak-nastaleeq-word-by-word.db",)])
 
     def test_output_and_report_are_ascii(self):
@@ -267,7 +282,7 @@ class Failures(unittest.TestCase):
         self.assertIn(message, out)
         self.assertIn("Nothing written.", out)
         con = sqlite3.connect(self.out / "content.sqlite")
-        self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'indopak_word'").fetchone(),
+        self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'mushaf_word'").fetchone(),
                          (0,))
         con.close()
 

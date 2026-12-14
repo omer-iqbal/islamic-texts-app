@@ -76,10 +76,11 @@ class SampleRun(unittest.TestCase):
                                "November 15, 2010"))
         self.assertEqual(self.q("SELECT license_status FROM translation WHERE id = 'en.yusufali'"), [("to_verify",)])
 
-    def test_page_query_uses_indexes(self):
+    def test_range_query_uses_the_key(self):
+        """The ruku view reads a range of ayahs of each chosen translation."""
         plan = " ".join(r[3] for r in self.q(
-            "EXPLAIN QUERY PLAN SELECT t.text FROM ayah a JOIN translation_text t "
-            "ON t.surah = a.surah AND t.ayah = a.ayah WHERE a.page = 2 AND t.translation_id = 'en.sahih'"))
+            "EXPLAIN QUERY PLAN SELECT text FROM translation_text WHERE translation_id IN ('en.sahih', 'ur.maududi') "
+            "AND surah = 2 AND ayah BETWEEN 8 AND 20"))
         self.assertNotIn("SCAN", plan)
 
     def test_report_has_no_text(self):

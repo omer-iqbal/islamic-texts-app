@@ -19,19 +19,18 @@ const surahs = [Surah(1, 2, true, 1, 'A', 'First', 'The first'), Surah(2, 1, fal
 /// page 1, surah 2 on page 2 under its header and basmala.
 Future<Database> makeDb() async {
   final db = await databaseFactoryFfiNoIsolate.openDatabase(inMemoryDatabasePath);
+  await db.execute('CREATE TABLE surah (surah_no INTEGER PRIMARY KEY)');
   await db.execute(
-    'CREATE TABLE word (key TEXT, qul_id INT, surah INT, ayah INT, position INT, kind TEXT, text TEXT, '
-    'page INT, line INT, glyph_v1 TEXT)',
+    'CREATE TABLE word (word_id INTEGER PRIMARY KEY, surah_no INT, ayah_no INT, word_position INT, kind TEXT)',
   );
-  await db.execute('CREATE TABLE ayah (surah INT, ayah INT, page INT, juz INT)');
+  await db.execute('CREATE TABLE ayah (surah_no INT, ayah_no INT, juz INT)');
   await db.execute(
-    'CREATE TABLE mushaf_line (page INT, line INT, line_type TEXT, is_centered INT, surah INT, '
-    'first_word_key TEXT, last_word_key TEXT)',
+    'CREATE TABLE mushaf_word (mushaf_id TEXT, word_id INT, page INT, line INT, text TEXT, glyph TEXT, '
+    'PRIMARY KEY (mushaf_id, word_id))',
   );
-  await db.execute('CREATE TABLE indopak_word (qul_id INT PRIMARY KEY, page INT, line INT, text TEXT)');
   await db.execute(
-    'CREATE TABLE indopak_line (page INT, line INT, line_type TEXT, is_centered INT, surah INT, '
-    'first_word_key TEXT, last_word_key TEXT)',
+    'CREATE TABLE mushaf_line (mushaf_id TEXT, page INT, line INT, line_type TEXT, is_centered INT, surah_no INT, '
+    'first_word_id INT, last_word_id INT)',
   );
   await db.execute('CREATE TABLE indopak_juz (juz INT, surah INT, ayah INT, page INT)');
   await db.execute('CREATE TABLE translation (id TEXT, translator TEXT, language TEXT, direction TEXT)');
@@ -41,19 +40,16 @@ Future<Database> makeDb() async {
   void word(int s, int a, int pos, String kind, int madinahLine, int ipPage, int ipLine) {
     id++;
     final key = '$s:$a:$pos';
-    b.insert('word', {
-      'key': key,
-      'qul_id': id,
-      'surah': s,
-      'ayah': a,
-      'position': pos,
-      'kind': kind,
-      'text': 'h$key',
+    b.insert('word', {'word_id': id, 'surah_no': s, 'ayah_no': a, 'word_position': pos, 'kind': kind});
+    b.insert('mushaf_word', {
+      'mushaf_id': 'madinah',
+      'word_id': id,
       'page': 1,
       'line': madinahLine,
-      'glyph_v1': 'g$key',
+      'text': 'h$key',
+      'glyph': 'g$key',
     });
-    b.insert('indopak_word', {'qul_id': id, 'page': ipPage, 'line': ipLine, 'text': 'i$key'});
+    b.insert('mushaf_word', {'mushaf_id': 'indopak', 'word_id': id, 'page': ipPage, 'line': ipLine, 'text': 'i$key'});
   }
 
   word(1, 1, 1, 'word', 2, 1, 2);
@@ -63,25 +59,29 @@ Future<Database> makeDb() async {
   word(2, 1, 1, 'word', 6, 2, 3);
   word(2, 1, 2, 'word', 6, 2, 3);
   word(2, 1, 3, 'ayah_end', 6, 2, 3);
+  for (final s in [1, 2]) {
+    b.insert('surah', {'surah_no': s});
+  }
   for (final (s, a) in [(1, 1), (1, 2), (2, 1)]) {
-    b.insert('ayah', {'surah': s, 'ayah': a, 'page': 1, 'juz': 1});
+    b.insert('ayah', {'surah_no': s, 'ayah_no': a, 'juz': 1});
   }
   for (final (p, l, t, s, f, la) in [
     (1, 1, 'surah_name', 1, null, null),
-    (1, 2, 'ayah', null, '1:1:1', '1:1:2'),
-    (1, 3, 'ayah', null, '1:2:1', '1:2:2'),
+    (1, 2, 'ayah', null, 1, 2),
+    (1, 3, 'ayah', null, 3, 4),
     (1, 4, 'surah_name', 2, null, null),
     (1, 5, 'basmallah', null, null, null),
-    (1, 6, 'ayah', null, '2:1:1', '2:1:3'),
+    (1, 6, 'ayah', null, 5, 7),
   ]) {
     b.insert('mushaf_line', {
+      'mushaf_id': 'madinah',
       'page': p,
       'line': l,
       'line_type': t,
       'is_centered': 0,
-      'surah': s,
-      'first_word_key': f,
-      'last_word_key': la,
+      'surah_no': s,
+      'first_word_id': f,
+      'last_word_id': la,
     });
   }
   for (final (p, l, t, s) in [
@@ -92,7 +92,14 @@ Future<Database> makeDb() async {
     (2, 2, 'basmallah', null),
     (2, 3, 'ayah', null),
   ]) {
-    b.insert('indopak_line', {'page': p, 'line': l, 'line_type': t, 'is_centered': t == 'ayah' ? 0 : 1, 'surah': s});
+    b.insert('mushaf_line', {
+      'mushaf_id': 'indopak',
+      'page': p,
+      'line': l,
+      'line_type': t,
+      'is_centered': t == 'ayah' ? 0 : 1,
+      'surah_no': s,
+    });
   }
   b.insert('indopak_juz', {'juz': 1, 'surah': 1, 'ayah': 1, 'page': 1});
   b.insert('indopak_juz', {'juz': 2, 'surah': 2, 'ayah': 1, 'page': 2});
@@ -270,8 +277,8 @@ void main() {
     testWidgets('the surah list opens an IndoPak page past 604', (tester) async {
       // Bug found on the phone: the list ignored pages above 604, so surahs 110-114 (IndoPak 609-610) did not open.
       await tester.runAsync(() async {
-        await db.update('indopak_line', {'page': 610}, where: 'page = 2');
-        await db.update('indopak_word', {'page': 610}, where: 'page = 2');
+        await db.update('mushaf_line', {'page': 610}, where: "mushaf_id = 'indopak' AND page = 2");
+        await db.update('mushaf_word', {'page': 610}, where: "mushaf_id = 'indopak' AND page = 2");
         content = await Content.forTest(db, await SharedPreferences.getInstance(), surahs);
       });
       settings.mushaf = MushafEdition.indopak;

@@ -34,19 +34,21 @@ Future<List<PageData>> _pages(Database db) async => [
 Future<PageData> _page(Database db, int page) async {
   final lines = [
     for (final r in await db.rawQuery(
-      'SELECT line, line_type, is_centered, surah FROM indopak_line WHERE page = ? ORDER BY line',
+      "SELECT line, line_type, is_centered, surah_no FROM mushaf_line WHERE mushaf_id = 'indopak' AND page = ? "
+      'ORDER BY line',
       [page],
     ))
-      PageLine(r['line'] as int, r['line_type'] as String, r['is_centered'] == 1, r['surah'] as int?),
+      PageLine(r['line'] as int, r['line_type'] as String, r['is_centered'] == 1, r['surah_no'] as int?),
   ];
   final byLine = {for (final l in lines) l.line: l};
   for (final r in await db.rawQuery(
-    'SELECT w.key, i.text, w.surah, w.ayah, w.kind, i.line FROM indopak_word i JOIN word w USING (qul_id) '
-    'WHERE i.page = ? ORDER BY i.line, i.qul_id',
+    'SELECT w.surah_no, w.ayah_no, w.word_position, w.kind, i.text, i.line FROM mushaf_word i '
+    "JOIN word w USING (word_id) WHERE i.mushaf_id = 'indopak' AND i.page = ? ORDER BY i.line, i.word_id",
     [page],
   )) {
+    final (s, a) = (r['surah_no'] as int, r['ayah_no'] as int);
     byLine[r['line'] as int]!.words.add(
-      PageWord(r['key'] as String, r['text'] as String, r['surah'] as int, r['ayah'] as int, r['kind'] == 'ayah_end'),
+      PageWord('$s:$a:${r['word_position']}', r['text'] as String, s, a, r['kind'] == 'ayah_end'),
     );
   }
   return PageData(page, lines, 1, 1, edition: MushafEdition.indopak);
@@ -122,8 +124,8 @@ void main() {
       final db = await _open();
       addTearDown(db.close);
       final surahs = [
-        for (final r in await db.rawQuery('SELECT id, ayah_count FROM surah ORDER BY id'))
-          Surah(r['id'] as int, r['ayah_count'] as int, true, 1, '', '', ''),
+        for (final r in await db.rawQuery('SELECT surah_no, ayah_count FROM surah ORDER BY surah_no'))
+          Surah(r['surah_no'] as int, r['ayah_count'] as int, true, 1, '', '', ''),
       ];
       SharedPreferences.setMockInitialValues({});
       settings = await Settings.load();

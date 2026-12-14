@@ -356,14 +356,18 @@ void main() {
 
   test('layout from content.sqlite: end lines, rukus and first pages', () async {
     final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
-    await db.execute('CREATE TABLE ayah (surah INTEGER, ayah INTEGER, ruku INTEGER, juz INTEGER)');
-    await db.execute('CREATE TABLE word (surah INTEGER, ayah INTEGER, page INTEGER, line INTEGER)');
+    await db.execute('CREATE TABLE ayah (surah_no INTEGER, ayah_no INTEGER, ruku INTEGER, juz INTEGER)');
+    await db.execute('CREATE TABLE word (word_id INTEGER PRIMARY KEY, surah_no INTEGER, ayah_no INTEGER)');
+    await db.execute('CREATE TABLE mushaf_word (mushaf_id TEXT, word_id INTEGER, page INTEGER, line INTEGER)');
     // 1:1 on page 1 lines 1-15; 1:2 starts on that same line 15, ends on page 2 line 3.
     for (final (s, a, r) in [(1, 1, 1), (1, 2, 1), (2, 1, 2)]) {
-      await db.insert('ayah', {'surah': s, 'ayah': a, 'ruku': r, 'juz': 1});
+      await db.insert('ayah', {'surah_no': s, 'ayah_no': a, 'ruku': r, 'juz': 1});
     }
+    var id = 0;
     for (final (s, a, pg, l) in [(1, 1, 1, 1), (1, 1, 1, 15), (1, 2, 1, 15), (1, 2, 2, 3), (2, 1, 2, 4)]) {
-      await db.insert('word', {'surah': s, 'ayah': a, 'page': pg, 'line': l});
+      await db.insert('word', {'word_id': ++id, 'surah_no': s, 'ayah_no': a});
+      await db.insert('mushaf_word', {'mushaf_id': 'madinah', 'word_id': id, 'page': pg, 'line': l});
+      await db.insert('mushaf_word', {'mushaf_id': 'other', 'word_id': id, 'page': 9, 'line': 9});
     }
     final l = await QuranLayout.load(db);
     await db.close();

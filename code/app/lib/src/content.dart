@@ -13,6 +13,8 @@ import 'perf.dart';
 
 class Surah {
   const Surah(this.id, this.ayahCount, this.meccan, this.startPage, this.nameAr, this.nameLatin, this.nameEn);
+
+  /// [startPage]: the page the surah starts on in the Madinah mushaf ([Content.startPage] gives any mushaf's).
   final int id, ayahCount, startPage;
   final bool meccan;
   final String nameAr, nameLatin, nameEn;
@@ -199,7 +201,7 @@ class Content {
   late final List<Surah> surahs;
   late final List<String> _basmala;
   List<String> _indopakBasmala = const [];
-  Map<int, int> _indopakSurahPage = const {};
+  final Map<MushafEdition, Map<int, int>> _surahPage = {};
   final Map<MushafEdition, Map<int, PageData>> _pages = {};
 
   static Future<Content> open() async {
@@ -232,19 +234,20 @@ class Content {
 
   Future<void> _loadCommon() async {
     final names = <int, Map<String, String>>{};
-    for (final r in await db.rawQuery('SELECT surah, name, language FROM surah_name WHERE is_primary = 1')) {
-      names.putIfAbsent(r['surah'] as int, () => {})[r['language'] as String] = r['name'] as String;
+    for (final r in await db.rawQuery('SELECT surah_no, name, language FROM surah_name WHERE is_primary = 1')) {
+      names.putIfAbsent(r['surah_no'] as int, () => {})[r['language'] as String] = r['name'] as String;
     }
+    final madinah = await _surahPages(MushafEdition.madinah);
     surahs = [
-      for (final r in await db.rawQuery('SELECT id, ayah_count, revelation_type, start_page FROM surah ORDER BY id'))
+      for (final r in await db.rawQuery('SELECT surah_no, ayah_count, revelation_type FROM surah ORDER BY surah_no'))
         Surah(
-          r['id'] as int,
+          r['surah_no'] as int,
           r['ayah_count'] as int,
           r['revelation_type'] == 'meccan',
-          r['start_page'] as int,
-          names[r['id']]?['ar'] ?? '',
-          names[r['id']]?['ar-Latn'] ?? '',
-          names[r['id']]?['en'] ?? '',
+          madinah[r['surah_no']] ?? 1,
+          names[r['surah_no']]?['ar'] ?? '',
+          names[r['surah_no']]?['ar-Latn'] ?? '',
+          names[r['surah_no']]?['en'] ?? '',
         ),
     ];
     final hasCollections = (await db.rawQuery(
@@ -258,27 +261,29 @@ class Content {
     await _loadBasmala();
   }
 
+  /// The basmala (al-Fatiha's first ayah) in mushaf [e]: its words' rows of mushaf_word.
+  Future<List<Map<String, Object?>>> _basmalaWords(MushafEdition e) => db.rawQuery(
+    'SELECT m.text, m.glyph FROM word w JOIN mushaf_word m ON m.mushaf_id = ? AND m.word_id = w.word_id '
+    "WHERE w.surah_no = 1 AND w.ayah_no = 1 AND w.kind = 'word' ORDER BY w.word_position",
+    [e.name],
+  );
+
+  /// The page each surah starts on in mushaf [e]: the page of its first word.
+  Future<Map<int, int>> _surahPages(MushafEdition e) async => _surahPage[e] ??= {
+    for (final r in await db.rawQuery(
+      'SELECT s.surah_no, m.page FROM surah s JOIN word w ON w.surah_no = s.surah_no AND w.ayah_no = 1 '
+      'AND w.word_position = 1 JOIN mushaf_word m ON m.mushaf_id = ? AND m.word_id = w.word_id',
+      [e.name],
+    ))
+      r['surah_no'] as int: r['page'] as int,
+  };
+
   Future<void> _loadBasmala() async {
-    _basmala = [
-      for (final r in await db.rawQuery(
-        "SELECT glyph_v1 FROM word WHERE surah = 1 AND ayah = 1 AND kind = 'word' ORDER BY position",
-      ))
-        r['glyph_v1'] as String,
-    ];
-    final hasIndopak = (await db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'indopak_word'"))
-        .isNotEmpty;
-    if (!hasIndopak) return;
-    _indopakBasmala = [
-      for (final r in await db.rawQuery(
-        'SELECT i.text FROM word w JOIN indopak_word i USING (qul_id) '
-        "WHERE w.surah = 1 AND w.ayah = 1 AND w.kind = 'word' ORDER BY w.position",
-      ))
-        r['text'] as String,
-    ];
-    _indopakSurahPage = {
-      for (final r in await db.rawQuery("SELECT surah, page FROM indopak_line WHERE line_type = 'surah_name'"))
-        r['surah'] as int: r['page'] as int,
-    };
+    _basmala = [for (final r in await _basmalaWords(MushafEdition.madinah)) r['glyph'] as String];
+    _indopakBasmala = [for (final r in await _basmalaWords(MushafEdition.indopak)) r['text'] as String];
+    for (final e in MushafEdition.values) {
+      await _surahPages(e);
+    }
   }
 
   /// The mushaf the reader chose (Settings.mushaf, the same preference).
@@ -293,18 +298,14 @@ class Content {
   /// The basmala as Unicode text in [e]'s spelling (KFGQPC Hafs text or IndoPak text), for previews.
   Future<String> basmalaText(MushafEdition e) async {
     if (e == MushafEdition.indopak) return _indopakBasmala.join(' ');
-    final rows = await db.rawQuery(
-      "SELECT text FROM word WHERE surah = 1 AND ayah = 1 AND kind = 'word' ORDER BY position",
-    );
-    return rows.map((r) => r['text'] as String).join(' ');
+    return (await _basmalaWords(e)).map((r) => r['text'] as String).join(' ');
   }
 
   // Each method below works on the mushaf chosen in Settings, or on [e] when a caller passes one
   // (a study plan keeps its own mushaf, whatever the setting says later).
 
   /// The page surah [s] starts on.
-  int startPage(Surah s, [MushafEdition? e]) =>
-      (e ?? edition) == MushafEdition.indopak ? _indopakSurahPage[s.id] ?? 1 : s.startPage;
+  int startPage(Surah s, [MushafEdition? e]) => _surahPage[e ?? edition]?[s.id] ?? s.startPage;
 
   /// The last page read (each mushaf keeps its own).
   int? get lastPage => prefs.getInt(_lastPageKey(edition));
@@ -319,70 +320,59 @@ class Content {
     final cache = _pages.putIfAbsent(e, () => {});
     final hit = cache[page];
     if (hit != null) return hit;
-    final data = e == MushafEdition.indopak ? await _indopakPage(page) : await _madinahPage(page);
+    final data = await _page(page, e);
     if (cache.length > 40) cache.remove(cache.keys.first);
     return cache[page] = data;
   }
 
-  Future<PageData> _indopakPage(int page) async {
+  /// Page [page] of mushaf [e]: its lines (mushaf_line) and its words (mushaf_word), each drawn by its glyph
+  /// code in the page's font (Madinah) or by its text (IndoPak).
+  Future<PageData> _page(int page, MushafEdition e) async {
     final lines = [
       for (final r in await db.rawQuery(
-        'SELECT line, line_type, is_centered, surah FROM indopak_line WHERE page = ? ORDER BY line',
-        [page],
+        'SELECT line, line_type, is_centered, surah_no FROM mushaf_line WHERE mushaf_id = ? AND page = ? ORDER BY line',
+        [e.name, page],
       ))
-        PageLine(r['line'] as int, r['line_type'] as String, r['is_centered'] == 1, r['surah'] as int?),
+        PageLine(r['line'] as int, r['line_type'] as String, r['is_centered'] == 1, r['surah_no'] as int?),
     ];
     final byLine = {for (final l in lines) l.line: l};
-    int? firstSurah;
+    int? firstSurah, firstAyah;
     for (final r in await db.rawQuery(
-      'SELECT w.key, i.text, w.surah, w.ayah, w.kind, i.line FROM indopak_word i JOIN word w USING (qul_id) '
-      'WHERE i.page = ? ORDER BY i.line, i.qul_id',
-      [page],
+      'SELECT w.surah_no, w.ayah_no, w.word_position, w.kind, m.line, m.text, m.glyph FROM mushaf_word m '
+      'JOIN word w USING (word_id) WHERE m.mushaf_id = ? AND m.page = ? ORDER BY m.line, m.word_id',
+      [e.name, page],
     )) {
-      firstSurah ??= r['surah'] as int;
-      byLine[r['line'] as int]!.words.add(
-        PageWord(r['key'] as String, r['text'] as String, r['surah'] as int, r['ayah'] as int, r['kind'] == 'ayah_end'),
-      );
-    }
-    final juz = await db.rawQuery('SELECT max(juz) j FROM indopak_juz WHERE page <= ?', [page]);
-    return PageData(page, lines, juz.first['j'] as int? ?? 1, firstSurah ?? 1, edition: MushafEdition.indopak);
-  }
-
-  Future<PageData> _madinahPage(int page) async {
-    final lines = [
-      for (final r in await db.rawQuery(
-        'SELECT line, line_type, is_centered, surah FROM mushaf_line WHERE page = ? ORDER BY line',
-        [page],
-      ))
-        PageLine(r['line'] as int, r['line_type'] as String, r['is_centered'] == 1, r['surah'] as int?),
-    ];
-    final byLine = {for (final l in lines) l.line: l};
-    for (final r in await db.rawQuery(
-      'SELECT key, glyph_v1, surah, ayah, kind, line FROM word WHERE page = ? ORDER BY line, qul_id',
-      [page],
-    )) {
+      final surah = r['surah_no'] as int, ayah = r['ayah_no'] as int;
+      firstSurah ??= surah;
+      firstAyah ??= ayah;
       byLine[r['line'] as int]!.words.add(
         PageWord(
-          r['key'] as String,
-          r['glyph_v1'] as String,
-          r['surah'] as int,
-          r['ayah'] as int,
+          '$surah:$ayah:${r['word_position']}',
+          (r['glyph'] ?? r['text']) as String,
+          surah,
+          ayah,
           r['kind'] == 'ayah_end',
         ),
       );
     }
-    final first = await db.rawQuery('SELECT juz, surah FROM ayah WHERE page = ? ORDER BY surah, ayah LIMIT 1', [page]);
-    return PageData(page, lines, first.first['juz'] as int, first.first['surah'] as int);
+    return PageData(page, lines, await _juzOf(page, firstSurah ?? 1, firstAyah ?? 1, e), firstSurah ?? 1, edition: e);
+  }
+
+  /// The juz (para) page [page] belongs to: the juz of its first ayah ([surah]:[ayah]) in mushaf [e].
+  Future<int> _juzOf(int page, int surah, int ayah, MushafEdition e) async {
+    final r = e == MushafEdition.indopak
+        ? await db.rawQuery('SELECT max(juz) j FROM indopak_juz WHERE page <= ?', [page])
+        : await db.rawQuery('SELECT juz j FROM ayah WHERE surah_no = ? AND ayah_no = ?', [surah, ayah]);
+    return r.isEmpty ? 1 : r.first['j'] as int? ?? 1;
   }
 
   /// The page ayah [surah]:[ayah] starts on; 0 if there is no such ayah.
   Future<int> pageOfAyah(int surah, int ayah, [MushafEdition? e]) async {
-    final r = (e ?? edition) == MushafEdition.indopak
-        ? await db.rawQuery(
-            'SELECT min(i.page) page FROM word w JOIN indopak_word i USING (qul_id) WHERE w.surah = ? AND w.ayah = ?',
-            [surah, ayah],
-          )
-        : await db.rawQuery('SELECT page FROM ayah WHERE surah = ? AND ayah = ?', [surah, ayah]);
+    final r = await db.rawQuery(
+      'SELECT m.page FROM word w JOIN mushaf_word m ON m.mushaf_id = ? AND m.word_id = w.word_id '
+      'WHERE w.surah_no = ? AND w.ayah_no = ? AND w.word_position = 1',
+      [(e ?? edition).name, surah, ayah],
+    );
     return r.isEmpty ? 0 : r.first['page'] as int? ?? 0;
   }
 
@@ -391,13 +381,11 @@ class Content {
     final e = edition ?? this.edition;
     final words = [
       for (final r in await db.rawQuery(
-        e == MushafEdition.indopak
-            ? 'SELECT w.key, i.text, w.kind FROM word w JOIN indopak_word i USING (qul_id) '
-                  'WHERE w.surah = ? AND w.ayah = ? ORDER BY w.position'
-            : 'SELECT key, text, kind FROM word WHERE surah = ? AND ayah = ? ORDER BY position',
-        [surah, ayah],
+        'SELECT w.word_position, w.kind, m.text FROM word w JOIN mushaf_word m '
+        'ON m.mushaf_id = ? AND m.word_id = w.word_id WHERE w.surah_no = ? AND w.ayah_no = ? ORDER BY w.word_position',
+        [e.name, surah, ayah],
       ))
-        VerseWord(r['key'] as String, r['text'] as String, r['kind'] == 'ayah_end'),
+        VerseWord('$surah:$ayah:${r['word_position']}', r['text'] as String, r['kind'] == 'ayah_end'),
     ];
     final translations = [
       for (final r in await db.rawQuery(
@@ -422,24 +410,38 @@ class Content {
       '${r['kind']}:${r['code']}': r['label'] as String,
   };
 
+  /// The id (word_id) of the Quran word [key] ('2:255:3'); null if there is none.
+  Future<int?> wordId(String key) async {
+    final p = key.split(':');
+    if (p.length != 3) return null;
+    final r = await db.rawQuery('SELECT word_id FROM word WHERE surah_no = ? AND ayah_no = ? AND word_position = ?', [
+      for (final x in p) int.tryParse(x) ?? -1,
+    ]);
+    return r.isEmpty ? null : r.first['word_id'] as int;
+  }
+
+  /// A Quran word in the Madinah (KFGQPC Hafs) text, with its analysis; or a hadith token.
   Future<WordData> word(String key) async {
     if (isHadithWord(key)) return _hadithWord(key);
-    final w = (await db.rawQuery('SELECT text FROM word WHERE key = ?', [key])).first;
+    final id = await wordId(key);
+    final w = (await db.rawQuery("SELECT text FROM mushaf_word WHERE mushaf_id = 'madinah' AND word_id = ?", [
+      id,
+    ])).first;
     final labels = await _qacLabels();
     final segments = [
       for (final r in await db.rawQuery(
         'SELECT m.segment_type, m.pos, m.form_ar, m.features, l.lemma_ar, t.root_ar FROM morph m '
         'LEFT JOIN lemma l ON l.lemma_bw = m.lemma_bw LEFT JOIN root t ON t.root_bw = m.root_bw '
-        'WHERE m.word_key = ? ORDER BY m.segment_no',
-        [key],
+        'WHERE m.word_id = ? ORDER BY m.segment_no',
+        [id],
       ))
         _segment(r, labels),
     ];
     final roots = [
       for (final r in await db.rawQuery(
         'SELECT w.root, t.root_ar, w.source, w.is_primary FROM word_root w LEFT JOIN root t ON t.root_bw = w.root '
-        'WHERE w.word_key = ? ORDER BY w.is_primary DESC',
-        [key],
+        'WHERE w.word_id = ? ORDER BY w.is_primary DESC',
+        [id],
       ))
         (r['root'] as String, (r['root_ar'] as String?) ?? '', r['source'] as String, r['is_primary'] == 1),
     ];
@@ -752,8 +754,8 @@ class Content {
     final main = !isHadithWord(wordKey)
         ? await lane.rawQuery(
             'SELECT w.rule, $cols JOIN lane_word_link w ON w.segment_id = s.id '
-            'WHERE w.word_key = ? ORDER BY w.segment_no, w.rank',
-            [wordKey],
+            'WHERE w.word_id = ? ORDER BY w.segment_no, w.rank',
+            [await wordId(wordKey)],
           )
         : hadithWord?.analysis == null
         ? const <Map<String, Object?>>[]

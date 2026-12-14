@@ -110,18 +110,19 @@ class SampleRun(unittest.TestCase):
         with (common.SAMPLES_DIR / t03.QAC_FILE).open(encoding="utf-8") as f:
             qac_rows = sum(1 for line in f if line.startswith("("))
         self.assertEqual(self.q("SELECT count(*) FROM morph")[0][0], qac_rows)
-        self.assertEqual(self.q("SELECT count(DISTINCT word_key) FROM morph")[0][0],
+        self.assertEqual(self.q("SELECT count(DISTINCT word_id) FROM morph")[0][0],
                          self.q("SELECT count(*) FROM word WHERE kind = 'word'")[0][0])
 
     def test_word_map_applied_at_2_181(self):
-        rows = self.q("SELECT word_key, segment_no, qac_location, pos FROM morph "
+        rows = self.q("SELECT w.surah_no || ':' || w.ayah_no || ':' || w.word_position, segment_no, qac_location, pos "
+                      "FROM morph JOIN word w USING (word_id) "
                       "WHERE qac_location IN ('2:181:3:1', '2:181:3:2', '2:181:4:1')")
         self.assertEqual(sorted(rows), [("2:181:3", 1, "2:181:3:1", "T"),
                                         ("2:181:4", 1, "2:181:3:2", "SUB"),
                                         ("2:181:5", 1, "2:181:4:1", "V")])
 
     def test_bismillah(self):
-        self.assertEqual(self.q("SELECT root FROM word_root WHERE word_key = '1:1:1'"), [("smw",)])
+        self.assertEqual(self.q("SELECT root FROM word_root WHERE word_id = 1"), [("smw",)])
         root_ar = self.q("SELECT root_ar FROM root WHERE root_bw = 'smw'")[0][0]
         self.assertEqual(root_ar, "".join(map(chr, (0x0633, 0x0645, 0x0648))))
         lemma = self.q("SELECT lemma_ar, lemma_bare FROM lemma WHERE lemma_bw = '{som'")[0]

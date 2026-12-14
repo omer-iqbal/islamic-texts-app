@@ -126,10 +126,10 @@ See code/docs/lane-linking-review.md for the measured effect of each rule.
 
 Reads (content.sqlite, built by 03 and 05)
     root(root_bw, root_ar)                     QAC roots
-    word_root(word_key, root, source, ...)     QAC rows only, for word counts
+    word_root(word_id, root, source, ...)      QAC rows only, for word counts
     dict_entry_root(entry_id, root_bw, root_ar, is_quasi)
     dict_segment(id, entry_id, seq, itype, headword_bw, headword_ar, body_html)
-    morph(word_key, segment_no, segment_type, pos, form_ar, features, lemma_bw, root_bw)
+    morph(word_id, segment_no, segment_type, pos, form_ar, features, lemma_bw, root_bw)
     lemma(lemma_bw, lemma_ar)
 and data/overrides/lane_entry_roots.csv (reviewed roots of misfiled entries),
     data/overrides/lane_word_overrides.csv (reviewed passages of some lemmas)
@@ -151,7 +151,8 @@ Writes
     lane_root_link(root_bw, entry_id, segment_id, rule, lane_key)
         one row per linked (QAC root, Lane entry); segment_id is set only
         for bare_root_passage links
-    lane_word_link(word_key, segment_no, segment_id, rule, rank, sense)
+    lane_word_link(word_id, segment_no, segment_id, rule, rank, sense)
+                                               (the word's key s:a:w in reports and overrides)
         one row per (word stem, passage); rank orders several passages;
         sense is Lane's sense label (A2) where the app should open the
         passage, from a word override; NULL: its start
@@ -184,7 +185,7 @@ import common  # noqa: E402
 from arabic import BUCKWALTER  # noqa: E402
 
 SCRIPT = "07_lane_links.py"
-VERSION = "1.8"
+VERSION = "1.9"
 ENTRY_ROOTS_FILE = common.OVERRIDES_DIR / "lane_entry_roots.csv"
 WORD_OVERRIDES_FILE = common.OVERRIDES_DIR / "lane_word_overrides.csv"
 
@@ -919,9 +920,10 @@ def load(db: Path, overrides: Path = ENTRY_ROOTS_FILE):
         stems = [Stem(k, n, pos or "", (f or "").split("|"), lb or "", lemma_ar(lb, (f or "").split("|")), r,
                       fa or "")
                  for k, n, pos, f, lb, r, fa in con.execute(
-                     "SELECT word_key, segment_no, pos, features, lemma_bw, root_bw, form_ar FROM morph "
-                     "WHERE segment_type = 'STEM' AND root_bw IS NOT NULL AND root_bw <> '' "
-                     "ORDER BY word_key, segment_no")]
+                     "SELECT w.surah_no || ':' || w.ayah_no || ':' || w.word_position k, m.segment_no, m.pos, "
+                     "m.features, m.lemma_bw, m.root_bw, m.form_ar FROM morph m JOIN word w USING (word_id) "
+                     "WHERE m.segment_type = 'STEM' AND m.root_bw IS NOT NULL AND m.root_bw <> '' "
+                     "ORDER BY k, m.segment_no")]
     finally:
         con.close()
     empty = [n for n, v in (("root", roots), ("word_root (QAC)", words), ("dict_entry_root", lane),
@@ -993,7 +995,7 @@ def run(db: Path, reports: Path, partial: bool) -> int:
                 CREATE INDEX lane_root_link_root ON lane_root_link(root_bw);
                 DROP TABLE IF EXISTS lane_word_link;
                 CREATE TABLE lane_word_link (
-                    word_key   TEXT NOT NULL,      -- s:a:w
+                    word_id    INTEGER NOT NULL REFERENCES word (word_id),
                     segment_no INTEGER NOT NULL,   -- morph.segment_no of the stem
                     segment_id INTEGER NOT NULL,   -- dict_segment.id, the passage
                     rule       TEXT NOT NULL CHECK (rule IN ('verb_form', 'verb_headword', 'headword',
@@ -1001,8 +1003,7 @@ def run(db: Path, reports: Path, partial: bool) -> int:
                                'in_passage_text', 'override')),
                     rank       INTEGER NOT NULL,   -- 1 = first of several passages
                     sense      TEXT,               -- Lane's sense label (A2) to open the passage at; NULL: its start
-                    PRIMARY KEY (word_key, segment_no, segment_id));
-                CREATE INDEX lane_word_link_word ON lane_word_link(word_key);
+                    PRIMARY KEY (word_id, segment_no, segment_id));
                 DROP TABLE IF EXISTS lane_passage_ref;
                 CREATE TABLE lane_passage_ref (
                     segment_id     INTEGER NOT NULL,   -- the passage that says "see ..."
@@ -1014,7 +1015,8 @@ def run(db: Path, reports: Path, partial: bool) -> int:
                     PRIMARY KEY (segment_id, ref_segment_id));
             """)
             con.executemany("INSERT INTO lane_root_link VALUES (?,?,?,?,?)", res.links)
-            con.executemany("INSERT INTO lane_word_link VALUES (?,?,?,?,?,?)", word_rows)
+            ids = dict(con.execute("SELECT surah_no || ':' || ayah_no || ':' || word_position, word_id FROM word"))
+            con.executemany("INSERT INTO lane_word_link VALUES (?,?,?,?,?,?)", [(ids[r[0]], *r[1:]) for r in word_rows])
             con.executemany("INSERT INTO lane_passage_ref VALUES (?,?,?,?,?)", ref_rows)
             root = common.PROJECT_ROOT if db.resolve().is_relative_to(common.PROJECT_ROOT) else db.parent
             sources = [db] + [f for f in [ENTRY_ROOTS_FILE, WORD_OVERRIDES_FILE]

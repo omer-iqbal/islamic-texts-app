@@ -43,7 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "08_translations_import.py"
-VERSION = "1.0"
+VERSION = "1.1"
 
 TANZIL_DIR = Path("tanzil")
 FILE_NAME = re.compile(r"^([a-z]{2,3})\.([a-z0-9_]+)\.xml$")
@@ -83,7 +83,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
         print(f"Missing input: {db if not db.exists() else raw / TANZIL_DIR}" + (" (run 01 first)" if not db.exists() else ""))
         return 1
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
-    keys = {(s, a) for s, a in con.execute("SELECT surah, ayah FROM ayah")}
+    keys = {(s, a) for s, a in con.execute("SELECT surah_no, ayah_no FROM ayah")}
     con.close()
     licenses = load_licenses(license_file)
 

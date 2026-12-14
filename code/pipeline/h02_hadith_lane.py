@@ -124,7 +124,7 @@ def _load_path(name: str, path: Path):
 hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
 
 SCRIPT = "h02_hadith_lane.py"
-VERSION = "1.7"
+VERSION = "1.8"
 REPORT = "h02_hadith_lane.md"
 SAMPLE = "h02_link_sample.tsv"
 SEED = 20261211
@@ -328,20 +328,20 @@ def analyse_hadith(job: tuple[str, list[str], list[bool]]) -> tuple[str, list, C
 def load_quran(con: sqlite3.Connection):
     lemmas = dict(con.execute("SELECT lemma_bw, lemma_ar FROM lemma"))
     roots = dict(con.execute("SELECT root_bw, root_ar FROM root"))
-    segs: dict[str, list[tuple]] = defaultdict(list)
+    segs: dict[int, list[tuple]] = defaultdict(list)
     for k, n, st, pos, form, lb, rb, f in con.execute(
-            "SELECT word_key, segment_no, segment_type, pos, form_ar, lemma_bw, root_bw, features FROM morph "
-            "ORDER BY word_key, segment_no"):
+            "SELECT word_id, segment_no, segment_type, pos, form_ar, lemma_bw, root_bw, features FROM morph "
+            "ORDER BY word_id, segment_no"):
         segs[k].append((n, st, pos, form, lb or None, rb or None, f or ""))
-    links: dict[tuple[str, int], tuple] = defaultdict(tuple)
-    for k, n, sid in con.execute("SELECT word_key, segment_no, segment_id FROM lane_word_link ORDER BY rank"):
+    links: dict[tuple[int, int], tuple] = defaultdict(tuple)
+    for k, n, sid in con.execute("SELECT word_id, segment_no, segment_id FROM lane_word_link ORDER BY rank"):
         links[(k, n)] += (sid,)
     usable = []
     for strip in (False, True):
         by_form: dict[str, set] = defaultdict(set)
         link_sets: dict[str, set] = defaultdict(set)
-        first_word: dict[str, str] = {}
-        for k, text in con.execute("SELECT key, text FROM word WHERE kind = 'word' ORDER BY rowid"):
+        first_word: dict[str, int] = {}
+        for k, text in con.execute("SELECT word_id, text FROM word WHERE kind = 'word' ORDER BY word_id"):
             f = caseless(hlr.norm(text)) if strip else hlr.norm(text)
             st = [s for s in segs.get(k, []) if s[1] == "STEM"]
             if strip and not all(s[2] in DECLINABLE for s in st):
@@ -568,7 +568,7 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR) -> int:
     stats["tokens"] = sum(len(v) for v in hadith.values())
     stats["tokens: Quran form"] = len(quran_tok)
 
-    def add_quran(k: str, p: int, w: str, src: str) -> None:
+    def add_quran(k: str, p: int, w: int, src: str) -> None:
         for n, st, pos, form, lb, rb, f in qsegs[w]:
             if src == QURAN_CASELESS:   # the token's case or mood is not the Quran word's
                 f = "|".join(x for x in f.split("|") if not CASE_FEATURES.match(x))

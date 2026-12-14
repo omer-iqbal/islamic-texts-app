@@ -29,7 +29,8 @@ Reads
     data/raw/fonts/Indopak Nastaleeq font.ttf
 
 Checks (any failure: exit code 1, assets left as they were)
-    every word has page, line and glyph_v1 (script 10 ran);
+    every word is placed in each mushaf, with a V1 glyph code in the Madinah
+    mushaf (scripts 10 and 12 ran);
     the zip holds exactly p1.ttf..p604.ttf, each a TrueType/OpenType file;
     the IndoPak font is a TrueType/OpenType file;
     every table copied has the row count of its source.
@@ -68,16 +69,20 @@ SURAH_FONTS = {
     Path("fonts") / "surah-name-v2.ttf": "surah_header.ttf",  # "surah" + name: Mushaf page headers
 }
 PAGES = 604
+MUSHAFS = ("madinah", "indopak")  # the app draws these (MushafEdition)
 FONT_MAGIC = (b"\x00\x01\x00\x00", b"OTTO", b"true")
 
 # table -> columns copied (None: all columns)
 TABLES: dict[str, list[str] | None] = {
     "surah": None,
     "surah_name": None,
-    "ayah": ["surah", "ayah", "key", "text", "page", "juz", "hizb_quarter", "ruku", "sajda"],
-    "word": ["key", "qul_id", "surah", "ayah", "position", "kind", "text", "page", "line", "glyph_v1"],
+    "ayah": ["surah_no", "ayah_no", "sajda", "juz", "hizb_quarter", "ruku"],
+    "word": ["word_id", "surah_no", "ayah_no", "word_position", "kind"],
+    "mushaf": None,  # every mushaf's pages, lines and text (10_layout.py, 12_indopak_layout.py)
+    "mushaf_name": None,
+    "mushaf_word": None,
     "mushaf_line": None,
-    "morph": ["word_key", "segment_no", "segment_type", "pos", "form_ar", "lemma_bw", "root_bw", "features"],
+    "morph": ["word_id", "segment_no", "segment_type", "pos", "form_ar", "lemma_bw", "root_bw", "features"],
     "lemma": ["lemma_bw", "lemma_ar"],
     "root": None,
     "word_root": None,
@@ -88,8 +93,6 @@ TABLES: dict[str, list[str] | None] = {
     "hadith_collection": None,  # the home screen lists the collections before hadith.sqlite is copied
     "division": None,  # reading units of the Contextual reading view, by 11_divisions.py
     "division_unit": None,
-    "indopak_word": None,  # IndoPak mushaf (610 pages), by 12_indopak_layout.py
-    "indopak_line": None,
     "indopak_juz": None,
 }
 # hadith.sqlite: the collections' text, numbers, words and analysis (h01, h02), copied in the background
@@ -294,13 +297,16 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True) -> int:
         errors.append(f"IndoPak font: {INDOPAK_FONT.as_posix()} is not a TrueType/OpenType file")
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     try:
-        cols = {r[1] for r in con.execute("PRAGMA table_info(word)")}
-        if "glyph_v1" not in cols:
-            errors.append("content: word.glyph_v1 missing (run 10_layout.py)")
-        elif con.execute("SELECT count(*) FROM word WHERE page IS NULL OR line IS NULL "
-                         "OR glyph_v1 IS NULL").fetchone()[0]:
-            errors.append("content: words without page, line or glyph code (run 10_layout.py)")
         present = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        if {"mushaf", "mushaf_word", "word"} <= present:
+            for m in MUSHAFS:
+                placed = con.execute("SELECT count(*) FROM word JOIN mushaf_word USING (word_id) "
+                                     "WHERE mushaf_id = ?", (m,)).fetchone()[0]
+                if placed != con.execute("SELECT count(*) FROM word").fetchone()[0]:
+                    errors.append(f"content: mushaf {m}: not every word is placed (run its layout script)")
+            if con.execute("SELECT count(*) FROM mushaf_word WHERE mushaf_id = 'madinah' "
+                           "AND glyph IS NULL").fetchone()[0]:
+                errors.append("content: Madinah words without a V1 glyph code (run 10_layout.py)")
     finally:
         con.close()
     tables = dict(TABLES, **HADITH_TABLES, **(LANE_TABLES if lane else {}),

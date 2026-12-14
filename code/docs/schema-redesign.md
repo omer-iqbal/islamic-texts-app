@@ -2,9 +2,8 @@
 
 **Status:** reviewed by the user on 2026-12-15 in the Claude Doc
 https://claude.ai/artifact/QaPBVecBJXxNFpBna38uA2 (four decisions, below).
-Nothing below is built. It touches most pipeline scripts and the app's
-queries, so it is built in its own session, when no other session works in
-those files.
+It is being built in phases on `main`: see "Build plan" and its
+"Progress" note at the end.
 
 ## The goal
 
@@ -269,3 +268,10 @@ half-moved schema. The phone check (`check.ps1 -Phone`) runs once at the end.
 Each phase also compares the full row counts of every table and every
 pipeline report with the run before, and explains any change in its
 commit message.
+
+**Progress.** Phase 1 is built (commit f290c5b). Phases 2 and 3 were built
+as one commit: once `word.key` goes, every mushaf query has to be rewritten
+anyway, so moving them separately would have rewritten the app's queries
+twice. The old columns were checked row by row against the new tables
+(word, both mushafs' words and lines, surah start pages, ayah pages, morph,
+word_root, lane_word_link): all equal.

@@ -76,8 +76,8 @@ class RukuOnly(unittest.TestCase):
         self.assertEqual(self.q("""
             SELECT count(*) FROM ayah a LEFT JOIN division_unit u
               ON u.division_id = 'ruku' AND u.seq = a.ruku
-             AND (a.surah, a.ayah) >= (u.first_surah, u.first_ayah)
-             AND (a.surah, a.ayah) <= (u.last_surah, u.last_ayah)
+             AND (a.surah_no, a.ayah_no) >= (u.first_surah, u.first_ayah)
+             AND (a.surah_no, a.ayah_no) <= (u.last_surah, u.last_ayah)
              WHERE u.seq IS NULL"""), [(0,)])
         n = self.q("SELECT count(DISTINCT ruku) FROM ayah")[0][0]
         self.assertEqual(self.q("SELECT unit_count FROM division"), [(n,)])
@@ -117,7 +117,7 @@ class CsvDivision(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.q("SELECT id, sort, unit_count FROM division ORDER BY sort"),
                          [("ruku", 0, self.q("SELECT count(DISTINCT ruku) FROM ayah")[0][0]), ("scholar_x", 1, 4)])
-        last = self.q("SELECT surah, ayah FROM ayah ORDER BY surah DESC, ayah DESC LIMIT 1")[0]
+        last = self.q("SELECT surah_no, ayah_no FROM ayah ORDER BY surah_no DESC, ayah_no DESC LIMIT 1")[0]
         self.assertEqual(self.q("SELECT seq, first_surah, first_ayah, last_surah, last_ayah, title FROM division_unit "
                                 "WHERE division_id = 'scholar_x' ORDER BY seq"),
                          [(1, 1, 1, 1, 7, None), (2, 2, 1, 2, 39, None), (3, 2, 40, 2, 141, "Bani Israil"),

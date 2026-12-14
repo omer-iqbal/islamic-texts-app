@@ -10,7 +10,8 @@ Reads
     tarteel/qpc-v1-15-lines.db        V1 layout (raw): one row per line with
                                       line type, centring and first/last word id
     tarteel/qpc-v1-glyph-codes-wbw.db V1 glyph codes (raw): one row per word id
-    output/content/content.sqlite     word, ayah (built by 01)
+    tanzil/quran-data.xml             Tanzil's metadata: each ayah's page (cross-check)
+    output/content/content.sqlite     word (built by 01)
 
 Checks (any failure: exit code 1, nothing written)
     info      604 pages of 15 lines (sample run: pages 1..n)
@@ -23,17 +24,17 @@ Checks (any failure: exit code 1, nothing written)
               (ayah-end markers included); no id the word table lacks
     headers   surahs appear in order, each header followed by a basmala
               (except surahs 1 and 9) and then that surah's first word
-    pages     every ayah starts on the page 01 stored from Tanzil's metadata
+    pages     every ayah starts on the page Tanzil's metadata gives
     glyphs    one row per word id of the word table, no more; its location,
               surah, ayah and word number equal our word key; code not empty
 
-Writes
-    word.page, word.line            for every word
-    word.glyph_v1                   for every word (column added if missing)
-    mushaf_line(page, line, line_type, is_centered, surah,
-                first_word_key, last_word_key)       one row per layout line
-    index word_page_line on word(page, line, qul_id): one page's words in
-    reading order without a scan
+Writes (the rows of mushaf 'madinah' only; tables in quran_schema.py)
+    mushaf, mushaf_name             the mushaf: 604 pages of 15 lines, font qpc_v1
+    mushaf_word(mushaf_id, word_id, page, line, text, glyph)
+                                    every word: its page and line, its KFGQPC
+                                    Hafs text (word.text) and its V1 glyph code
+    mushaf_line(mushaf_id, page, line, line_type, is_centered, surah_no,
+                first_word_id, last_word_id)      one row per layout line
 
 Reports
     output/reports/10_layout.md     counts and keys only (no text)
@@ -56,12 +57,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import quran_schema  # noqa: E402
+
+t01 = common.load_script("01_text_import.py")
 
 SCRIPT = "10_layout.py"
-VERSION = "1.1"
+VERSION = "2.0"
 
 LAYOUT_DB = Path("tarteel") / "qpc-v1-15-lines.db"
 GLYPH_DB = Path("tarteel") / "qpc-v1-glyph-codes-wbw.db"
+MUSHAF = ("madinah", 604, 15, "qpc_v1")  # mushaf_id, pages, lines per page, font
+# provenance names of the tables and columns before 2.0 (word.page, word.glyph_v1, mushaf_line)
+OLD_PROVENANCE = ["mushaf_line", "word.page_line", "word.glyph_v1"]
+NAMES = [("en", "Madinah (Uthmani)", 1)]
 PAGES = 604
 LINES_PER_PAGE = 15
 SHORT_PAGES = {1: 8, 2: 8}
@@ -95,7 +103,7 @@ class Result:
     errors: list[str] = field(default_factory=list)
     checks: list[str] = field(default_factory=list)
     stats: Counter = field(default_factory=Counter)
-    place: dict[int, tuple[int, int]] = field(default_factory=dict)  # qul_id -> (page, line)
+    place: dict[int, tuple[int, int]] = field(default_factory=dict)  # word_id -> (page, line)
 
 
 def _int(value) -> int | None:
@@ -156,15 +164,21 @@ def check_glyphs(rows: list[tuple], words: dict[int, Word], res: Result) -> dict
     return glyphs
 
 
-def load_content(db: Path) -> tuple[dict[int, Word], dict[tuple[int, int], int]]:
+def load_content(db: Path, raw: Path) -> tuple[dict[int, Word], dict[tuple[int, int], int], dict[int, str]]:
+    """The words (word_id -> Word), the page each of their ayahs starts on in Tanzil's metadata,
+    and each word's KFGQPC Hafs text."""
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     try:
-        words = {qid: Word(k, s, a, p, kind) for qid, k, s, a, p, kind in con.execute(
-            "SELECT qul_id, key, surah, ayah, position, kind FROM word")}
-        pages = {(s, a): p for s, a, p in con.execute("SELECT surah, ayah, page FROM ayah")}
+        words, text = {}, {}
+        for q, s, a, p, kind, t in con.execute(
+                "SELECT word_id, surah_no, ayah_no, word_position, kind, text FROM word"):
+            words[q] = Word(f"{s}:{a}:{p}", s, a, p, kind)
+            text[q] = t
     finally:
         con.close()
-    return words, pages
+    ayahs = {(w.surah, w.ayah) for w in words.values()}
+    pages = {k: v["page"] for k, v in t01.tanzil_positions(raw).items() if k in ayahs}
+    return words, pages, text
 
 
 def check(info: tuple | None, lines: list[Line], words: dict[int, Word],
@@ -299,12 +313,12 @@ def per_line_counts(lines: list[Line]) -> list[int]:
 def run(raw: Path, db: Path, reports: Path, partial: bool) -> int:
     layout_path, glyph_path = raw / LAYOUT_DB, raw / GLYPH_DB
     print(f"{SCRIPT} v{VERSION} ({'samples' if partial else 'raw'})")
-    for p, hint in ((layout_path, ""), (glyph_path, ""), (db, " (run 01 first)")):
+    for p, hint in ((layout_path, ""), (glyph_path, ""), (raw / t01.METADATA_XML, ""), (db, " (run 01 first)")):
         if not p.exists():
             print(f"  FAIL missing input {p}{hint}")
             return 1
     info, lines = load_layout(layout_path)
-    words, ayah_pages = load_content(db)
+    words, ayah_pages, text = load_content(db, raw)
     res = check(info, lines, words, ayah_pages, partial)
     glyphs = check_glyphs(load_glyphs(glyph_path), words, res)
     if res.errors:
@@ -313,42 +327,31 @@ def run(raw: Path, db: Path, reports: Path, partial: bool) -> int:
         print("Nothing written.")
         return 1
 
-    key = {qid: w.key for qid, w in words.items()}
+    mushaf_id = MUSHAF[0]
     con = common.connect(db)
     try:
+        quran_schema.ensure(con, ["mushaf", "mushaf_name", "mushaf_word", "mushaf_line"])
         with con:
-            con.executescript("""
-                DROP TABLE IF EXISTS mushaf_line;
-                CREATE TABLE mushaf_line (
-                    page           INTEGER NOT NULL,
-                    line           INTEGER NOT NULL,
-                    line_type      TEXT NOT NULL CHECK (line_type IN ('ayah', 'surah_name', 'basmallah')),
-                    is_centered    INTEGER NOT NULL,
-                    surah          INTEGER,        -- surah_name lines only
-                    first_word_key TEXT,           -- ayah lines only
-                    last_word_key  TEXT,
-                    PRIMARY KEY (page, line)) WITHOUT ROWID;
-                DROP INDEX IF EXISTS word_page_line;
-            """)
-            con.executemany("INSERT INTO mushaf_line VALUES (?,?,?,?,?,?,?)", [
-                (ln.page, ln.line, ln.kind, ln.centered, ln.surah,
-                 key[ln.first] if ln.first is not None else None,
-                 key[ln.last] if ln.last is not None else None) for ln in lines])
-            if "glyph_v1" not in {r[1] for r in con.execute("PRAGMA table_info(word)")}:
-                con.execute("ALTER TABLE word ADD COLUMN glyph_v1 TEXT")  # V1 page-font code, by 10_layout.py
-            con.execute("UPDATE word SET page = NULL, line = NULL, glyph_v1 = NULL")
-            con.executemany("UPDATE word SET page = ?, line = ?, glyph_v1 = ? WHERE qul_id = ?",
-                            [(p, n, glyphs[q], q) for q, (p, n) in res.place.items()])
-            con.execute("CREATE INDEX word_page_line ON word(page, line, qul_id)")
-            unplaced = con.execute("SELECT count(*) FROM word WHERE page IS NULL OR line IS NULL "
-                                   "OR glyph_v1 IS NULL").fetchone()[0]
-            if unplaced:
-                raise RuntimeError(f"{unplaced} words left without page, line or glyph code")
+            con.execute("DELETE FROM mushaf_word WHERE mushaf_id = ?", (mushaf_id,))
+            con.execute("DELETE FROM mushaf_line WHERE mushaf_id = ?", (mushaf_id,))
+            con.execute("DELETE FROM mushaf_name WHERE mushaf_id = ?", (mushaf_id,))
+            con.execute("INSERT INTO mushaf VALUES (?,?,?,?) ON CONFLICT (mushaf_id) DO UPDATE SET "
+                        "page_count = excluded.page_count, lines_per_page = excluded.lines_per_page, "
+                        "font = excluded.font", MUSHAF)
+            con.executemany("INSERT INTO mushaf_name VALUES (?,?,?,?)", [(mushaf_id, *n) for n in NAMES])
+            con.executemany("INSERT INTO mushaf_line VALUES (?,?,?,?,?,?,?,?)", [
+                (mushaf_id, ln.page, ln.line, ln.kind, ln.centered, ln.surah, ln.first, ln.last) for ln in lines])
+            con.executemany("INSERT INTO mushaf_word VALUES (?,?,?,?,?,?)",
+                            [(mushaf_id, q, p, n, text[q], glyphs[q]) for q, (p, n) in sorted(res.place.items())])
+            placed = con.execute("SELECT count(*) FROM mushaf_word WHERE mushaf_id = ?", (mushaf_id,)).fetchone()[0]
+            if placed != len(words):
+                raise RuntimeError(f"{placed} words placed of {len(words)}")
             con.execute("ANALYZE")
-            common.record_provenance(con, ["word.page_line", "mushaf_line"], [layout_path],
+            common.record_provenance(con, ["mushaf.madinah", "mushaf_line.madinah", "mushaf_word.madinah.page_line"], [layout_path],
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
-            common.record_provenance(con, ["word.glyph_v1"], [glyph_path],
+            common.record_provenance(con, ["mushaf_word.madinah.glyph"], [glyph_path],
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
+            con.executemany("DELETE FROM provenance WHERE table_name = ?", [(t,) for t in OLD_PROVENANCE])
     except RuntimeError as e:
         print(f"  FAIL {e}")
         print("Nothing written.")
@@ -383,9 +386,9 @@ def write_report(reports: Path, res: Result, info: tuple, counts: list[int],
         *[f"| words per ayah line, {name} (ayah-end markers count as words) | {v:g} |" for name, v in words_per_line],
         "",
         "## Written", "",
-        "- `word.page`, `word.line`, `word.glyph_v1` for every word",
-        "- `mushaf_line`: one row per layout line (type, centring, surah for headers, first and last word key)",
-        "- index `word_page_line` on `word(page, line, qul_id)`", "",
+        "- `mushaf`, `mushaf_name`: the row of mushaf `madinah`",
+        "- `mushaf_word`: page, line, KFGQPC Hafs text and V1 glyph code for every word (mushaf `madinah`)",
+        "- `mushaf_line`: one row per layout line (type, centring, surah for headers, first and last word id)", "",
         "## Sources", "", "| File | SHA-256 |", "| --- | --- |",
         f"| `{LAYOUT_DB.as_posix()}` | `{common.sha256_of(layout_path)}` |",
         f"| `{GLYPH_DB.as_posix()}` | `{common.sha256_of(glyph_path)}` |",

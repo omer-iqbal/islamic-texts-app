@@ -23,6 +23,7 @@ sys.path.insert(0, str(PIPELINE))
 
 import arabic  # noqa: E402
 import common  # noqa: E402
+import quran_schema  # noqa: E402
 
 
 def load_script(filename: str, name: str):
@@ -210,40 +211,93 @@ class SampleRun(unittest.TestCase):
         self.assertEqual(self.q("SELECT COUNT(*) FROM surah_name"), [(6,)])
 
     def test_surah_rows(self):
-        self.assertEqual(self.q("SELECT id, ayah_count, revelation_type, start_page FROM surah ORDER BY id"),
-                         [(1, 7, "meccan", 1), (2, 286, "medinan", 2)])
+        self.assertEqual(self.q("SELECT surah_no, ayah_count, revelation_type FROM surah ORDER BY surah_no"),
+                         [(1, 7, "meccan"), (2, 286, "medinan")])
 
     def test_positions_from_metadata(self):
         # Starts in quran-data.xml: page 3 at 2:6, juz 2 at 2:142, quarter 2 at 2:26, ruku 3 at 2:8.
-        row = lambda k: self.q("SELECT page, juz, hizb_quarter, ruku FROM ayah WHERE key=?", k)[0]
-        self.assertEqual(row("2:5"), (2, 1, 1, 2))
-        self.assertEqual(row("2:6"), (3, 1, 1, 2))
-        self.assertEqual(row("2:8")[3], 3)
-        self.assertEqual(row("2:26")[2], 2)
-        self.assertEqual(row("2:141")[1], 1)
-        self.assertEqual(row("2:142")[1], 2)
-        self.assertEqual(row("2:286"), (49, 3, 20, 41))  # ruku is numbered across the Quran
+        row = lambda k: self.q("SELECT juz, hizb_quarter, ruku FROM ayah WHERE surah_no || ':' || ayah_no = ?", k)[0]
+        self.assertEqual(row("2:5"), (1, 1, 2))
+        self.assertEqual(row("2:8")[2], 3)
+        self.assertEqual(row("2:26")[1], 2)
+        self.assertEqual(row("2:141")[0], 1)
+        self.assertEqual(row("2:142")[0], 2)
+        self.assertEqual(row("2:286"), (3, 20, 41))  # ruku is numbered across the Quran
+        # The page is not stored (each mushaf has its own pages); tanzil_positions() gives Tanzil's.
+        pos = text_import.tanzil_positions(common.SAMPLES_DIR)
+        self.assertEqual((pos[(2, 5)]["page"], pos[(2, 6)]["page"], pos[(2, 286)]["page"]), (2, 3, 49))
+        self.assertEqual(len(pos), 6236)
         self.assertEqual(self.q("SELECT COUNT(*) FROM ayah WHERE sajda IS NOT NULL"), [(0,)])
 
     def test_tanzil_text_stored_verbatim(self):
         root = ET.parse(common.SAMPLES_DIR / text_import.TANZIL_XML).getroot()
         expected = {f"{s.get('index')}:{a.get('index')}": a.get("text") for s in root for a in s}
-        stored = dict(self.q("SELECT key, text_tanzil FROM ayah"))
+        stored = dict(self.q("SELECT surah_no || ':' || ayah_no, text_tanzil FROM ayah"))
         self.assertEqual(stored, expected)
 
-    def test_display_text_is_kfgqpc_words_joined(self):
+    def test_word_text_is_kfgqpc_verbatim(self):
         src = common.open_raw_sqlite(common.SAMPLES_DIR / text_import.KFGQPC_DB)
         words = src.execute("SELECT surah, ayah, word, text FROM words ORDER BY id").fetchall()
         src.close()
-        by_ayah: dict[str, list[str]] = {}
-        for s, a, _, t in words:
-            by_ayah.setdefault(f"{s}:{a}", []).append(t)
-        expected = {k: " ".join(v[:-1]) for k, v in by_ayah.items()}
-        self.assertEqual(dict(self.q("SELECT key, text FROM ayah")), expected)
+        self.assertEqual(self.q("SELECT surah_no, ayah_no, word_position, text FROM word ORDER BY word_id"), words)
 
     def test_ayah_end_rows(self):
-        self.assertEqual(self.q("SELECT key, qul_id, position, text_norm FROM word WHERE key='1:1:5'"),
-                         [("1:1:5", 5, 5, "")])
+        self.assertEqual(self.q("SELECT word_id, word_position, kind, text_norm FROM word "
+                                "WHERE surah_no = 1 AND ayah_no = 1 AND word_position = 5"),
+                         [(5, 5, "ayah_end", "")])
+
+    def test_keys_declared(self):
+        """word_id is the primary key; (surah_no, ayah_no, word_position) is unique."""
+        self.assertEqual(self.q("SELECT name FROM pragma_table_info('word') WHERE pk > 0"), [("word_id",)])
+        uniques = [[c for (c,) in self.q(f"SELECT name FROM pragma_index_info('{i}')")]
+                   for (i,) in self.q("SELECT name FROM pragma_index_list('word') WHERE \"unique\" AND origin = 'u'")]
+        self.assertEqual(uniques, [["surah_no", "ayah_no", "word_position"]])
+
+    def test_rerun_keeps_rows_that_point_at_words(self):
+        """A second run rebuilds the words under rows of other tables that point at them."""
+        con = sqlite3.connect(self.db)
+        try:
+            quran_schema.ensure(con, ["mushaf", "mushaf_word"])
+            with con:
+                con.execute("INSERT INTO mushaf VALUES ('m', 1, 15, 'f')")
+                con.execute("INSERT INTO mushaf_word VALUES ('m', 5, 1, 1, 'x', NULL)")
+        finally:
+            con.close()
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = text_import.run(common.SAMPLES_DIR, self.db, self.reports, partial=True)
+            self.assertEqual(code, 0)
+            self.assertEqual(self.q("SELECT count(*) FROM word"), [(6439,)])
+        finally:
+            con = sqlite3.connect(self.db)
+            with con:
+                con.execute("DELETE FROM mushaf_word")
+                con.execute("DELETE FROM mushaf")
+            con.close()
+
+    def test_rerun_fails_when_a_row_points_at_no_word(self):
+        con = sqlite3.connect(self.db)
+        try:
+            quran_schema.ensure(con, ["mushaf", "mushaf_word"])
+            con.execute("PRAGMA foreign_keys = OFF")
+            with con:
+                con.execute("INSERT INTO mushaf VALUES ('m', 1, 15, 'f')")
+                con.execute("INSERT INTO mushaf_word VALUES ('m', 999999, 1, 1, 'x', NULL)")
+        finally:
+            con.close()
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = text_import.run(common.SAMPLES_DIR, self.db, self.reports, partial=True)
+            self.assertEqual(code, 1)
+            self.assertIn("foreign keys: 1 rows of mushaf_word -> word", out.getvalue())
+            self.assertEqual(self.q("SELECT count(*) FROM word"), [(6439,)])  # the earlier rows stay
+        finally:
+            con = sqlite3.connect(self.db)
+            with con:
+                con.execute("DELETE FROM mushaf_word")
+                con.execute("DELETE FROM mushaf")
+            con.close()
 
     def test_every_word_matches_tanzil(self):
         with (self.reports / "01_text_differences.csv").open(encoding="utf-8-sig") as f:

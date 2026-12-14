@@ -98,29 +98,54 @@ class Bundle(unittest.TestCase):
         self.assertTrue((self.assets / "fonts" / "indopak.ttf").exists())
         con = sqlite3.connect(self.assets / "content.sqlite")
         try:
-            self.assertEqual(con.execute("SELECT count(*) FROM indopak_word").fetchone(), (6439,))
+            for m in ("madinah", "indopak"):
+                self.assertEqual(con.execute("SELECT count(*) FROM mushaf_word WHERE mushaf_id = ?", (m,)).fetchone(),
+                                 (6439,))
             self.assertEqual(con.execute("SELECT count(*) FROM indopak_juz").fetchone(), (3,))
-            self.assertEqual(con.execute("SELECT count(*) FROM word WHERE glyph_v1 IS NULL").fetchone(), (0,))
+            self.assertEqual(con.execute("SELECT count(*) FROM mushaf_word WHERE mushaf_id = 'madinah' "
+                                         "AND glyph IS NULL").fetchone(), (0,))
             self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'dict_segment'").fetchone(),
                              (0,))  # Lane lives in its own file
-            cols = [r[1] for r in con.execute("PRAGMA table_info(ayah)")]
-            self.assertNotIn("text_tanzil", cols)
-            plan = " ".join(r[3] for r in con.execute(
-                "EXPLAIN QUERY PLAN SELECT glyph_v1 FROM word WHERE page = 2 ORDER BY line, qul_id"))
-            self.assertIn("word_page_line", plan)
-            # Every IndoPak query joins the two word tables on qul_id; without an index on each side SQLite
-            # built one for every query (the IndoPak ruku view took 0.5-1.7 s on the phone).
-            where = "((w.surah = 2 AND w.ayah >= 8) OR (w.surah > 2 AND w.surah < 2) OR (w.surah = 2 AND w.ayah <= 20))"
-            self.assertNotIn("AUTOMATIC", " ".join(r[3] for r in con.execute(  # ruku view
-                f"EXPLAIN QUERY PLAN SELECT i.text FROM word w JOIN indopak_word i USING (qul_id) WHERE {where} "
-                "ORDER BY w.surah, w.ayah, w.position")))
+            for table, pipeline_only in (("ayah", "text_tanzil"), ("word", "text"), ("word", "text_norm")):
+                self.assertNotIn(pipeline_only, [r[1] for r in con.execute(f"PRAGMA table_info({table})")])
+            # The app's queries (content.dart, contextual/divisions.dart): each table is searched by a key,
+            # never scanned, and no temporary index is built (the IndoPak ruku view took 0.5-1.7 s on the
+            # phone when one was).
+            first = "(SELECT word_id FROM word WHERE surah_no = 2 AND ayah_no = 8 AND word_position = 1)"
+            last = "(SELECT max(word_id) FROM word WHERE surah_no = 2 AND ayah_no = 20)"
             for sql in [
-                "SELECT w.key, i.text FROM indopak_word i JOIN word w USING (qul_id) WHERE i.page = 2 "
-                "ORDER BY i.line, i.qul_id",  # page view
-                "SELECT i.text FROM word w JOIN indopak_word i USING (qul_id) WHERE w.surah = 2 AND w.ayah = 5 "
-                "ORDER BY w.position",  # verse screen
+                # page view
+                "SELECT w.surah_no, w.ayah_no, w.word_position, w.kind, m.line, m.text, m.glyph FROM mushaf_word m "
+                "JOIN word w USING (word_id) WHERE m.mushaf_id = 'indopak' AND m.page = 2 ORDER BY m.line, m.word_id",
+                # ruku view
+                "SELECT w.surah_no, w.ayah_no, w.kind, m.text FROM mushaf_word m JOIN word w USING (word_id) "
+                f"WHERE m.mushaf_id = 'indopak' AND m.word_id BETWEEN {first} AND {last} ORDER BY m.word_id",
+                # verse screen
+                "SELECT w.word_position, w.kind, m.text FROM word w JOIN mushaf_word m "
+                "ON m.mushaf_id = 'indopak' AND m.word_id = w.word_id WHERE w.surah_no = 2 AND w.ayah_no = 5 "
+                "ORDER BY w.word_position",
+                # the page an ayah starts on
+                "SELECT m.page FROM word w JOIN mushaf_word m ON m.mushaf_id = 'madinah' AND m.word_id = w.word_id "
+                "WHERE w.surah_no = 2 AND w.ayah_no = 5 AND w.word_position = 1",
+                # the first ayah of a page
+                "SELECT w.surah_no, w.ayah_no FROM mushaf_word m JOIN word w USING (word_id) "
+                "WHERE m.mushaf_id = 'indopak' AND m.page = 3 ORDER BY m.word_id LIMIT 1",
+                # a page's lines
+                "SELECT line, line_type, is_centered, surah_no FROM mushaf_line WHERE mushaf_id = 'madinah' "
+                "AND page = 2 ORDER BY line",
+                # the word screen
+                "SELECT m.text FROM word w JOIN mushaf_word m ON m.mushaf_id = 'madinah' AND m.word_id = w.word_id "
+                "WHERE w.surah_no = 2 AND w.ayah_no = 5 AND w.word_position = 3",
+                "SELECT segment_no, pos FROM morph WHERE word_id = 30 ORDER BY segment_no",
+                "SELECT root FROM word_root WHERE word_id = 30",
             ]:
                 self.assertIndexed(con, sql)
+            # each surah's first page (once, at start-up): one search per surah
+            plan = [r[3] for r in con.execute(
+                "EXPLAIN QUERY PLAN SELECT s.surah_no, m.page FROM surah s JOIN word w ON w.surah_no = s.surah_no "
+                "AND w.ayah_no = 1 AND w.word_position = 1 JOIN mushaf_word m ON m.mushaf_id = 'indopak' "
+                "AND m.word_id = w.word_id")]
+            self.assertEqual([p.split()[0] for p in plan], ["SCAN", "SEARCH", "SEARCH"], plan)
             self.assertEqual(con.execute("SELECT first_surah, first_ayah, last_ayah FROM division_unit "
                                          "WHERE division_id = 'ruku' AND seq = 1").fetchone(), (1, 1, 7))
         finally:
@@ -133,6 +158,7 @@ class Bundle(unittest.TestCase):
         manifest = json.loads((self.assets / "bundle.json").read_text(encoding="utf-8"))
         self.assertEqual(set(manifest["outputs"]), {"content.sqlite", "lane.sqlite", "hadith.sqlite"})
         self.assertEqual(manifest["tables"]["word"], 6439)
+        self.assertEqual(manifest["tables"]["mushaf_word"], 2 * 6439)
         hadith = sqlite3.connect(self.assets / "hadith.sqlite")
         try:
             colls = {r[0] for r in hadith.execute("SELECT collection FROM hadith")}

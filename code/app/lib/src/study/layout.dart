@@ -44,16 +44,15 @@ class QuranLayout {
   }
 
   /// The layout of mushaf [mushaf] ('madinah' or 'indopak', see
-  /// MushafEdition): pages and lines from its own word table, and, for
+  /// MushafEdition): pages and lines from its rows of mushaf_word, and, for
   /// IndoPak, its own paras (seven start at a different ayah).
   static Future<QuranLayout> load(Database content, {String mushaf = 'madinah'}) async {
     final indopak = mushaf == 'indopak';
     final words = {
       for (final r in await content.rawQuery(
-        indopak
-            ? "SELECT w.surah || ':' || w.ayah k, min(i.page) s, max((i.page - 1) * 15 + i.line) e "
-                  'FROM word w JOIN indopak_word i ON i.qul_id = w.qul_id GROUP BY w.surah, w.ayah'
-            : "SELECT surah || ':' || ayah k, min(page) s, max((page - 1) * 15 + line) e FROM word GROUP BY surah, ayah",
+        "SELECT w.surah_no || ':' || w.ayah_no k, min(m.page) s, max((m.page - 1) * 15 + m.line) e "
+        'FROM mushaf_word m JOIN word w USING (word_id) WHERE m.mushaf_id = ? GROUP BY w.surah_no, w.ayah_no',
+        [mushaf],
       ))
         r['k'] as String: (r['s'] as int, r['e'] as int),
     };
@@ -65,13 +64,15 @@ class QuranLayout {
         : const <String, int>{};
     var para = 1;
     final ayahs = [
-      for (final r in await content.rawQuery('SELECT surah, ayah, ruku, juz FROM ayah ORDER BY surah, ayah'))
+      for (final r in await content.rawQuery(
+        'SELECT surah_no, ayah_no, ruku, juz FROM ayah ORDER BY surah_no, ayah_no',
+      ))
         QuranAyah(
-          r['surah'] as int,
-          r['ayah'] as int,
-          words['${r['surah']}:${r['ayah']}']!.$2,
+          r['surah_no'] as int,
+          r['ayah_no'] as int,
+          words['${r['surah_no']}:${r['ayah_no']}']!.$2,
           r['ruku'] as int,
-          juz: indopak ? (para = paras['${r['surah']}:${r['ayah']}'] ?? para) : r['juz'] as int,
+          juz: indopak ? (para = paras['${r['surah_no']}:${r['ayah_no']}'] ?? para) : r['juz'] as int,
         ),
     ];
     return QuranLayout(ayahs, startPages: [for (final a in ayahs) words[a.key]!.$1]);

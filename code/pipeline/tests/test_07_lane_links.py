@@ -77,28 +77,36 @@ def make_db(path: Path, qac=QAC, lane=LANE, lane_ar=None, stems=STEMS) -> None:
     with con:
         con.executescript("""
             CREATE TABLE root(root_bw TEXT, root_ar TEXT);
-            CREATE TABLE word_root(word_key TEXT, root TEXT, source TEXT, is_primary INT, note TEXT);
+            CREATE TABLE word(word_id INTEGER PRIMARY KEY, surah_no INT, ayah_no INT, word_position INT);
+            CREATE TABLE word_root(word_id INT, root TEXT, source TEXT, is_primary INT, note TEXT);
             CREATE TABLE dict_entry_root(entry_id INT, root_bw TEXT, root_ar TEXT, is_quasi INT);
             CREATE TABLE dict_segment(id INT, entry_id INT, seq INT, headword_bw TEXT, headword_ar TEXT,
                                       itype TEXT, source_ref TEXT, page TEXT, body_html TEXT);
-            CREATE TABLE morph(word_key TEXT, segment_no INT, segment_type TEXT, pos TEXT, form_ar TEXT,
+            CREATE TABLE morph(word_id INT, segment_no INT, segment_type TEXT, pos TEXT, form_ar TEXT,
                                lemma_bw TEXT, root_bw TEXT, features TEXT);
             CREATE TABLE lemma(lemma_bw TEXT, lemma_ar TEXT);
         """)
+        ids = {k: i for i, k in enumerate(dict.fromkeys(k for k, *_ in stems), start=1)}
+        con.executemany("INSERT INTO word VALUES (?,?,?,?)", [(i, *map(int, k.split(":"))) for k, i in ids.items()])
         con.executemany("INSERT INTO morph VALUES (?, 1, 'STEM', ?, '', ?, ?, ?)",
-                        [(k, pos, lb, root, f) for k, lb, _, pos, f, root in stems])
+                        [(ids[k], pos, lb, root, f) for k, lb, _, pos, f, root in stems])
         con.executemany("INSERT INTO morph VALUES (?, 0, 'PREFIX', 'CONJ', '', NULL, NULL, 'PREFIX')",
-                        [(k,) for k, *_ in stems])
+                        [(ids[k],) for k, *_ in stems])
         con.executemany("INSERT INTO lemma VALUES (?,?)", [(lb, la) for _, lb, la, *_ in stems if la is not None])
         con.executemany("INSERT INTO root VALUES (?,?)", [(r, ar(r)) for r in qac])
-        con.executemany("INSERT INTO word_root VALUES (?,?, 'QAC', 1, NULL)",
-                        [(f"1:1:{i}", r) for r, n in qac.items() for i in range(n)])
+        con.executemany("INSERT INTO word_root VALUES (?,?, 'QAC', 1, NULL)",  # word counts per root
+                        [(1000 + i, r) for r, n in qac.items() for i in range(n)])
         clean = {k: k.replace("a", "") for _, k in lane}
         con.executemany("INSERT INTO dict_entry_root VALUES (?,?,?,0)",
                         [(e, k, (lane_ar or {}).get(e, ar(clean[k]))) for e, k in lane])
         con.executemany("INSERT INTO dict_segment VALUES (?,?,?,?,?,?,'','','')",
                         [(i, e, seq, hb, har, it) for i, e, seq, it, hb, har in PASSAGES])
     con.close()
+
+
+# lane_word_link with each word's key s:a:w
+LINKS = ("(SELECT x.surah_no || ':' || x.ayah_no || ':' || x.word_position AS word_key, l.* "
+         "FROM lane_word_link l JOIN word x USING (word_id))")
 
 
 def run07(db: Path) -> tuple[int, str]:
@@ -121,7 +129,7 @@ class Rules(unittest.TestCase):
             cls.links.setdefault(root, []).append((e, s, rule, key))
         cls.words = {}
         for key, _, sid, rule, rank in con.execute(
-                "SELECT word_key, segment_no, segment_id, rule, rank FROM lane_word_link ORDER BY 1, 5"):
+                f"SELECT word_key, segment_no, segment_id, rule, rank FROM {LINKS} ORDER BY 1, 5"):
             cls.words.setdefault(key, []).append((sid, rule))
         con.close()
 
@@ -648,7 +656,7 @@ class FixesV18(unittest.TestCase):
                 code, out = run07(db)
             self.assertEqual(code, 0, out)
             con = sqlite3.connect(db)
-            got = con.execute("SELECT word_key, segment_id, rule, rank, sense FROM lane_word_link "
+            got = con.execute(f"SELECT word_key, segment_id, rule, rank, sense FROM {LINKS} "
                               "WHERE sense IS NOT NULL OR word_key = '72:15:2' ORDER BY rank").fetchall()
             con.close()
             self.assertEqual(got, [("72:15:2", 112, "override", 1, "A2"), ("72:15:2", 110, "override", 2, None)])
@@ -661,22 +669,23 @@ class FullBuild(unittest.TestCase):
             tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master")}
             if "lane_root_link" not in tables:
                 self.skipTest("07 not run on the full build")
-            root = con.execute("SELECT root FROM word_root WHERE word_key = '74:6:2' AND source = 'QAC'").fetchone()
+            root = con.execute("SELECT root FROM word_root JOIN word USING (word_id) WHERE surah_no = 74 "
+                               "AND ayah_no = 6 AND word_position = 2 AND source = 'QAC'").fetchone()
             self.assertEqual(root, ("mnn",))
             links = con.execute("SELECT e.root_key, s.headword_bw FROM lane_root_link l "
                                 "JOIN dict_entry e ON e.id = l.entry_id "
                                 "JOIN dict_segment s ON s.entry_id = e.id AND s.seq = 1 "
                                 "WHERE l.root_bw = 'mnn'").fetchall()
             self.assertEqual(links, [("mn", "man~a Ealayohi")])
-            words = con.execute("SELECT w.word_key, s.headword_bw, w.rule FROM lane_word_link w "
+            words = con.execute(f"SELECT w.word_key, s.headword_bw, w.rule FROM {LINKS} w "
                                 "JOIN dict_segment s ON s.id = w.segment_id "
                                 "WHERE w.word_key IN ('74:6:2', '72:15:2') ORDER BY 1").fetchall()
             self.assertEqual(words, [("72:15:2", "qaAsiTN", "headword"), ("74:6:2", "man~a Ealayohi", "verb_form")])
-            water = con.execute("SELECT count(*) FROM lane_word_link w JOIN morph m ON m.word_key = w.word_key "
+            water = con.execute("SELECT count(*) FROM lane_word_link w JOIN morph m ON m.word_id = w.word_id "
                                 "AND m.segment_no = w.segment_no WHERE m.lemma_bw = ?", ("maA^'",)).fetchone()
             self.assertEqual(water, (0,))                      # lane_word_overrides.csv: the whole entry
             # the user's review of 2026-12-13 (07 v1.8)
-            words = con.execute("SELECT w.word_key, s.itype, s.headword_bw, w.rule, w.sense FROM lane_word_link w "
+            words = con.execute(f"SELECT w.word_key, s.itype, s.headword_bw, w.rule, w.sense FROM {LINKS} w "
                                 "JOIN dict_segment s ON s.id = w.segment_id WHERE w.rank = 1 "
                                 "AND w.word_key IN ('32:12:5', '32:16:1', '32:13:14') ORDER BY 1").fetchall()
             self.assertEqual(words, [("32:12:5", "", "naAkisN", "headword", None),

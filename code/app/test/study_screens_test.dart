@@ -117,7 +117,11 @@ void main() {
 
   test('study opens the Madinah mushaf its pages count, whatever Settings chooses', () async {
     final db = await databaseFactoryFfiNoIsolate.openDatabase(inMemoryDatabasePath);
-    await db.execute('CREATE TABLE word (surah INT, ayah INT, position INT, kind TEXT, glyph_v1 TEXT)');
+    await db.execute('CREATE TABLE surah (surah_no INTEGER PRIMARY KEY)');
+    await db.execute('CREATE TABLE word (word_id INT, surah_no INT, ayah_no INT, word_position INT, kind TEXT)');
+    await db.execute(
+      'CREATE TABLE mushaf_word (mushaf_id TEXT, word_id INT, page INT, line INT, text TEXT, glyph TEXT)',
+    );
     SharedPreferences.setMockInitialValues({'mushaf': 'indopak'});
     final content = await Content.forTest(db, await SharedPreferences.getInstance(), const []);
     expect(content.edition, MushafEdition.indopak);

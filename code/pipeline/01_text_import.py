@@ -5,8 +5,11 @@ Reads
     tanzil/quran-uthmani.xml           Tanzil Uthmani text (independent cross-check)
     tanzil/quran-data.xml              Tanzil metadata (surahs, pages, juz, ...)
 
-Writes (into the content database; tables are replaced on every run)
-    surah, surah_name, ayah, word, provenance
+Writes (into the content database; rows are replaced on every run)
+    surah, surah_name, ayah, word (declared in quran_schema.py), provenance.
+    word_id is QUL's word id; other tables point at it and at (surah_no,
+    ayah_no), so the rows are rebuilt with the foreign-key check at the end:
+    a row elsewhere left pointing at no word or ayah fails the run.
 
 Checks (any failure: nothing is written to the database, exit code 1)
     metadata: 114 surahs, 6,236 ayahs, 30 juz, 240 quarters, 556 rukus,
@@ -58,9 +61,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arabic  # noqa: E402
 import common  # noqa: E402
+import quran_schema  # noqa: E402
 
 SCRIPT = "01_text_import.py"
-VERSION = "1.1"
+VERSION = "2.0"
 
 KFGQPC_DB = Path("tarteel/qpc-hafs-word-by-word.db")
 TANZIL_XML = Path("tanzil/quran-uthmani.xml")
@@ -439,103 +443,64 @@ def compare(tanzil: dict[Key, dict], kwords: dict[Key, list[KWord]], keys: list[
 # Output
 # --------------------------------------------------------------------------
 
-SCHEMA = """
-DROP TABLE IF EXISTS word;
-DROP TABLE IF EXISTS ayah;
-DROP TABLE IF EXISTS surah_name;
-DROP TABLE IF EXISTS surah;
-
-CREATE TABLE surah (
-    id               INTEGER PRIMARY KEY,
-    ayah_count       INTEGER NOT NULL,
-    revelation_type  TEXT NOT NULL CHECK (revelation_type IN ('meccan', 'medinan')),
-    revelation_order INTEGER,
-    start_page       INTEGER NOT NULL
-);
-
-CREATE TABLE surah_name (
-    surah      INTEGER NOT NULL REFERENCES surah(id),
-    name       TEXT NOT NULL,
-    language   TEXT NOT NULL,      -- ar, ar-Latn (transliteration), en
-    is_primary INTEGER NOT NULL,
-    source     TEXT NOT NULL
-);
-
-CREATE TABLE ayah (
-    surah        INTEGER NOT NULL REFERENCES surah(id),
-    ayah         INTEGER NOT NULL,
-    key          TEXT PRIMARY KEY,  -- 's:a'
-    text         TEXT NOT NULL,     -- KFGQPC words joined by spaces, verbatim (display)
-    text_tanzil  TEXT NOT NULL,     -- Tanzil text, verbatim (cross-check; CC BY 3.0)
-    text_norm    TEXT NOT NULL,     -- matching form, see arabic.match_form
-    page         INTEGER NOT NULL,
-    juz          INTEGER NOT NULL,
-    hizb_quarter INTEGER NOT NULL,
-    ruku         INTEGER NOT NULL,
-    sajda        TEXT,              -- recommended | obligatory | NULL
-    UNIQUE (surah, ayah)
-);
-
-CREATE TABLE word (
-    key       TEXT PRIMARY KEY,     -- 's:a:w' as numbered by KFGQPC/QUL
-    qul_id    INTEGER NOT NULL UNIQUE,
-    surah     INTEGER NOT NULL,
-    ayah      INTEGER NOT NULL,
-    position  INTEGER NOT NULL,
-    kind      TEXT NOT NULL CHECK (kind IN ('word', 'ayah_end')),
-    text      TEXT NOT NULL,        -- KFGQPC, verbatim
-    text_norm TEXT NOT NULL,
-    page      INTEGER,              -- filled by 10_layout.py
-    line      INTEGER,              -- filled by 10_layout.py
-    FOREIGN KEY (surah, ayah) REFERENCES ayah(surah, ayah)
-);
-CREATE INDEX word_ayah ON word(surah, ayah, position);
-CREATE INDEX word_norm ON word(text_norm);
-CREATE INDEX ayah_page ON ayah(page);  -- verse page: ayahs, then translations, by page
-"""
+TABLES = ["surah", "surah_name", "ayah", "word"]
 
 
 def write_db(db: Path, meta: Metadata, tanzil: dict[Key, dict], kwords: dict[Key, list[KWord]],
-             keys: list[Key], positions: dict[Key, dict], sources: list[Path], root: Path) -> None:
+             keys: list[Key], positions: dict[Key, dict], sources: list[Path], root: Path) -> list[str]:
+    """Writes the tables; returns errors (rows of other tables left pointing at no word or
+    ayah), in which case nothing is written."""
     surahs = sorted({k[0] for k in keys})
     meta_by = {int(s["index"]): s for s in meta.suras}
     con = common.connect(db)
     try:
-        with con:
-            con.executescript(SCHEMA)
-            con.executemany("INSERT INTO surah VALUES (?,?,?,?,?)", [
-                (s, int(meta_by[s]["ayas"]), meta_by[s]["type"].lower(),
-                 int(meta_by[s]["order"]) if meta_by[s].get("order") else None,
-                 positions[(s, 1)]["page"]) for s in surahs])
-            names = []
-            for s in surahs:
-                m = meta_by[s]
-                for attr, lang in (("name", "ar"), ("tname", "ar-Latn"), ("ename", "en")):
-                    if m.get(attr):
-                        names.append((s, m[attr], lang, 1, "tanzil:quran-data.xml"))
-            con.executemany("INSERT INTO surah_name VALUES (?,?,?,?,?)", names)
-            con.executemany("INSERT INTO ayah VALUES (?,?,?,?,?,?,?,?,?,?,?)", [
-                (s, a, f"{s}:{a}",
-                 " ".join(w.text for w in kwords[(s, a)][:-1]),
-                 tanzil[(s, a)]["text"],
-                 " ".join(arabic.match_form(w.text) for w in kwords[(s, a)][:-1]),
-                 positions[(s, a)]["page"], positions[(s, a)]["juz"],
-                 positions[(s, a)]["quarter"], positions[(s, a)]["ruku"],
-                 positions[(s, a)]["sajda"]) for s, a in keys])
-            rows = []
-            for key in keys:
-                ws = kwords[key]
-                for i, w in enumerate(ws):
-                    end = i == len(ws) - 1
-                    rows.append((w.location, w.qul_id, w.surah, w.ayah, w.position,
-                                 "ayah_end" if end else "word", w.text,
-                                 "" if end else arabic.match_form(w.text), None, None))
-            con.executemany("INSERT INTO word VALUES (?,?,?,?,?,?,?,?,?,?)", rows)
-            common.record_provenance(con, ["surah", "surah_name", "ayah", "word"], sources, root,
-                                     SCRIPT, VERSION)
+        quran_schema.ensure(con, TABLES)
+        # Other tables point at these rows: rebuild them with the check at the end, not row by row.
+        con.execute("PRAGMA foreign_keys = OFF")
+        con.execute("BEGIN")
+        for t in reversed(TABLES):
+            con.execute(f"DELETE FROM {t}")
+        con.executemany("INSERT INTO surah VALUES (?,?,?,?)", [
+            (s, int(meta_by[s]["ayas"]), meta_by[s]["type"].lower(),
+             int(meta_by[s]["order"]) if meta_by[s].get("order") else None) for s in surahs])
+        names = []
+        for s in surahs:
+            m = meta_by[s]
+            for attr, lang in (("name", "ar"), ("tname", "ar-Latn"), ("ename", "en")):
+                if m.get(attr):
+                    names.append((s, m[attr], lang, 1, "tanzil:quran-data.xml"))
+        con.executemany("INSERT INTO surah_name VALUES (?,?,?,?,?)", names)
+        con.executemany("INSERT INTO ayah VALUES (?,?,?,?,?,?,?,?)", [
+            (s, a, positions[(s, a)]["sajda"], positions[(s, a)]["juz"],
+             positions[(s, a)]["quarter"], positions[(s, a)]["ruku"],
+             tanzil[(s, a)]["text"],
+             " ".join(arabic.match_form(w.text) for w in kwords[(s, a)][:-1])) for s, a in keys])
+        rows = []
+        for key in keys:
+            ws = kwords[key]
+            for i, w in enumerate(ws):
+                end = i == len(ws) - 1
+                rows.append((w.qul_id, w.surah, w.ayah, w.position, "ayah_end" if end else "word", w.text,
+                             "" if end else arabic.match_form(w.text)))
+        con.executemany("INSERT INTO word VALUES (?,?,?,?,?,?,?)", rows)
+        errors = quran_schema.foreign_key_errors(con)
+        if errors:
+            con.rollback()
+            return [f"foreign keys: {e} (run the script that writes them)" for e in errors]
+        common.record_provenance(con, TABLES, sources, root, SCRIPT, VERSION)
+        con.commit()
+        con.execute("PRAGMA foreign_keys = ON")
         con.execute("VACUUM")
     finally:
         con.close()
+    return []
+
+
+def tanzil_positions(raw: Path) -> dict[Key, dict]:
+    """Each ayah's page, juz, quarter (hizb quarter) and ruku in Tanzil's metadata (the Madinah
+    mushaf), and its sajda: (surah, ayah) -> {"page": .., "juz": .., ...}."""
+    meta = load_metadata(raw / METADATA_XML)
+    return assign_markers(meta, expected_keys(meta, None))
 
 
 def write_reports(reports: Path, res: Result, stats: Counter, diffs: list[Diff],
@@ -663,7 +628,12 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
         print(f"Database NOT written: {len(res.errors)} check(s) failed. Report: {reports / '01_text_import.md'}")
         return 1
     positions = assign_markers(meta, keys)
-    write_db(db, meta, tanzil, kwords, keys, positions, sources, raw)
+    errors = write_db(db, meta, tanzil, kwords, keys, positions, sources, raw)
+    if errors:
+        for e in errors:
+            print(f"  FAIL {e}")
+        print("Database NOT written.")
+        return 1
     print(f"Wrote {len(keys)} ayahs and {sum(len(v) for v in kwords.values())} word rows to {db}")
     print(f"Reports: {reports / '01_text_import.md'}, {reports / '01_text_differences.csv'}")
     return 0
