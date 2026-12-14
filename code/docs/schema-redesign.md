@@ -2,8 +2,9 @@
 
 **Status:** reviewed by the user on 2026-12-15 in the Claude Doc
 https://claude.ai/artifact/QaPBVecBJXxNFpBna38uA2 (four decisions, below).
-It is being built in phases on `main`: see "Build plan" and its
-"Progress" note at the end.
+Built on `main` in phases 1-5 (2026-12-15; commits f290c5b, 94ce439,
+08eee75, a6b3f3b): see "Build plan" and its "Progress" note at the end.
+The phone check (`check.ps1 -Phone`) is still to run.
 
 ## The goal
 
