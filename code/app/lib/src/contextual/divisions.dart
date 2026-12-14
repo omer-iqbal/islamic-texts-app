@@ -174,9 +174,16 @@ class SqlContextSource implements ContextSource {
 
   Future<List<TranslationInfo>> _loadTranslations() async => [
     for (final r in await db.rawQuery(
-      "SELECT id, translator, language, direction FROM translation ORDER BY language = 'en' DESC, id",
+      'SELECT e.edition_id, n.author, e.language, e.direction FROM edition e '
+      "JOIN edition_name n ON n.edition_id = e.edition_id AND n.language = 'en' "
+      "WHERE e.kind = 'translation' ORDER BY e.language = 'en' DESC, e.edition_id",
     ))
-      TranslationInfo(r['id'] as String, r['translator'] as String, r['language'] as String, r['direction'] == 'rtl'),
+      TranslationInfo(
+        r['edition_id'] as String,
+        r['author'] as String,
+        r['language'] as String,
+        r['direction'] == 'rtl',
+      ),
   ];
 
   /// SQL for the ayahs [first]..[last] of a unit, with its arguments.
@@ -227,11 +234,10 @@ class SqlContextSource implements ContextSource {
     if (translationIds.isNotEmpty) {
       final marks = List.filled(translationIds.length, '?').join(',');
       for (final r in await db.rawQuery(
-        'SELECT translation_id, surah, ayah, text FROM translation_text '
-        'WHERE ${where.replaceAll('surah_no', 'surah').replaceAll('ayah_no', 'ayah')} AND translation_id IN ($marks)',
+        'SELECT edition_id, surah_no, ayah_no, text FROM translation_text WHERE $where AND edition_id IN ($marks)',
         [...args, ...translationIds],
       )) {
-        (texts['${r['surah']}:${r['ayah']}'] ??= {})[r['translation_id'] as String] = r['text'] as String;
+        (texts['${r['surah_no']}:${r['ayah_no']}'] ??= {})[r['edition_id'] as String] = r['text'] as String;
       }
     }
     return [

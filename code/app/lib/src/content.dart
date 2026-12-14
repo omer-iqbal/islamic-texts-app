@@ -393,14 +393,15 @@ class Content {
     ];
     final translations = [
       for (final r in await db.rawQuery(
-        'SELECT t.id, t.translator, t.language, t.direction, x.text FROM translation_text x '
-        'JOIN translation t ON t.id = x.translation_id WHERE x.surah = ? AND x.ayah = ? '
-        "ORDER BY t.language = 'en' DESC, t.id",
+        'SELECT e.edition_id, n.author, e.language, e.direction, x.text FROM edition e '
+        "JOIN edition_name n ON n.edition_id = e.edition_id AND n.language = 'en' "
+        'JOIN translation_text x ON x.edition_id = e.edition_id AND x.surah_no = ? AND x.ayah_no = ? '
+        "WHERE e.kind = 'translation' ORDER BY e.language = 'en' DESC, e.edition_id",
         [surah, ayah],
       ))
         VerseTranslation(
-          r['id'] as String,
-          r['translator'] as String,
+          r['edition_id'] as String,
+          r['author'] as String,
           r['language'] as String,
           r['direction'] == 'rtl',
           r['text'] as String,

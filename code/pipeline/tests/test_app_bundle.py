@@ -142,9 +142,21 @@ class Bundle(unittest.TestCase):
                 "SELECT m.text FROM word w JOIN mushaf_word m ON m.mushaf_id = 'madinah' AND m.word_id = w.word_id "
                 "WHERE w.surah_no = 2 AND w.ayah_no = 5 AND w.word_position = 3",
                 "SELECT segment_no, pos FROM morph WHERE word_id = 30 ORDER BY segment_no",
+                # the ruku view's translations
+                "SELECT edition_id, surah_no, ayah_no, text FROM translation_text WHERE surah_no = 2 "
+                "AND ayah_no BETWEEN 8 AND 20 AND edition_id IN ('en.sahih', 'ur.maududi')",
                 "SELECT root FROM word_root WHERE word_id = 30",
             ]:
                 self.assertIndexed(con, sql)
+            # the verse screen's translations: the few editions, then one key search each
+            plan = " ".join(r[3] for r in con.execute(
+                "EXPLAIN QUERY PLAN SELECT e.edition_id, n.author, e.language, e.direction, x.text FROM edition e "
+                "JOIN edition_name n ON n.edition_id = e.edition_id AND n.language = 'en' "
+                "JOIN translation_text x ON x.edition_id = e.edition_id AND x.surah_no = 2 AND x.ayah_no = 5 "
+                "WHERE e.kind = 'translation'"))
+            self.assertIn("SEARCH x USING PRIMARY KEY (edition_id=? AND surah_no=? AND ayah_no=?)", plan)
+            self.assertNotIn("AUTOMATIC", plan)
+            self.assertEqual(con.execute("SELECT count(*) FROM edition").fetchone(), (6,))
             # each surah's first page (once, at start-up): one search per surah
             plan = [r[3] for r in con.execute(
                 "EXPLAIN QUERY PLAN SELECT s.surah_no, m.page FROM surah s JOIN word w ON w.surah_no = s.surah_no "

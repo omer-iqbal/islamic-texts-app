@@ -292,3 +292,16 @@ Phase 4 is built. As built:
 - Checked against the run before: every ayah's ruku, Madinah juz and hizb
   quarter, the 556 ruku units, the 30 IndoPak paras (start ayah and page),
   and every page's juz in both mushafs (604 and 610 pages): all equal.
+
+Phase 5 is built. As built:
+- `edition` keeps `direction` and the licence columns of the old
+  `translation` table (`year`, `license`, `license_status`,
+  `license_note`, `source_url`, `source_updated`, `attribution`), plus
+  `source` ('Tanzil.net'). `edition_name` holds Tanzil's English `Name` and
+  `Translator` (as `author`), in language `en`.
+- Script 08 owns the editions of kind `translation` and creates
+  `commentary` empty (with its index on `(edition_id, first_word_id)`).
+- Translation ids are unchanged (`en.sahih`, ...), so the reader's Settings
+  and the study plans' saved translations need nothing.
+- Checked against the run before: all 37,416 translation_text rows and the
+  6 translations' metadata: all equal.

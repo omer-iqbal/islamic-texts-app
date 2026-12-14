@@ -57,7 +57,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "2.1"
+VERSION = "2.2"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
@@ -87,8 +87,10 @@ TABLES: dict[str, list[str] | None] = {
     "root": None,
     "word_root": None,
     "qac_label": None,
-    "translation": None,
+    "edition": None,  # translations now; commentary and tafsir later (08_translations_import.py)
+    "edition_name": None,
     "translation_text": None,
+    "commentary": None,
     "provenance": None,
     "hadith_collection": None,  # the home screen lists the collections before hadith.sqlite is copied
     "division": None,  # rukus, each mushaf's juz, scholars' divisions (11_divisions.py, 12_indopak_layout.py)

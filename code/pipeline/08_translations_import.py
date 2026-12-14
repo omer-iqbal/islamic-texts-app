@@ -1,11 +1,14 @@
 """08 - Translations import (plan section 5, script 08).
 
-Stores each Tanzil translation file verbatim, one row per ayah, in a
-normalized pair of tables (decided 2026-12-10: rows, not one column per
-translation):
-    translation(id, language, direction, name, translator, year, license,
-                license_status, license_note, source_url, source_updated, attribution)
-    translation_text(translation_id, surah, ayah, text)     primary key on all three but text
+Stores each Tanzil translation file verbatim, one row per ayah (decided
+2026-12-10: rows, not one column per translation), as an edition of kind
+'translation' (tables declared in quran_schema.py; schema-redesign.md):
+    edition(edition_id, kind, language, direction, source, year, license,
+            license_status, license_note, source_url, source_updated, attribution)
+    edition_name(edition_id, language, name, author)   the header's Name and Translator (en)
+    translation_text(edition_id, surah_no, ayah_no, text)
+    commentary                                          created empty (translators' notes, tafsir: later)
+Only editions of kind 'translation' are deleted and rewritten.
 
 Reads
     data/raw/tanzil/<lang>.<name>.xml       every Tanzil translation file
@@ -41,13 +44,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import quran_schema  # noqa: E402
 
 SCRIPT = "08_translations_import.py"
-VERSION = "1.1"
+VERSION = "2.0"
 
 TANZIL_DIR = Path("tanzil")
 FILE_NAME = re.compile(r"^([a-z]{2,3})\.([a-z0-9_]+)\.xml$")
 LICENSE_FILE = "translations.csv"
+TABLES = ["edition", "edition_name", "translation_text", "commentary"]
+OLD_TABLES = ["translation_text", "translation"]  # before 2.0: translation_text keyed by translation_id
 RTL_LANGUAGES = {"ar", "ur", "fa", "ps", "sd", "ug", "dv", "he", "ku"}
 LANGUAGE_NAMES = {"English": "en", "Urdu": "ur"}
 COMMENT = re.compile(r"<!--(.*?)-->", re.S)
@@ -89,7 +95,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
 
     errors: list[str] = []
     stats: dict[str, Counter] = {}
-    translations, texts = [], []
+    translations, names, texts = [], [], []
     for path in files:
         tid = path.stem
         header, rows = read_file(path)
@@ -122,10 +128,11 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
         c["texts with angle brackets or braces"] = sum(1 for _, _, t in rows if re.search(r"[<>{}]", t))
         lic = licenses[tid]
         translations.append((
-            tid, lang, "rtl" if lang in RTL_LANGUAGES else "ltr", header.get("Name", ""), header.get("Translator", ""),
+            tid, "translation", lang, "rtl" if lang in RTL_LANGUAGES else "ltr", "Tanzil.net",
             int(lic["year"]) if lic.get("year") else None, lic["license"], lic["license_status"], lic.get("note", ""),
             "https://tanzil.net/trans/" + tid, header.get("Last Update", ""),
             f"Translation by {header.get('Translator', '')}, from Tanzil.net (https://tanzil.net)"))
+        names.append((tid, "en", header.get("Name") or tid, header.get("Translator", "")))
         texts.extend((tid, s, a, t) for s, a, t in rows)
     stale = sorted(set(licenses) - {p.stem for p in files})
     if stale and not partial:
@@ -140,23 +147,21 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
 
     con = common.connect(db)
     try:
+        if con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'translation'").fetchone()[0]:
+            quran_schema.drop_legacy(con, OLD_TABLES)
+        quran_schema.ensure(con, TABLES)
         with con:
-            con.executescript("""
-                DROP TABLE IF EXISTS translation_text;
-                DROP TABLE IF EXISTS translation;
-                CREATE TABLE translation (id TEXT PRIMARY KEY, language TEXT NOT NULL, direction TEXT NOT NULL,
-                    name TEXT, translator TEXT NOT NULL, year INTEGER, license TEXT NOT NULL,
-                    license_status TEXT NOT NULL, license_note TEXT, source_url TEXT NOT NULL,
-                    source_updated TEXT, attribution TEXT NOT NULL);
-                CREATE TABLE translation_text (translation_id TEXT NOT NULL, surah INTEGER NOT NULL,
-                    ayah INTEGER NOT NULL, text TEXT NOT NULL,
-                    PRIMARY KEY (translation_id, surah, ayah)) WITHOUT ROWID;
-            """)
-            con.executemany("INSERT INTO translation VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", translations)
+            mine = "SELECT edition_id FROM edition WHERE kind = 'translation'"
+            for t in ("translation_text", "edition_name"):
+                con.execute(f"DELETE FROM {t} WHERE edition_id IN ({mine})")
+            con.execute("DELETE FROM edition WHERE kind = 'translation'")
+            con.executemany("INSERT INTO edition VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", translations)
+            con.executemany("INSERT INTO edition_name VALUES (?,?,?,?)", names)
             con.executemany("INSERT INTO translation_text VALUES (?,?,?,?)", texts)
             sources = files + ([license_file] if license_file.exists() else [])
-            common.record_provenance(con, ["translation", "translation_text"], sources,
+            common.record_provenance(con, ["edition.translation", "translation_text"], sources,
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
+            con.execute("DELETE FROM provenance WHERE table_name = 'translation'")  # the name before 2.0
     finally:
         con.close()
 
@@ -179,7 +184,7 @@ def write_report(reports: Path, stats: dict[str, Counter], translations: list[tu
         "## Translations", "",
         "| ID | Language | Direction | Licence | Status | Source updated |",
         "| --- | --- | --- | --- | --- | --- |",
-        *[f"| {t[0]} | {t[1]} | {t[2]} | {t[6]} | {t[7]} | {t[10]} |" for t in translations], "",
+        *[f"| {t[0]} | {t[2]} | {t[3]} | {t[6]} | {t[7]} | {t[10]} |" for t in translations], "",
         "## Counts", "",
         "| Measure | " + " | ".join(stats) + " |",
         "| --- | " + " | ".join("---:" for _ in stats) + " |",

@@ -37,8 +37,9 @@ Future<Database> makeDb() async {
     'CREATE TABLE division_unit (division_id TEXT, seq INT, first_surah_no INT, first_ayah_no INT, '
     'last_surah_no INT, last_ayah_no INT, PRIMARY KEY (division_id, seq))',
   );
-  await db.execute('CREATE TABLE translation (id TEXT, translator TEXT, language TEXT, direction TEXT)');
-  await db.execute('CREATE TABLE translation_text (translation_id TEXT, surah INT, ayah INT, text TEXT)');
+  await db.execute('CREATE TABLE edition (edition_id TEXT, kind TEXT, language TEXT, direction TEXT)');
+  await db.execute('CREATE TABLE edition_name (edition_id TEXT, language TEXT, name TEXT, author TEXT)');
+  await db.execute('CREATE TABLE translation_text (edition_id TEXT, surah_no INT, ayah_no INT, text TEXT)');
   final b = db.batch();
   var id = 0;
   void word(int s, int a, int pos, String kind, int madinahLine, int ipPage, int ipLine) {

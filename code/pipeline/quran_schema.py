@@ -101,6 +101,45 @@ TABLES: dict[str, list[str]] = {
     name        TEXT NOT NULL,         -- a unit's own heading (a scholar's title, a juz's name)
     PRIMARY KEY (division_id, seq, language),
     FOREIGN KEY (division_id, seq) REFERENCES division_unit (division_id, seq)) WITHOUT ROWID"""],
+    "edition": ["""CREATE TABLE edition (
+    edition_id     TEXT PRIMARY KEY,   -- 'en.sahih' (Tanzil's id for its translations)
+    kind           TEXT NOT NULL CHECK (kind IN ('translation', 'commentary', 'tafsir')),
+    language       TEXT NOT NULL,      -- of the text: en, ur, ...
+    direction      TEXT NOT NULL CHECK (direction IN ('ltr', 'rtl')),
+    source         TEXT NOT NULL,      -- where the text comes from: 'Tanzil.net'
+    year           INTEGER,            -- first published
+    license        TEXT NOT NULL,
+    license_status TEXT NOT NULL,      -- recorded, to_verify, ... (data/overrides/translations.csv)
+    license_note   TEXT,
+    source_url     TEXT NOT NULL,
+    source_updated TEXT,
+    attribution    TEXT NOT NULL) WITHOUT ROWID"""],
+    "edition_name": ["""CREATE TABLE edition_name (
+    edition_id TEXT NOT NULL REFERENCES edition (edition_id),
+    language   TEXT NOT NULL,          -- of the name
+    name       TEXT NOT NULL,          -- 'Sahih International'
+    author     TEXT NOT NULL,          -- the translator or commentator
+    PRIMARY KEY (edition_id, language)) WITHOUT ROWID"""],
+    "translation_text": ["""CREATE TABLE translation_text (
+    edition_id TEXT NOT NULL REFERENCES edition (edition_id),
+    surah_no   INTEGER NOT NULL,
+    ayah_no    INTEGER NOT NULL,
+    text       TEXT NOT NULL,          -- verbatim; numbered notes will be inline markers into commentary
+    PRIMARY KEY (edition_id, surah_no, ayah_no),
+    FOREIGN KEY (surah_no, ayah_no) REFERENCES ayah (surah_no, ayah_no)) WITHOUT ROWID"""],
+    "commentary": ["""CREATE TABLE commentary (
+    edition_id    TEXT NOT NULL REFERENCES edition (edition_id),
+    seq           INTEGER NOT NULL,    -- the author's reading order across the whole work
+    parent_seq    INTEGER,             -- the piece this one sits under (NULL: top level)
+    first_word_id INTEGER REFERENCES word (word_id),  -- the anchor, if the piece is about specific text
+    last_word_id  INTEGER REFERENCES word (word_id),
+    kind          TEXT NOT NULL CHECK (kind IN ('opening', 'explanation', 'question', 'answer', 'digression',
+                                                'closing')),
+    note_no       INTEGER,             -- numbered notes: the number the translation's marker points to
+    text          TEXT NOT NULL,
+    PRIMARY KEY (edition_id, seq),
+    FOREIGN KEY (edition_id, parent_seq) REFERENCES commentary (edition_id, seq)) WITHOUT ROWID""",
+                   "CREATE INDEX commentary_anchor ON commentary (edition_id, first_word_id)"],
 }
 
 

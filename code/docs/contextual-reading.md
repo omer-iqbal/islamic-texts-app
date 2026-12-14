@@ -110,7 +110,7 @@ openContextual(context, content, 'ruku:35', ayah: '2:255', translations: ['ur.ma
   - `const []` shows the Arabic alone;
   - a list of ids shows those translations, in that order.
 
-  The ids are `translation.id` in content.sqlite: `en.pickthall`,
+  The ids are `edition.edition_id` (kind `translation`) in content.sqlite: `en.pickthall`,
   `en.sahih` (the default), `en.wahiduddin`, `en.yusufali`,
   `ur.jalandhry` and `ur.maududi`. The list with names is
   `ContextSource.of(content).translations()`. The override is never

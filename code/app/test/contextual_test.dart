@@ -27,8 +27,9 @@ Future<Database> makeDb() async {
     'CREATE TABLE mushaf_word (mushaf_id TEXT, word_id INT, page INT, line INT, text TEXT, glyph TEXT, '
     'PRIMARY KEY (mushaf_id, word_id))',
   );
-  await db.execute('CREATE TABLE translation (id TEXT, translator TEXT, language TEXT, direction TEXT)');
-  await db.execute('CREATE TABLE translation_text (translation_id TEXT, surah INT, ayah INT, text TEXT)');
+  await db.execute('CREATE TABLE edition (edition_id TEXT, kind TEXT, language TEXT, direction TEXT)');
+  await db.execute('CREATE TABLE edition_name (edition_id TEXT, language TEXT, name TEXT, author TEXT)');
+  await db.execute('CREATE TABLE translation_text (edition_id TEXT, surah_no INT, ayah_no INT, text TEXT)');
   await db.execute('CREATE TABLE division (division_id TEXT, name TEXT, mushaf_id TEXT, source TEXT, sort INT)');
   await db.execute(
     'CREATE TABLE division_unit (division_id TEXT, seq INT, first_surah_no INT, first_ayah_no INT, '
@@ -50,28 +51,30 @@ Future<Database> makeDb() async {
       b.insert('mushaf_word', {'mushaf_id': 'indopak', 'word_id': id, 'page': ip, 'line': 1, 'text': 'i${s.id}.$a'});
       b.insert('mushaf_word', {'mushaf_id': 'indopak', 'word_id': id + 1, 'page': ip, 'line': 1, 'text': 'e$a'});
       b.insert('translation_text', {
-        'translation_id': 'en.sahih',
-        'surah': s.id,
-        'ayah': a,
+        'edition_id': 'en.sahih',
+        'surah_no': s.id,
+        'ayah_no': a,
         'text': 'sahih ${s.id}:$a',
       });
       b.insert('translation_text', {
-        'translation_id': 'en.pickthall',
-        'surah': s.id,
-        'ayah': a,
+        'edition_id': 'en.pickthall',
+        'surah_no': s.id,
+        'ayah_no': a,
         'text': 'pick ${s.id}:$a',
       });
-      b.insert('translation_text', {'translation_id': 'ur.x', 'surah': s.id, 'ayah': a, 'text': 'urdu ${s.id}:$a'});
+      b.insert('translation_text', {'edition_id': 'ur.x', 'surah_no': s.id, 'ayah_no': a, 'text': 'urdu ${s.id}:$a'});
     }
   }
-  b.insert('translation', {
-    'id': 'en.sahih',
-    'translator': 'Saheeh International',
-    'language': 'en',
-    'direction': 'ltr',
-  });
-  b.insert('translation', {'id': 'en.pickthall', 'translator': 'Pickthall', 'language': 'en', 'direction': 'ltr'});
-  b.insert('translation', {'id': 'ur.x', 'translator': 'Urdu one', 'language': 'ur', 'direction': 'rtl'});
+  for (final (id, kind, lang, dir, author) in [
+    ('en.sahih', 'translation', 'en', 'ltr', 'Saheeh International'),
+    ('en.pickthall', 'translation', 'en', 'ltr', 'Pickthall'),
+    ('ur.x', 'translation', 'ur', 'rtl', 'Urdu one'),
+    ('en.notes', 'commentary', 'en', 'ltr', 'Not a translation'), // not listed
+  ]) {
+    b.insert('edition', {'edition_id': id, 'kind': kind, 'language': lang, 'direction': dir});
+    b.insert('edition_name', {'edition_id': id, 'language': 'en', 'name': id, 'author': author});
+  }
+  b.insert('edition_name', {'edition_id': 'ur.x', 'language': 'ur', 'name': 'x', 'author': 'not shown'});
   b.insert('division', {'division_id': 'ruku', 'name': 'ruku', 'source': 'test', 'sort': 0});
   b.insert('division', {'division_id': 'other', 'name': 'section', 'source': 'test', 'sort': 1});
   // a mushaf's juz: a division, but not a reading unit of the Contextual view
