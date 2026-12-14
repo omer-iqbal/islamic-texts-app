@@ -33,6 +33,16 @@ again, use `UrduText` or `urduStyle` from `lib/src/urdu.dart`.
   reach far above and below the line; at 1.5 they overlap the lines around.
 - Text is right to left. The size follows the English text-size slider.
 
+## The word Allah
+
+Spelled plainly (alif, lam, lam, heh) the font draws the letters one by one and
+the word looks broken. With shadda and dagger alif between the second lam and
+the heh it draws its calligraphic Allah ligature. `urduDisplay` in `urdu.dart`
+adds the two marks at display time to every lam-lam-heh (Urdu heh or the Arabic
+heh that Jalandhry uses; Alhamdulillah has no alif before it). The stored text
+is not changed. Checked on every Urdu word ending in lam-lam-heh in the two
+translations: all 14 spellings are Allah or a compound of it.
+
 ## No font setting
 
 There is no "Urdu font" option. The app offers no font choice for any script,
@@ -43,4 +53,11 @@ and removed the same day). To try another font, change `nastaliqFamily` and the
 ## Tests
 
 `test/urdu_font_test.dart`: Urdu text gets Noto Nastaliq Urdu, right-to-left
-direction and the Nastaliq line height; the size slider scales it.
+direction and the Nastaliq line height; the size slider scales it; Allah gets
+its marks and other words are left alone.
+
+## Phone check (2026-12-14, Galaxy A16)
+
+2:282 (a long verse): both Urdu translations read cleanly at size 20, line
+height 2.1; no clipping, and marks do not touch the lines around. Allah shows
+as the ligature. Release APK +361,726 bytes (about 353 KiB).
