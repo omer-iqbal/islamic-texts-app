@@ -116,7 +116,12 @@ class _LogPlanScreenState extends State<LogPlanScreen> {
               PopupMenuButton<String>(
                 key: const ValueKey('plan_menu'),
                 onSelected: (_) => _archive(s),
-                itemBuilder: (_) => const [PopupMenuItem(value: 'archive', child: Text('Archive'))],
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'archive',
+                    child: Text('Archive', textDirection: TextDirection.ltr),
+                  ),
+                ],
               ),
             ...closeAction(context),
           ],

@@ -8,6 +8,16 @@ their answers are there). Step 1, the Quran plan, is built; see "Built".
 
 A study plan is the app's equivalent of an Anki deck. You can have several at once, each with its own content, pace, review queue and progress.
 
+### Handover (2026-12-15): where study plans stand
+
+Built and checked on the phone (Galaxy A16, 2026-12-15): these plan options, each plan's own mushaf, view and translations, ruku-by-ruku reading, Stop here, re-plan, rating changes from the day-by-day list, reading logs, and Home tiles. The details are in "Revisions decided 2026-12-13" and "Daily sections" below, and in the code under `code/app/lib/src/study/`.
+
+Open, for a later session:
+- **Ayah as a study unit** (the user's list; not built). Today a scheduled plan rates its day's passage, and a log works by page or ruku.
+- **Short IndoPak pages:** layout line numbers count 15 a page, so the first day after IndoPak pages 1, 2 or 610 is measured a little long (p. 2-5 shows "4.5 pages"). Fix: count lines from `indopak_line` (real lines a page) when building the layout.
+- **The schema redesign** (`schema-redesign.md`) replaces the tables `study/layout.dart` reads: `word.page/line`, `indopak_word`, `indopak_juz`, `ayah.ruku/juz`. It must keep `test/study_cut_scenarios_test.dart` passing on the real database. That test covers 604 and 610 pages, the Ramadan juz and paras (7 IndoPak paras start at a different ayah), and strict 2-page days.
+- **On the phone (2026-12-15):** the plan "Quran 2027" (from al-An'am, seen on 2026-12-12) was no longer listed. Archived plans are hidden, and the user had made a new "Quran" plan and a reading log on 2026-12-13. Nothing was found that would delete a plan; ask the user before assuming a bug.
+
 ### What a plan holds
 
 | Part | Now | Later |

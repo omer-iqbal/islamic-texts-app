@@ -68,6 +68,22 @@ void main() {
       expect(todaysReading(s, const [], target: 30, today: '2026-12-12').map((x) => x.id), ['a', 'b', 'c']);
     });
 
+    test('today: stopped early, then re-planned into a longer day: the next passage is still today', () {
+      // Found on the phone: Stop here after 7 lines, then a re-plan joined the rest into a 72-line day.
+      final s = [
+        const PlanSection('read', QuranSection(0, 6, 7), readOn: '2026-12-15'),
+        const PlanSection('next', QuranSection(7, 35, 72)),
+        const PlanSection('after', QuranSection(36, 60, 60)),
+      ];
+      expect(todaysReading(s, const [], target: 60, today: '2026-12-15').map((x) => x.id), ['next']);
+      // A day read in full is still done.
+      final full = [
+        const PlanSection('read', QuranSection(0, 20, 58), readOn: '2026-12-15'),
+        const PlanSection('next', QuranSection(21, 40, 60)),
+      ];
+      expect(todaysReading(full, const [], target: 60, today: '2026-12-15'), isEmpty);
+    });
+
     test('today: a detour comes first', () {
       final s = sections();
       final t = todaysReading(s, const [Detour('d', 50, 59, 0)], target: 30, today: '2026-12-12');

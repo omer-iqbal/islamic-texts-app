@@ -137,17 +137,20 @@ class _PlanScreenState extends State<PlanScreen> {
       case 'archive':
         final ok = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Archive this plan?'),
-            content: const Text('It leaves the list. Its ratings stay in the study file and in backups.'),
-            actions: [
-              TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-              TextButton(
-                key: const ValueKey('archive_yes'),
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Archive'),
-              ),
-            ],
+          builder: (context) => Directionality(
+            textDirection: TextDirection.ltr,
+            child: AlertDialog(
+              title: const Text('Archive this plan?'),
+              content: const Text('It leaves the list. Its ratings stay in the study file and in backups.'),
+              actions: [
+                TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+                TextButton(
+                  key: const ValueKey('archive_yes'),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('Archive'),
+                ),
+              ],
+            ),
           ),
         );
         if (ok != true) return;
@@ -176,12 +179,28 @@ class _PlanScreenState extends State<PlanScreen> {
                   onSelected: (a) => _menu(s, a),
                   itemBuilder: (_) => [
                     if (s.plan.paused)
-                      const PopupMenuItem(value: 'resume', child: Text('Resume'))
+                      const PopupMenuItem(
+                        value: 'resume',
+                        child: Text('Resume', textDirection: TextDirection.ltr),
+                      )
                     else
-                      const PopupMenuItem(value: 'pause', child: Text('Pause')),
-                    const PopupMenuItem(value: 'reading', child: Text('How you read…')),
-                    if (!s.progress.finished) const PopupMenuItem(value: 'replan', child: Text('Re-plan…')),
-                    const PopupMenuItem(value: 'archive', child: Text('Archive')),
+                      const PopupMenuItem(
+                        value: 'pause',
+                        child: Text('Pause', textDirection: TextDirection.ltr),
+                      ),
+                    const PopupMenuItem(
+                      value: 'reading',
+                      child: Text('How you read…', textDirection: TextDirection.ltr),
+                    ),
+                    if (!s.progress.finished)
+                      const PopupMenuItem(
+                        value: 'replan',
+                        child: Text('Re-plan…', textDirection: TextDirection.ltr),
+                      ),
+                    const PopupMenuItem(
+                      value: 'archive',
+                      child: Text('Archive', textDirection: TextDirection.ltr),
+                    ),
                   ],
                 ),
               ...closeAction(context),

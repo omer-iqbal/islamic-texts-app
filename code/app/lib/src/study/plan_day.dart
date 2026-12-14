@@ -66,8 +66,9 @@ List<PlanSection> readingOrder(List<PlanSection> sections, List<Detour> detours)
 /// [today], less what of it is read. The share is the next sections in
 /// [readingOrder] (counting those read today as unread) that make up the
 /// day's [target] lines: the first always, more while the day stays within
-/// a quarter over its target. Reading another day's section early (from
-/// the day-by-day list) leaves today's share as it was.
+/// a quarter over its target, or until something unread is in it when
+/// what is read today is well short of the target. Reading another day's
+/// section early (from the day-by-day list) leaves today's share as it was.
 List<PlanSection> todaysReading(
   List<PlanSection> sections,
   List<Detour> detours, {
@@ -80,11 +81,15 @@ List<PlanSection> todaysReading(
   };
   final morning = [for (final s in sections) readToday.contains(s.id) ? PlanSection(s.id, s.range) : s];
   final out = <PlanSection>[];
-  var sum = 0;
+  var sum = 0, readSum = 0;
   for (final s in readingOrder(morning, detours)) {
-    if (out.isNotEmpty && sum + s.lines > target * 1.25) break;
+    // Over the day by a quarter: stop, unless all that is in the share so far is read
+    // today and well short of the day (stopped early, then re-planned into longer days).
+    final short = out.every((x) => readToday.contains(x.id)) && readSum < target * 0.75;
+    if (out.isNotEmpty && sum + s.lines > target * 1.25 && !short) break;
     out.add(s);
     sum += s.lines;
+    if (readToday.contains(s.id)) readSum += s.lines;
   }
   return [
     for (final s in out)

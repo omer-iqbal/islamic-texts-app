@@ -86,7 +86,14 @@ void main() {
     tester.view.physicalSize = const Size(400, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(theme: themeFor(Palette.light, Brightness.light), home: home));
+    // Right to left around everything, as in app.dart: dialogs and menus not wrapped LTR show it.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeFor(Palette.light, Brightness.light),
+        builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+        home: home,
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -128,6 +135,17 @@ void main() {
     // Back on the list, the plan shows today's reading.
     await tapAndSettle(tester, find.byKey(const ValueKey('close')));
     expect(find.textContaining('Today: First 1–5'), findsOneWidget);
+  });
+
+  testWidgets('archiving asks first, in left-to-right text, then leaves the list', (tester) async {
+    await createPlan(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('plan_menu')));
+    await tapAndSettle(tester, find.text('Archive'));
+    // Found on the phone: unwrapped in the RTL app, it read '?Archive this plan'.
+    expect(Directionality.of(tester.element(find.text('Archive this plan?'))), TextDirection.ltr);
+    await tapAndSettle(tester, find.byKey(const ValueKey('archive_yes')));
+    expect(await store.plans(), isEmpty);
+    expect(find.byKey(const ValueKey('no_plans')), findsOneWidget);
   });
 
   testWidgets('the new-plan form refuses a bad pace or intervals', (tester) async {
@@ -387,6 +405,8 @@ void main() {
     expect(s.sections.first.range.last, 9);
     // From the plan's menu, back to mushaf pages: this plan only, and the next reading opens the mushaf.
     await tapAndSettle(tester, find.byKey(const ValueKey('plan_menu')));
+    // The menu is drawn outside the screen's LTR part: in the RTL app its '…' went to the front.
+    expect(tester.widget<Text>(find.text('How you read…')).textDirection, TextDirection.ltr);
     await tapAndSettle(tester, find.text('How you read…'));
     await tapAndSettle(tester, find.text('Mushaf pages'));
     await tapAndSettle(tester, find.byKey(const ValueKey('reading_settings_ok')));

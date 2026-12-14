@@ -183,8 +183,16 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       itemBuilder: (_) => [
         for (final r in Rating.values)
           if (r != rated?.$1)
-            PopupMenuItem(value: r.name, key: ValueKey('rerate_${r.name}'), child: Text('Rated ${_ratingNames[r]}')),
-        const PopupMenuItem(value: 'unread', key: ValueKey('rerate_unread'), child: Text('Not read yet')),
+            PopupMenuItem(
+              value: r.name,
+              key: ValueKey('rerate_${r.name}'),
+              child: Text('Rated ${_ratingNames[r]}', textDirection: TextDirection.ltr),
+            ),
+        const PopupMenuItem(
+          value: 'unread',
+          key: ValueKey('rerate_unread'),
+          child: Text('Not read yet', textDirection: TextDirection.ltr),
+        ),
       ],
     );
   }
