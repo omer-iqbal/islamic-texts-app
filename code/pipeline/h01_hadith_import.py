@@ -79,7 +79,7 @@ chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.10"
+VERSION = "1.11"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -1291,6 +1291,8 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
             con.execute("CREATE INDEX hadith_ref_key ON hadith_ref (hadith_key)")
             con.execute("CREATE INDEX hadith_chapter_book ON hadith_chapter (collection, book_no)")
             con.execute("CREATE INDEX hadith_by_chapter ON hadith (collection, chapter_no, seq)")
+            con.execute("CREATE INDEX hadith_by_book ON hadith (collection, book_no, seq)")  # the app: a book's hadith
+            con.execute("CREATE INDEX hadith_translation_text_hadith ON hadith_translation_text (hadith_key)")
             common.record_provenance(con, ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref",
                                            "hadith_word", "hadith_narrator", "hadith_translation",
                                            "hadith_translation_text"], sources, raw.parent.parent, SCRIPT, VERSION)

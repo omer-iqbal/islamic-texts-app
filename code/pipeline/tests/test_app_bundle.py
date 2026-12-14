@@ -111,17 +111,16 @@ class Bundle(unittest.TestCase):
             # Every IndoPak query joins the two word tables on qul_id; without an index on each side SQLite
             # built one for every query (the IndoPak ruku view took 0.5-1.7 s on the phone).
             where = "((w.surah = 2 AND w.ayah >= 8) OR (w.surah > 2 AND w.surah < 2) OR (w.surah = 2 AND w.ayah <= 20))"
-            for sql, index in [
-                (f"SELECT i.text FROM word w JOIN indopak_word i USING (qul_id) WHERE {where} "
-                 "ORDER BY w.surah, w.ayah, w.position", "indopak_word_qul"),  # ruku view
-                ("SELECT w.key, i.text FROM indopak_word i JOIN word w USING (qul_id) WHERE i.page = 2 "
-                 "ORDER BY i.line, i.qul_id", "word_qul"),  # page view
-                ("SELECT i.text FROM word w JOIN indopak_word i USING (qul_id) WHERE w.surah = 2 AND w.ayah = 5 "
-                 "ORDER BY w.position", "indopak_word_qul"),  # verse screen
+            self.assertNotIn("AUTOMATIC", " ".join(r[3] for r in con.execute(  # ruku view
+                f"EXPLAIN QUERY PLAN SELECT i.text FROM word w JOIN indopak_word i USING (qul_id) WHERE {where} "
+                "ORDER BY w.surah, w.ayah, w.position")))
+            for sql in [
+                "SELECT w.key, i.text FROM indopak_word i JOIN word w USING (qul_id) WHERE i.page = 2 "
+                "ORDER BY i.line, i.qul_id",  # page view
+                "SELECT i.text FROM word w JOIN indopak_word i USING (qul_id) WHERE w.surah = 2 AND w.ayah = 5 "
+                "ORDER BY w.position",  # verse screen
             ]:
-                plan = " ".join(r[3] for r in con.execute("EXPLAIN QUERY PLAN " + sql))
-                self.assertIn(index, plan, sql)
-                self.assertNotIn("AUTOMATIC", plan, sql)
+                self.assertIndexed(con, sql)
             self.assertEqual(con.execute("SELECT first_surah, first_ayah, last_ayah FROM division_unit "
                                          "WHERE division_id = 'ruku' AND seq = 1").fetchone(), (1, 1, 7))
         finally:
@@ -142,6 +141,55 @@ class Bundle(unittest.TestCase):
                                             "ON t.hadith_key = h.key WHERE t.hadith_key IS NULL").fetchone(), (0,))
         finally:
             hadith.close()
+
+    def assertIndexed(self, con: sqlite3.Connection, sql: str) -> None:
+        """Every table of [sql] is searched by an index: no full scan, no temporary (AUTOMATIC) index."""
+        plan = [r[3] for r in con.execute("EXPLAIN QUERY PLAN " + sql)]
+        self.assertFalse([p for p in plan if p.startswith("SCAN") or "AUTOMATIC" in p], (sql, plan))
+
+    def test_declared_keys(self):
+        """The app's copy has the pipeline's keys: primary key, UNIQUE, foreign keys, WITHOUT ROWID,
+        and every index whose columns are copied; nothing else."""
+        make_raw(self.raw, ALL_PAGES)
+        code, out = run(self.raw, self.db, self.assets)
+        self.assertEqual(code, 0, out)
+
+        def keys(con: sqlite3.Connection, table: str, cols: set[str]) -> dict:
+            info = con.execute(f"PRAGMA table_info({table})").fetchall()
+            idx = set()
+            for _s, name, unique, origin, _p in con.execute(f"PRAGMA index_list({table})"):
+                icols = tuple(r[2] for r in con.execute(f"PRAGMA index_info({name})"))
+                if set(icols) <= cols and origin != "pk":
+                    idx.add((icols, unique, origin))
+            sql = con.execute("SELECT sql FROM sqlite_master WHERE name = ?", (table,)).fetchone()[0]
+            return {
+                "pk": [r[1] for r in sorted((r for r in info if r[5]), key=lambda r: r[5])],
+                "indexes": idx,
+                "fks": {(r[2], r[3], r[4]) for r in con.execute(f"PRAGMA foreign_key_list({table})") if r[3] in cols},
+                "without_rowid": "WITHOUT ROWID" in sql.upper(),
+            }
+
+        src = sqlite3.connect(self.db)
+        try:
+            for name, tables in (("content", bundle.TABLES), ("lane", bundle.LANE_TABLES),
+                                 ("hadith", bundle.HADITH_TABLES)):
+                app = sqlite3.connect(self.assets / f"{name}.sqlite")
+                try:
+                    for table, cols in tables.items():
+                        copied = {r[1] for r in app.execute(f"PRAGMA table_info({table})")}
+                        if cols is not None:
+                            self.assertEqual(copied, set(cols), table)
+                        self.assertEqual(keys(app, table, copied), keys(src, table, copied), f"{name}.{table}")
+                finally:
+                    app.close()
+        finally:
+            src.close()
+        app = sqlite3.connect(self.assets / "content.sqlite")
+        try:  # a pipeline-only column takes its index with it
+            self.assertEqual(app.execute("SELECT count(*) FROM sqlite_master WHERE name = 'word_norm'").fetchone(),
+                             (0,))
+        finally:
+            app.close()
 
     def test_no_lane(self):
         make_raw(self.raw, ALL_PAGES)

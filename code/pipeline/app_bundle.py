@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import shutil
 import sqlite3
 import sys
@@ -55,7 +56,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "1.5"
+VERSION = "2.0"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
@@ -101,14 +102,6 @@ HADITH_TABLES: dict[str, list[str] | None] = {
     "hadith_translation": None,
     "hadith_translation_text": None,
 }
-HADITH_INDEXES = [
-    "CREATE UNIQUE INDEX hadith_key ON hadith(key)",
-    "CREATE INDEX hadith_book_order ON hadith(collection, book_no, seq)",
-    "CREATE INDEX hadith_chapter_seq ON hadith(collection, chapter_no, seq)",
-    "CREATE INDEX hadith_ref_key ON hadith_ref(hadith_key)",
-    "CREATE INDEX hadith_ref_scheme ON hadith_ref(scheme, hadith_key)",
-    "CREATE INDEX hadith_translation_text_key ON hadith_translation_text(hadith_key)",
-]
 LANE_TABLES: dict[str, list[str] | None] = {
     "dictionary": None,
     "dict_entry": None,
@@ -119,38 +112,6 @@ LANE_TABLES: dict[str, list[str] | None] = {
     "lane_passage_ref": None,  # "see ..." in a passage -> that passage, by 07_lane_links.py
     "hadith_lane_root_link": None,  # roots only hadith words have -> Lane entry, by h02_hadith_lane.py
 }
-INDEXES = [
-    "CREATE UNIQUE INDEX surah_id ON surah(id)",
-    "CREATE INDEX surah_name_surah ON surah_name(surah)",
-    "CREATE UNIQUE INDEX ayah_key ON ayah(surah, ayah)",
-    "CREATE INDEX ayah_page ON ayah(page)",
-    "CREATE UNIQUE INDEX word_key ON word(key)",
-    "CREATE INDEX word_page_line ON word(page, line, qul_id)",
-    "CREATE INDEX word_ayah ON word(surah, ayah, position)",
-    # The IndoPak tables share the word ids (qul_id): every IndoPak query joins on them. Without these SQLite
-    # built a temporary index over all 83,668 words for each query (the ruku view took 0.5-1.7 s on the phone).
-    "CREATE UNIQUE INDEX word_qul ON word(qul_id)",
-    "CREATE UNIQUE INDEX mushaf_line_page ON mushaf_line(page, line)",
-    "CREATE UNIQUE INDEX morph_key ON morph(word_key, segment_no)",
-    "CREATE UNIQUE INDEX lemma_bw ON lemma(lemma_bw)",
-    "CREATE UNIQUE INDEX root_bw ON root(root_bw)",
-    "CREATE INDEX word_root_key ON word_root(word_key)",
-    "CREATE UNIQUE INDEX translation_text_key ON translation_text(surah, ayah, translation_id)",
-    "CREATE UNIQUE INDEX division_unit_seq ON division_unit(division_id, seq)",
-    "CREATE INDEX indopak_word_page_line ON indopak_word(page, line, qul_id)",
-    "CREATE UNIQUE INDEX indopak_word_qul ON indopak_word(qul_id)",
-    "CREATE UNIQUE INDEX indopak_line_page ON indopak_line(page, line)",
-]
-LANE_INDEXES = [
-    "CREATE INDEX dict_entry_root_bw ON dict_entry_root(root_bw)",
-    "CREATE UNIQUE INDEX dict_entry_id ON dict_entry(id)",
-    "CREATE INDEX dict_segment_entry ON dict_segment(entry_id, seq)",
-    "CREATE INDEX lane_root_link_root ON lane_root_link(root_bw)",
-    "CREATE INDEX lane_word_link_word ON lane_word_link(word_key)",
-    "CREATE INDEX lane_passage_ref_segment ON lane_passage_ref(segment_id)",
-    "CREATE INDEX hadith_lane_root_link_root ON hadith_lane_root_link(root_bw)",
-]
-
 
 def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, int]:
     """The hadith words, their analyses and Lane links in the app's compact form
@@ -240,16 +201,71 @@ def check_font_zip(path: Path) -> list[str]:
     return errors
 
 
-def build_db(src: Path, dst: Path, tables: dict, indexes: list[str]) -> dict[str, int]:
+def quote(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
+
+
+def declared(con: sqlite3.Connection, table: str, cols: list[str] | None) -> tuple[str, list[str], list[str]]:
+    """The app's declaration of [table] (in the attached database src), built from the
+    pipeline's: its columns ([cols] only, when given), primary key, UNIQUE constraints,
+    foreign keys and WITHOUT ROWID, and the CREATE INDEX statements whose columns are all
+    copied. CHECK constraints stay in the pipeline. Returns (CREATE TABLE, CREATE INDEX
+    statements, the columns copied)."""
+    info = con.execute(f"PRAGMA src.table_info({quote(table)})").fetchall()  # cid, name, type, notnull, dflt, pk
+    names = [r[1] for r in info]
+    keep = names if cols is None else cols
+    unknown = [c for c in keep if c not in names]
+    if unknown:
+        raise RuntimeError(f"{table}: no column {', '.join(unknown)} in the pipeline database")
+    pk = [r[1] for r in sorted((r for r in info if r[5]), key=lambda r: r[5])]
+    if any(c not in keep for c in pk):
+        raise RuntimeError(f"{table}: the primary key ({', '.join(pk)}) is not all copied")
+    parts = [" ".join(x for x in (quote(name), typ, "NOT NULL" if notnull else "",
+                                  f"DEFAULT {dflt}" if dflt is not None else "") if x)
+             for _cid, name, typ, notnull, dflt, _pk in info if name in keep]
+    if pk:
+        parts.append(f"PRIMARY KEY ({', '.join(map(quote, pk))})")
+    indexes = []
+    for _seq, iname, _unique, origin, _partial in con.execute(f"PRAGMA src.index_list({quote(table)})").fetchall():
+        icols = [r[2] for r in con.execute(f"PRAGMA src.index_info({quote(iname)})")]
+        if None in icols or any(c not in keep for c in icols):
+            continue  # an expression index, or one on a column the app does not get
+        if origin == "u":
+            parts.append(f"UNIQUE ({', '.join(map(quote, icols))})")
+        elif origin == "c":
+            indexes.append(con.execute("SELECT sql FROM src.sqlite_master WHERE type = 'index' AND name = ?",
+                                       (iname,)).fetchone()[0])
+    fks: dict[int, tuple[str, list, list]] = {}
+    for fid, _seq, ref, frm, to, *_ in con.execute(f"PRAGMA src.foreign_key_list({quote(table)})").fetchall():
+        fks.setdefault(fid, (ref, [], []))
+        fks[fid][1].append(frm)
+        fks[fid][2].append(to)
+    for ref, frm, to in fks.values():
+        if all(c in keep for c in frm):
+            target = "" if None in to else f" ({', '.join(map(quote, to))})"
+            parts.append(f"FOREIGN KEY ({', '.join(map(quote, frm))}) REFERENCES {quote(ref)}{target}")
+    sql = con.execute("SELECT sql FROM src.sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone()[0]
+    without_rowid = re.search(r"\)\s*WITHOUT\s+ROWID\s*;?\s*$", sql, re.I) is not None
+    create = (f"CREATE TABLE {quote(table)} (\n    " + ",\n    ".join(parts) + ")"
+              + (" WITHOUT ROWID" if without_rowid else ""))
+    return create, indexes, keep
+
+
+def build_db(src: Path, dst: Path, tables: dict) -> dict[str, int]:
+    """Copies [tables] (table -> columns, None: all) with the keys and indexes the pipeline
+    declares for them (see declared): the app's copy has the same keys as the pipeline's."""
     con = sqlite3.connect(str(dst), uri=True)  # uri=True lets ATTACH open the source read-only
     try:
         con.execute(f"ATTACH DATABASE '{src.resolve().as_uri()}?mode=ro' AS src")
-        counts = {}
+        counts, indexes = {}, []
         for table, cols in tables.items():
-            sel = "*" if cols is None else ", ".join(cols)
-            con.execute(f"CREATE TABLE {table} AS SELECT {sel} FROM src.{table}")
-            n_dst = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
-            n_src = con.execute(f"SELECT count(*) FROM src.{table}").fetchone()[0]
+            create, idx, keep = declared(con, table, cols)
+            con.execute(create)
+            indexes += idx
+            sel = ", ".join(map(quote, keep))
+            con.execute(f"INSERT INTO main.{quote(table)} ({sel}) SELECT {sel} FROM src.{quote(table)}")
+            n_dst = con.execute(f"SELECT count(*) FROM main.{quote(table)}").fetchone()[0]
+            n_src = con.execute(f"SELECT count(*) FROM src.{quote(table)}").fetchone()[0]
             if n_dst != n_src:
                 raise RuntimeError(f"{table}: copied {n_dst} rows of {n_src}")
             counts[table] = n_dst
@@ -304,11 +320,10 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True) -> int:
         out = Path(tmp) / "assets"
         (out / "fonts" / "v1").mkdir(parents=True)
         try:
-            counts = build_db(db, out / "content.sqlite", TABLES, INDEXES)
-            counts.update({f"hadith.{k}": v for k, v in build_db(db, out / "hadith.sqlite", HADITH_TABLES,
-                                                                       HADITH_INDEXES).items()})
+            counts = build_db(db, out / "content.sqlite", TABLES)
+            counts.update({f"hadith.{k}": v for k, v in build_db(db, out / "hadith.sqlite", HADITH_TABLES).items()})
             if lane:
-                counts.update(build_db(db, out / "lane.sqlite", LANE_TABLES, LANE_INDEXES))
+                counts.update(build_db(db, out / "lane.sqlite", LANE_TABLES))
             counts.update(pack_hadith(db, out / "hadith.sqlite", out / "lane.sqlite" if lane else None))
         except RuntimeError as e:
             print(f"  FAIL {e}")

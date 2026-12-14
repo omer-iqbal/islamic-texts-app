@@ -53,7 +53,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "05_lane_import.py"
-VERSION = "1.0"
+VERSION = "1.1"
 
 LANE_DIR = Path("Perseus/Lane")
 SKIP_FILES = {"Perseus_text_2002.02.0050.xml"}
@@ -275,6 +275,7 @@ CREATE TABLE IF NOT EXISTS dict_segment (id INTEGER PRIMARY KEY, entry_id INTEGE
     headword_bw TEXT, headword_ar TEXT, itype TEXT, source_ref TEXT NOT NULL, page TEXT, body_html TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS dict_entry_root_ar ON dict_entry_root(root_ar);
 CREATE INDEX IF NOT EXISTS dict_segment_entry ON dict_segment(entry_id, seq);
+CREATE INDEX IF NOT EXISTS dict_entry_root_bw ON dict_entry_root(root_bw);  -- the app: a QAC root's entries
 """
 
 
