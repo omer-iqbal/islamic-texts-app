@@ -67,6 +67,8 @@ It runs the pipeline unit tests, the Dart format check (page width 120, set
 in `analysis_options.yaml`), `flutter analyze` (must report no issues) and
 the Flutter widget tests.
 
+- **Docs-only commits skip the gate.** A commit that changes only
+  `code/docs/` or other `.md` files needs no gate run: no step reads them.
 - **Every step must pass.** The only exception is a failure that is entirely
   inside files claimed by another active session in `active-work.md`. Say
   so in your commit message, and do not touch those files.
