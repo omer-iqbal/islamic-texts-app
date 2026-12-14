@@ -216,17 +216,19 @@ class SampleRun(unittest.TestCase):
 
     def test_positions_from_metadata(self):
         # Starts in quran-data.xml: page 3 at 2:6, juz 2 at 2:142, quarter 2 at 2:26, ruku 3 at 2:8.
-        row = lambda k: self.q("SELECT juz, hizb_quarter, ruku FROM ayah WHERE surah_no || ':' || ayah_no = ?", k)[0]
-        self.assertEqual(row("2:5"), (1, 1, 2))
-        self.assertEqual(row("2:8")[2], 3)
-        self.assertEqual(row("2:26")[1], 2)
-        self.assertEqual(row("2:141")[0], 1)
-        self.assertEqual(row("2:142")[0], 2)
-        self.assertEqual(row("2:286"), (3, 20, 41))  # ruku is numbered across the Quran
-        # The page is not stored (each mushaf has its own pages); tanzil_positions() gives Tanzil's.
+        # None of them is stored in ayah (each is a mushaf's page or a division); tanzil_positions() gives them.
         pos = text_import.tanzil_positions(common.SAMPLES_DIR)
+        row = lambda s, a: tuple(pos[(s, a)][k] for k in ("juz", "quarter", "ruku"))
+        self.assertEqual(row(2, 5), (1, 1, 2))
+        self.assertEqual(row(2, 8)[2], 3)
+        self.assertEqual(row(2, 26)[1], 2)
+        self.assertEqual(row(2, 141)[0], 1)
+        self.assertEqual(row(2, 142)[0], 2)
+        self.assertEqual(row(2, 286), (3, 20, 41))  # ruku is numbered across the Quran
         self.assertEqual((pos[(2, 5)]["page"], pos[(2, 6)]["page"], pos[(2, 286)]["page"]), (2, 3, 49))
         self.assertEqual(len(pos), 6236)
+        self.assertEqual([r[1] for r in self.q("PRAGMA table_info(ayah)")],
+                         ["surah_no", "ayah_no", "sajda", "text_tanzil", "text_norm"])
         self.assertEqual(self.q("SELECT COUNT(*) FROM ayah WHERE sajda IS NOT NULL"), [(0,)])
 
     def test_tanzil_text_stored_verbatim(self):

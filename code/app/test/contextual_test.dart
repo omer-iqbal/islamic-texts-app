@@ -29,11 +29,12 @@ Future<Database> makeDb() async {
   );
   await db.execute('CREATE TABLE translation (id TEXT, translator TEXT, language TEXT, direction TEXT)');
   await db.execute('CREATE TABLE translation_text (translation_id TEXT, surah INT, ayah INT, text TEXT)');
-  await db.execute('CREATE TABLE division (id TEXT, name TEXT, unit_name TEXT, sort INT)');
+  await db.execute('CREATE TABLE division (division_id TEXT, name TEXT, mushaf_id TEXT, source TEXT, sort INT)');
   await db.execute(
-    'CREATE TABLE division_unit (division_id TEXT, seq INT, first_surah INT, first_ayah INT, '
-    'last_surah INT, last_ayah INT, title TEXT)',
+    'CREATE TABLE division_unit (division_id TEXT, seq INT, first_surah_no INT, first_ayah_no INT, '
+    'last_surah_no INT, last_ayah_no INT)',
   );
+  await db.execute('CREATE TABLE division_unit_name (division_id TEXT, seq INT, language TEXT, name TEXT)');
   final b = db.batch();
   for (final s in surahs) {
     for (var a = 1; a <= s.ayahCount; a++) {
@@ -71,9 +72,13 @@ Future<Database> makeDb() async {
   });
   b.insert('translation', {'id': 'en.pickthall', 'translator': 'Pickthall', 'language': 'en', 'direction': 'ltr'});
   b.insert('translation', {'id': 'ur.x', 'translator': 'Urdu one', 'language': 'ur', 'direction': 'rtl'});
-  b.insert('division', {'id': 'ruku', 'name': 'Ruku', 'unit_name': 'Ruku', 'sort': 0});
-  b.insert('division', {'id': 'other', 'name': 'A scholar', 'unit_name': 'Section', 'sort': 1});
+  b.insert('division', {'division_id': 'ruku', 'name': 'ruku', 'source': 'test', 'sort': 0});
+  b.insert('division', {'division_id': 'other', 'name': 'section', 'source': 'test', 'sort': 1});
+  // a mushaf's juz: a division, but not a reading unit of the Contextual view
+  b.insert('division', {'division_id': 'madinah_juz', 'name': 'juz', 'mushaf_id': 'madinah', 'source': 't', 'sort': 2});
+  b.insert('division_unit_name', {'division_id': 'other', 'seq': 2, 'language': 'ur', 'name': 'not shown'});
   for (final (d, seq, s1, a1, s2, a2, t) in [
+    ('madinah_juz', 1, 1, 1, 2, 10, null),
     ('ruku', 1, 1, 1, 1, 7, null),
     ('ruku', 2, 2, 1, 2, 5, null),
     ('ruku', 3, 2, 6, 2, 10, null),
@@ -84,12 +89,12 @@ Future<Database> makeDb() async {
     b.insert('division_unit', {
       'division_id': d,
       'seq': seq,
-      'first_surah': s1,
-      'first_ayah': a1,
-      'last_surah': s2,
-      'last_ayah': a2,
-      'title': t,
+      'first_surah_no': s1,
+      'first_ayah_no': a1,
+      'last_surah_no': s2,
+      'last_ayah_no': a2,
     });
+    if (t != null) b.insert('division_unit_name', {'division_id': d, 'seq': seq, 'language': 'en', 'name': t});
   }
   await b.commit(noResult: true);
   return db;
@@ -111,7 +116,14 @@ void main() {
   group('divisions data', () {
     test('units, keys and the unit of an ayah', () async {
       final ds = await source.divisions();
+      // the mushaf's juz division is not a reading unit
       expect([for (final d in ds) d.id], ['ruku', 'other']);
+      expect([for (final d in ds) (d.name, d.unitName)], [('Ruku', 'Ruku'), ('Section', 'Section')]);
+      expect([for (final u in ds[1].units) u.title], [null, 'Across', null]); // the English title only
+      expect(
+        [divisionLabel('juz'), divisionLabel('hizb_quarter'), divisionLabel('ruku')],
+        ['Juz', 'Hizb quarter', 'Ruku'],
+      );
       final ruku = ds.first;
       expect([for (final u in ruku.units) (u.first, u.last)], [(0, 6), (7, 11), (12, 16)]);
       expect(ruku.unitAt(0).seq, 1);

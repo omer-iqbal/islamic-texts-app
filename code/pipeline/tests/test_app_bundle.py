@@ -30,12 +30,12 @@ def build_content(out: Path) -> Path:
     db = out / "content.sqlite"
     with contextlib.redirect_stdout(io.StringIO()):
         for script in ("01_text_import.py", "03_qac_morphology.py", "05_lane_import.py",
-                       "08_translations_import.py", "10_layout.py", "12_indopak_layout.py"):
-            code = common.load_script(script).run(common.SAMPLES_DIR, db, out / "r", partial=True)
+                       "08_translations_import.py", "10_layout.py", "11_divisions.py", "12_indopak_layout.py"):
+            load = common.load_script(script)
+            code = load.run(common.SAMPLES_DIR, common.OVERRIDES_DIR, db, out / "r", partial=True) \
+                if script == "11_divisions.py" else load.run(common.SAMPLES_DIR, db, out / "r", partial=True)
             assert code == 0, script
         assert common.load_script("07_lane_links.py").run(db, out / "r", partial=True) == 0, "07_lane_links.py"
-        assert common.load_script("11_divisions.py").run(common.OVERRIDES_DIR, db, out / "r", partial=True) == 0, \
-            "11_divisions.py"
         h01 = common.load_script("h01_hadith_import.py")
         code = h01.run(common.SAMPLES_DIR, db, review_csv=out / "hadith_review.csv", report=out / "r" / "h01.md")
         assert code == 0, "h01_hadith_import.py"
@@ -101,12 +101,17 @@ class Bundle(unittest.TestCase):
             for m in ("madinah", "indopak"):
                 self.assertEqual(con.execute("SELECT count(*) FROM mushaf_word WHERE mushaf_id = ?", (m,)).fetchone(),
                                  (6439,))
-            self.assertEqual(con.execute("SELECT count(*) FROM indopak_juz").fetchone(), (3,))
+            self.assertEqual(con.execute("SELECT division_id, count(*) FROM division_unit GROUP BY division_id")
+                             .fetchall(), [("indopak_juz", 3), ("madinah_hizb_quarter", 20), ("madinah_juz", 3),
+                                           ("ruku", 41)])
+            self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'indopak_juz'").fetchone(),
+                             (0,))
             self.assertEqual(con.execute("SELECT count(*) FROM mushaf_word WHERE mushaf_id = 'madinah' "
                                          "AND glyph IS NULL").fetchone(), (0,))
             self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'dict_segment'").fetchone(),
                              (0,))  # Lane lives in its own file
-            for table, pipeline_only in (("ayah", "text_tanzil"), ("word", "text"), ("word", "text_norm")):
+            for table, pipeline_only in (("ayah", "text_tanzil"), ("ayah", "ruku"), ("word", "text"),
+                                         ("word", "text_norm")):
                 self.assertNotIn(pipeline_only, [r[1] for r in con.execute(f"PRAGMA table_info({table})")])
             # The app's queries (content.dart, contextual/divisions.dart): each table is searched by a key,
             # never scanned, and no temporary index is built (the IndoPak ruku view took 0.5-1.7 s on the
@@ -146,8 +151,16 @@ class Bundle(unittest.TestCase):
                 "AND w.ayah_no = 1 AND w.word_position = 1 JOIN mushaf_word m ON m.mushaf_id = 'indopak' "
                 "AND m.word_id = w.word_id")]
             self.assertEqual([p.split()[0] for p in plan], ["SCAN", "SEARCH", "SEARCH"], plan)
-            self.assertEqual(con.execute("SELECT first_surah, first_ayah, last_ayah FROM division_unit "
+            self.assertEqual(con.execute("SELECT first_surah_no, first_ayah_no, last_ayah_no FROM division_unit "
                                          "WHERE division_id = 'ruku' AND seq = 1").fetchone(), (1, 1, 7))
+            # a page's juz (content.dart): the mushaf's juz unit that holds the page's first ayah, found by
+            # the key of division_unit (division is a few rows)
+            plan = " ".join(r[3] for r in con.execute(
+                "EXPLAIN QUERY PLAN SELECT u.seq FROM division d JOIN division_unit u USING (division_id) "
+                "WHERE d.mushaf_id = 'indopak' AND d.name = 'juz' AND (u.first_surah_no < 2 OR "
+                "(u.first_surah_no = 2 AND u.first_ayah_no <= 5)) ORDER BY u.seq DESC LIMIT 1"))
+            self.assertIn("SEARCH u USING PRIMARY KEY (division_id=?)", plan)
+            self.assertNotIn("AUTOMATIC", plan)
         finally:
             con.close()
         lane = sqlite3.connect(self.assets / "lane.sqlite")

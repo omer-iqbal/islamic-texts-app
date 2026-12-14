@@ -23,7 +23,7 @@ Future<Database> makeDb() async {
   await db.execute(
     'CREATE TABLE word (word_id INTEGER PRIMARY KEY, surah_no INT, ayah_no INT, word_position INT, kind TEXT)',
   );
-  await db.execute('CREATE TABLE ayah (surah_no INT, ayah_no INT, juz INT)');
+  await db.execute('CREATE TABLE ayah (surah_no INT, ayah_no INT)');
   await db.execute(
     'CREATE TABLE mushaf_word (mushaf_id TEXT, word_id INT, page INT, line INT, text TEXT, glyph TEXT, '
     'PRIMARY KEY (mushaf_id, word_id))',
@@ -32,7 +32,11 @@ Future<Database> makeDb() async {
     'CREATE TABLE mushaf_line (mushaf_id TEXT, page INT, line INT, line_type TEXT, is_centered INT, surah_no INT, '
     'first_word_id INT, last_word_id INT)',
   );
-  await db.execute('CREATE TABLE indopak_juz (juz INT, surah INT, ayah INT, page INT)');
+  await db.execute('CREATE TABLE division (division_id TEXT, name TEXT, mushaf_id TEXT, source TEXT, sort INT)');
+  await db.execute(
+    'CREATE TABLE division_unit (division_id TEXT, seq INT, first_surah_no INT, first_ayah_no INT, '
+    'last_surah_no INT, last_ayah_no INT, PRIMARY KEY (division_id, seq))',
+  );
   await db.execute('CREATE TABLE translation (id TEXT, translator TEXT, language TEXT, direction TEXT)');
   await db.execute('CREATE TABLE translation_text (translation_id TEXT, surah INT, ayah INT, text TEXT)');
   final b = db.batch();
@@ -63,7 +67,7 @@ Future<Database> makeDb() async {
     b.insert('surah', {'surah_no': s});
   }
   for (final (s, a) in [(1, 1), (1, 2), (2, 1)]) {
-    b.insert('ayah', {'surah_no': s, 'ayah_no': a, 'juz': 1});
+    b.insert('ayah', {'surah_no': s, 'ayah_no': a});
   }
   for (final (p, l, t, s, f, la) in [
     (1, 1, 'surah_name', 1, null, null),
@@ -101,8 +105,25 @@ Future<Database> makeDb() async {
       'surah_no': s,
     });
   }
-  b.insert('indopak_juz', {'juz': 1, 'surah': 1, 'ayah': 1, 'page': 1});
-  b.insert('indopak_juz', {'juz': 2, 'surah': 2, 'ayah': 1, 'page': 2});
+  // Each mushaf has its own juz: all three ayahs are juz 1 in Madinah; IndoPak's para 2 starts at 2:1.
+  b.insert('division', {'division_id': 'ruku', 'name': 'ruku', 'source': 't', 'sort': 0});
+  b.insert('division', {'division_id': 'madinah_juz', 'name': 'juz', 'mushaf_id': 'madinah', 'source': 't', 'sort': 1});
+  b.insert('division', {'division_id': 'indopak_juz', 'name': 'juz', 'mushaf_id': 'indopak', 'source': 't', 'sort': 1});
+  for (final (d, seq, s1, a1, s2, a2) in [
+    ('ruku', 1, 1, 1, 2, 1),
+    ('madinah_juz', 1, 1, 1, 2, 1),
+    ('indopak_juz', 1, 1, 1, 1, 2),
+    ('indopak_juz', 2, 2, 1, 2, 1),
+  ]) {
+    b.insert('division_unit', {
+      'division_id': d,
+      'seq': seq,
+      'first_surah_no': s1,
+      'first_ayah_no': a1,
+      'last_surah_no': s2,
+      'last_ayah_no': a2,
+    });
+  }
   await b.commit(noResult: true);
   return db;
 }

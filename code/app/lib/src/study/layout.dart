@@ -44,10 +44,10 @@ class QuranLayout {
   }
 
   /// The layout of mushaf [mushaf] ('madinah' or 'indopak', see
-  /// MushafEdition): pages and lines from its rows of mushaf_word, and, for
-  /// IndoPak, its own paras (seven start at a different ayah).
+  /// MushafEdition): pages and lines from its rows of mushaf_word, each
+  /// ayah's ruku (division ruku) and its juz in that mushaf (the mushaf's
+  /// juz division: seven IndoPak paras start at a different ayah).
   static Future<QuranLayout> load(Database content, {String mushaf = 'madinah'}) async {
-    final indopak = mushaf == 'indopak';
     final words = {
       for (final r in await content.rawQuery(
         "SELECT w.surah_no || ':' || w.ayah_no k, min(m.page) s, max((m.page - 1) * 15 + m.line) e "
@@ -56,24 +56,26 @@ class QuranLayout {
       ))
         r['k'] as String: (r['s'] as int, r['e'] as int),
     };
-    final paras = indopak
-        ? {
-            for (final r in await content.rawQuery('SELECT juz, surah, ayah FROM indopak_juz'))
-              '${r['surah']}:${r['ayah']}': r['juz'] as int,
-          }
-        : const <String, int>{};
-    var para = 1;
+    // The ayahs each ruku and juz starts at; an ayah is in the last one that started at or before it.
+    final starts = <String, Map<String, int>>{'ruku': {}, 'juz': {}};
+    for (final r in await content.rawQuery(
+      'SELECT d.name, u.seq, u.first_surah_no, u.first_ayah_no FROM division d JOIN division_unit u USING (division_id) '
+      "WHERE (d.name = 'ruku' AND d.mushaf_id IS NULL) OR (d.name = 'juz' AND d.mushaf_id = ?)",
+      [mushaf],
+    )) {
+      starts[r['name']]!['${r['first_surah_no']}:${r['first_ayah_no']}'] = r['seq'] as int;
+    }
+    var ruku = 1, juz = 1;
     final ayahs = [
-      for (final r in await content.rawQuery(
-        'SELECT surah_no, ayah_no, ruku, juz FROM ayah ORDER BY surah_no, ayah_no',
-      ))
-        QuranAyah(
-          r['surah_no'] as int,
-          r['ayah_no'] as int,
-          words['${r['surah_no']}:${r['ayah_no']}']!.$2,
-          r['ruku'] as int,
-          juz: indopak ? (para = paras['${r['surah_no']}:${r['ayah_no']}'] ?? para) : r['juz'] as int,
-        ),
+      for (final r in await content.rawQuery('SELECT surah_no, ayah_no FROM ayah ORDER BY surah_no, ayah_no'))
+        if ('${r['surah_no']}:${r['ayah_no']}' case final k)
+          QuranAyah(
+            r['surah_no'] as int,
+            r['ayah_no'] as int,
+            words[k]!.$2,
+            ruku = starts['ruku']![k] ?? ruku,
+            juz: juz = starts['juz']![k] ?? juz,
+          ),
     ];
     return QuranLayout(ayahs, startPages: [for (final a in ayahs) words[a.key]!.$1]);
   }

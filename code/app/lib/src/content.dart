@@ -355,15 +355,19 @@ class Content {
         ),
       );
     }
-    return PageData(page, lines, await _juzOf(page, firstSurah ?? 1, firstAyah ?? 1, e), firstSurah ?? 1, edition: e);
+    return PageData(page, lines, await _juzOf(firstSurah ?? 1, firstAyah ?? 1, e), firstSurah ?? 1, edition: e);
   }
 
-  /// The juz (para) page [page] belongs to: the juz of its first ayah ([surah]:[ayah]) in mushaf [e].
-  Future<int> _juzOf(int page, int surah, int ayah, MushafEdition e) async {
-    final r = e == MushafEdition.indopak
-        ? await db.rawQuery('SELECT max(juz) j FROM indopak_juz WHERE page <= ?', [page])
-        : await db.rawQuery('SELECT juz j FROM ayah WHERE surah_no = ? AND ayah_no = ?', [surah, ayah]);
-    return r.isEmpty ? 1 : r.first['j'] as int? ?? 1;
+  /// The juz (para) a page belongs to: the unit of mushaf [e]'s juz division that holds the page's
+  /// first ayah ([surah]:[ayah]). Each mushaf has its own juz (seven IndoPak paras start elsewhere).
+  Future<int> _juzOf(int surah, int ayah, MushafEdition e) async {
+    final r = await db.rawQuery(
+      'SELECT u.seq FROM division d JOIN division_unit u USING (division_id) '
+      "WHERE d.mushaf_id = ? AND d.name = 'juz' AND (u.first_surah_no < ? OR "
+      '(u.first_surah_no = ? AND u.first_ayah_no <= ?)) ORDER BY u.seq DESC LIMIT 1',
+      [e.name, surah, surah, ayah],
+    );
+    return r.isEmpty ? 1 : r.first['seq'] as int;
   }
 
   /// The page ayah [surah]:[ayah] starts on; 0 if there is no such ayah.

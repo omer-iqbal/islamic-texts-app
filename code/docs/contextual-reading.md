@@ -50,26 +50,39 @@ offered instead of the page view (the mushaf). Built 2026-12-13.
 ## Divisions are data
 
 A **division** cuts the whole Quran into consecutive units. The app knows
-no division by name: it reads two tables of `content.sqlite`, written by
-`code/pipeline/11_divisions.py` and copied by `app_bundle.py`:
+no division by name: it reads three tables of `content.sqlite` (declared in
+`code/pipeline/quran_schema.py`, see `schema-redesign.md`), written by
+`code/pipeline/11_divisions.py` (and 12 for the IndoPak paras) and copied
+by `app_bundle.py`:
 
-- `division(id, name, unit_name, source, sort, unit_count)`;
-- `division_unit(division_id, seq, first_surah, first_ayah, last_surah,
-  last_ayah, ayah_count, title)`. Units are numbered 1..n in reading
-  order and cover every ayah once.
+- `division(division_id, name, mushaf_id, source, sort)`. `name` is a code
+  for what one unit is (`ruku`, `juz`, `hizb_quarter`, `section`); the app
+  shows an English label for it (`divisionLabel`). `mushaf_id` is NULL for
+  a division that is the same in every mushaf.
+- `division_unit(division_id, seq, first_surah_no, first_ayah_no,
+  last_surah_no, last_ayah_no)`. Units are numbered 1..n in reading order
+  and cover every ayah once.
+- `division_unit_name(division_id, seq, language, name)`: a unit's own
+  heading, if it has one. The view shows the English one.
 
-**Today:** one division, `ruku`, built from `ayah.ruku` (Tanzil metadata).
-Its `seq` is the ruku number (1..556, 1 to 53 ayahs, none across a surah
-end).
+**Today:** `ruku` (mushaf NULL) from Tanzil's metadata: its `seq` is the
+ruku number (1..556, 1 to 53 ayahs, none across a surah end). Each mushaf's
+juz are divisions too (`madinah_juz`, `indopak_juz`), as are the Madinah
+hizb quarters (`madinah_hizb_quarter`); the Contextual view lists only the
+divisions of no particular mushaf, so these are not reading units there.
 
 **Adding a scholar's division** (no app code):
 
 1. Add a row to `data/overrides/divisions/index.csv` with the columns
-   `id, name, unit_name, source, note`. `id` is lower case, for example
-   `islahi`. `unit_name` names one unit, for example "Section".
+   `id, name, source, note, language`. `id` is lower case, for example
+   `islahi`. `name` is a code for one unit, for example `section` (shown
+   as "Section"). `language` is the titles' language (default `en`).
+   (The division's own name, such as the scholar's, has no column yet:
+   decide where when the first one is added.)
 2. Add `data/overrides/divisions/<id>.csv` with the columns
    `first_ayah, title`: one row per unit, the `s:a` of its first ayah, in
-   order, starting at `1:1`. `title` is optional (a heading). A unit runs
+   order, starting at `1:1`. `title` is optional (a heading, stored in
+   `division_unit_name`). A unit runs
    to the ayah before the next unit's first.
 3. Run `11_divisions.py`, then `app_bundle.py`. The script refuses a
    division that does not start at `1:1`, goes backwards or names an ayah
@@ -103,7 +116,7 @@ openContextual(context, content, 'ruku:35', ayah: '2:255', translations: ['ur.ma
   `ContextSource.of(content).translations()`. The override is never
   written to Settings, and a change in Settings does not reach a view
   opened with one. Text sizes and the theme stay global.
-- A ruku's key is `ruku:<ayah.ruku>`: the study layout's `QuranAyah.ruku`
+- A ruku's key is `ruku:<ruku number>`: the study layout's `QuranAyah.ruku`
   gives it directly.
 - `DivisionUnit.first` / `.last` are ayah indices (0..6235), the same as
   `AyahIndex` and the study layout use.

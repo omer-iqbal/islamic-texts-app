@@ -17,7 +17,7 @@ Reads
     tarteel/indopak-nastaleeq-word-by-word.db  IndoPak text, one row per word id
     fonts/Indopak Nastaleeq font.ttf           the font (cmap only; not in samples)
     data/overrides/indopak_layout_fixes.csv   hand-checked layout fixes
-    output/content/content.sqlite       word, ayah (built by 01)
+    output/content/content.sqlite       word (built by 01), division madinah_juz (11)
     (mushaf 'madinah' is not needed: script 10 and this one write their own rows)
 
 Checks (any failure: exit code 1, nothing written)
@@ -49,12 +49,13 @@ Writes (the rows of mushaf 'indopak' only; tables in quran_schema.py)
                                                       every word: page, line, IndoPak text
     mushaf_line(mushaf_id, page, line, line_type, is_centered, surah_no,
                 first_word_id, last_word_id)          headers and basmalas included
-    indopak_juz(juz, surah, ayah, page)               IndoPak para starts
+    division 'indopak_juz' (name juz, mushaf indopak) and its division_unit
+                                                      rows: the 30 IndoPak paras
 
 Reports
     output/reports/12_indopak_layout.md     counts and keys only (no text)
 
-Usage (from the project root, after 01)
+Usage (from the project root, after 01 and 11)
     python code/pipeline/12_indopak_layout.py
     python code/pipeline/12_indopak_layout.py --samples
 """
@@ -76,7 +77,7 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 
 SCRIPT = "12_indopak_layout.py"
-VERSION = "3.0"
+VERSION = "3.1"
 
 LAYOUT_DB = Path("tarteel") / "qudratullah-indopak-15-lines.db"
 TEXT_DB = Path("tarteel") / "indopak-nastaleeq-word-by-word.db"
@@ -108,7 +109,10 @@ FATIHA_NUMBER_FIXES = {f"1:{a}": EMPTY_CIRCLE if a == 1 else chr(AYAH_NUMBER_BAS
 # Madinah juz start -> IndoPak para start, where they differ (ayah keys).
 MUSHAF = ("indopak", 610, 15, "indopak_nastaleeq")  # mushaf_id, pages, lines per page, font
 # provenance names of the tables before 3.0 (indopak_word, indopak_line)
-OLD_PROVENANCE = ["indopak_line", "indopak_word.page_line", "indopak_word.text"]
+OLD_PROVENANCE = ["indopak_line", "indopak_word.page_line", "indopak_word.text", "indopak_juz"]
+# the IndoPak paras: division_id, name, mushaf_id, source, sort (table division)
+JUZ_DIVISION = ("indopak_juz", "juz", "indopak",
+                "Qudratullah IndoPak layout: the page-top ayah nearest each Madinah juz start", 100)
 NAMES = [("en", "IndoPak", 1)]
 JUZ_DIFFERENCES = {4: "3:92", 7: "5:83", 11: "9:94", 14: "15:2", 20: "27:60", 21: "29:45", 23: "36:22"}
 
@@ -172,15 +176,20 @@ def load_text(path: Path) -> list[tuple]:
         con.close()
 
 
-def load_content(db: Path) -> tuple[dict[int, Word], dict[tuple[int, int], int]]:
+def load_content(db: Path) -> tuple[dict[int, Word], dict[tuple[int, int], int] | None]:
+    """The words, and each ayah's Madinah juz (division madinah_juz, by 11; None if missing)."""
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     try:
         words = {q: Word(f"{s}:{a}:{p}", s, a, p, kind) for q, s, a, p, kind in con.execute(
             "SELECT word_id, surah_no, ayah_no, word_position, kind FROM word")}
-        juz = {(s, a): j for s, a, j in con.execute("SELECT surah_no, ayah_no, juz FROM ayah")}
+        if not con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'division_unit'").fetchone()[0]:
+            return words, None
+        juz = {(s, a): j for s, a, j in con.execute(
+            "SELECT a.surah_no, a.ayah_no, u.seq FROM ayah a JOIN division_unit u ON u.division_id = 'madinah_juz' "
+            "AND (a.surah_no, a.ayah_no) BETWEEN (u.first_surah_no, u.first_ayah_no) AND (u.last_surah_no, u.last_ayah_no)")}
     finally:
         con.close()
-    return words, juz
+    return words, juz or None
 
 
 def load_fixes(path: Path) -> list[dict]:
@@ -510,6 +519,16 @@ def provenance_root(*paths: Path) -> Path:
     return Path(os.path.commonpath([p.resolve() for p in paths]))
 
 
+def juz_units(starts: list[tuple[int, int, int, int]], words: dict[int, Word]) -> list[tuple]:
+    """The paras as units (juz, (first surah, ayah), (last surah, ayah)): each runs to the ayah
+    before the next para's first, the last to the last ayah of the word table."""
+    ayahs = sorted({(w.surah, w.ayah) for w in words.values()})
+    at = {k: i for i, k in enumerate(ayahs)}
+    firsts = [(j, (s, a)) for j, s, a, _page in sorted(starts)]
+    return [(j, first, ayahs[at[firsts[k + 1][1]] - 1] if k + 1 < len(firsts) else ayahs[-1])
+            for k, (j, first) in enumerate(firsts)]
+
+
 def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = common.OVERRIDES_DIR) -> int:
     layout_path, text_path, font_path = raw / LAYOUT_DB, raw / TEXT_DB, raw / FONT
     fixes_path = overrides / FIXES_CSV
@@ -521,6 +540,9 @@ def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = com
             return 1
     info, lines = load_layout(layout_path)
     words, juz_of = load_content(db)
+    if juz_of is None:
+        print("  FAIL no division madinah_juz in the database (run 11 first): the paras are checked against it")
+        return 1
     res = Result()
     font = font_codepoints(font_path) if font_path.exists() else None
     check_text(load_text(text_path), words, font, res)
@@ -535,9 +557,13 @@ def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = com
     mushaf_id = MUSHAF[0]
     con = common.connect(db)
     try:
-        quran_schema.ensure(con, ["mushaf", "mushaf_name", "mushaf_word", "mushaf_line"])
-        quran_schema.drop_legacy(con, ["indopak_word", "indopak_line"])
+        quran_schema.ensure(con, ["mushaf", "mushaf_name", "mushaf_word", "mushaf_line",
+                                  "division", "division_unit", "division_unit_name"])
+        quran_schema.drop_legacy(con, ["indopak_word", "indopak_line", "indopak_juz"])
         with con:
+            mine = "SELECT division_id FROM division WHERE mushaf_id = ?"
+            for t in ("division_unit_name", "division_unit", "division"):
+                con.execute(f"DELETE FROM {t} WHERE division_id IN ({mine})", (mushaf_id,))
             con.execute("DELETE FROM mushaf_word WHERE mushaf_id = ?", (mushaf_id,))
             con.execute("DELETE FROM mushaf_line WHERE mushaf_id = ?", (mushaf_id,))
             con.execute("DELETE FROM mushaf_name WHERE mushaf_id = ?", (mushaf_id,))
@@ -549,19 +575,16 @@ def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = com
                             [(mushaf_id, q, p, n, res.text[q]) for q, (p, n) in sorted(res.place.items())])
             con.executemany("INSERT INTO mushaf_line VALUES (?,?,?,?,?,?,?,?)", [
                 (mushaf_id, ln.page, ln.line, ln.kind, ln.centered, ln.surah, ln.first, ln.last) for ln in res.lines])
-            con.execute("DROP TABLE IF EXISTS indopak_juz")
-            con.execute("""CREATE TABLE indopak_juz (
-                    juz   INTEGER PRIMARY KEY,
-                    surah INTEGER NOT NULL,
-                    ayah  INTEGER NOT NULL,
-                    page  INTEGER NOT NULL)""")
-            con.executemany("INSERT INTO indopak_juz VALUES (?,?,?,?)", res.juz)
+            con.execute("INSERT INTO division VALUES (?,?,?,?,?)", JUZ_DIVISION)
+            con.executemany("INSERT INTO division_unit VALUES (?,?,?,?,?,?)",
+                            [(JUZ_DIVISION[0], j, *first, *last) for j, first, last in juz_units(res.juz, words)])
             n = con.execute("SELECT count(*) FROM mushaf_word WHERE mushaf_id = ?", (mushaf_id,)).fetchone()[0]
             if n != len(words):
                 raise RuntimeError(f"{n} IndoPak words written for {len(words)} words")
             con.execute("ANALYZE")
             root = provenance_root(layout_path, text_path, fixes_path)
-            common.record_provenance(con, ["mushaf.indopak", "mushaf_line.indopak", "indopak_juz", "mushaf_word.indopak.page_line"],
+            common.record_provenance(con, ["mushaf.indopak", "mushaf_line.indopak", "division.indopak_juz",
+                                           "mushaf_word.indopak.page_line"],
                                      [layout_path, fixes_path], root, SCRIPT, VERSION)
             common.record_provenance(con, ["mushaf_word.indopak.text"], [text_path], root, SCRIPT, VERSION)
             con.executemany("DELETE FROM provenance WHERE table_name = ?", [(t,) for t in OLD_PROVENANCE])
@@ -597,7 +620,7 @@ def write_report(reports: Path, res: Result, info: tuple, sources: list[Path], r
         "- `mushaf`, `mushaf_name`: the row of mushaf `indopak`",
         "- `mushaf_word`: page, line and IndoPak text for every word id (mushaf `indopak`)",
         "- `mushaf_line`: one row per line, headers and basmalas included (mushaf `indopak`)",
-        "- `indopak_juz`: the IndoPak para starts", "",
+        "- `division` `indopak_juz` and its `division_unit` rows: the IndoPak paras", "",
         "## Sources", "", "| File | SHA-256 |", "| --- | --- |",
         *[f"| `{p.relative_to(raw).as_posix()}` | `{common.sha256_of(p)}` |" for p in sources],
     ]

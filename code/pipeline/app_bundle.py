@@ -57,7 +57,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "2.0"
+VERSION = "2.1"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
@@ -76,7 +76,7 @@ FONT_MAGIC = (b"\x00\x01\x00\x00", b"OTTO", b"true")
 TABLES: dict[str, list[str] | None] = {
     "surah": None,
     "surah_name": None,
-    "ayah": ["surah_no", "ayah_no", "sajda", "juz", "hizb_quarter", "ruku"],
+    "ayah": ["surah_no", "ayah_no", "sajda"],
     "word": ["word_id", "surah_no", "ayah_no", "word_position", "kind"],
     "mushaf": None,  # every mushaf's pages, lines and text (10_layout.py, 12_indopak_layout.py)
     "mushaf_name": None,
@@ -91,9 +91,9 @@ TABLES: dict[str, list[str] | None] = {
     "translation_text": None,
     "provenance": None,
     "hadith_collection": None,  # the home screen lists the collections before hadith.sqlite is copied
-    "division": None,  # reading units of the Contextual reading view, by 11_divisions.py
+    "division": None,  # rukus, each mushaf's juz, scholars' divisions (11_divisions.py, 12_indopak_layout.py)
     "division_unit": None,
-    "indopak_juz": None,
+    "division_unit_name": None,
 }
 # hadith.sqlite: the collections' text, numbers, words and analysis (h01, h02), copied in the background
 HADITH_TABLES: dict[str, list[str] | None] = {

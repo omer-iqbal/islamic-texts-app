@@ -21,6 +21,8 @@ sys.path.insert(0, str(PIPELINE))
 import common  # noqa: E402
 
 t01 = common.load_script("01_text_import.py")
+t10 = common.load_script("10_layout.py")
+t11 = common.load_script("11_divisions.py")
 t12 = common.load_script("12_indopak_layout.py")
 
 FIXES_HEADER = "page,line,field,raw_key,fixed_key,reason\n"
@@ -32,9 +34,14 @@ IW = ("(SELECT x.surah_no || ':' || x.ayah_no || ':' || x.word_position AS key, 
 IL = "(SELECT * FROM mushaf_line WHERE mushaf_id = 'indopak')"
 
 
-def build(out: Path) -> None:
+def build(out: Path, divisions: bool = True) -> None:
+    """01, then 10 and 11 (the Madinah juz the paras are checked against)."""
+    db, r = out / "content.sqlite", out / "r"
     with contextlib.redirect_stdout(io.StringIO()):
-        assert t01.run(common.SAMPLES_DIR, out / "content.sqlite", out / "r", partial=True) == 0
+        assert t01.run(common.SAMPLES_DIR, db, r, partial=True) == 0
+        if divisions:
+            assert t10.run(common.SAMPLES_DIR, db, r, partial=True) == 0
+            assert t11.run(common.SAMPLES_DIR, out / "no-overrides", db, r, partial=True) == 0
 
 
 def run12(raw: Path, out: Path, overrides: Path = common.OVERRIDES_DIR) -> tuple[int, str]:
@@ -74,8 +81,10 @@ class SampleRun(unittest.TestCase):
         self.assertEqual(self.q(f"SELECT count(*) FROM {IW} WHERE text = '' OR instr(text, char(160))"), [(0,)])
         self.assertEqual(self.q(f"SELECT min(page), max(page) FROM {IW}"), [(1, 49)])
         self.assertEqual(self.q(f"SELECT count(*) FROM {IW} WHERE glyph IS NOT NULL"), [(0,)])
-        self.assertEqual(self.q("SELECT * FROM mushaf"), [("indopak", 610, 15, "indopak_nastaleeq")])
-        self.assertEqual(self.q("SELECT language, name FROM mushaf_name"), [("en", "IndoPak")])
+        self.assertEqual(self.q("SELECT * FROM mushaf WHERE mushaf_id = 'indopak'"),
+                         [("indopak", 610, 15, "indopak_nastaleeq")])
+        self.assertEqual(self.q("SELECT language, name FROM mushaf_name WHERE mushaf_id = 'indopak'"),
+                         [("en", "IndoPak")])
 
     def test_fatiha_ayah_numbers(self):
         # Found by the user: the source leaves al-Fatiha's basmala unnumbered, so 1:1 ended with an
@@ -87,9 +96,12 @@ class SampleRun(unittest.TestCase):
         self.assertFalse(any(t12.EMPTY_CIRCLE in t for _, t in rows))
 
     def test_madinah_layout_untouched(self):
-        # Script 12 writes only its own mushaf's rows.
-        self.assertEqual(self.q("SELECT DISTINCT mushaf_id FROM mushaf_word"), [("indopak",)])
-        self.assertEqual(self.q("SELECT DISTINCT mushaf_id FROM mushaf_line"), [("indopak",)])
+        # Script 12 writes only its own mushaf's rows: script 10's and 11's are as they wrote them.
+        self.assertEqual(self.q("SELECT mushaf_id, count(*) FROM mushaf_word GROUP BY mushaf_id"),
+                         [("indopak", 6439), ("madinah", 6439)])
+        self.assertEqual(self.q("SELECT * FROM mushaf WHERE mushaf_id = 'madinah'"), [("madinah", 604, 15, "qpc_v1")])
+        self.assertEqual(self.q("SELECT division_id FROM division ORDER BY division_id"),
+                         [("indopak_juz",), ("madinah_hizb_quarter",), ("madinah_juz",), ("ruku",)])
 
     def test_first_pages_headers(self):
         # Page 1: the header, then al-Fatiha (its basmala is ayah 1); 8 lines.
@@ -117,8 +129,26 @@ class SampleRun(unittest.TestCase):
         self.assertEqual(bad, [])
 
     def test_juz(self):
-        self.assertEqual(self.q("SELECT juz, surah, ayah, page FROM indopak_juz"),
-                         [(1, 1, 1, 1), (2, 2, 142, 22), (3, 2, 253, 42)])
+        self.assertEqual(self.q("SELECT name, mushaf_id FROM division WHERE division_id = 'indopak_juz'"),
+                         [("juz", "indopak")])
+        self.assertEqual(self.q("SELECT seq, first_surah_no, first_ayah_no, last_surah_no, last_ayah_no "
+                                "FROM division_unit WHERE division_id = 'indopak_juz' ORDER BY seq"),
+                         [(1, 1, 1, 2, 141), (2, 2, 142, 2, 252), (3, 2, 253, 2, 286)])
+        # each para starts at the top of its page
+        self.assertEqual(self.q(f"SELECT u.seq, i.page, i.line FROM division_unit u JOIN word w "
+                                "ON (w.surah_no, w.ayah_no, w.word_position) = (u.first_surah_no, u.first_ayah_no, 1) "
+                                f"JOIN {IW} i USING (word_id) WHERE u.division_id = 'indopak_juz' ORDER BY u.seq"),
+                         [(1, 1, 2), (2, 22, 1), (3, 42, 1)])
+        self.assertEqual(self.q("SELECT name FROM sqlite_master WHERE name = 'indopak_juz'"), [])
+        self.assertEqual(self.q("PRAGMA foreign_key_check"), [])
+
+    def test_needs_the_madinah_juz(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            build(out, divisions=False)
+            code, text = run12(common.SAMPLES_DIR, out)
+            self.assertEqual(code, 1)
+            self.assertIn("run 11 first", text)
 
     def test_page_query_uses_index(self):
         plan = " ".join(r[3] for r in self.q(
@@ -129,7 +159,8 @@ class SampleRun(unittest.TestCase):
 
     def test_provenance(self):
         self.assertEqual(self.q("SELECT count(*) FROM provenance WHERE table_name LIKE 'indopak_word%' "
-                                "OR table_name = 'indopak_line'"), [(0,)])
+                                "OR table_name IN ('indopak_line', 'indopak_juz')"), [(0,)])
+        self.assertEqual(self.q("SELECT count(*) FROM provenance WHERE table_name = 'division.indopak_juz'"), [(2,)])
         self.assertEqual(self.q("SELECT source_file FROM provenance WHERE table_name = 'mushaf_word.indopak.text'"),
                          [("data/samples/tarteel/indopak-nastaleeq-word-by-word.db",)])
 
@@ -282,9 +313,11 @@ class Failures(unittest.TestCase):
         self.assertIn(message, out)
         self.assertIn("Nothing written.", out)
         con = sqlite3.connect(self.out / "content.sqlite")
-        self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'mushaf_word'").fetchone(),
-                         (0,))
-        con.close()
+        try:
+            self.assertEqual(con.execute("SELECT count(*) FROM mushaf_word WHERE mushaf_id = 'indopak'").fetchone(),
+                             (0,))
+        finally:
+            con.close()
 
     def test_overlap_fails(self):
         self.edit(self.layout, "UPDATE pages SET first_word_id = first_word_id - 2 "

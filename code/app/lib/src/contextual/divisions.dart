@@ -6,8 +6,10 @@ import '../verse.dart';
 
 /// Divisions of the Quran into reading units, for the Contextual reading
 /// view (code/docs/contextual-reading.md). A division is data: the tables
-/// division and division_unit, written by 11_divisions.py. Today the only
-/// division is ruku; other scholars' divisions are added there, not here.
+/// division, division_unit and division_unit_name, written by
+/// 11_divisions.py. The view lists the divisions of no particular mushaf
+/// (today ruku); each mushaf's juz are divisions too, but not reading units.
+/// Other scholars' divisions are added there, not here.
 class Division {
   Division(this.id, this.name, this.unitName);
   final String id, name;
@@ -51,6 +53,13 @@ class DivisionUnit {
   /// 'Ruku 12'.
   String get label => '${division.unitName} $seq';
 }
+
+/// English labels of the unit codes in division.name (the interface language is parked).
+const _labels = {'ruku': 'Ruku', 'juz': 'Juz', 'hizb_quarter': 'Hizb quarter'};
+
+/// What one unit of code [code] is called: 'ruku' gives 'Ruku', 'section' gives 'Section'.
+String divisionLabel(String code) =>
+    _labels[code] ?? (code.isEmpty ? code : '${code[0].toUpperCase()}${code.substring(1).replaceAll('_', ' ')}');
 
 /// Whether a basmala stands before surah [surah]'s first ayah in the
 /// Contextual view: not before al-Fatiha (its first ayah is the basmala)
@@ -129,12 +138,18 @@ class SqlContextSource implements ContextSource {
   @override
   Future<List<Division>> divisions() => _divisions ??= () async {
     final byId = <String, Division>{
-      for (final r in await db.rawQuery('SELECT id, name, unit_name FROM division ORDER BY sort'))
-        r['id'] as String: Division(r['id'] as String, r['name'] as String, r['unit_name'] as String),
+      for (final r in await db.rawQuery('SELECT division_id, name FROM division WHERE mushaf_id IS NULL ORDER BY sort'))
+        r['division_id'] as String: Division(
+          r['division_id'] as String,
+          divisionLabel(r['name'] as String),
+          divisionLabel(r['name'] as String),
+        ),
     };
     for (final r in await db.rawQuery(
-      'SELECT division_id, seq, first_surah, first_ayah, last_surah, last_ayah, title FROM division_unit '
-      'ORDER BY division_id, seq',
+      'SELECT u.division_id, u.seq, u.first_surah_no, u.first_ayah_no, u.last_surah_no, u.last_ayah_no, n.name title '
+      'FROM division d JOIN division_unit u USING (division_id) LEFT JOIN division_unit_name n '
+      "ON n.division_id = u.division_id AND n.seq = u.seq AND n.language = 'en' "
+      'WHERE d.mushaf_id IS NULL ORDER BY u.division_id, u.seq',
     )) {
       final d = byId[r['division_id']];
       if (d == null) continue;
@@ -142,8 +157,8 @@ class SqlContextSource implements ContextSource {
         DivisionUnit(
           d,
           r['seq'] as int,
-          index.of(r['first_surah'] as int, r['first_ayah'] as int),
-          index.of(r['last_surah'] as int, r['last_ayah'] as int),
+          index.of(r['first_surah_no'] as int, r['first_ayah_no'] as int),
+          index.of(r['last_surah_no'] as int, r['last_ayah_no'] as int),
           r['title'] as String?,
         ),
       );

@@ -10,6 +10,8 @@ Writes (into the content database; rows are replaced on every run)
     word_id is QUL's word id; other tables point at it and at (surah_no,
     ayah_no), so the rows are rebuilt with the foreign-key check at the end:
     a row elsewhere left pointing at no word or ayah fails the run.
+    The Madinah pages, juz, hizb quarters and rukus in the metadata are
+    checked here but not stored: 10 and 11 read them (tanzil_positions).
 
 Checks (any failure: nothing is written to the database, exit code 1)
     metadata: 114 surahs, 6,236 ayahs, 30 juz, 240 quarters, 556 rukus,
@@ -64,7 +66,7 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 
 SCRIPT = "01_text_import.py"
-VERSION = "2.0"
+VERSION = "2.1"
 
 KFGQPC_DB = Path("tarteel/qpc-hafs-word-by-word.db")
 TANZIL_XML = Path("tanzil/quran-uthmani.xml")
@@ -470,10 +472,8 @@ def write_db(db: Path, meta: Metadata, tanzil: dict[Key, dict], kwords: dict[Key
                 if m.get(attr):
                     names.append((s, m[attr], lang, 1, "tanzil:quran-data.xml"))
         con.executemany("INSERT INTO surah_name VALUES (?,?,?,?,?)", names)
-        con.executemany("INSERT INTO ayah VALUES (?,?,?,?,?,?,?,?)", [
-            (s, a, positions[(s, a)]["sajda"], positions[(s, a)]["juz"],
-             positions[(s, a)]["quarter"], positions[(s, a)]["ruku"],
-             tanzil[(s, a)]["text"],
+        con.executemany("INSERT INTO ayah VALUES (?,?,?,?,?)", [
+            (s, a, positions[(s, a)]["sajda"], tanzil[(s, a)]["text"],
              " ".join(arabic.match_form(w.text) for w in kwords[(s, a)][:-1])) for s, a in keys])
         rows = []
         for key in keys:

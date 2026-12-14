@@ -33,9 +33,6 @@ TABLES: dict[str, list[str]] = {
     surah_no     INTEGER NOT NULL REFERENCES surah (surah_no),
     ayah_no      INTEGER NOT NULL,
     sajda        TEXT CHECK (sajda IN ('recommended', 'obligatory')),
-    juz          INTEGER NOT NULL,   -- Madinah juz, hizb quarter and ruku (Tanzil); become divisions
-    hizb_quarter INTEGER NOT NULL,
-    ruku         INTEGER NOT NULL,
     text_tanzil  TEXT NOT NULL,      -- pipeline only: Tanzil text, verbatim (cross-check; CC BY 3.0)
     text_norm    TEXT NOT NULL,      -- pipeline only: matching form, see arabic.match_form
     PRIMARY KEY (surah_no, ayah_no)) WITHOUT ROWID"""],
@@ -81,6 +78,29 @@ TABLES: dict[str, list[str]] = {
     first_word_id INTEGER REFERENCES word (word_id),    -- ayah lines only
     last_word_id  INTEGER REFERENCES word (word_id),
     PRIMARY KEY (mushaf_id, page, line)) WITHOUT ROWID"""],
+    "division": ["""CREATE TABLE division (
+    division_id TEXT PRIMARY KEY,      -- 'ruku', 'madinah_juz', 'madinah_hizb_quarter', 'indopak_juz', ...
+    name        TEXT NOT NULL,         -- a code: what one unit is ('ruku', 'juz', 'hizb_quarter'); the app labels it
+    mushaf_id   TEXT REFERENCES mushaf (mushaf_id),  -- NULL: the same in every mushaf
+    source      TEXT NOT NULL,
+    sort        INTEGER NOT NULL) WITHOUT ROWID"""],
+    "division_unit": ["""CREATE TABLE division_unit (
+    division_id    TEXT NOT NULL REFERENCES division (division_id),
+    seq            INTEGER NOT NULL,   -- 1..n in reading order (a ruku or juz: its number)
+    first_surah_no INTEGER NOT NULL,
+    first_ayah_no  INTEGER NOT NULL,
+    last_surah_no  INTEGER NOT NULL,
+    last_ayah_no   INTEGER NOT NULL,
+    PRIMARY KEY (division_id, seq),
+    FOREIGN KEY (first_surah_no, first_ayah_no) REFERENCES ayah (surah_no, ayah_no),
+    FOREIGN KEY (last_surah_no, last_ayah_no) REFERENCES ayah (surah_no, ayah_no)) WITHOUT ROWID"""],
+    "division_unit_name": ["""CREATE TABLE division_unit_name (
+    division_id TEXT NOT NULL,
+    seq         INTEGER NOT NULL,
+    language    TEXT NOT NULL,
+    name        TEXT NOT NULL,         -- a unit's own heading (a scholar's title, a juz's name)
+    PRIMARY KEY (division_id, seq, language),
+    FOREIGN KEY (division_id, seq) REFERENCES division_unit (division_id, seq)) WITHOUT ROWID"""],
 }
 
 

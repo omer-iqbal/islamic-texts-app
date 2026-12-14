@@ -211,6 +211,10 @@ For choice B, instead (or as well, to compare the counts):
 
 ## Phase 2
 
+- **Since the schema redesign (2026-12-15)** the tables below are gone:
+  IndoPak is mushaf `indopak` in `mushaf_word` / `mushaf_line`, and its
+  paras are the division `indopak_juz`; the app reads both mushafs with the
+  same queries. See `schema-redesign.md`.
 - **Pipeline (built 2026-12-13).** Script `12_indopak_layout.py` runs after
   01 and runs the checks above. It writes:
   - `indopak_word(qul_id, page, line, text)`, so the `word` table and

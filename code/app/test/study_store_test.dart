@@ -356,12 +356,33 @@ void main() {
 
   test('layout from content.sqlite: end lines, rukus and first pages', () async {
     final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
-    await db.execute('CREATE TABLE ayah (surah_no INTEGER, ayah_no INTEGER, ruku INTEGER, juz INTEGER)');
+    await db.execute('CREATE TABLE ayah (surah_no INTEGER, ayah_no INTEGER)');
+    await db.execute('CREATE TABLE division (division_id TEXT, name TEXT, mushaf_id TEXT)');
+    await db.execute(
+      'CREATE TABLE division_unit (division_id TEXT, seq INTEGER, first_surah_no INTEGER, first_ayah_no INTEGER)',
+    );
+    // ruku 2 starts at 2:1; the Madinah mushaf has one juz here, mushaf 'other' a second from 1:2.
+    for (final (d, name, m) in [
+      ('ruku', 'ruku', null),
+      ('madinah_juz', 'juz', 'madinah'),
+      ('other_juz', 'juz', 'other'),
+    ]) {
+      await db.insert('division', {'division_id': d, 'name': name, 'mushaf_id': m});
+    }
+    for (final (d, seq, s, a) in [
+      ('ruku', 1, 1, 1),
+      ('ruku', 2, 2, 1),
+      ('madinah_juz', 1, 1, 1),
+      ('other_juz', 1, 1, 1),
+      ('other_juz', 2, 1, 2),
+    ]) {
+      await db.insert('division_unit', {'division_id': d, 'seq': seq, 'first_surah_no': s, 'first_ayah_no': a});
+    }
     await db.execute('CREATE TABLE word (word_id INTEGER PRIMARY KEY, surah_no INTEGER, ayah_no INTEGER)');
     await db.execute('CREATE TABLE mushaf_word (mushaf_id TEXT, word_id INTEGER, page INTEGER, line INTEGER)');
     // 1:1 on page 1 lines 1-15; 1:2 starts on that same line 15, ends on page 2 line 3.
-    for (final (s, a, r) in [(1, 1, 1), (1, 2, 1), (2, 1, 2)]) {
-      await db.insert('ayah', {'surah_no': s, 'ayah_no': a, 'ruku': r, 'juz': 1});
+    for (final (s, a) in [(1, 1), (1, 2), (2, 1)]) {
+      await db.insert('ayah', {'surah_no': s, 'ayah_no': a});
     }
     var id = 0;
     for (final (s, a, pg, l) in [(1, 1, 1, 1), (1, 1, 1, 15), (1, 2, 1, 15), (1, 2, 2, 3), (2, 1, 2, 4)]) {
@@ -370,8 +391,14 @@ void main() {
       await db.insert('mushaf_word', {'mushaf_id': 'other', 'word_id': id, 'page': 9, 'line': 9});
     }
     final l = await QuranLayout.load(db);
+    final other = await QuranLayout.load(db, mushaf: 'other');
     await db.close();
-    expect(l.ayahs.map((a) => (a.key, a.endLine, a.ruku)), [('1:1', 15, 1), ('1:2', 18, 1), ('2:1', 19, 2)]);
+    expect(l.ayahs.map((a) => (a.key, a.endLine, a.ruku, a.juz)), [
+      ('1:1', 15, 1, 1),
+      ('1:2', 18, 1, 1),
+      ('2:1', 19, 2, 1),
+    ]);
+    expect(other.ayahs.map((a) => (a.ruku, a.juz)), [(1, 1), (1, 2), (2, 2)]);
     expect([for (var i = 0; i < 3; i++) (l.startPage(i), l.endPage(i))], [(1, 1), (1, 2), (2, 2)]);
   });
 

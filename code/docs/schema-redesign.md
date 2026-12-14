@@ -275,3 +275,20 @@ anyway, so moving them separately would have rewritten the app's queries
 twice. The old columns were checked row by row against the new tables
 (word, both mushafs' words and lines, surah start pages, ayah pages, morph,
 word_root, lane_word_link): all equal.
+
+Phase 4 is built. As built:
+- `division` has no `unit_name` or `unit_count`, and `division_unit` no
+  `ayah_count` or `title`: the label comes from the `name` code, the counts
+  are derived, and titles are in `division_unit_name`.
+- Script 11 owns the divisions of no mushaf and of mushaf `madinah`
+  (`ruku`, `madinah_juz`, `madinah_hizb_quarter` from `quran-data.xml`, and
+  the CSV divisions); script 12 owns those of `indopak` (`indopak_juz`).
+  11 needs mushaf `madinah` (10) for its foreign key, 12 needs
+  `madinah_juz` (11) for its check; each fails with "run N first".
+- The CSV `index.csv` columns are now `id, name, source, note, language`
+  (`name` is the unit code). No CSV division exists yet. **Open:** a
+  scholar division's own display name has no column; decide it (likely a
+  `division_name` table of the same shape) when the first one is added.
+- Checked against the run before: every ayah's ruku, Madinah juz and hizb
+  quarter, the 556 ruku units, the 30 IndoPak paras (start ayah and page),
+  and every page's juz in both mushafs (604 and 610 pages): all equal.
