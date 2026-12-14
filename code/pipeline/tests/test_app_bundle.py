@@ -153,7 +153,7 @@ class Bundle(unittest.TestCase):
         (self.raw / bundle.INDOPAK_FONT).write_bytes(b"<html>")
         code, out = run(self.raw, self.db, self.assets)
         self.assertEqual(code, 1)
-        self.assertIn("IndoPak font: fonts/KFGQPCNastaleeq-Regular.ttf is not a TrueType/OpenType file", out)
+        self.assertIn(f"IndoPak font: {bundle.INDOPAK_FONT.as_posix()} is not a TrueType/OpenType file", out)
         self.assertFalse(self.assets.exists())
 
     def test_old_assets_kept_on_failure(self):

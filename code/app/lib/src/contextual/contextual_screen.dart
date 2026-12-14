@@ -375,6 +375,10 @@ class _UnitPageState extends State<_UnitPage> {
   }
 }
 
+/// The IndoPak (Nastaleeq) letters are small for their font size: drawn this much larger than the Settings
+/// size, with lines closer together than the Madinah text (the user asked for both, 2026-12-14).
+const indoPakScale = 1.2, indoPakLineHeight = 1.6;
+
 /// One ayah: the Arabic with its end mark, then each chosen translation.
 class _AyahTile extends StatelessWidget {
   const _AyahTile({
@@ -427,8 +431,8 @@ class _AyahTile extends StatelessWidget {
                     // No letter spacing: it turns off the IndoPak font's circles around ayah numbers.
                     ? TextStyle(
                         fontFamily: 'IndoPak',
-                        fontSize: s.arabicSize,
-                        height: 2.0,
+                        fontSize: s.arabicSize * indoPakScale,
+                        height: indoPakLineHeight,
                         color: pal.ink,
                         letterSpacing: 0,
                       )

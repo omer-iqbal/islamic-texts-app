@@ -68,20 +68,20 @@ class SampleRun(unittest.TestCase):
         # Script 12 writes only its own tables: word.page stays as 01 left it.
         self.assertEqual(self.q("SELECT count(*) FROM word WHERE page IS NOT NULL"), [(0,)])
 
-    def test_first_pages_get_headers(self):
-        # Page 1: QUL's own header row, then al-Fatiha (its basmala is ayah 1); 7 lines.
+    def test_first_pages_headers(self):
+        # Page 1: the header, then al-Fatiha (its basmala is ayah 1); 8 lines.
         self.assertEqual(self.q("SELECT line, line_type, surah FROM indopak_line WHERE page = 1 AND line = 1"),
                          [(1, "surah_name", 1)])
         self.assertEqual(self.q("SELECT i.page, i.line FROM indopak_word i JOIN word w USING (qul_id) "
                                 "WHERE w.key = '1:1:1'"), [(1, 2)])
-        # Page 2: header and basmala added by the script, then 2:1:1 on line 3; 7 lines.
+        # Page 2: header and basmala, then 2:1:1 on line 3; 8 lines.
         self.assertEqual(self.q("SELECT line, line_type, surah, is_centered FROM indopak_line "
                                 "WHERE page = 2 AND line <= 2"),
                          [(1, "surah_name", 2, 1), (2, "basmallah", None, 1)])
         self.assertEqual(self.q("SELECT i.page, i.line FROM indopak_word i JOIN word w USING (qul_id) "
                                 "WHERE w.key = '2:1:1'"), [(2, 3)])
         self.assertEqual(self.q("SELECT page, count(*) FROM indopak_line WHERE page <= 2 GROUP BY page"),
-                         [(1, 7), (2, 7)])
+                         [(1, 8), (2, 8)])
 
     def test_other_pages_have_15_lines(self):
         self.assertEqual(self.q("SELECT count(*) FROM (SELECT page FROM indopak_line WHERE page > 2 "
@@ -107,7 +107,7 @@ class SampleRun(unittest.TestCase):
 
     def test_provenance(self):
         self.assertEqual(self.q("SELECT source_file FROM provenance WHERE table_name = 'indopak_word.text'"),
-                         [("data/samples/tarteel/qpc-nastaleeq.db",)])
+                         [("data/samples/tarteel/indopak-nastaleeq-word-by-word.db",)])
 
     def test_output_and_report_are_ascii(self):
         md = (self.reports / "12_indopak_layout.md").read_text(encoding="utf-8")
@@ -129,15 +129,26 @@ class Units(unittest.TestCase):
     def test_headers_before_first_words(self):
         L = t12.Line
         lines = [L(5, 1, "ayah", 0, 1, 2, None), L(5, 2, "ayah", 0, 3, 4, None), L(6, 1, "ayah", 0, 5, 6, None)]
-        out = [(ln.page, ln.line, ln.kind, ln.surah) for ln in t12.add_headers(lines, self.words())]
+        full, added, stray = t12.add_headers(lines, self.words())
+        out = [(ln.page, ln.line, ln.kind, ln.surah) for ln in full]
         self.assertEqual(out, [(5, 1, "ayah", None), (5, 2, "surah_name", 9), (5, 3, "ayah", None),
                                (6, 1, "surah_name", 10), (6, 2, "basmallah", None), (6, 3, "ayah", None)])
+        self.assertEqual((added, stray), (3, []))
 
-    def test_existing_header_kept(self):
+    def test_existing_headers_kept(self):
+        L = t12.Line
+        lines = [L(1, 1, "surah_name", 1, None, None, 10), L(1, 2, "basmallah", 1, None, None, None),
+                 L(1, 3, "ayah", 0, 5, 6, None)]
+        full, added, stray = t12.add_headers(lines, self.words())
+        self.assertEqual([(ln.line, ln.kind, ln.surah) for ln in full],
+                         [(1, "surah_name", 10), (2, "basmallah", None), (3, "ayah", None)])
+        self.assertEqual((added, stray), (0, []))
+
+    def test_header_without_its_basmala_is_stray(self):
         L = t12.Line
         lines = [L(1, 1, "surah_name", 1, None, None, 10), L(1, 2, "ayah", 0, 5, 6, None)]
-        out = [(ln.line, ln.kind) for ln in t12.add_headers(lines, self.words())]
-        self.assertEqual(out, [(1, "surah_name"), (2, "basmallah"), (3, "ayah")])
+        _, _, stray = t12.add_headers(lines, self.words())
+        self.assertEqual(stray, ["page 1 line 1"])
 
     def fix(self, lines, rows, partial=False):
         res = t12.Result(partial=partial)
@@ -170,14 +181,16 @@ class Units(unittest.TestCase):
         self.assertIn("no such line", res.errors[0])
 
     def test_font_coverage(self):
-        rows = [(1, "8:75:1", 8, 75, 1, chr(0x0628)), (2, "8:75:2", 8, 75, 2, chr(0x0667) + chr(0x0665))]
+        # 8:75's end marker: the font's own glyph U+F4FF + 75.
+        rows = [(1, "8:75:1", 8, 75, 1, chr(0x0628)), (2, "8:75:2", 8, 75, 2, chr(0x06DF) + chr(0xF4FF + 75))]
         words = {k: v for k, v in self.words().items() if k <= 2}
         res = t12.Result()
         t12.check_text(rows, words, {0x0628}, res)
-        self.assertEqual(res.errors, ["font: 2 code points not in the font, first U+0665, U+0667"])
+        self.assertEqual(res.errors, ["font: 2 code points not in the font, first U+06DF, U+F54A"])
         res = t12.Result()
-        t12.check_text(rows, words, {0x0628, 0x0665, 0x0667}, res)
+        t12.check_text(rows, words, {0x0628, 0x06DF, 0xF54A}, res)
         self.assertEqual(res.errors, [])
+        self.assertEqual(res.stats["ayah-end markers holding U+F4FF + their ayah number"], 1)
 
 
 class Failures(unittest.TestCase):
@@ -189,10 +202,10 @@ class Failures(unittest.TestCase):
         build(self.out)
         self.raw = self.out / "raw"
         (self.raw / "tarteel").mkdir(parents=True)
-        for name in ("qpc-nastaleeq-15-lines.db", "qpc-nastaleeq.db"):
-            shutil.copy(common.SAMPLES_DIR / "tarteel" / name, self.raw / "tarteel" / name)
-        self.layout = self.raw / "tarteel" / "qpc-nastaleeq-15-lines.db"
-        self.text = self.raw / "tarteel" / "qpc-nastaleeq.db"
+        for name in (t12.LAYOUT_DB, t12.TEXT_DB):
+            shutil.copy(common.SAMPLES_DIR / name, self.raw / name)
+        self.layout = self.raw / t12.LAYOUT_DB
+        self.text = self.raw / t12.TEXT_DB
         self.overrides = self.out / "overrides"
         self.overrides.mkdir()
         (self.overrides / t12.FIXES_CSV).write_text(FIXES_HEADER, encoding="utf-8")
@@ -248,12 +261,11 @@ class Failures(unittest.TestCase):
 
     def test_merged_lines_fail(self):
         # Join page 2's two last lines into one: the page is then a line short.
-        first, _ = self.line(2, 4)
-        _, last = self.line(2, 5)
-        self.edit(self.layout, "UPDATE pages SET last_word_id = ? WHERE page_number = 2 AND line_number = 4", last)
-        self.edit(self.layout, "DELETE FROM pages WHERE page_number = 2 AND line_number = 5")
+        _, last = self.line(2, 8)
+        self.edit(self.layout, "UPDATE pages SET last_word_id = ? WHERE page_number = 2 AND line_number = 7", last)
+        self.edit(self.layout, "DELETE FROM pages WHERE page_number = 2 AND line_number = 8")
         self.assert_fails("headers: with headers and basmalas in place, 1 pages have an unexpected line count, "
-                          "first [(2, 6)]")
+                          "first [(2, 7)]")
 
     def test_page_ending_inside_an_ayah_fails(self):
         # Move page 3's last word (an ayah-end marker) to the top of page 4.
@@ -265,7 +277,13 @@ class Failures(unittest.TestCase):
 
     def test_ayah_number_wrong(self):
         self.edit(self.text, "UPDATE words SET text = char(1635) WHERE location = '1:2:5'")
-        self.assert_fails("words: 1 ayah-end markers without their number (first 1:2:5)")
+        # An Arabic-Indic digit 3 instead of the font's number glyph.
+        self.assert_fails("words: 1 ayah-end markers without a number glyph, or with a letter or digit (first 1:2:5)")
+
+    def test_header_for_another_surah_fails(self):
+        self.edit(self.layout, "UPDATE pages SET surah_number = 3 WHERE page_number = 2 AND line_type = 'surah_name'")
+        self.assert_fails("headers: 2 header or basmala lines not just before their surah's first word, "
+                          "first ['page 2 line 1', 'page 2 line 2']")
 
     def test_key_differs(self):
         self.edit(self.text, "UPDATE words SET location = '2:5:9' WHERE location = '2:5:8'")

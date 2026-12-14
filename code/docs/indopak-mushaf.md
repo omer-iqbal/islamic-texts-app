@@ -305,3 +305,71 @@ For choice B, instead (or as well, to compare the counts):
   its own.
 - Still in the Madinah script: the verse screen opened by tapping an ayah
   (`verse.dart`).
+
+## Switch to the Indopak Nastaleeq font (decided 2026-12-14)
+
+**Decision (user):** IndoPak readers cannot read the KFGQPC Nastaleeq font
+(option A). It is thin and close to the Madinah style. Use the font Quran.com
+uses for its IndoPak text, which looks like the common printed mushafs. The
+user approved a sample render of page 3 and asked for the script a bit larger,
+with less space between lines.
+
+**Sources** (QUL, downloaded by the user 2026-12-14):
+- `fonts/Indopak Nastaleeq font.ttf`: Indopak Nastaleeq. Quran.com's
+  `text_indopak_nastaleeq` renders only with this font
+  (`indopak-nastaleeq-waqf-lazim`).
+- `tarteel/indopak-nastaleeq-word-by-word.db`: the matching text.
+- `tarteel/qudratullah-indopak-15-lines.db`: "Indopak 15 lines - Qudratullah",
+  610 pages, following the Qudratullah Company print (Lahore).
+- Downloaded, not used:
+  - layouts: Qudratullah 13 lines (849 pages), Taj Company 13 lines (847),
+    Taj 16 lines (548). They have the same word ids and font, so other line
+    counts would be cheap to add later;
+  - Digital Khatt IndoPak text and font. That text uses newer Unicode pause
+    marks (U+08D5..U+08E2, U+034F, U+089C, about 6,500 characters), which
+    only its own font draws.
+
+**Measured (counts only):**
+- **Text:**
+  - 83,668 words, every id and location equal to ours;
+  - 418 distinct code points, all in the font;
+  - 7,139 Private Use Area characters: the font's own glyphs.
+- **Ayah ends:** each ayah-end marker holds its number as one font glyph:
+  U+F4FF + the ayah number for 6,202 of 6,236. The others are special forms,
+  for example with a ruku sign. The circle is part of that glyph, so no
+  digits and no contextual forms are involved.
+- **Two-part words:** 5,229 words are written in two parts (word, space,
+  pause mark).
+- **Layout:**
+  - every word once, in order, with no fixes needed;
+  - all 114 surah headers and 112 basmalas sit in the layout, just before
+    their surahs;
+  - pages 1-2 have 8 lines, page 610 has 10, every other page 15;
+  - no page ends inside an ayah;
+  - 9,131 lines.
+- **Same pages as the KFGQPC layout:** every one of the 610 pages starts with
+  the same word, and 8,849 of 8,905 ayah lines are identical. The 7 IndoPak
+  para differences, page numbers and study plans already stored are unchanged.
+
+**Pipeline:**
+- Script 12 v2.0 reads these files. Headers in the layout are kept and only
+  missing ones are put in; a header or basmala anywhere else is an error.
+- `indopak_layout_fixes.csv` is empty; its two fixes were for the KFGQPC
+  layout.
+- `app_bundle.py` 1.4 copies the new font to `assets/fonts/indopak.ttf`
+  (same family name `IndoPak`, so the app code is unchanged).
+- Full run, compared with v1: indopak_line 9,131 (was 9,129); indopak_word
+  83,668; indopak_juz 30, the same 7 differences; layout fixes 0 (was 2);
+  centred lines 275 (was 227).
+
+**App:**
+- Page view: the lines already fill the screen width, so the letters cannot
+  be larger without running off the page.
+- Ruku (Contextual) view: IndoPak text is drawn 1.2 times the Settings
+  Arabic size, with line height 1.6 (the Madinah text uses 1.8).
+
+**Licence:** QUL says "not yet confirmed" for all three files.
+- Quran Foundation lets apps bundle its fonts with the credit "Quran fonts
+  provided by Quran Foundation" and an active developer account.
+- The text's authors ask for credit and no sale.
+- Settle both before a public release.

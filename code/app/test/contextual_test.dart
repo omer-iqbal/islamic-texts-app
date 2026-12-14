@@ -225,6 +225,8 @@ void main() {
       final style = arabicStyle(tester, '2:1');
       // Any letter spacing would turn off the IndoPak font's circles around ayah numbers.
       expect((style.fontFamily, style.letterSpacing), ('IndoPak', 0));
+      // Larger than the Settings size, with closer lines (the user asked, 2026-12-14).
+      expect((style.fontSize, style.height), (settings.arabicSize * indoPakScale, indoPakLineHeight));
 
       await pumpView(tester, edition: MushafEdition.madinah);
       expect(find.textContaining('w2.1', findRichText: true), findsOneWidget);

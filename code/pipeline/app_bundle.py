@@ -18,7 +18,7 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
     fonts/hafs.ttf     KFGQPC Uthmanic Hafs (Unicode text outside the page view)
     fonts/surah_name.ttf, surah_header.ttf
                        QUL surah-name fonts v1 and v2 (surah list, page headers)
-    fonts/indopak.ttf  KFGQPC Nastaleeq: the IndoPak mushaf pages (script 12)
+    fonts/indopak.ttf  Indopak Nastaleeq: the IndoPak mushaf pages (script 12)
     bundle.json        inputs and outputs with SHA-256 (the app re-copies a
                        database when its hash changes), row counts, build time
 
@@ -26,7 +26,7 @@ Reads
     output/content/content.sqlite                (01, 03, 05, 08, 10, 11, 12 done)
     data/raw/fonts/QPC V1 Font.ttf               a zip of p1.ttf..p604.ttf
     data/raw/fonts/UthmanicHafs_V22.ttf
-    data/raw/fonts/KFGQPCNastaleeq-Regular.ttf
+    data/raw/fonts/Indopak Nastaleeq font.ttf
 
 Checks (any failure: exit code 1, assets left as they were)
     every word has page, line and glyph_v1 (script 10 ran);
@@ -55,12 +55,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "1.3"
+VERSION = "1.4"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
 HAFS_FONT = Path("fonts") / "UthmanicHafs_V22.ttf"
-INDOPAK_FONT = Path("fonts") / "KFGQPCNastaleeq-Regular.ttf"  # -> fonts/indopak.ttf
+INDOPAK_FONT = Path("fonts") / "Indopak Nastaleeq font.ttf"  # -> fonts/indopak.ttf
 # QUL surah-name fonts: "surahNNN" (a ligature) draws surah NNN's name.
 SURAH_FONTS = {
     Path("fonts") / "surah-name-v1.ttf": "surah_name.ttf",    # the name alone: surah list

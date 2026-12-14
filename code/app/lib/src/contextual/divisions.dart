@@ -92,7 +92,7 @@ abstract class ContextSource {
   Future<List<Division>> divisions();
   Future<List<TranslationInfo>> translations();
 
-  /// The ayahs of [unit], in [edition]'s script (IndoPak: the KFGQPC Nastaleeq text).
+  /// The ayahs of [unit], in [edition]'s script (IndoPak: the Indopak Nastaleeq text).
   Future<List<ContextAyah>> ayahs(
     DivisionUnit unit,
     List<String> translationIds, [

@@ -1,18 +1,21 @@
-"""12 - IndoPak mushaf: the KFGQPC Nastaleeq 610-page, 15-line layout.
+"""12 - IndoPak mushaf: the Qudratullah 610-page, 15-line layout.
 
-Places every word on its page and line of the KFGQPC IndoPak (Nastaleeq)
-mushaf, beside the Madinah layout of script 10 (which this script does not
-touch), and stores each word's IndoPak spelling, drawn with the one KFGQPC
-Nastaleeq Unicode font. Word ids and keys are QUL's, the same as ours, so
-taps, the Word screen and the Lane links work unchanged.
+Places every word on its page and line of the IndoPak mushaf as printed by
+Qudratullah Company, Lahore, beside the Madinah layout of script 10 (which
+this script does not touch), and stores each word's IndoPak text, drawn with
+the Indopak Nastaleeq font (the one Quran.com uses for its IndoPak text).
+Word ids and keys are QUL's, the same as ours, so taps, the Word screen and
+the Lane links work unchanged.
+Version 1 used the KFGQPC Nastaleeq text, layout and font; IndoPak readers
+could not read that font (decision of 2026-12-14).
 Decisions: code/docs/indopak-mushaf.md.
 
 Reads
-    tarteel/qpc-nastaleeq-15-lines.db   layout (raw): one row per line, with
-                                        first/last word id; QUL leaves out the
-                                        surah-header and basmala lines
-    tarteel/qpc-nastaleeq.db            IndoPak text, one row per word id
-    fonts/KFGQPCNastaleeq-Regular.ttf   the font (cmap only; not in samples)
+    tarteel/qudratullah-indopak-15-lines.db    layout (raw): one row per line,
+                                               with first/last word id, surah
+                                               headers and basmalas included
+    tarteel/indopak-nastaleeq-word-by-word.db  IndoPak text, one row per word id
+    fonts/Indopak Nastaleeq font.ttf           the font (cmap only; not in samples)
     data/overrides/indopak_layout_fixes.csv   hand-checked layout fixes
     output/content/content.sqlite       word, ayah (built by 01)
 
@@ -20,18 +23,20 @@ Checks (any failure: exit code 1, nothing written)
     info      610 pages of 15 lines
     words     one text row per word id of the word table, location and
               surah:ayah:word equal to our key, no empty text; every
-              ayah-end marker holds its ayah number in Arabic-Indic digits
-              and no letters (pause signs U+FD30..U+FDFF allowed); no
-              ordinary word holds a digit
+              ayah-end marker holds its number as one of the font's own
+              glyphs (Private Use Area, U+E000..U+F8FF), no letters and no
+              digits; no ordinary word holds a digit
     font      every code point of the text is in the font's cmap (U+00A0,
               replaced by a space, excepted)
-    fixes     each fix names the value the raw layout holds now
-    lines     line numbers 1..n per page; types ayah or surah_name; ayah
-              lines have first <= last word id
+    fixes     each fix names the value the raw layout holds now (none needed
+              for this layout; the file stays for later downloads)
+    lines     line numbers 1..n per page; types ayah, surah_name or
+              basmallah; ayah lines have first <= last word id
     words     after the fixes, every word id exactly once, in order
-    headers   a surah header (and basmala, except surahs 1 and 9) is put on
-              the lines just before each surah's first word; then every page
-              has 15 lines except the expected short pages
+    headers   each surah's first word has its surah header (and basmala,
+              except surahs 1 and 9) on the lines just before it, on its
+              page; any the layout leaves out are put in; then every page has
+              15 lines except the expected short pages
     pages     no page ends inside an ayah (study plans rely on this)
     juz       each IndoPak para starts at the top of a page: the page-top
               ayah nearest the Madinah juz start; where they differ, as
@@ -68,22 +73,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "12_indopak_layout.py"
-VERSION = "1.0"
+VERSION = "2.0"
 
-LAYOUT_DB = Path("tarteel") / "qpc-nastaleeq-15-lines.db"
-TEXT_DB = Path("tarteel") / "qpc-nastaleeq.db"
-FONT = Path("fonts") / "KFGQPCNastaleeq-Regular.ttf"
+LAYOUT_DB = Path("tarteel") / "qudratullah-indopak-15-lines.db"
+TEXT_DB = Path("tarteel") / "indopak-nastaleeq-word-by-word.db"
+FONT = Path("fonts") / "Indopak Nastaleeq font.ttf"
 FIXES_CSV = "indopak_layout_fixes.csv"
 PAGES = 610
 LINES_PER_PAGE = 15
-# Pages with fewer than 15 lines once the headers are in: the two opening
-# pages and the last page.
-SHORT_PAGES = {1: 7, 2: 7, 610: 10}
+# Pages with fewer than 15 lines: the two opening pages and the last page.
+SHORT_PAGES = {1: 8, 2: 8, 610: 10}
 SURAHS = 114
 NO_BASMALA = {1, 9}
 NBSP = " "
-DIGITS = {chr(0x0660 + d): d for d in range(10)}
-PAUSE_SIGNS = range(0xFD30, 0xFE00)  # this font's IndoPak pause signs
+# Any decimal digit (Arabic-Indic, Extended, ASCII): the text writes numbers as font glyphs instead.
+DIGIT_CATEGORY = "Nd"
+FONT_GLYPHS = range(0xE000, 0xF900)  # Private Use Area: the font's own glyphs (ayah numbers, some marks)
+AYAH_NUMBER_BASE = 0xF4FF  # most ayah-end markers hold U+F4FF + the ayah number
 # Madinah juz start -> IndoPak para start, where they differ (ayah keys).
 JUZ_DIFFERENCES = {4: "3:92", 7: "5:83", 11: "9:94", 14: "15:2", 20: "27:60", 21: "29:45", 23: "36:22"}
 
@@ -203,18 +209,18 @@ def check_text(rows: list[tuple], words: dict[int, Word], font: set[int] | None,
         if not text or not text.strip():
             empty.append(word.key)
             continue
-        digits = "".join(c for c in text if c in DIGITS)
+        digits = [c for c in text if unicodedata.category(c) == DIGIT_CATEGORY]
         if word.kind == "ayah_end":
-            letters = [c for c in text if unicodedata.category(c) == "Lo" and ord(c) not in PAUSE_SIGNS]
-            number = int("".join(str(DIGITS[c]) for c in digits)) if digits else None
-            if letters or number != word.ayah:
+            letters = [c for c in text if unicodedata.category(c) == "Lo"]
+            glyphs = [c for c in text if ord(c) in FONT_GLYPHS]
+            if letters or digits or not glyphs:
                 bad_end.append(word.key)
         elif digits:
             digit_in_word.append(word.key)
     problems = [f"{len(x)} {what}" + (f" (first {x[0]})" if x else "")
                 for what, x in (("repeated ids", repeated), ("word ids missing", missing),
                                 ("ids not in the word table", unknown), ("keys differ", mismatched),
-                                ("empty texts", empty), ("ayah-end markers without their number", bad_end),
+                                ("empty texts", empty), ("ayah-end markers without a number glyph, or with a letter or digit", bad_end),
                                 ("words holding a digit", digit_in_word)) if x]
     if problems:
         err("words: " + ", ".join(problems))
@@ -222,15 +228,16 @@ def check_text(rows: list[tuple], words: dict[int, Word], font: set[int] | None,
     res.text = {r[0]: r[5].strip().replace(NBSP, " ") for r in rows}
     res.checks.append(f"words: {len(rows)} IndoPak texts, one per word id, every key equal to ours; "
                       f"all {sum(1 for w in words.values() if w.kind == 'ayah_end')} ayah-end markers "
-                      "hold their ayah number")
+                      "hold a number glyph and no letter or digit")
     st = res.stats
     st["texts with a no-break space (replaced by a space)"] = sum(1 for r in rows if NBSP in r[5])
     st["texts with an inner space (one word, written in two parts)"] = sum(
         1 for t in res.text.values() if " " in t)
-    st["words carrying a pause sign (U+FD30..U+FDFF)"] = sum(
-        1 for q, t in res.text.items() if words[q].kind == "word" and any(ord(c) in PAUSE_SIGNS for c in t))
-    st["ayah-end markers carrying a pause sign"] = sum(
-        1 for q, t in res.text.items() if words[q].kind == "ayah_end" and any(ord(c) in PAUSE_SIGNS for c in t))
+    st["words holding a font glyph (U+E000..U+F8FF)"] = sum(
+        1 for q, t in res.text.items() if words[q].kind == "word" and any(ord(c) in FONT_GLYPHS for c in t))
+    st["ayah-end markers holding U+F4FF + their ayah number"] = sum(
+        1 for q, t in res.text.items()
+        if words[q].kind == "ayah_end" and chr(AYAH_NUMBER_BASE + words[q].ayah) in t)
     if font is None:
         res.checks.append("font: not checked (no font file in this input folder)")
         return
@@ -288,25 +295,42 @@ def apply_fixes(lines: list[Line], fixes: list[dict], words: dict[int, Word], re
     return out
 
 
-def add_headers(lines: list[Line], words: dict[int, Word]) -> list[Line]:
-    """Put a surah header (and basmala) just before each surah's first word,
-    on its page, and renumber that page's lines. A header row the layout
-    already has (page 1) is kept."""
+def add_headers(lines: list[Line], words: dict[int, Word]) -> tuple[list[Line], int, list[str]]:
+    """Make sure each surah's first word has its surah header (and basmala,
+    except surahs 1 and 9) on the lines just before it, on its page: keep the
+    layout's own, put in any it leaves out, and renumber the pages' lines.
+    Returns the lines, how many header or basmala lines were put in, and the
+    header or basmala lines found anywhere else (an error)."""
     out: list[Line] = []
+    added = 0
+    stray: list[str] = []
+    pending: list[Line] = []  # header and basmala lines waiting for their surah's first word
     for ln in lines:
-        if ln.kind == "ayah":
-            w = words[ln.first]
-            if (w.ayah, w.position) == (1, 1):
-                if not (out and out[-1].kind == "surah_name" and out[-1].surah == w.surah):
-                    out.append(Line(ln.page, 0, "surah_name", 1, None, None, w.surah))
-                if w.surah not in NO_BASMALA:
-                    out.append(Line(ln.page, 0, "basmallah", 1, None, None, None))
+        if ln.kind != "ayah":
+            pending.append(ln)
+            continue
+        w = words[ln.first]
+        if (w.ayah, w.position) == (1, 1):
+            want = ["surah_name"] + ([] if w.surah in NO_BASMALA else ["basmallah"])
+            have = [x.kind for x in pending if x.page == ln.page]
+            if have == want and pending[0].surah in (None, w.surah):
+                out.extend(Line(x.page, 0, x.kind, x.centered, None, None, w.surah if x.kind == "surah_name" else None)
+                           for x in pending)
+            else:
+                stray += [f"page {x.page} line {x.line}" for x in pending]
+                for kind in want:
+                    out.append(Line(ln.page, 0, kind, 1, None, None, w.surah if kind == "surah_name" else None))
+                    added += 1
+        else:
+            stray += [f"page {x.page} line {x.line}" for x in pending]
+        pending = []
         out.append(Line(ln.page, 0, ln.kind, ln.centered, ln.first, ln.last, ln.surah))
+    stray += [f"page {x.page} line {x.line}" for x in pending]
     count: Counter = Counter()
     for ln in out:
         count[ln.page] += 1
         ln.line = count[ln.page]
-    return out
+    return out, added, stray
 
 
 def check(info, lines: list[Line], words: dict[int, Word], juz_of: dict, fixes: list[dict],
@@ -328,7 +352,8 @@ def check(info, lines: list[Line], words: dict[int, Word], juz_of: dict, fixes: 
         err(f"pages: line numbers not 1..n on {len(bad)} pages, first {bad[:5]}")
     bad_lines = [f"page {ln.page} line {ln.line}" for ln in lines
                  if not ((ln.kind == "ayah" and ln.first is not None and ln.last is not None and ln.first <= ln.last)
-                         or (ln.kind == "surah_name" and ln.surah is not None and ln.first is None))]
+                         or (ln.kind == "surah_name" and ln.surah is not None and ln.first is None)
+                         or (ln.kind == "basmallah" and ln.first is None))]
     if bad_lines:
         err(f"lines: {len(bad_lines)} malformed, first {bad_lines[:5]}")
     if res.errors:
@@ -337,6 +362,7 @@ def check(info, lines: list[Line], words: dict[int, Word], juz_of: dict, fixes: 
                       "numbered 1..n on each page")
     res.stats["raw layout lines: ayah"] = sum(1 for ln in lines if ln.kind == "ayah")
     res.stats["raw layout lines: surah_name"] = sum(1 for ln in lines if ln.kind == "surah_name")
+    res.stats["raw layout lines: basmallah"] = sum(1 for ln in lines if ln.kind == "basmallah")
 
     res.partial = partial
     lines = apply_fixes(lines, fixes, words, res)
@@ -355,7 +381,12 @@ def check(info, lines: list[Line], words: dict[int, Word], juz_of: dict, fixes: 
         return
     res.checks.append(f"words: {len(sequence)} word ids (ayah-end markers included) each once, in reading order")
 
-    full = add_headers(lines, words)
+    full, added, stray = add_headers(lines, words)
+    if stray:
+        err(f"headers: {len(stray)} header or basmala lines not just before their surah's first word, "
+            f"first {stray[:5]}")
+        return
+    res.stats["header and basmala lines put in (left out by the layout)"] = added
     res.lines = full
     for ln in full:
         if ln.kind == "ayah":
@@ -373,8 +404,8 @@ def check(info, lines: list[Line], words: dict[int, Word], juz_of: dict, fixes: 
             f"first {wrong[:5]} (expected 15, or {SHORT_PAGES})")
         return
     res.checks.append(f"headers: {len(headers)} surah headers and "
-                      f"{sum(1 for ln in full if ln.kind == 'basmallah')} basmalas put before the surahs' "
-                      f"first words; every page has 15 lines except {SHORT_PAGES}")
+                      f"{sum(1 for ln in full if ln.kind == 'basmallah')} basmalas just before the surahs' "
+                      f"first words ({added} put in); every page has 15 lines except {SHORT_PAGES}")
 
     page_last: dict[int, int] = {}
     page_first: dict[int, int] = {}
@@ -464,7 +495,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = com
                     qul_id INTEGER PRIMARY KEY,   -- = word.qul_id
                     page   INTEGER NOT NULL,
                     line   INTEGER NOT NULL,
-                    text   TEXT NOT NULL);        -- IndoPak spelling, KFGQPC Nastaleeq font
+                    text   TEXT NOT NULL);        -- IndoPak text, Indopak Nastaleeq font
                 CREATE TABLE indopak_line (
                     page           INTEGER NOT NULL,
                     line           INTEGER NOT NULL,

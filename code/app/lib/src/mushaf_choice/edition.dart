@@ -7,7 +7,7 @@ enum MushafEdition {
   /// KFGQPC Madinah mushaf, V1 1405H print: 604 pages, one font per page.
   madinah(604, 'Madinah (Uthmani)', '604 pages, the King Fahd Complex\'s Madinah print'),
 
-  /// KFGQPC IndoPak (Nastaleeq) mushaf: 610 pages, one Unicode font.
+  /// IndoPak mushaf (Qudratullah print, Indopak Nastaleeq font): 610 pages, one Unicode font.
   indopak(610, 'IndoPak', '610 pages, the South Asian script, as printed in Pakistan and India');
 
   const MushafEdition(this.pageCount, this.label, this.description);

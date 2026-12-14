@@ -5,7 +5,7 @@ import '../settings.dart';
 import 'edition.dart';
 
 /// Font family of a mushaf's Unicode text, for previews: KFGQPC Hafs for the
-/// Madinah text, KFGQPC Nastaleeq for the IndoPak text.
+/// Madinah text, Indopak Nastaleeq for the IndoPak text.
 String previewFont(MushafEdition e) => e == MushafEdition.indopak ? 'IndoPak' : 'Hafs';
 
 /// First launch: the reader chooses the mushaf, the region's choice
