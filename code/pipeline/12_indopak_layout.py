@@ -90,6 +90,18 @@ NBSP = " "
 DIGIT_CATEGORY = "Nd"
 FONT_GLYPHS = range(0xE000, 0xF900)  # Private Use Area: the font's own glyphs (ayah numbers, some marks)
 AYAH_NUMBER_BASE = 0xF4FF  # most ayah-end markers hold U+F4FF + the ayah number
+# The plain circled numbers 1..286 (U+F500..U+F61D); U+F61E is the circle
+# with no number. Other ayah-end glyphs (U+F631 on) draw a number with a
+# sajdah or pause sign and are not checked here.
+PLAIN_NUMBERS = range(AYAH_NUMBER_BASE + 1, AYAH_NUMBER_BASE + 287)
+EMPTY_CIRCLE = "\uF61E"
+# The source numbers al-Fatiha by the count that leaves the basmala out:
+# 1:1 ends with the empty circle and 1:2..1:6 with the numbers 1..5 (1:7,
+# which is ayah 7 in both counts, is right). We follow the Kufan count of
+# our word table and of the Madinah mushaf, where the basmala is ayah 1.
+# Each fix names the glyph the download holds now, so a corrected download
+# fails here instead of being changed twice. (Found by the user, 2026-12-14.)
+FATIHA_NUMBER_FIXES = {f"1:{a}": EMPTY_CIRCLE if a == 1 else chr(AYAH_NUMBER_BASE + a - 1) for a in range(1, 7)}
 # Madinah juz start -> IndoPak para start, where they differ (ayah keys).
 JUZ_DIFFERENCES = {4: "3:92", 7: "5:83", 11: "9:94", 14: "15:2", 20: "27:60", 21: "29:45", 23: "36:22"}
 
@@ -226,6 +238,9 @@ def check_text(rows: list[tuple], words: dict[int, Word], font: set[int] | None,
         err("words: " + ", ".join(problems))
         return
     res.text = {r[0]: r[5].strip().replace(NBSP, " ") for r in rows}
+    fix_fatiha_numbers(res.text, words, res)
+    if res.errors:
+        return
     res.checks.append(f"words: {len(rows)} IndoPak texts, one per word id, every key equal to ours; "
                       f"all {sum(1 for w in words.values() if w.kind == 'ayah_end')} ayah-end markers "
                       "hold a number glyph and no letter or digit")
@@ -238,6 +253,13 @@ def check_text(rows: list[tuple], words: dict[int, Word], font: set[int] | None,
     st["ayah-end markers holding U+F4FF + their ayah number"] = sum(
         1 for q, t in res.text.items()
         if words[q].kind == "ayah_end" and chr(AYAH_NUMBER_BASE + words[q].ayah) in t)
+    wrong = [w.key for q, w in sorted(words.items()) if w.kind == "ayah_end" and q in res.text
+             and (EMPTY_CIRCLE in res.text[q]
+                  or {c for c in res.text[q] if ord(c) in PLAIN_NUMBERS} - {chr(AYAH_NUMBER_BASE + w.ayah)})]
+    if wrong:
+        err(f"words: {len(wrong)} ayah-end markers draw another ayah's number or none, first {wrong[:5]}")
+        return
+    res.checks.append("words: every ayah-end marker with a plain circled number draws its own ayah's number")
     if font is None:
         res.checks.append("font: not checked (no font file in this input folder)")
         return
@@ -248,6 +270,26 @@ def check_text(rows: list[tuple], words: dict[int, Word], font: set[int] | None,
             + ", ".join(f"U+{ord(c):04X}" for c in absent[:5]))
     else:
         res.checks.append(f"font: all {len(used)} distinct code points of the text are in the font")
+
+
+def fix_fatiha_numbers(text: dict[int, str], words: dict[int, Word], res: Result) -> None:
+    """Gives al-Fatiha's ayah-end markers their own numbers (FATIHA_NUMBER_FIXES)."""
+    ends = {f"{w.surah}:{w.ayah}": q for q, w in words.items() if w.kind == "ayah_end" and w.surah == 1}
+    done = 0
+    for ayah, raw in FATIHA_NUMBER_FIXES.items():
+        q = ends.get(ayah)
+        if q is None or q not in text:
+            continue  # al-Fatiha is not in this input (a unit test); missing ids fail elsewhere
+        if text[q].count(raw) != 1:
+            res.errors.append(f"fatiha numbers: {ayah}'s marker no longer holds U+{ord(raw):04X}; "
+                              "the download changed: check al-Fatiha's numbers again and update the fixes")
+            continue
+        text[q] = text[q].replace(raw, chr(AYAH_NUMBER_BASE + int(ayah.split(":")[1])))
+        done += 1
+    if done:
+        res.checks.append(f"fatiha numbers: {done} ayah-end markers of al-Fatiha given their own numbers "
+                          "(the source leaves the basmala unnumbered)")
+    res.stats["al-Fatiha ayah numbers corrected"] = done
 
 
 def apply_fixes(lines: list[Line], fixes: list[dict], words: dict[int, Word], res: Result) -> list[Line]:

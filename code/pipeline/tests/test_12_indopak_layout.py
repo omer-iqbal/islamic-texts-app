@@ -64,6 +64,15 @@ class SampleRun(unittest.TestCase):
         self.assertEqual(self.q("SELECT count(*) FROM indopak_word WHERE text = '' OR instr(text, char(160))"), [(0,)])
         self.assertEqual(self.q("SELECT min(page), max(page) FROM indopak_word"), [(1, 49)])
 
+    def test_fatiha_ayah_numbers(self):
+        # Found by the user: the source leaves al-Fatiha's basmala unnumbered, so 1:1 ended with an
+        # empty circle and 1:2..1:6 with the numbers 1..5. Each marker now draws its own number.
+        rows = self.q("SELECT w.ayah, i.text FROM word w JOIN indopak_word i USING (qul_id) "
+                      "WHERE w.surah = 1 AND w.kind = 'ayah_end' ORDER BY w.ayah")
+        numbers = [[ord(c) - t12.AYAH_NUMBER_BASE for c in t if ord(c) in t12.PLAIN_NUMBERS] for _, t in rows]
+        self.assertEqual(numbers, [[a] for a in range(1, 8)])
+        self.assertFalse(any(t12.EMPTY_CIRCLE in t for _, t in rows))
+
     def test_madinah_layout_untouched(self):
         # Script 12 writes only its own tables: word.page stays as 01 left it.
         self.assertEqual(self.q("SELECT count(*) FROM word WHERE page IS NOT NULL"), [(0,)])
@@ -192,6 +201,16 @@ class Units(unittest.TestCase):
         self.assertEqual(res.errors, [])
         self.assertEqual(res.stats["ayah-end markers holding U+F4FF + their ayah number"], 1)
 
+    def test_marker_with_another_ayahs_number_fails(self):
+        # 8:75's marker holding the number 74, or the circle with no number.
+        words = {k: v for k, v in self.words().items() if k <= 2}
+        for glyph in (chr(0xF4FF + 74), t12.EMPTY_CIRCLE):
+            rows = [(1, "8:75:1", 8, 75, 1, chr(0x0628)), (2, "8:75:2", 8, 75, 2, chr(0x06DF) + glyph)]
+            res = t12.Result()
+            t12.check_text(rows, words, None, res)
+            self.assertEqual(res.errors, ["words: 1 ayah-end markers draw another ayah's number or none, "
+                                          "first ['8:75:2']"])
+
 
 class Failures(unittest.TestCase):
     """Each test breaks one thing in a copy of the sample files."""
@@ -233,6 +252,14 @@ class Failures(unittest.TestCase):
                                "AND line_number = ?", (page, line)).fetchone()
         finally:
             con.close()
+
+    def test_changed_fatiha_numbers_fail(self):
+        # A download that already numbers 1:2 as 2 must not be "fixed" to 2 again silently.
+        con = sqlite3.connect(self.text)
+        qid, text = con.execute("SELECT id, text FROM words WHERE location = '1:2:5'").fetchone()
+        con.close()
+        self.edit(self.text, "UPDATE words SET text = ? WHERE id = ?", text.replace(chr(0xF500), chr(0xF501)), qid)
+        self.assert_fails("1:2's marker no longer holds U+F500")
 
     def assert_fails(self, message):
         code, out = run12(self.raw, self.out, self.overrides)

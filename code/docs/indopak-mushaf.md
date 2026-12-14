@@ -332,12 +332,26 @@ with less space between lines.
 **Measured (counts only):**
 - **Text:**
   - 83,668 words, every id and location equal to ours;
-  - 418 distinct code points, all in the font;
+  - 416 distinct code points, all in the font;
   - 7,139 Private Use Area characters: the font's own glyphs.
 - **Ayah ends:** each ayah-end marker holds its number as one font glyph:
-  U+F4FF + the ayah number for 6,202 of 6,236. The others are special forms,
-  for example with a ruku sign. The circle is part of that glyph, so no
-  digits and no contextual forms are involved.
+  U+F4FF + the ayah number for 6,208 of 6,236 (after the fix below). The
+  other 28 are special forms that draw the number with a sajdah or pause
+  sign above it (checked by eye, 2026-12-14). The circle is part of that
+  glyph, so no digits and no contextual forms are involved.
+- **Al-Fatiha's numbers (fixed 2026-12-14, found by the user):**
+  - **What was wrong:** the source numbers al-Fatiha by the count that
+    leaves the basmala out. So 1:1 ended with an empty circle (U+F61E),
+    and 1:2..1:6 showed the numbers 1..5.
+  - **Why 1:7 was right anyway:** in that count, ayah 6 ends inside our
+    1:7, at "an'amta 'alayhim". Our word table, like the Madinah mushaf,
+    follows the Kufan count and has no ayah end there. So the source's
+    last marker, "7", lands on 1:7, where it is correct.
+  - **The fix:** script 12 gives each of the six markers its own number.
+    Each fix first checks that the download still holds the wrong glyph.
+    A new check fails the run if any marker's plain number is not its own
+    ayah's. That check would have caught this; the old check only asked
+    for some number glyph.
 - **Two-part words:** 5,229 words are written in two parts (word, space,
   pause mark).
 - **Layout:**
