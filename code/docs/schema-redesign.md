@@ -170,3 +170,102 @@ stays parked.
 - **Study plans:** `test/study_cut_scenarios_test.dart` must keep passing on
   the real database (604 and 610 pages, the Ramadan juz and paras, strict
   two-page days).
+
+## Build plan (2026-12-15)
+
+Built on `main` in five phases. Each phase moves the pipeline, `app_bundle.py`,
+the app's queries and their tests together, re-runs the scripts it changed on
+the full data, passes the gate and is committed, so no commit holds a
+half-moved schema. The phone check (`check.ps1 -Phone`) runs once at the end.
+
+### Where each table is written
+
+| Script | Writes (only its own rows) |
+|---|---|
+| `01_text_import.py` | `surah`, `surah_name`, `ayah`, `word` |
+| `03_qac_morphology.py` | `morph`, `word_root` (by `word_id`), `lemma`, `root`, `qac_label` |
+| `07_lane_links.py` | `lane_word_link` (by `word_id`), `lane_root_link`, `lane_passage_ref` |
+| `08_translations_import.py` | `edition`, `edition_name`, `translation_text` (kind translation); creates `commentary` empty |
+| `10_layout.py` | `mushaf` / `mushaf_name` row `madinah`, its `mushaf_word` and `mushaf_line` rows |
+| `11_divisions.py` | divisions `ruku` (all mushafs), `madinah_juz`, `madinah_hizb_quarter` (from Tanzil's metadata), and any scholar divisions in `data/overrides/divisions/` |
+| `12_indopak_layout.py` | `mushaf` / `mushaf_name` row `indopak`, its `mushaf_word` and `mushaf_line` rows, division `indopak_juz` |
+
+- **One declaration.** The tables' `CREATE` statements live in one module,
+  `code/pipeline/quran_schema.py`. A script creates a table that is missing,
+  and re-creates one whose declaration changed. It then deletes and writes
+  only its own rows (its mushaf, its divisions, its editions), so the scripts
+  can run in any order after 01, as long as 10 runs before 11 and 11 before
+  12 (the IndoPak paras are checked against the Madinah juz).
+- **Order of a full run:** 01, 02, 03, 07, 08, 10, 11, 12, h02, `app_bundle.py`.
+  (05 and h01 read none of these tables.)
+- **Pipeline-only columns.** `word.text` (the KFGQPC Hafs text the analysis is
+  checked against) and `word.text_norm`, `ayah.text_tanzil` and
+  `ayah.text_norm` stay in the pipeline database and are not copied.
+  Script 10 copies `word.text` into `mushaf_word.text` for `madinah`.
+- **Licence columns.** `edition` keeps `direction`, the licence and
+  attribution columns of today's `translation` table beside the columns
+  listed above.
+- **Foreign keys.** Declared as listed above. A script that rebuilds a
+  table others point at (01 rebuilding `word`) turns enforcement off while it
+  writes, then runs `PRAGMA foreign_key_check` and fails on any row left
+  pointing nowhere. Word ids are QUL's and stable, so a re-run of 01 keeps
+  every reference valid.
+
+### How the app moves over
+
+- The app keeps the readable address `'2:255:3'` as a word's name on screen
+  and in navigation. `Content` turns it into `word_id` with one lookup on
+  `UNIQUE (surah_no, ayah_no, word_position)`; Lane links are read by
+  `word_id`.
+- Every mushaf query reads `mushaf_word` / `mushaf_line` with `mushaf_id =
+  MushafEdition.name`, so the two code paths per query become one.
+- A surah's first page is the page of its word `s:1:1`; a page's juz is
+  the unit of the mushaf's juz division that holds the page's first ayah.
+- The Contextual view lists the divisions that belong to no mushaf
+  (`mushaf_id IS NULL`), so the juz divisions do not appear as reading
+  units. Division and revelation-type codes are shown with English labels
+  in the app, as before.
+- The study plans read each ayah's ruku from division `ruku` and its juz
+  from `<mushaf>_juz`. Plans store ayah keys and `ruku:12`, which do not
+  change, so `study.sqlite` needs no migration.
+
+### Phases
+
+1. **The app's copy keeps the declared keys.** `app_bundle.py` 2.0 builds
+   each copied table from its declaration in the pipeline database (primary
+   key, `UNIQUE`, foreign keys, `WITHOUT ROWID`, and its `CREATE INDEX`
+   statements whose columns are all copied) instead of `CREATE TABLE ... AS
+   SELECT` and the hand-written index lists. Indexes the app needs that the
+   pipeline did not declare are declared by the scripts that make the tables.
+   *Equal:* every table's row count, and each query-plan test.
+2. **One word id, the new names.** `word(word_id, surah_no, ayah_no,
+   word_position, kind)` without `key`; `surah(surah_no, ...)`,
+   `surah_name(surah_no, ...)`, `ayah(surah_no, ayah_no, ...)`; `morph`,
+   `word_root` and `lane_word_link` by `word_id`; the other tables' surah and
+   ayah columns renamed `surah_no` / `ayah_no`, word-key columns
+   `first_word_id` / `last_word_id`. Override CSVs keep the readable address.
+   *Equal:* word 83,668, ayah 6,236, surah 114, surah_name 342, morph
+   128,219, word_root 49,968, lane_word_link 49,420, lane_root_link 1,662,
+   lane_passage_ref 26,997; h02's counts and its link sample unchanged.
+3. **One set of mushaf tables.** `mushaf`, `mushaf_name`, `mushaf_word`,
+   `mushaf_line` for `madinah` (10) and `indopak` (12); `word.page`,
+   `word.line`, `word.glyph_v1`, `ayah.text`, `ayah.page`,
+   `surah.start_page` and the tables `indopak_word`, `indopak_line` go.
+   Script 10 checks each ayah's first page against Tanzil's page markers
+   (read from `quran-data.xml`) as it did against `ayah.page`.
+   *Equal:* mushaf_word 83,668 per mushaf; mushaf_line 9,046 (Madinah) and
+   9,131 (IndoPak); every word's page, line, text and glyph, and every
+   surah's first page, as before.
+4. **Divisions.** `division(division_id, name, mushaf_id, source, sort)`,
+   `division_unit`, `division_unit_name`; ruku, Madinah juz and hizb
+   quarters by 11 from Tanzil's metadata, IndoPak juz by 12; `ayah.juz`,
+   `ayah.hizb_quarter`, `ayah.ruku` and `indopak_juz` go.
+   *Equal:* 556 rukus, 30 juz per mushaf (the same 7 IndoPak differences),
+   240 hizb quarters; every page's juz in both mushafs as before.
+5. **Editions.** `edition`, `edition_name`, `translation_text` by
+   `edition_id`; `commentary` created empty; the table `translation` goes.
+   *Equal:* 6 translations, 37,416 translation_text rows.
+
+Each phase also compares the full row counts of every table and every
+pipeline report with the run before, and explains any change in its
+commit message.
