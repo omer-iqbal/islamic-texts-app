@@ -5,9 +5,10 @@ word to the passage of Lane's Lexicon that explains it. This guide says which pa
 for any Arabic text (hadith, duas, poetry), what a new text needs first, and how to build and
 check its links. Its numbers come from the database as built on 2026-12-11 and from the review
 of 07 v1.5 (`code/docs/lane-linking-review.md`), whose problem classes are referred to as
-"review class N". 07 is now v1.6, which makes the review's fixes (its section "v1.6: the fixes as
-built"); what is said below is of v1.6 unless it says v1.5. Words are written in Buckwalter
-transliteration, as everywhere in the code.
+"review class N". 07 is now v1.8. v1.6 made the review's fixes (its section "v1.6: the fixes
+as built"), v1.7 added the word override file, and v1.8 made the fixes of the user's review of
+2026-12-13 (the review's section "v1.8"). What is said below is of v1.6 unless it names another
+version. Words are written in Buckwalter transliteration, as everywhere in the code.
 
 ## 1. What can be reused
 
@@ -80,21 +81,26 @@ spelling gap, fix it there, once, and every text benefits.
 ### 1.4 The word rules
 
 `t07.link_words(stems, root_links, passages, bodies)` does not know it is reading the Quran. It
-takes `t07.Stem(key, segment_no, pos, features, lemma_bw, lemma_ar, root)` objects and returns
-rows `(key, segment_no, passage id, rule, rank)`. The first rule that finds a passage wins:
+takes `t07.Stem(key, segment_no, pos, features, lemma_bw, lemma_ar, root, form_ar="")` objects
+(`form_ar`, the stem as written, since v1.8) and returns rows `(key, segment_no, passage id,
+rule, rank)`. The first rule that finds a passage wins:
 
 | Rule | For | Uses from the analysis | Matches | v1.6 precision (n, sample of 2026-12-11) |
 |---|---|---|---|---|
 | `verb_form` | `pos == "V"` | verb form tag `(II)`..`(XII)` in `features` (none = Form I) | the passage with that `itype` | 100% (n=110) |
-| `verb_headword` | verbs | `lemma_ar` | a passage headed by the verb, not by a noun or adjective | 100% (all 18) |
+| `verb_headword` | verbs | `lemma_ar`; since v1.8, for a verb with no form tag, also `form_ar` | a passage headed by the verb, not by a noun or adjective. An untagged verb first tries a derived-form or R. Q. passage headed by both its lemma and the word as written (letters alone where Lane gives no vowels; no wasl alif) | 100% (all 18; v1.8 adds 19, all reviewed) |
 | `verb_form` again | Form I verbs | - | the entry's unnumbered first passage, if not a noun | 275 links, 271 of them *ra>aY*, right |
-| `headword` | everything else | `lemma_ar`; `lemma_bw` ending (`-uwn`, `-iyn`, `-aAt`) for a sound plural's singular | a passage headed by the lemma; the lemma's own noun passage first, the one that keeps a final shadda first | 100%, 4% partly (n=150) |
+| `headword` | everything else | `lemma_ar`; `lemma_bw` ending (`-uwn`, `-iyn`, `-aAt`, since v1.8 the construct `-uwA`) for a sound plural's singular | a passage headed by the lemma; the lemma's own noun passage first, the one that keeps a final shadda first | 100%, 4% partly (n=150) |
 | `participle_verb_form` | `PCPL` or `VN` in `features`, not plural or dual | verb form tag | the verb form's passage | 100% acceptable (n=40) |
 | `listed_in_text` | non-verbs | `lemma_ar` | a noun passage that lists the lemma after "pl." | 97.5%, 7.5% partly (n=40) |
 | `headword_letters` | non-verbs | `lemma_ar` without vowels | a headword with the same letters, no vowel contradicting | 100% (n=40) |
 | `in_passage_text` | non-verbs | `lemma_ar` | the passage whose text mentions the lemma most; a particle or adverb not a verb-form passage | 100% (n=40) |
-| `override` | lemmas listed in `data/overrides/lane_word_overrides.csv` | `lemma_bw`, `pos` | the passages the file names, or none (whole entry); checked first | reviewed by hand |
+| `override` | lemmas, or since v1.8 single words (`word_keys`), listed in `data/overrides/lane_word_overrides.csv` | `lemma_bw`, `pos`, `key` | the passages the file names, or none (whole entry); checked first, a word row before its lemma's row | reviewed by hand |
 | (none) | | `root` | the whole entry | - |
+
+An override row can also name a `sense` (`A2`): 07 stores it on the row's first link, in
+`lane_word_link.sense`, for the app to open the passage at that sense (v1.8; the app does not
+read it yet). The other rules leave `sense` empty.
 
 The table is in v1.6's order: a participle or verbal noun that is not plural or dual tries its
 verb form before `listed_in_text`, and a plural or dual one tries it after. When a word's hits
@@ -365,7 +371,8 @@ duals in the Lane lookup (about 400) and names with no introducer (*hawaAzin*, *
 5. **Root links.** Reuse `lane_root_link`; call `t07.link()` for new roots; store new rows in the
    same table, or in one with the same columns (`root_bw, entry_id, segment_id, rule, lane_key`).
 6. **Word links.** Build `t07.Stem(f"{hadith_key}:{position}", segment_no, pos, features,
-   lemma_bw, lemma_ar, root_bw)` for each stem with a root; build `root_links` as 07's `run()`
+   lemma_bw, lemma_ar, root_bw)` for each stem with a root (h02 leaves `form_ar` empty, so
+   v1.8's rule for verbs with no form tag does not run on hadith until it is sampled there); build `root_links` as 07's `run()`
    does (`{root: [(entry_id, segment_id or None)]}` from the root links) and load `passages` and
    `bodies` with 07's `load()` (or `code/pipeline/review/lane_review_data.py`, which opens the
    database read-only). Then `t07.link_words(...)`. Write the rows to a table with

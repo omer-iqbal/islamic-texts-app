@@ -34,13 +34,28 @@ Step 2 links each word stem (QAC STEM segment with a root) to the passage
 (headword sub-entry) of its linked Lane entries that explains it, first rule
 that finds one:
 
+    verb_headword         verbs QAC gives no form (taEa`laY`, tatajaAfaY`,
+                          Form VI; talah~aY`, Form V; HaSoHaSa, R. Q. 1):
+                          first a derived-form passage headed by both the
+                          lemma and the word as written, or by their letters
+                          with no vowel contradicting (Lane leaves most of
+                          those headwords unvowelled), each as it is or
+                          without the imperfect prefix before a Form V or VI
+                          ta- (ta-tajaAfaY`). Both, because QAC files Form I
+                          words under taEa`laY` (taEolu, Eala), and a Form I
+                          imperfect as written (ta>okulu, >aEolamu) has the
+                          letters of an unvowelled Form V or IV headword. Not
+                          a word with a wasl alif (the Form I imperative
+                          {gosilu has the letters of the Form IV Agsl)
     verb_form             verbs: the passage for the verb's form (I..XII)
     verb_headword         verbs: a passage headed by the verb itself, not
                           by a noun (aHalla is not the adjective aHallu)
     verb_form (again)     Form I verbs: the entry's first passage when Lane
                           gives it no form number and it is not a noun
     headword              others: a passage headed by the word's lemma (or,
-                          for a sound plural lemma, its singular); noun
+                          for a sound plural lemma, its singular: -uwn, -iyn,
+                          -aAt, and -uwA, the construct plural QAC gives as
+                          the lemma of naAkisuwA); noun
                           passages before verb passages, and a numbered
                           (verb form) passage only when Lane heads it by a
                           noun. Where several passages match, a final
@@ -76,7 +91,11 @@ that finds one:
 Before all of these, data/overrides/lane_word_overrides.csv decides for the
 lemmas it lists (QAC lemma and part of speech): the passages it names, in
 order (rule "override"), or none, so the app shows the whole entry (maa',
-water: Lane's mwh article has only its verb passages).
+water: Lane's mwh article has only its verb passages). A row with word keys
+decides for those words only, before a row for the whole lemma (jin~ap: the
+jinn of al-jinnati wa-l-naas, not the madness of bihi jinnatun). A row may
+name a sense of its first passage (A2), stored with the link: where the
+app should open the passage.
 
 When the hits come from two Lane entries under one key, only the entry with
 more passages (Lane's main article) is kept. QAC gives "sons" the lemma
@@ -110,7 +129,7 @@ Reads (content.sqlite, built by 03 and 05)
     word_root(word_key, root, source, ...)     QAC rows only, for word counts
     dict_entry_root(entry_id, root_bw, root_ar, is_quasi)
     dict_segment(id, entry_id, seq, itype, headword_bw, headword_ar, body_html)
-    morph(word_key, segment_no, segment_type, pos, features, lemma_bw, root_bw)
+    morph(word_key, segment_no, segment_type, pos, form_ar, features, lemma_bw, root_bw)
     lemma(lemma_bw, lemma_ar)
 and data/overrides/lane_entry_roots.csv (reviewed roots of misfiled entries),
     data/overrides/lane_word_overrides.csv (reviewed passages of some lemmas)
@@ -124,14 +143,18 @@ Checks (any failure: exit code 1, nothing written)
               spelling rules)
     lemmas    every stem's lemma is in the lemma table
     overrides each word override names a lemma and part of speech the Quran
-              has, and passages of an entry linked to that lemma's root
+              has (and, for a word row, a word with that lemma), passages of
+              an entry linked to that lemma's root, and a sense its first
+              passage has
 
 Writes
     lane_root_link(root_bw, entry_id, segment_id, rule, lane_key)
         one row per linked (QAC root, Lane entry); segment_id is set only
         for bare_root_passage links
-    lane_word_link(word_key, segment_no, segment_id, rule, rank)
-        one row per (word stem, passage); rank orders several passages
+    lane_word_link(word_key, segment_no, segment_id, rule, rank, sense)
+        one row per (word stem, passage); rank orders several passages;
+        sense is Lane's sense label (A2) where the app should open the
+        passage, from a word override; NULL: its start
     lane_passage_ref(segment_id, ref_segment_id, kind, label, ord)
         one row per resolved cross-reference; label is the form number or
         the Arabic word as Lane wrote it; ord is its order in the passage
@@ -152,6 +175,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -160,7 +184,7 @@ import common  # noqa: E402
 from arabic import BUCKWALTER  # noqa: E402
 
 SCRIPT = "07_lane_links.py"
-VERSION = "1.7"
+VERSION = "1.8"
 ENTRY_ROOTS_FILE = common.OVERRIDES_DIR / "lane_entry_roots.csv"
 WORD_OVERRIDES_FILE = common.OVERRIDES_DIR / "lane_word_overrides.csv"
 
@@ -421,6 +445,20 @@ def compatible(la_m: str, h_m: str) -> bool:
     return all(not x or not y or set(x) == set(y) for (_, x), (_, y) in zip(a, b))
 
 
+def same_letters(la_m: str, h_m: str) -> bool:
+    """For a verb QAC gives no form: the same letters, long a included, and no
+    letter vowelled differently on both sides (Lane writes most derived-form
+    headwords without vowels: tjAfY)."""
+    a, b = _implicit(_groups(la_m)), _implicit(_groups(h_m))
+    if [c for c, _ in a] != [c for c, _ in b]:
+        return False
+    return all(not x or not y or set(x) == set(y) for (_, x), (_, y) in zip(a, b))
+
+
+# the imperfect prefix before a Form V or VI ta- (ta-tajaAfaY`, ya-tazak~aY`)
+IMPF_BEFORE_TA = re.compile("^[\u064A\u062A\u0646\u0623][\u064E\u064F](?=\u062A\u064E)")
+
+
 def noun_head(p: "Passage") -> bool:
     """Lane heads a noun passage with tanween (kitaabN), a diptote's -u (A^aHal~u) or the article."""
     first = p.bw.split(" ")[0] if p.bw else ""
@@ -452,8 +490,12 @@ def headwords(headword_ar: str | None, collapse_long_a: bool = False, **kw) -> s
 
 def singulars(lemma_bw: str, form: str) -> set[str]:
     """QAC sometimes gives a sound plural as the lemma; Lane heads the singular.
-    -uwn/-iyn: drop the ending; -aAt/-a`t: the singular in -a + ta marbuta."""
+    -uwn/-iyn: drop the ending; -uwA, the construct plural as the Uthmani text
+    writes it (naAkisuwA, mulaAquwA): drop it too; -aAt/-a`t: the singular in
+    -a + ta marbuta."""
     if lemma_bw.endswith(("uwn", "iyn")) and len(form) > 6:
+        return {form[:-3]}
+    if lemma_bw.endswith("uwA") and form.endswith("\u064F\u0648\u0627") and len(form) > 6:
         return {form[:-3]}
     for ending in ("\u064E\u0627\u062A", "\u064E\u062A"):  # long a kept or collapsed
         if lemma_bw.endswith(("aAt", "a`t")) and form.endswith(ending):
@@ -463,6 +505,11 @@ def singulars(lemma_bw: str, form: str) -> set[str]:
 
 def verb_form(features: list[str]) -> str:
     return next((ROMAN[m[1:-1]] for m in features if m[1:-1] in ROMAN and m.startswith("(")), "1")
+
+
+def form_tagged(features: list[str]) -> bool:
+    """QAC tags Forms II..XII; a verb without a tag is taken as Form I."""
+    return any(m.startswith("(") and m[1:-1] in ROMAN for m in features)
 
 
 @dataclass
@@ -501,6 +548,7 @@ class Stem:
     lemma_bw: str
     lemma_ar: str
     root: str
+    form_ar: str = ""      # the stem as written (QAC morph.form_ar); "" where unknown (hadith)
 
 
 def first_verb_passage(p: Passage, entry: list[Passage]) -> bool:
@@ -528,9 +576,9 @@ def text_words(body: str) -> list[tuple[str, bool]]:
 def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | None]]],
                passages: dict[int, list[Passage]],
                bodies: dict[int, str] | None = None,
-               overrides: dict[tuple[str, str], list[int]] | None = None) -> tuple[list[tuple], Counter, Counter]:
-    """overrides: (lemma_bw, pos) -> passage ids, from word_overrides(); an empty
-    list means no passage (the app shows the whole entry)."""
+               overrides: dict[tuple[str, ...], list[int]] | None = None) -> tuple[list[tuple], Counter, Counter]:
+    """overrides: (lemma_bw, pos) or (lemma_bw, pos, word_key) -> passage ids, from
+    word_overrides(); an empty list means no passage (the app shows the whole entry)."""
     rows, stats, unmatched = [], Counter(), Counter()
     words_of: dict[int, list[tuple[str, bool]]] = {}
 
@@ -555,8 +603,9 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
         if not links:
             stats["root not linked"] += 1
             continue
-        if overrides and (st.lemma_bw, st.pos) in overrides:
-            ids = overrides[(st.lemma_bw, st.pos)]
+        okey = override_key(overrides, st)
+        if okey:
+            ids = overrides[okey]
             rows += [(st.key, st.segment_no, sid, "override", i + 1) for i, sid in enumerate(ids)]
             stats["override" if ids else "override (whole entry)"] += 1
             continue
@@ -569,6 +618,24 @@ def link_words(stems: list[Stem], root_links: dict[str, list[tuple[int, int | No
             tries = [("verb_form", lambda p: p.itype == form),
                      ("verb_headword", lambda p: la in p.heads and not noun_head(p)),
                      ("verb_form", lambda p: form == "1" and first_verb_passage(p, passages[p.entry]))]
+            if not form_tagged(st.features) and st.form_ar:
+                # QAC gives no form to a few derived verbs: a derived-form passage headed by
+                # both the lemma and the word as written (or by their letters, each as it is or
+                # without the imperfect prefix before a Form V or VI ta-), before the Form I
+                # default. Both: QAC files Form I words (taEolu, Eala) under the Form VI lemma
+                # taEa`laY`, and a Form I imperfect as written (ta>okulu) has the letters of an
+                # unvowelled Form V headword (ta>ak~ala).
+                derived = lambda p: p.itype not in ("", "1") and not noun_head(p)  # noqa: E731
+                wasl = st.form_ar.startswith("\u0671") or st.lemma_ar.startswith("\u0671")
+
+                def heads_word(s: str) -> Callable[[Passage], bool]:
+                    exact = headword_form(s)
+                    marked = [headword_form(v, keep_sukun=True)
+                              for v in {s, IMPF_BEFORE_TA.sub("", s, count=1)}]
+                    return lambda p: exact in p.heads or any(same_letters(v, h) for v in marked
+                                                             for h in p.marked_heads)
+                by_lemma, by_form = heads_word(st.lemma_ar), heads_word(st.form_ar)
+                tries = [("verb_headword", lambda p: derived(p) and not wasl and by_lemma(p) and by_form(p))] + tries
         else:
             forms = {la} | singulars(st.lemma_bw, la) | manqus(la, st.lemma_ar)
             if st.lemma_bw.endswith("FA"):   # adverbial -an (abadan): Lane heads the noun, abadN
@@ -720,42 +787,90 @@ def entry_roots(path: Path = ENTRY_ROOTS_FILE) -> tuple[dict[int, tuple[str, lis
     return out, None
 
 
-def word_overrides(path: Path = WORD_OVERRIDES_FILE) -> tuple[dict[tuple[str, str], list[int]], str | None]:
-    """data/overrides/lane_word_overrides.csv: (QAC lemma_bw, pos) -> Lane passage
-    ids in order; an empty segment_ids cell means the whole entry."""
+class WordOverrides(dict):
+    """(lemma_bw, pos) -> Lane passage ids in order, for every word of the lemma;
+    (lemma_bw, pos, word_key) -> ids for that word, before the lemma's row. An
+    empty list means the whole entry. senses: key -> Lane's sense label (A2) in
+    the first passage, where the app should open it."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.senses: dict[tuple[str, ...], str] = {}
+
+
+def override_key(overrides: dict | None, st: "Stem") -> tuple[str, ...] | None:
+    """The override that decides for a stem: its word's row, else its lemma's."""
+    if not overrides:
+        return None
+    return next((k for k in ((st.lemma_bw, st.pos, st.key), (st.lemma_bw, st.pos)) if k in overrides), None)
+
+
+WORD_KEY = re.compile(r"\d+:\d+:\d+")
+SENSE_LABEL = re.compile(r"[A-Za-z]\d+")
+
+
+def word_overrides(path: Path = WORD_OVERRIDES_FILE) -> tuple[WordOverrides, str | None]:
+    """data/overrides/lane_word_overrides.csv: (QAC lemma_bw, pos), or with word
+    keys (lemma_bw, pos, word_key) for each word listed -> Lane passage ids in
+    order; an empty segment_ids cell means the whole entry; sense: a sense label
+    of the first passage."""
+    out = WordOverrides()
     if not path.exists():
-        return {}, None
-    out: dict[tuple[str, str], list[int]] = {}
+        return out, None
     with path.open(encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
-            key = (r["lemma_bw"], r["pos"])
+            lemma, pos = r["lemma_bw"], r["pos"]
+            words = (r.get("word_keys") or "").split()
             ids = r["segment_ids"].split()
-            if not key[0] or not key[1] or key in out or not all(i.isdigit() for i in ids):
-                return {}, f"overrides: {path.name}: bad or repeated row {key} {r['segment_ids']!r}"
-            out[key] = [int(i) for i in ids]
+            sense = (r.get("sense") or "").strip()
+            keys = [(lemma, pos, w) for w in words] or [(lemma, pos)]
+            if (not lemma or not pos or any(k in out for k in keys) or not all(i.isdigit() for i in ids)
+                    or not all(WORD_KEY.fullmatch(w) for w in words)
+                    or (sense and (not ids or not SENSE_LABEL.fullmatch(sense)))):
+                return WordOverrides(), (f"overrides: {path.name}: bad or repeated row "
+                                         f"{(lemma, pos, *words)} {r['segment_ids']!r} {sense!r}")
+            for k in keys:
+                out[k] = [int(i) for i in ids]
+                if sense:
+                    out.senses[k] = sense
     return out, None
 
 
-def check_word_overrides(overrides: dict[tuple[str, str], list[int]], stems: list[Stem],
+def has_sense(body: str, label: str) -> bool:
+    """Whether a passage has the sense label (A2: <span class="sense" data-type="A" data-n="2">)."""
+    m = re.fullmatch(r"([A-Za-z]+)(\d+)", label)
+    return bool(m) and f'class="sense" data-type="{m[1]}" data-n="{m[2]}"' in body
+
+
+def check_word_overrides(overrides: dict[tuple[str, ...], list[int]], stems: list[Stem],
                          root_links: dict[str, list[tuple[int, int | None]]],
-                         passages: dict[int, list[Passage]], partial: bool = False) -> str | None:
+                         passages: dict[int, list[Passage]], partial: bool = False,
+                         bodies: dict[int, str] | None = None) -> str | None:
     """Each override must name a lemma the stems have (a sample build may lack it),
-    and passages of an entry linked to its root (a rebuilt 03 or 05 could leave a
-    row pointing elsewhere)."""
+    for a word row a word with that lemma, passages of an entry linked to its root
+    (a rebuilt 03 or 05 could leave a row pointing elsewhere), and a sense its first
+    passage has."""
     entry_of = {p.id: e for e, ps in passages.items() for p in ps}
-    roots: dict[tuple[str, str], set[str]] = defaultdict(set)
+    roots: dict[tuple[str, ...], set[str]] = defaultdict(set)
     for st in stems:
         roots[(st.lemma_bw, st.pos)].add(st.root)
+        roots[(st.lemma_bw, st.pos, st.key)].add(st.root)
+    name = WORD_OVERRIDES_FILE.name
     for key, ids in overrides.items():
         if key not in roots:
             if partial:
                 continue
-            return f"overrides: {WORD_OVERRIDES_FILE.name}: no stem has lemma {key[0]!r} with pos {key[1]!r}"
+            if len(key) == 3:
+                return f"overrides: {name}: word {key[2]} has no stem with lemma {key[0]!r} and pos {key[1]!r}"
+            return f"overrides: {name}: no stem has lemma {key[0]!r} with pos {key[1]!r}"
         entries = {e for r in roots[key] for e, _ in root_links.get(r, [])}
         bad = [i for i in ids if entry_of.get(i) not in entries]
         if bad:
-            return (f"overrides: {WORD_OVERRIDES_FILE.name}: {key[0]!r} names passages {bad} "
+            return (f"overrides: {name}: {key[0]!r} names passages {bad} "
                     f"outside the entries of its root")
+        sense = getattr(overrides, "senses", {}).get(key)
+        if sense and bodies is not None and not has_sense(bodies.get(ids[0], ""), sense):
+            return f"overrides: {name}: {key[0]!r}: passage {ids[0]} has no sense {sense}"
     return None
 
 
@@ -801,9 +916,10 @@ def load(db: Path, overrides: Path = ENTRY_ROOTS_FILE):
             if lb in QAC_PLURAL_LEMMA and plural_or_dual(features) and QAC_PLURAL_LEMMA[lb] in lemmas:
                 return lemmas[QAC_PLURAL_LEMMA[lb]]
             return lemmas.get(lb)
-        stems = [Stem(k, n, pos or "", (f or "").split("|"), lb or "", lemma_ar(lb, (f or "").split("|")), r)
-                 for k, n, pos, f, lb, r in con.execute(
-                     "SELECT word_key, segment_no, pos, features, lemma_bw, root_bw FROM morph "
+        stems = [Stem(k, n, pos or "", (f or "").split("|"), lb or "", lemma_ar(lb, (f or "").split("|")), r,
+                      fa or "")
+                 for k, n, pos, f, lb, r, fa in con.execute(
+                     "SELECT word_key, segment_no, pos, features, lemma_bw, root_bw, form_ar FROM morph "
                      "WHERE segment_type = 'STEM' AND root_bw IS NOT NULL AND root_bw <> '' "
                      "ORDER BY word_key, segment_no")]
     finally:
@@ -844,15 +960,21 @@ def run(db: Path, reports: Path, partial: bool) -> int:
     root_links: dict[str, list[tuple[int, int | None]]] = defaultdict(list)
     for root, e, s, *_ in res.links:
         root_links[root].append((e, s))
-    overrides, err = word_overrides()
-    err = err or check_word_overrides(overrides, stems, root_links, passages, partial)
+    overrides, err = word_overrides(WORD_OVERRIDES_FILE)
+    err = err or check_word_overrides(overrides, stems, root_links, passages, partial, bodies)
     if err:
         print(f"  FAIL {err}\nNothing written.")
         return 1
     word_rows, word_stats, unmatched = link_words(stems, root_links, passages, bodies, overrides)
+    # a word override's sense, on its first passage
+    sense_of = {(st.key, st.segment_no): overrides.senses[k] for st in stems
+                if (k := override_key(overrides, st)) in overrides.senses}
+    word_rows = [r + ((sense_of.get((r[0], r[1])) if r[3] == "override" and r[4] == 1 else None),)
+                 for r in word_rows]
     res.checks.append("lemmas: every stem's lemma is in the lemma table")
     if overrides:
-        res.checks.append(f"overrides: the {len(overrides)} word overrides name Quran lemmas and passages of their roots")
+        res.checks.append(f"overrides: the {len(overrides)} word overrides (lemmas or words) name Quran lemmas, "
+                          f"words and passages of their roots, and senses those passages have")
     ref_rows, ref_stats = find_refs(passages, bodies, lane)
     source_hash = common.sha256_of(db)
     con = common.connect(db)
@@ -878,6 +1000,7 @@ def run(db: Path, reports: Path, partial: bool) -> int:
                                'listed_in_text', 'participle_verb_form', 'headword_letters',
                                'in_passage_text', 'override')),
                     rank       INTEGER NOT NULL,   -- 1 = first of several passages
+                    sense      TEXT,               -- Lane's sense label (A2) to open the passage at; NULL: its start
                     PRIMARY KEY (word_key, segment_no, segment_id));
                 CREATE INDEX lane_word_link_word ON lane_word_link(word_key);
                 DROP TABLE IF EXISTS lane_passage_ref;
@@ -891,7 +1014,7 @@ def run(db: Path, reports: Path, partial: bool) -> int:
                     PRIMARY KEY (segment_id, ref_segment_id));
             """)
             con.executemany("INSERT INTO lane_root_link VALUES (?,?,?,?,?)", res.links)
-            con.executemany("INSERT INTO lane_word_link VALUES (?,?,?,?,?)", word_rows)
+            con.executemany("INSERT INTO lane_word_link VALUES (?,?,?,?,?,?)", word_rows)
             con.executemany("INSERT INTO lane_passage_ref VALUES (?,?,?,?,?)", ref_rows)
             root = common.PROJECT_ROOT if db.resolve().is_relative_to(common.PROJECT_ROOT) else db.parent
             sources = [db] + [f for f in [ENTRY_ROOTS_FILE, WORD_OVERRIDES_FILE]
@@ -958,6 +1081,7 @@ def write_report(reports: Path, res: Result, words: Counter, source_hash: str, p
           for k, n in sorted(word_stats.items(), key=lambda x: -x[1])], "",
         f"Stems with more than one passage: "
         f"{sum(1 for v in Counter((r[0], r[1]) for r in word_rows).values() if v > 1):,}", "",
+        f"Links that open their passage at a sense (word overrides): {sum(1 for r in word_rows if r[5]):,}", "",
         "Most frequent lemmas without a passage (Buckwalter, stems):", "",
         "| Lemma | Stems |", "| --- | ---: |",
         *[f"| `{k}` | {n} |" for k, n in unmatched.most_common(30)], "",

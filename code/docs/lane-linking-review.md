@@ -111,6 +111,70 @@ Known wrong links that remain:
 * Partly right links: *Hay~* (*HaY~N*, then the verbal noun *HaY~a*); *n~aEam* (the right noun
   first, then the particle). Each shows the right passage first.
 
+## v1.8: the user's review of 2026-12-13
+
+The user reported three words. Each had a cause that also touched other words:
+
+| Word | Was | Cause | v1.8 |
+|---|---|---|---|
+| 32:12:5 *naAkisuwA* (active participle, construct plural) | 32678, Form I *nakasahu*, by `participle_verb_form` | `singulars()` knew the plural endings *-uwn*, *-iyn*, *-aAt*, not the construct *-uwA* | 32684 *naAkisN*, by `headword` |
+| 32:16:1 *tatajaAfaY`* (Form VI) | 26389, Form I *jafaA*, by `verb_form` | QAC gives this verb no form tag, and 07 reads no tag as Form I; Lane's Form VI headword *tjAfY* is unvowelled | 26393, Form VI, by `verb_headword` |
+| 32:13:14 *al-jin~ati* "the jinn" | 26792 *jin~apN*, by `headword` | Lane's *jin~apN* passage gives only "madness" and, for the jinn, "see its syn. *jin~N*" | 26789 *jin~N*, opened at sense A2, by a word override |
+
+What v1.8 changes:
+
+* **Construct plurals.** A lemma ending in *-uwA* is matched by its singular (*naAkisuwA* to
+  *naAkisN*, *SaAluwA* to *SaAlK*).
+* **Verbs QAC gives no form.** Before the Form I default, an untagged verb tries a derived-form
+  or R. Q. passage headed by both its lemma and the word as written. It matches exactly, or by
+  the letters with no vowel contradicting, since Lane leaves most such headwords unvowelled. It
+  also tries without the imperfect prefix before a Form V or VI *ta-* (*ta-tajaAfaY`*). Three
+  guards came from the dry runs:
+  * **The written word.** QAC files some Form I words under the Form VI lemma *taEa`laY`*
+    (*taEolu* "do not exalt yourselves", *Eala* "they rose high"), so the lemma alone is not
+    enough.
+  * **The lemma.** A Form I imperfect as written (*ta>okuluwna*, *>aEolamu*) has the letters of
+    an unvowelled Form V or IV headword (*tA^kl~*, *A^aEolama*). A first try with the written
+    word alone moved 31 *>akala*, 13 *Hasiba* and 11 *Ealima* stems that way, all wrongly.
+  * **No wasl alif.** A Form I imperative (*{gosilu*) has the letters of the unvowelled
+    Form IV headword *Agsl*.
+
+  `Stem` gained `form_ar`, the stem as written (QAC `morph.form_ar`). Where it is empty (h02's
+  hadith stems) the rule does not run.
+* **Word overrides.** `data/overrides/lane_word_overrides.csv` gained two optional columns:
+  * `word_keys`: space-separated word keys the row covers, instead of every stem of the lemma.
+    A word row wins over a lemma row.
+  * `sense`: the sense label (`A2`, `b3`) at which the app should open the row's first passage.
+
+  07 checks that each word is a stem with that lemma and part of speech, and that the first
+  passage has the sense. The sense is stored on the rank-1 override link, in the new column
+  `lane_word_link.sense`. The *jin~ap* row lists the five words with the article (11:119:13,
+  32:13:14, 37:158:4, 37:158:8, 114:6:2). They all go to 26789 at sense A2, so a hadith token
+  reusing the form *al-jin~ati* still finds one set of passages. The five indefinite
+  *jin~apN* ("madness", 7:184:6 and others) keep the `headword` link to 26792.
+
+The run changed 27 stems, all reviewed:
+
+| Lemma | Stems | Was | Now |
+|---|---:|---|---|
+| *taEa`laY`*, written *taEa`laY`* | 14 | Form I *EalaA* | Form VI *tEAlY* |
+| *jin~ap* (with the article) | 5 | *jin~apN* | *jin~N*, sense A2 (override) |
+| *SaAluwA* | 2 | Form I *SalaAhu* | *SaAlK* |
+| *naAkisuwA*, *tatajaAfaY`*, *talah~aY`* (Form V) | 3 | Form I | as in the table above; *talah~aY`* to Form V |
+| *HaSoHaSa*, *EasoEasa*, *damodama* | 3 | Form I of the doubled root | R. Q. 1 |
+
+The 6 *taEa`laY`* stems written as Form I (*taEolu* 3, *EalaA* 2, *Eala* 1) keep Form I. Word rows
+stay 49,420. In the report: `verb_headword` 18 to 37, `override` 0 to 5, and `verb_form`,
+`headword` and `participle_verb_form` down by 19, 2 and 3.
+
+Not changed, and left for the user:
+
+* The five indefinite *jin~apN* ("madness") would fit 26797 *junuwnN* better than 26792.
+* *jin~apN*'s "see its syn. *jin~N*" is not parsed into `lane_passage_ref`.
+* Verbs of *mry* with mixed forms (*tamaAra*: Forms III and VI).
+
+The app does not yet open a passage at its stored sense; that is app work.
+
 ## Summary (v1.5)
 
 Estimated precision of the word links today: **97.8%** of the 48,596 linked stems point first to

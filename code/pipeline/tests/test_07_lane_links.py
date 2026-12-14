@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PIPELINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE))
@@ -119,7 +120,8 @@ class Rules(unittest.TestCase):
         for root, e, s, rule, key in con.execute("SELECT * FROM lane_root_link ORDER BY 1, 2"):
             cls.links.setdefault(root, []).append((e, s, rule, key))
         cls.words = {}
-        for key, _, sid, rule, rank in con.execute("SELECT * FROM lane_word_link ORDER BY 1, 5"):
+        for key, _, sid, rule, rank in con.execute(
+                "SELECT word_key, segment_no, segment_id, rule, rank FROM lane_word_link ORDER BY 1, 5"):
             cls.words.setdefault(key, []).append((sid, rule))
         con.close()
 
@@ -539,6 +541,119 @@ class ReviewFixesV16(unittest.TestCase):
             self.assertEqual(t07.word_overrides(f), ({("maA^'", "N"): [31076, 18]}, None))
 
 
+class FixesV18(unittest.TestCase):
+    """v1.8: the user's review of 2026-12-13 (32:12:5, 32:16:1, 32:13:14)."""
+
+    link = staticmethod(ReviewFixesV16.link)
+
+    def test_construct_plural_lemma_finds_the_singular(self):    # 32:12:5 naAkisuwA -> naAkisN
+        verb = t07.make_passage(1, 9, 1, "1", A("0646 064E 0643 064E 0633 064E 0647 064F"), "nakasahu")
+        noun = t07.make_passage(2, 9, 7, "", A("0646 064E 0627 0643 0650 0633 064C"), "naAkisN")
+        st = t07.Stem("32:12:5", 1, "N", ["STEM", "POS:N", "ACT", "PCPL", "MP", "NOM"], "naAkisuwA",
+                      A("0646 064E 0627 0643 0650 0633 064F 0648 0627 06DF"), "nks")
+        self.assertEqual(self.link(st, verb, noun)[1], [("32:12:5", 1, 2, "headword", 1)])
+
+    def test_untagged_form_vi_verb_by_its_letters(self):          # 32:16:1 tatajaAfaY`: QAC gives no (VI)
+        form1 = t07.make_passage(1, 9, 1, "1", A("062C 064E 0641 064E 0627"), "jafaA")
+        form6 = t07.make_passage(5, 9, 5, "6", A("062A 062C 0627 0641 0649"), "tjAfY")   # Lane: no vowels
+        word = A("062A 064E 062A 064E 062C 064E 0627 0641 064E 0649 0670")
+        st = t07.Stem("32:16:1", 1, "V", ["STEM", "POS:V", "IMPF", "3FS"], "tatajaAfaY`", word, "jfw", word)
+        self.assertEqual(self.link(st, form1, form6)[1], [("32:16:1", 1, 5, "verb_headword", 1)])
+        st.features = ["STEM", "POS:V", "IMPF", "(VI)", "3FS"]      # tagged: its form, as before
+        self.assertEqual(self.link(st, form1, form6)[1], [("32:16:1", 1, 5, "verb_form", 1)])
+        st.features = ["STEM", "POS:V", "IMPF", "3FS"]
+        st.lemma_ar = st.form_ar = A("062C 064E 0641 064E 0627")
+        self.assertEqual(self.link(st, form1, form6)[0], [1])      # a Form I word stays Form I
+
+    def test_form_one_word_under_the_form_vi_lemma(self):         # 17:4:11 taEolu, filed under taEa`laY`
+        form1 = t07.make_passage(1, 9, 1, "1", A("0639 064E 0644 064E 0627"), "EalaA")
+        form6 = t07.make_passage(6, 9, 6, "6", A("062A 0639 0627 0644 0649"), "tEAlY")
+        lemma = A("062A 064E 0639 064E 0670 0644 064E 0649 0670")
+        st = t07.Stem("17:4:11", 1, "V", ["STEM", "POS:V", "IMPF", "2MP"], "taEa`laY`", lemma, "Elw",
+                      A("062A 064E 0639 0652 0644 064F"))
+        self.assertEqual(self.link(st, form1, form6)[1], [("17:4:11", 1, 1, "verb_form", 1)])
+        st.key, st.form_ar = "10:18:27", lemma                      # ta'aalaa as written: Form VI
+        self.assertEqual(self.link(st, form1, form6)[1], [("10:18:27", 1, 6, "verb_headword", 1)])
+
+    def test_form_one_imperfect_is_not_the_unvowelled_form_v(self):   # ta>okuluwn: Form I, not ta>ak~ala
+        form1 = t07.make_passage(1, 9, 1, "1", A("0623 064E 0643 064E 0644 064E 0647 064F"), "A^akalahu")
+        form5 = t07.make_passage(5, 9, 5, "5", A("062A 0623 0643 0644 0651"), "tA^kl~")
+        st = t07.Stem("16:14:5", 1, "V", ["STEM", "POS:V", "IMPF", "2MP"], ">akala",
+                      A("0623 064E 0643 064E 0644 064E"), "Akl", A("062A 064E 0623 0652 0643 064F 0644 064F"))
+        self.assertEqual(self.link(st, form1, form5)[1], [("16:14:5", 1, 1, "verb_form", 1)])
+
+    def test_untagged_quadriliteral_by_its_headword(self):        # 81:17 EasoEasa, not Form I of Es
+        form1 = t07.make_passage(1, 9, 1, "1", A("0639 064E 0633 0651 064E"), "Eas~a")
+        rq1 = t07.make_passage(8, 9, 8, "R. Q. 1", A("0639 064E 0633 0652 0639 064E 0633 064E"), "EasoEasa")
+        word = A("0639 064E 0633 0652 0639 064E 0633 064E")
+        st = t07.Stem("81:17:4", 1, "V", ["STEM", "POS:V", "PERF", "3MS"], "EasoEasa", word, "EsEs", word)
+        self.assertEqual(self.link(st, form1, rq1)[1], [("81:17:4", 1, 8, "verb_headword", 1)])
+
+    def test_wasl_imperative_is_not_the_unvowelled_form_iv(self):  # 5:6 {gosilu: Form I, not Agsl
+        form1 = t07.make_passage(1, 9, 1, "1", A("063A 064E 0633 064E 0644 064E"), "gasala")
+        form4 = t07.make_passage(4, 9, 4, "4", A("0627 063A 0633 0644"), "Agsl")
+        st = t07.Stem("5:6:9", 1, "V", ["STEM", "POS:V", "IMPV", "2MP"], "{gosilu",
+                      A("0671 063A 0652 0633 0650 0644 064F"), "gsl", A("0671 063A 0652 0633 0650 0644 064F 0648 0627 06DF"))
+        self.assertEqual(self.link(st, form1, form4)[1], [("5:6:9", 1, 1, "verb_form", 1)])
+
+    JINN = '<span class="sense" data-type="b" data-n="2">-b2-</span> x <span class="sense" data-type="A" data-n="2">-A2-</span>'
+
+    def test_word_override_for_some_words_of_a_lemma(self):        # 32:13:14 al-jinnati -> jinn, A2
+        jinn = t07.make_passage(26789, 9, 8, "", A("062C 0650 0646 0651 064C"), "jin~N")
+        jinnah = t07.make_passage(26792, 9, 11, "", A("062C 0650 0646 0651 064E 0629 064C"), "jin~apN")
+        la = A("062C 0650 0646 0651 064E 0629")
+        jinn_word = t07.Stem("32:13:14", 2, "N", ["STEM", "POS:N", "F", "GEN"], "jin~ap", la, "jnn")
+        madness = t07.Stem("23:25:6", 1, "N", ["STEM", "POS:N", "F", "INDEF", "NOM"], "jin~ap", la, "jnn")
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "lane_word_overrides.csv"
+            head = "lemma_bw,pos,word_keys,segment_ids,sense,note,reviewed_on\n"
+            f.write_text(head + "jin~ap,N,32:13:14 114:6:2,26789,A2,x,2026-12-13\n", encoding="utf-8")
+            ov, err = t07.word_overrides(f)
+            self.assertIsNone(err)
+            self.assertEqual(ov, {("jin~ap", "N", "32:13:14"): [26789], ("jin~ap", "N", "114:6:2"): [26789]})
+            self.assertEqual(ov.senses[("jin~ap", "N", "32:13:14")], "A2")
+            rows, _, _ = t07.link_words([jinn_word, madness], {"jnn": [(9, None)]}, {9: [jinn, jinnah]}, {}, ov)
+            self.assertEqual([r[:4] for r in rows], [("32:13:14", 2, 26789, "override"),
+                                                     ("23:25:6", 1, 26792, "headword")])
+            ov[("jin~ap", "N")] = []                                  # a lemma row: the word's row still wins
+            rows, _, _ = t07.link_words([jinn_word, madness], {"jnn": [(9, None)]}, {9: [jinn, jinnah]}, {}, ov)
+            self.assertEqual([r[2] for r in rows], [26789])
+            for bad in ("jin~ap,N,32:13:14,26789,A,x,d\n",            # not a sense label
+                        "jin~ap,N,32:13:14,,A2,x,d\n",                # a sense needs a passage
+                        "jin~ap,N,32-13-14,26789,,x,d\n",             # not a word key
+                        "jin~ap,N,32:13:14,26789,,x,d\njin~ap,N,32:13:14,26792,,x,d\n"):   # repeated
+                f.write_text(head + bad, encoding="utf-8")
+                self.assertIn("bad or repeated", t07.word_overrides(f)[1], bad)
+        ov = t07.WordOverrides({("jin~ap", "N", "32:13:14"): [26789]})
+        ov.senses[("jin~ap", "N", "32:13:14")] = "A3"
+        args = ([jinn_word, madness], {"jnn": [(9, None)]}, {9: [jinn, jinnah]})
+        self.assertIn("has no sense A3", t07.check_word_overrides(ov, *args, bodies={26789: self.JINN}))
+        ov.senses[("jin~ap", "N", "32:13:14")] = "A2"
+        self.assertIsNone(t07.check_word_overrides(ov, *args, bodies={26789: self.JINN}))
+        ov = t07.WordOverrides({("jin~ap", "N", "7:184:6"): [26789]})
+        self.assertIn("word 7:184:6 has no stem", t07.check_word_overrides(ov, *args))
+
+    def test_sense_stored_on_the_override_link(self):              # the app opens the passage there
+        with tempfile.TemporaryDirectory() as d:
+            db = Path(d) / "content.sqlite"
+            make_db(db)
+            con = sqlite3.connect(db)
+            with con:
+                con.execute("UPDATE dict_segment SET body_html = ? WHERE id = 112", (self.JINN,))
+            con.close()
+            f = Path(d) / "lane_word_overrides.csv"
+            f.write_text("lemma_bw,pos,word_keys,segment_ids,sense,note,reviewed_on\n"
+                         "qa`siTuwn,N,72:15:2,112 110,A2,x,2026-12-13\n", encoding="utf-8")
+            with mock.patch.object(t07, "WORD_OVERRIDES_FILE", f):
+                code, out = run07(db)
+            self.assertEqual(code, 0, out)
+            con = sqlite3.connect(db)
+            got = con.execute("SELECT word_key, segment_id, rule, rank, sense FROM lane_word_link "
+                              "WHERE sense IS NOT NULL OR word_key = '72:15:2' ORDER BY rank").fetchall()
+            con.close()
+            self.assertEqual(got, [("72:15:2", 112, "override", 1, "A2"), ("72:15:2", 110, "override", 2, None)])
+
+
 class FullBuild(unittest.TestCase):
     def test_74_6_tamnun_links_to_mn(self):
         con = common.connect(common.CONTENT_DB)
@@ -560,6 +675,13 @@ class FullBuild(unittest.TestCase):
             water = con.execute("SELECT count(*) FROM lane_word_link w JOIN morph m ON m.word_key = w.word_key "
                                 "AND m.segment_no = w.segment_no WHERE m.lemma_bw = ?", ("maA^'",)).fetchone()
             self.assertEqual(water, (0,))                      # lane_word_overrides.csv: the whole entry
+            # the user's review of 2026-12-13 (07 v1.8)
+            words = con.execute("SELECT w.word_key, s.itype, s.headword_bw, w.rule, w.sense FROM lane_word_link w "
+                                "JOIN dict_segment s ON s.id = w.segment_id WHERE w.rank = 1 "
+                                "AND w.word_key IN ('32:12:5', '32:16:1', '32:13:14') ORDER BY 1").fetchall()
+            self.assertEqual(words, [("32:12:5", "", "naAkisN", "headword", None),
+                                     ("32:13:14", "", "jin~N", "override", "A2"),
+                                     ("32:16:1", "6", "tjAfY", "verb_headword", None)])
         finally:
             con.close()
 
