@@ -134,6 +134,20 @@ void main() {
       expect([for (final t in await source.translations()) t.id], ['en.pickthall', 'en.sahih', 'ur.x']);
     });
 
+    test('the basmala: 1:1 in the chosen script, with its translations; none before surahs 1 and 9', () async {
+      final b = await source.basmala(['en.sahih']);
+      expect(b.key, '1:1');
+      expect(b.words, ['w1.1']);
+      expect(b.translations, {'en.sahih': 'sahih 1:1'});
+      expect((await source.basmala(const [], MushafEdition.indopak)).words, ['i1.1']);
+      expect(
+        [
+          for (final s in [1, 2, 8, 9, 10, 114]) basmalaBefore(s),
+        ],
+        [false, true, true, false, true, true],
+      );
+    });
+
     test("ayahs in the IndoPak script: the same ayahs, each word's IndoPak text", () async {
       final ds = await source.divisions();
       final ayahs = await source.ayahs(ds[1].unit(2)!, ['en.pickthall'], MushafEdition.indopak);
@@ -216,6 +230,50 @@ void main() {
         .text
         .style!;
 
+    testWidgets("the basmala and its translation stand before a surah's first ayah", (tester) async {
+      settings.contextTranslations = const ['en.sahih', 'en.pickthall'];
+      await pumpView(tester); // ruku 2: al-Baqarah 1-5
+      final basmala = find.byKey(const ValueKey('cx_basmala_2'));
+      expect(basmala, findsOneWidget);
+      expect(find.descendant(of: basmala, matching: find.text('w1.1')), findsOneWidget);
+      // Its translations, without an ayah number: it is not an ayah of this surah.
+      expect(find.descendant(of: basmala, matching: find.text('sahih 1:1')), findsOneWidget);
+      expect(find.descendant(of: basmala, matching: find.text('pick 1:1')), findsOneWidget);
+      // Above the surah's first ayah.
+      expect(
+        tester.getBottomLeft(basmala).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byKey(const ValueKey('cx_ayah_2:1'))).dy),
+      );
+      // Arabic only: the basmala alone.
+      settings.contextTranslations = const [];
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('cx_basmala_2')), matching: find.text('w1.1')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('1:1'), findsNothing);
+    });
+
+    testWidgets("no basmala before al-Fatiha (its first ayah is the basmala) or inside a surah", (tester) async {
+      await pumpView(tester, unit: 1);
+      expect(find.byKey(const ValueKey('cx_basmala_1')), findsNothing);
+      expect(find.byKey(const ValueKey('cx_ayah_1:1')), findsOneWidget);
+      await pumpView(tester, unit: 3); // al-Baqarah 6-10
+      expect(
+        find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key! as ValueKey).value}'.startsWith('cx_basmala')),
+        findsNothing,
+      );
+    });
+
+    testWidgets("the basmala in the IndoPak script when IndoPak is chosen", (tester) async {
+      settings.mushaf = MushafEdition.indopak;
+      await pumpView(tester);
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('cx_basmala_2')), matching: find.text('i1.1')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets("the Arabic follows Settings' mushaf; a caller's mushaf overrides it", (tester) async {
       // Found by the user: with IndoPak chosen, the ruku view still showed the Madinah script.
       settings.mushaf = MushafEdition.indopak;
@@ -243,8 +301,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1. pick 2:1'), findsOneWidget);
       expect(find.text('urdu 2:1'), findsOneWidget);
-      expect(find.text('Pickthall'), findsNWidgets(5));
-      expect(find.text('Urdu one'), findsNWidgets(5));
+      // Five ayahs and the basmala before al-Baqarah.
+      expect(find.text('Pickthall'), findsNWidgets(6));
+      expect(find.text('Urdu one'), findsNWidgets(6));
     });
 
     testWidgets("a caller's translations (a study plan's) override Settings without changing them", (tester) async {

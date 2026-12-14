@@ -52,6 +52,11 @@ class DivisionUnit {
   String get label => '${division.unitName} $seq';
 }
 
+/// Whether a basmala stands before surah [surah]'s first ayah in the
+/// Contextual view: not before al-Fatiha (its first ayah is the basmala)
+/// nor before at-Tawbah (it has none).
+bool basmalaBefore(int surah) => surah != 1 && surah != 9;
+
 /// A unit key ('ruku:12') split into division id and number, or null.
 (String, int)? parseUnitKey(String key) {
   final colon = key.lastIndexOf(':');
@@ -98,6 +103,10 @@ abstract class ContextSource {
     List<String> translationIds, [
     MushafEdition edition = MushafEdition.madinah,
   ]);
+
+  /// The basmala shown before a surah: al-Fatiha's first ayah (1:1), in
+  /// [edition]'s script, with its translations.
+  Future<ContextAyah> basmala(List<String> translationIds, [MushafEdition edition = MushafEdition.madinah]);
 
   /// The first ayah on page [page] of [edition]'s mushaf, as an index.
   Future<int?> firstAyahOfPage(int page, [MushafEdition edition = MushafEdition.madinah]);
@@ -172,8 +181,14 @@ class SqlContextSource implements ContextSource {
     DivisionUnit unit,
     List<String> translationIds, [
     MushafEdition edition = MushafEdition.madinah,
-  ]) async {
-    final (where, args) = _range(unit.first, unit.last);
+  ]) => _ayahs(unit.first, unit.last, translationIds, edition);
+
+  @override
+  Future<ContextAyah> basmala(List<String> translationIds, [MushafEdition edition = MushafEdition.madinah]) async =>
+      (await _ayahs(0, 0, translationIds, edition)).single;
+
+  Future<List<ContextAyah>> _ayahs(int first, int last, List<String> translationIds, MushafEdition edition) async {
+    final (where, args) = _range(first, last);
     final words = <String, List<String>>{}, ends = <String, String>{};
     final sql = edition == MushafEdition.indopak
         // The same word keys (qul_id) in both scripts.
@@ -199,7 +214,7 @@ class SqlContextSource implements ContextSource {
       }
     }
     return [
-      for (var i = unit.first; i <= unit.last; i++)
+      for (var i = first; i <= last; i++)
         if (index.at(i) case (final s, final a))
           ContextAyah(
             s,

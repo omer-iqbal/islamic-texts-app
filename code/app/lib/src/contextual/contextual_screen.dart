@@ -273,6 +273,7 @@ class _UnitPage extends StatefulWidget {
 
 class _UnitPageState extends State<_UnitPage> {
   List<ContextAyah>? _ayahs;
+  ContextAyah? _basmala; // loaded when a surah begins in this unit
   List<String>? _loadedFor;
   MushafEdition? _loadedEdition;
   final Map<int, GlobalKey> _keys = {};
@@ -283,9 +284,15 @@ class _UnitPageState extends State<_UnitPage> {
     _loadedEdition = widget.edition;
     final sw = Stopwatch()..start();
     final ayahs = await widget.source.ayahs(widget.unit, ids, widget.edition);
+    final basmala = ayahs.any((a) => a.ayah == 1 && basmalaBefore(a.surah))
+        ? await widget.source.basmala(ids, widget.edition)
+        : null;
     Perf.log('ruku_query_${widget.edition.name}', sw.elapsedMilliseconds);
     if (mounted && identical(_loadedFor, ids)) {
-      setState(() => _ayahs = ayahs);
+      setState(() {
+        _ayahs = ayahs;
+        _basmala = basmala;
+      });
       Perf.afterFrame('ruku_shown_${widget.edition.name}', sw);
     }
   }
@@ -346,6 +353,13 @@ class _UnitPageState extends State<_UnitPage> {
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Center(child: SurahName(a.surah, surahs[a.surah - 1].nameAr, size: 40)),
+              ),
+            if (a.ayah == 1 && basmalaBefore(a.surah) && _basmala != null)
+              _Basmala(
+                key: ValueKey('cx_basmala_${a.surah}'),
+                basmala: _basmala!,
+                ids: ids,
+                translations: widget.translations,
               ),
             _AyahTile(
               key: _keys.putIfAbsent(index.of(a.surah, a.ayah), GlobalKey.new),
@@ -431,38 +445,106 @@ class _AyahTile extends StatelessWidget {
                 ),
                 textDirection: TextDirection.rtl,
                 key: ValueKey('cx_arabic_${ayah.key}'),
-                style: ayah.edition == MushafEdition.indopak
-                    // No letter spacing: it turns off the IndoPak font's circles around ayah numbers.
-                    ? TextStyle(
-                        fontFamily: 'IndoPak',
-                        fontSize: s.arabicSize * indoPakScale,
-                        height: indoPakLineHeight,
-                        color: pal.ink,
-                        letterSpacing: 0,
-                      )
-                    : TextStyle(fontFamily: 'Hafs', fontSize: s.arabicSize, height: 1.8, color: pal.ink),
+                style: _arabicStyle(ayah.edition, s, pal),
               ),
-              for (final (id, text) in shown) ...[
-                const SizedBox(height: 6),
-                if (shown.length > 1)
-                  Text(
-                    translations[id]?.translator ?? id,
-                    textDirection: TextDirection.ltr,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: pal.accent),
-                  ),
-                if (translations[id]?.language == 'ur')
-                  UrduText(text, key: ValueKey('cx_tr_${id}_${ayah.key}'))
-                else
-                  Text(
-                    translations[id]?.rtl ?? false ? text : '${ayah.ayah}. $text',
-                    key: ValueKey('cx_tr_${id}_${ayah.key}'),
-                    textDirection: translations[id]?.rtl ?? false ? TextDirection.rtl : TextDirection.ltr,
-                    style: TextStyle(fontSize: 16 * s.englishScale, height: 1.5, color: pal.ink),
-                  ),
-              ],
+              ..._translationTexts(
+                context,
+                shown,
+                translations,
+                number: ayah.ayah,
+                keyOf: (id) => 'cx_tr_${id}_${ayah.key}',
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The Arabic of the Contextual view in [edition]'s script and font.
+TextStyle _arabicStyle(MushafEdition edition, Settings s, Palette pal) => edition == MushafEdition.indopak
+    // No letter spacing: it turns off the IndoPak font's circles around ayah numbers.
+    ? TextStyle(
+        fontFamily: 'IndoPak',
+        fontSize: s.arabicSize * indoPakScale,
+        height: indoPakLineHeight,
+        color: pal.ink,
+        letterSpacing: 0,
+      )
+    : TextStyle(fontFamily: 'Hafs', fontSize: s.arabicSize, height: 1.8, color: pal.ink);
+
+/// The translations [shown] (id, text) under an ayah, each with its
+/// translator's name when there are several; English ones start with
+/// [number] when given.
+List<Widget> _translationTexts(
+  BuildContext context,
+  List<(String, String)> shown,
+  Map<String, TranslationInfo> translations, {
+  int? number,
+  required String Function(String id) keyOf,
+  TextAlign? align,
+}) {
+  final pal = Palette.of(context);
+  final s = Settings.of(context);
+  return [
+    for (final (id, text) in shown) ...[
+      const SizedBox(height: 6),
+      if (shown.length > 1)
+        Text(
+          translations[id]?.translator ?? id,
+          textDirection: TextDirection.ltr,
+          textAlign: align,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: pal.accent),
+        ),
+      if (translations[id]?.language == 'ur')
+        UrduText(text, key: ValueKey(keyOf(id)))
+      else
+        Text(
+          (translations[id]?.rtl ?? false) || number == null ? text : '$number. $text',
+          key: ValueKey(keyOf(id)),
+          textDirection: translations[id]?.rtl ?? false ? TextDirection.rtl : TextDirection.ltr,
+          textAlign: align,
+          style: TextStyle(fontSize: 16 * s.englishScale, height: 1.5, color: pal.ink),
+        ),
+    ],
+  ];
+}
+
+/// The basmala before a surah's first ayah (not before al-Fatiha or
+/// at-Tawbah): 1:1's words, centred, without its ayah number, and its
+/// translations. Not an ayah of the surah, so not tappable.
+class _Basmala extends StatelessWidget {
+  const _Basmala({super.key, required this.basmala, required this.ids, required this.translations});
+  final ContextAyah basmala;
+  final List<String> ids;
+  final Map<String, TranslationInfo> translations;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = [
+      for (final id in ids)
+        if (basmala.translations[id] case final text?) (id, text),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            basmala.words.join(' '),
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.rtl,
+            style: _arabicStyle(basmala.edition, Settings.of(context), Palette.of(context)),
+          ),
+          ..._translationTexts(
+            context,
+            shown,
+            translations,
+            keyOf: (id) => 'cx_basmala_tr_$id',
+            align: TextAlign.center,
+          ),
+        ],
       ),
     );
   }

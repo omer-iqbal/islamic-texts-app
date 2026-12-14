@@ -18,6 +18,15 @@ offered instead of the page view (the mushaf). Built 2026-12-13.
   ending with its ayah mark), then the chosen translations under it. A
   surah's calligraphic name stands before its first ayah. The title reads
   "Ruku 35 · al-Baqarah 254–257".
+- **The basmala** stands under the surah's name, before its first ayah
+  (added 2026-12-14, the user's request). It is centred, has no ayah number
+  and can't be tapped, as it is not an ayah of that surah.
+  - Its Arabic is al-Fatiha's first ayah (1:1), in the chosen mushaf's
+    script.
+  - Under it come the chosen translations of 1:1.
+  - It is left out before at-Tawbah (surah 9), which has none, and before
+    al-Fatiha, whose first ayah is the basmala itself.
+    (`basmalaBefore` in `divisions.dart`)
 - **Moving between rukus:** swipe sideways, as with mushaf pages (RTL: the
   next ruku comes in from the left). The buttons at the end of each ruku
   do the same ("Next: Ruku 36" on the left, the previous ruku on the
