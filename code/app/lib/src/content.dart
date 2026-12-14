@@ -59,8 +59,16 @@ class VerseTranslation {
 }
 
 class VerseData {
-  const VerseData(this.surah, this.ayah, this.page, this.words, this.translations);
-  final int surah, ayah, page;
+  const VerseData(
+    this.surah,
+    this.ayah,
+    this.page,
+    this.words,
+    this.translations, {
+    this.edition = MushafEdition.madinah,
+  });
+  final int surah, ayah, page; // page: in [edition]
+  final MushafEdition edition; // whose script [words] are in
   final List<VerseWord> words;
   final List<VerseTranslation> translations;
 }
@@ -378,10 +386,15 @@ class Content {
     return r.isEmpty ? 0 : r.first['page'] as int? ?? 0;
   }
 
-  Future<VerseData> verse(int surah, int ayah) async {
+  /// One ayah in the script of [edition] (default: the reader's mushaf), with its page in that mushaf.
+  Future<VerseData> verse(int surah, int ayah, [MushafEdition? edition]) async {
+    final e = edition ?? this.edition;
     final words = [
       for (final r in await db.rawQuery(
-        'SELECT key, text, kind FROM word WHERE surah = ? AND ayah = ? ORDER BY position',
+        e == MushafEdition.indopak
+            ? 'SELECT w.key, i.text, w.kind FROM word w JOIN indopak_word i USING (qul_id) '
+                  'WHERE w.surah = ? AND w.ayah = ? ORDER BY w.position'
+            : 'SELECT key, text, kind FROM word WHERE surah = ? AND ayah = ? ORDER BY position',
         [surah, ayah],
       ))
         VerseWord(r['key'] as String, r['text'] as String, r['kind'] == 'ayah_end'),
@@ -401,7 +414,7 @@ class Content {
           r['text'] as String,
         ),
     ];
-    return VerseData(surah, ayah, await pageOfAyah(surah, ayah), words, translations);
+    return VerseData(surah, ayah, await pageOfAyah(surah, ayah, e), words, translations, edition: e);
   }
 
   Future<Map<String, String>> _qacLabels() async => _labels ??= {

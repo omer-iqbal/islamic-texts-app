@@ -53,7 +53,7 @@ Future<void> openContextual(
         translations: translations,
         edition: edition,
         bar: bar,
-        openVerse: verseOpener(content),
+        openVerse: verseOpener(content, edition),
         onUnit: (u) => saveLastUnit(content, u),
         settings: () => Navigator.of(context).push(SlideFromRight((_) => SettingsScreen(content: content))),
       ),
@@ -80,7 +80,8 @@ String? lastUnitLabel(Content content) => content.prefs.getString('last_unit_lab
 /// The verse view as the Contextual view opens it: it swipes on through
 /// the whole Quran, with a band that shows where the ayah sits in its unit
 /// and when the next unit starts.
-OpenVerse verseOpener(Content content) => (context, surah, ayah, division) async {
+/// [edition]: the script the verse is shown in (default: the reader's mushaf).
+OpenVerse verseOpener(Content content, [MushafEdition? edition]) => (context, surah, ayah, division) async {
   final index = AyahIndex(content.surahs);
   final opened = division.unitAt(index.of(surah, ayah));
   var last = index.of(surah, ayah);
@@ -90,6 +91,7 @@ OpenVerse verseOpener(Content content) => (context, surah, ayah, division) async
         content: content,
         surah: surah,
         ayah: ayah,
+        edition: edition,
         band: (context, s, a) => UnitBand(division: division, index: index, ayah: index.of(s, a), opened: opened),
         onAyah: (s, a) => last = index.of(s, a),
       ),
@@ -374,10 +376,6 @@ class _UnitPageState extends State<_UnitPage> {
     );
   }
 }
-
-/// The IndoPak (Nastaleeq) letters are small for their font size: drawn this much larger than the Settings
-/// size, with lines closer together than the Madinah text (the user asked for both, 2026-12-14).
-const indoPakScale = 1.2, indoPakLineHeight = 1.6;
 
 /// One ayah: the Arabic with its end mark, then each chosen translation.
 class _AyahTile extends StatelessWidget {

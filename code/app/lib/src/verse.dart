@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'arabic.dart';
 import 'content.dart';
+import 'mushaf_choice/edition.dart';
 import 'perf.dart';
 import 'settings.dart';
 import 'urdu.dart';
@@ -10,7 +11,8 @@ import 'word.dart';
 
 /// Verse screen (plan section 2): the verse in Arabic, each word tappable,
 /// then the translations. Swipe for the next or previous verse (the next
-/// comes from the left, as pages do). X closes back to the page.
+/// comes from the left, as pages do). X closes back to the page. The Arabic
+/// is in the script of [edition] (default: the reader's mushaf).
 class VerseScreen extends StatefulWidget {
   const VerseScreen({
     super.key,
@@ -20,9 +22,11 @@ class VerseScreen extends StatefulWidget {
     this.tapped,
     this.band,
     this.onAyah,
+    this.edition,
   });
   final Content content;
   final int surah, ayah;
+  final MushafEdition? edition;
   final Stopwatch? tapped; // started when the verse was tapped, for the 200 ms criterion
 
   /// A band above the verse for the ayah on screen (the Contextual view's unit band).
@@ -105,6 +109,7 @@ class _VerseScreenState extends State<VerseScreen> {
         content: widget.content,
         surah: su,
         ayah: ay,
+        edition: widget.edition,
         tapped: first ? widget.tapped : null,
       );
     },
@@ -112,9 +117,17 @@ class _VerseScreenState extends State<VerseScreen> {
 }
 
 class _VerseBody extends StatefulWidget {
-  const _VerseBody({super.key, required this.content, required this.surah, required this.ayah, this.tapped});
+  const _VerseBody({
+    super.key,
+    required this.content,
+    required this.surah,
+    required this.ayah,
+    this.edition,
+    this.tapped,
+  });
   final Content content;
   final int surah, ayah;
+  final MushafEdition? edition;
   final Stopwatch? tapped;
 
   @override
@@ -127,7 +140,7 @@ class _VerseBodyState extends State<_VerseBody> {
   @override
   void initState() {
     super.initState();
-    widget.content.verse(widget.surah, widget.ayah).then((d) {
+    widget.content.verse(widget.surah, widget.ayah, widget.edition).then((d) {
       if (!mounted) return;
       setState(() => _data = d);
       if (widget.tapped != null) Perf.afterFrame('verse_open', widget.tapped!);
@@ -153,6 +166,7 @@ class _VerseBodyState extends State<_VerseBody> {
     if (d == null) return const SizedBox.expand();
     final pal = Palette.of(context);
     final size = Settings.of(context);
+    final indopak = d.edition == MushafEdition.indopak;
     return ListView(
       key: const ValueKey('verse'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -170,10 +184,13 @@ class _VerseBodyState extends State<_VerseBody> {
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: Text(
                     w.text,
+                    // IndoPak: as in the ruku view, larger and with no letter spacing (it turns off the font's
+                    // contextual forms).
                     style: TextStyle(
-                      fontFamily: 'Hafs',
-                      fontSize: size.arabicSize,
-                      height: 1.7,
+                      fontFamily: indopak ? 'IndoPak' : 'Hafs',
+                      fontSize: indopak ? size.arabicSize * indoPakScale : size.arabicSize,
+                      height: indopak ? indoPakLineHeight : 1.7,
+                      letterSpacing: indopak ? 0 : null,
                       color: w.isEnd ? pal.accent : pal.ink,
                     ),
                   ),

@@ -1,12 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/arabic.dart';
 import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/mushaf.dart';
 import 'package:mushaf_study/src/mushaf_choice/chooser.dart';
 import 'package:mushaf_study/src/mushaf_choice/edition.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/surah_list.dart';
+import 'package:mushaf_study/src/verse.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -32,6 +34,8 @@ Future<Database> makeDb() async {
     'first_word_key TEXT, last_word_key TEXT)',
   );
   await db.execute('CREATE TABLE indopak_juz (juz INT, surah INT, ayah INT, page INT)');
+  await db.execute('CREATE TABLE translation (id TEXT, translator TEXT, language TEXT, direction TEXT)');
+  await db.execute('CREATE TABLE translation_text (translation_id TEXT, surah INT, ayah INT, text TEXT)');
   final b = db.batch();
   var id = 0;
   void word(int s, int a, int pos, String kind, int madinahLine, int ipPage, int ipLine) {
@@ -324,6 +328,51 @@ void main() {
         find.descendant(of: find.byKey(const ValueKey('line_2_2')), matching: find.byType(Text)),
       );
       expect((basmala.data, basmala.style!.fontFamily), ('i1:1:1', 'IndoPak'));
+    });
+
+    testWidgets('page and para numbers are plain digits, not the Hafs font\'s small circles', (tester) async {
+      settings.mushaf = MushafEdition.indopak;
+      await tester.runAsync(() => content.page(2));
+      await tester.pumpWidget(await app(settings, MushafScreen(content: content, page: 2)));
+      await tester.pump();
+      for (final label in [arabicDigits(2), '$juzWord ${arabicDigits(2)}']) {
+        final text = tester.widget<Text>(find.text(label));
+        expect(text.style, pageNumberStyle, reason: label);
+        expect(text.style!.fontFamily, isNull, reason: label);
+      }
+    });
+
+    test('a verse in each mushaf\'s script, with its page in that mushaf', () async {
+      settings.mushaf = MushafEdition.madinah;
+      final m = await content.verse(2, 1);
+      expect((m.edition, m.page), (MushafEdition.madinah, 1));
+      expect([for (final w in m.words) w.text], ['h2:1:1', 'h2:1:2', 'h2:1:3']);
+      final i = await content.verse(2, 1, MushafEdition.indopak);
+      expect((i.edition, i.page), (MushafEdition.indopak, 2));
+      expect([for (final w in i.words) w.text], ['i2:1:1', 'i2:1:2', 'i2:1:3']);
+      expect([for (final w in i.words) (w.key, w.isEnd)], [('2:1:1', false), ('2:1:2', false), ('2:1:3', true)]);
+    });
+
+    testWidgets('the verse screen shows the IndoPak script when IndoPak is chosen', (tester) async {
+      // Found by the user: the verse screen stayed in the Madinah script.
+      settings.mushaf = MushafEdition.indopak;
+      await tester.pumpWidget(await app(settings, VerseScreen(content: content, surah: 2, ayah: 1)));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      final word = tester.widget<Text>(find.text('i2:1:2'));
+      expect((word.style!.fontFamily, word.style!.letterSpacing), ('IndoPak', 0));
+      expect((word.style!.fontSize, word.style!.height), (settings.arabicSize * indoPakScale, indoPakLineHeight));
+      expect(find.text('h2:1:2'), findsNothing);
+    });
+
+    testWidgets('a verse opened from a Madinah page stays in the Madinah script', (tester) async {
+      settings.mushaf = MushafEdition.indopak;
+      await tester.pumpWidget(
+        await app(settings, VerseScreen(content: content, surah: 2, ayah: 1, edition: MushafEdition.madinah)),
+      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      expect(tester.widget<Text>(find.text('h2:1:2')).style!.fontFamily, 'Hafs');
     });
   });
 }

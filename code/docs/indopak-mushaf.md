@@ -373,3 +373,45 @@ with less space between lines.
   provided by Quran Foundation" and an active developer account.
 - The text's authors ask for credit and no sale.
 - Settle both before a public release.
+
+## Closer words, plain numbers, the verse screen (2026-12-14)
+
+The user asked for three changes after the switch.
+
+**Words closer together on the IndoPak page.** Printed IndoPak mushafs set
+words much closer than the font's own space (0.30 of the font size).
+- **Before:** the widest line of a page set the font size, and every other
+  line was stretched. On the Galaxy A16 a typical page used a font size of
+  19.8 dp, and the gaps on justified lines were half the font size.
+- **Now:** an IndoPak line may shrink its gaps to a quarter of the font's
+  space (`PageLayout.indoPakMinGap`), so the widest line no longer sets so
+  small a size. The typical page's font size is 22.4 dp (about 13% larger),
+  and the typical gap is a quarter of the font size.
+- **Unchanged:** the Madinah pages, which their page fonts draw to fit.
+- **Two pitfalls the tests now cover:**
+  - Some spaces (inside the 5,229 words written in two parts, a word and
+    its pause mark) do not take word spacing. The gaps are counted by
+    measuring, not by counting spaces.
+  - A line with negative word spacing, laid out with `softWrap: false`, is
+    laid out at infinite width, where the text engine moves the last word
+    to a hidden second line. Page 3 line 7 lost «marad-an» on the phone,
+    and 57 of the lines in the test sample. A justified line is now laid out
+    in a box half again as wide as the page, right-aligned to the page edge,
+    with wrapping allowed. It never needs to wrap.
+  - `test/indopak_page_test.dart` checks real data when `assets/` is built:
+    every justified line fills the A16 width, and the page widget keeps
+    every line on one line.
+
+**Line spacing.** The 15 lines fill the page height, so on a phone the
+distance between lines is set by the screen's height. The larger letters
+fill more of each line. Moving the lines closer would leave a blank band
+above and below the page.
+
+**Page and para numbers.** Both mushafs draw them as plain digits in the
+default font (`pageNumberStyle`). The Hafs font draws Arabic digits inside a
+small ornamented circle, too small to read on a phone.
+
+**Verse screen.** The verse screen opened from an IndoPak page or the
+IndoPak ruku view shows the IndoPak script. It uses the ruku view's size and
+line height (`indoPakScale`, `indoPakLineHeight` in `edition.dart`), and
+gives the page number in that mushaf. `Content.verse` takes the mushaf.

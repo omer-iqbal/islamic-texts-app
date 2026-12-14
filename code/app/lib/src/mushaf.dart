@@ -16,6 +16,10 @@ import 'zoom.dart';
 
 const int linesPerPage = 15; // both mushafs (code/docs/indopak-mushaf.md)
 
+/// Page and para numbers: plain digits in the default font. The Hafs font draws Arabic digits inside a
+/// small ornamented circle, too small to read on a phone (the user asked for plain numbers, 2026-12-14).
+const pageNumberStyle = TextStyle(fontSize: 17, letterSpacing: 0);
+
 /// Loads the V1 page fonts (p1..p604) on demand. Page N is drawn with font
 /// family 'pN'; every word's glyph code belongs to its page's font. The
 /// IndoPak mushaf draws every page with one font, 'IndoPak' (pubspec.yaml),
@@ -135,8 +139,9 @@ class _MushafScreenState extends State<MushafScreen> {
   Future<void> _openVerse(PageWord w) async {
     final sw = Stopwatch()..start();
     _selected.value = w.ayahKey;
-    await Navigator.of(context)
-        .push(SlideFromRight((_) => VerseScreen(content: content, surah: w.surah, ayah: w.ayah, tapped: sw)));
+    await Navigator.of(context).push(
+      SlideFromRight((_) => VerseScreen(content: content, surah: w.surah, ayah: w.ayah, edition: _edition, tapped: sw)),
+    );
   }
 
   @override
@@ -155,8 +160,7 @@ class _MushafScreenState extends State<MushafScreen> {
               children: [
                 if (surah != null) SurahName(surah.id, surah.nameAr, size: 26),
                 const Spacer(),
-                if (data != null)
-                  Text('$juzWord ${arabicDigits(data.juz)}', style: const TextStyle(fontFamily: 'Hafs', fontSize: 18)),
+                if (data != null) Text('$juzWord ${arabicDigits(data.juz)}', style: pageNumberStyle),
               ],
             );
           },
@@ -328,7 +332,7 @@ class _MushafPageViewState extends State<MushafPageView> {
           ),
           Padding(
             padding: const EdgeInsets.only(bottom: 6, top: 2),
-            child: Text(arabicDigits(widget.page), style: const TextStyle(fontFamily: 'Hafs', fontSize: 16)),
+            child: Text(arabicDigits(widget.page), style: pageNumberStyle),
           ),
         ],
       ),
@@ -336,46 +340,67 @@ class _MushafPageViewState extends State<MushafPageView> {
   }
 }
 
-/// Font size for a page and the extra word spacing that justifies each line.
-class _PageLayout {
-  _PageLayout(this.fontSize, this.wordSpacing);
+/// Font size for a page and the word spacing that justifies each line.
+class PageLayout {
+  PageLayout(this.fontSize, this.wordSpacing, this.plainSpacing);
   final double fontSize;
-  final Map<int, double> wordSpacing; // line -> extra space per gap (justified lines)
+  final Map<int, double> wordSpacing; // line -> space added (or, if negative, taken) per gap (justified lines)
+  final double plainSpacing; // space added per gap on centred lines
 
-  static final Map<String, _PageLayout> _cache = {};
+  /// How far an IndoPak line's word gaps may shrink, as a share of the font's space. At the full space the
+  /// widest line of a page sets a small font size and every other line is stretched; printed IndoPak mushafs
+  /// set words much closer (the user asked for less space between words, 2026-12-14).
+  static const indoPakMinGap = 0.25;
+
+  static final Map<String, PageLayout> _cache = {};
 
   /// One font size for the whole page: the size at which the widest
-  /// justified line just fits [width], capped so lines fit [lineHeight].
-  /// Each line is measured once as a paragraph at a reference size; widths
-  /// scale with the font size.
-  static _PageLayout of(PageData data, double width, double lineHeight) {
+  /// justified line just fits [width] (IndoPak: with its gaps at their
+  /// narrowest), capped so lines fit [lineHeight]. Each line is measured
+  /// once as a paragraph at a reference size; widths scale with the font size.
+  static PageLayout of(PageData data, double width, double lineHeight) {
     final key = '${data.edition.name}:${data.page}:${width.round()}:${lineHeight.round()}';
     return _cache[key] ??= () {
       const ref = 100.0;
+      final family = PageFonts.family(data.edition, data.page);
+      final indopak = data.edition == MushafEdition.indopak;
+      // The part of each gap that may be taken away: none in the Madinah pages, drawn to fit their lines.
+      final squeeze = indopak ? (1 - indoPakMinGap) * _width(' ', family, ref) : 0.0;
       final measured = <int, (double width, int gaps)>{};
       var size = double.infinity;
       for (final line in data.lines) {
         if (line.type != 'ayah' || line.centered || line.words.length < 2) continue;
         final text = line.words.map((w) => w.glyph).join(' ');
-        final tp = TextPainter(
-          text: TextSpan(
-            text: text,
-            style: TextStyle(fontFamily: PageFonts.family(data.edition, data.page), fontSize: ref),
-          ),
-          textDirection: TextDirection.rtl,
-          maxLines: 1,
-        )..layout();
-        // Word spacing is added at every space: between words, and inside the few
-        // IndoPak words written in two parts.
-        measured[line.line] = (tp.width, ' '.allMatches(text).length);
-        size = math.min(size, ref * width / tp.width);
-        tp.dispose();
+        final natural = _width(text, family, ref);
+        // The gaps that take word spacing: in the Madinah pages, the spaces between words. In the IndoPak
+        // pages, measured: some spaces (inside the words written in two parts, a word and its pause mark)
+        // do not take it, and counting them pushed lines past the page edge.
+        final gaps = indopak
+            ? ((_width(text, family, ref, wordSpacing: ref) - natural) / ref).round()
+            : ' '.allMatches(text).length;
+        if (gaps == 0) continue;
+        measured[line.line] = (natural, gaps);
+        size = math.min(size, ref * width / (natural - gaps * squeeze));
       }
       size = math.min(size.isFinite ? size : lineHeight * 0.5, lineHeight * 0.62);
-      return _PageLayout(size, {
-        for (final e in measured.entries) e.key: math.max(0, (width - e.value.$1 * size / ref) / e.value.$2),
-      });
+      return PageLayout(size, {
+        for (final e in measured.entries) e.key: (width - e.value.$1 * size / ref) / e.value.$2,
+      }, indopak ? 0 : size * 0.15);
     }();
+  }
+
+  static double _width(String text, String family, double size, {double wordSpacing = 0}) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(fontFamily: family, fontSize: size, letterSpacing: 0, wordSpacing: wordSpacing),
+      ),
+      textDirection: TextDirection.rtl,
+      maxLines: 1,
+    )..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w;
   }
 }
 
@@ -405,7 +430,7 @@ class _PageBody extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final lineHeight = box.maxHeight / linesPerPage;
-        final layout = _PageLayout.of(data, box.maxWidth, lineHeight);
+        final layout = PageLayout.of(data, box.maxWidth, lineHeight);
         final pal = Palette.of(context);
         final style = TextStyle(
           fontFamily: PageFonts.family(data.edition, data.page),
@@ -426,7 +451,7 @@ class _PageBody extends StatelessWidget {
                 key: ValueKey('line_${data.page}_${l.line}'),
                 height: lineHeight,
                 width: double.infinity,
-                child: _line(l, style, layout, pal),
+                child: _line(l, style, layout, pal, box.maxWidth),
               ),
           ],
         );
@@ -434,7 +459,7 @@ class _PageBody extends StatelessWidget {
     );
   }
 
-  Widget _line(PageLine line, TextStyle style, _PageLayout layout, Palette pal) {
+  Widget _line(PageLine line, TextStyle style, PageLayout layout, Palette pal, double width) {
     final size = layout.fontSize;
     switch (line.type) {
       case 'surah_name':
@@ -468,15 +493,23 @@ class _PageBody extends StatelessWidget {
           );
         }
         final justified = !line.centered && layout.wordSpacing.containsKey(line.line);
+        // A justified line is laid out in a box wider than the page, right-aligned to the page edge, and
+        // allowed to wrap (it never needs to). With softWrap off the text is laid out at infinite width,
+        // where negative word spacing makes the text engine drop the line's last word onto a hidden second
+        // line (seen on the phone: page 3 line 7 lost its last word).
+        final room = justified ? width * 1.5 : null;
         return OverflowBox(
           maxHeight: double.infinity,
+          minWidth: room,
+          maxWidth: room,
+          alignment: justified ? Alignment.centerRight : Alignment.center,
           child: Text.rich(
             TextSpan(children: spans),
-            style: style.copyWith(wordSpacing: justified ? layout.wordSpacing[line.line] : size * 0.15),
+            style: style.copyWith(wordSpacing: justified ? layout.wordSpacing[line.line] : layout.plainSpacing),
             textAlign: justified ? TextAlign.right : TextAlign.center,
             textDirection: TextDirection.rtl,
             maxLines: 1,
-            softWrap: false,
+            softWrap: justified,
           ),
         );
     }

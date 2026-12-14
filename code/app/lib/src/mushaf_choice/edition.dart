@@ -32,3 +32,7 @@ MushafEdition regionDefault(List<Locale> locales) {
   if (locales.any((l) => indoPakLanguages.contains(l.languageCode.toLowerCase()))) return MushafEdition.indopak;
   return MushafEdition.madinah;
 }
+
+/// The IndoPak (Nastaleeq) letters are small for their font size: drawn this much larger than the Settings
+/// size, with lines closer together than the Madinah text, in the ruku and verse views (the user asked for both, 2026-12-14).
+const indoPakScale = 1.2, indoPakLineHeight = 1.6;
