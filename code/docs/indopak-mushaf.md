@@ -415,3 +415,28 @@ small ornamented circle, too small to read on a phone.
 IndoPak ruku view shows the IndoPak script. It uses the ruku view's size and
 line height (`indoPakScale`, `indoPakLineHeight` in `edition.dart`), and
 gives the page number in that mushaf. `Content.verse` takes the mushaf.
+
+## The IndoPak ruku view was slow (2026-12-14)
+
+**What the reader saw.** The IndoPak ruku view took a noticeable moment to
+show each ruku. The three other views (Madinah page and ruku view, IndoPak
+page view) were fast.
+
+**Cause.** Every IndoPak query joins `word` and `indopak_word` on the word id
+`qul_id`. The pipeline database declares that column as a key in both tables.
+`app_bundle.py` copies tables with `CREATE TABLE ... AS SELECT`, which drops
+every declared key, and its own list of indexes had none on `qul_id`. So for
+each query SQLite built a temporary index over all 83,668 words. On the
+phone the ruku query took 0.5 to 1.7 s. The page view hid it, because its
+join starts from the page's few words.
+
+**Fix.** `app_bundle.py` (bundle version 1.5) adds a unique index on
+`qul_id` in both tables. On the PC the ruku query went from 21 ms to 5 ms,
+and the verse and page queries to under 1 ms. `test_app_bundle.py` checks
+the query plans of the ruku, page and verse queries: they use these indexes,
+with no temporary ("AUTOMATIC") index. The ruku view logs
+`PERF ruku_query_<mushaf>` and `PERF ruku_shown_<mushaf>`.
+
+**Lesson.** The app's copy keeps no keys from the pipeline database, so a
+key that is not in `INDEXES` is lost without warning. The schema redesign
+(`schema-redesign.md`) proposes copying the declared keys instead.

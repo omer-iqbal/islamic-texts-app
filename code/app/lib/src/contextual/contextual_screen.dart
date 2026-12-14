@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../content.dart';
 import '../mushaf_choice/edition.dart';
+import '../perf.dart';
 import '../settings.dart';
 import '../surah_art.dart';
 import '../urdu.dart';
@@ -280,8 +281,13 @@ class _UnitPageState extends State<_UnitPage> {
   Future<void> _load(List<String> ids) async {
     _loadedFor = ids;
     _loadedEdition = widget.edition;
+    final sw = Stopwatch()..start();
     final ayahs = await widget.source.ayahs(widget.unit, ids, widget.edition);
-    if (mounted && identical(_loadedFor, ids)) setState(() => _ayahs = ayahs);
+    Perf.log('ruku_query_${widget.edition.name}', sw.elapsedMilliseconds);
+    if (mounted && identical(_loadedFor, ids)) {
+      setState(() => _ayahs = ayahs);
+      Perf.afterFrame('ruku_shown_${widget.edition.name}', sw);
+    }
   }
 
   @override

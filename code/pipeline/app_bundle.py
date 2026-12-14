@@ -55,7 +55,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "1.4"
+VERSION = "1.5"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
@@ -127,6 +127,9 @@ INDEXES = [
     "CREATE UNIQUE INDEX word_key ON word(key)",
     "CREATE INDEX word_page_line ON word(page, line, qul_id)",
     "CREATE INDEX word_ayah ON word(surah, ayah, position)",
+    # The IndoPak tables share the word ids (qul_id): every IndoPak query joins on them. Without these SQLite
+    # built a temporary index over all 83,668 words for each query (the ruku view took 0.5-1.7 s on the phone).
+    "CREATE UNIQUE INDEX word_qul ON word(qul_id)",
     "CREATE UNIQUE INDEX mushaf_line_page ON mushaf_line(page, line)",
     "CREATE UNIQUE INDEX morph_key ON morph(word_key, segment_no)",
     "CREATE UNIQUE INDEX lemma_bw ON lemma(lemma_bw)",
@@ -135,6 +138,7 @@ INDEXES = [
     "CREATE UNIQUE INDEX translation_text_key ON translation_text(surah, ayah, translation_id)",
     "CREATE UNIQUE INDEX division_unit_seq ON division_unit(division_id, seq)",
     "CREATE INDEX indopak_word_page_line ON indopak_word(page, line, qul_id)",
+    "CREATE UNIQUE INDEX indopak_word_qul ON indopak_word(qul_id)",
     "CREATE UNIQUE INDEX indopak_line_page ON indopak_line(page, line)",
 ]
 LANE_INDEXES = [

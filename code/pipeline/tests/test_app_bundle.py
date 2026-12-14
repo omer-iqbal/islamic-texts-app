@@ -108,6 +108,20 @@ class Bundle(unittest.TestCase):
             plan = " ".join(r[3] for r in con.execute(
                 "EXPLAIN QUERY PLAN SELECT glyph_v1 FROM word WHERE page = 2 ORDER BY line, qul_id"))
             self.assertIn("word_page_line", plan)
+            # Every IndoPak query joins the two word tables on qul_id; without an index on each side SQLite
+            # built one for every query (the IndoPak ruku view took 0.5-1.7 s on the phone).
+            where = "((w.surah = 2 AND w.ayah >= 8) OR (w.surah > 2 AND w.surah < 2) OR (w.surah = 2 AND w.ayah <= 20))"
+            for sql, index in [
+                (f"SELECT i.text FROM word w JOIN indopak_word i USING (qul_id) WHERE {where} "
+                 "ORDER BY w.surah, w.ayah, w.position", "indopak_word_qul"),  # ruku view
+                ("SELECT w.key, i.text FROM indopak_word i JOIN word w USING (qul_id) WHERE i.page = 2 "
+                 "ORDER BY i.line, i.qul_id", "word_qul"),  # page view
+                ("SELECT i.text FROM word w JOIN indopak_word i USING (qul_id) WHERE w.surah = 2 AND w.ayah = 5 "
+                 "ORDER BY w.position", "indopak_word_qul"),  # verse screen
+            ]:
+                plan = " ".join(r[3] for r in con.execute("EXPLAIN QUERY PLAN " + sql))
+                self.assertIn(index, plan, sql)
+                self.assertNotIn("AUTOMATIC", plan, sql)
             self.assertEqual(con.execute("SELECT first_surah, first_ayah, last_ayah FROM division_unit "
                                          "WHERE division_id = 'ruku' AND seq = 1").fetchone(), (1, 1, 7))
         finally:
