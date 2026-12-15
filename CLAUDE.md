@@ -129,7 +129,8 @@ the Flutter widget tests.
 - **Parked until the user raises them:**
   - the Lane review CSV;
   - the Yusuf Ali edition;
-  - Arabic commentaries and dictionary;
+  - Arabic Quran commentaries and Arabic dictionaries (Arabic hadith
+    commentaries are no longer parked: 2026-12-16);
   - interface language;
   - page-turn smoothness;
   - licences and publisher permissions for every source. The user settles
