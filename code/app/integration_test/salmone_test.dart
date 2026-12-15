@@ -10,7 +10,8 @@ import 'package:mushaf_study/src/salmone.dart';
 
 import 'perf_test.dart' show closeTop, openSurah, pumpUntil, settle, tapWord, useMushaf;
 
-/// On a Word screen: opens Salmone for [root], expects an article, and closes it.
+/// On a Word screen: expects Salmone's own entry for the word, opens the article of
+/// [root] from it, with that entry marked, and closes both.
 Future<void> checkSalmone(WidgetTester tester, String root) async {
   final button = find.byKey(ValueKey('salmone_$root'));
   await pumpUntil(tester, find.byKey(const ValueKey('word')));
@@ -22,11 +23,20 @@ Future<void> checkSalmone(WidgetTester tester, String root) async {
     maxScrolls: 200,
   );
   await settle(tester);
+  final section = tester.widget<SalmoneWordSection>(find.byType(SalmoneWordSection));
+  expect(section.passages, isNotEmpty);
+  expect(section.passages!.first.isPhrase, isFalse);
   await tester.tap(button);
   await pumpUntil(tester, find.byKey(const ValueKey('salmone')));
   await settle(tester);
   final view = tester.widget<SalmoneView>(find.byType(SalmoneView));
-  expect(view.entries!.single.passages.length, greaterThan(5));
+  expect(view.entries!.first.passages.length, greaterThan(5));
+  final ids = {
+    for (final e in view.entries!)
+      for (final p in e.passages) p.$1,
+  };
+  expect(view.marked, isNotEmpty);
+  expect(ids.containsAll(view.marked), isTrue);
   await closeTop(tester); // the dictionary
   await closeTop(tester); // the word
 }

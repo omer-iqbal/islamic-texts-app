@@ -10,6 +10,8 @@ import 'package:material_ui/material_ui.dart';
 /// - Each sense (`span.sense`, "-b2-") starts a new line with a bold label.
 /// - A word split by a page break ("com-" | "passion") is joined.
 /// - Poetry (table rows) gets one line per row.
+/// - Salmone's noun-measure numbers with their brackets, and the letter of an only
+///   sense (marked by script 06), are in the stored text but are not shown.
 /// - The arrow "see below" stays on the line of the word after it.
 TextSpan laneSpan(String html, TextStyle base, {Color? labelColor}) {
   final out = _Runs();
@@ -42,7 +44,7 @@ TextSpan laneSpan(String html, TextStyle base, {Color? labelColor}) {
     }
     final cls = RegExp(r'class="([^"]*)"').firstMatch(attrs)?[1] ?? '';
     var style = top.style;
-    var hidden = top.hidden || attrs.contains('hidden');
+    var hidden = top.hidden || attrs.contains('hidden') || _notShown.contains(cls);
     if (tag == 'i') style = style.copyWith(fontStyle: FontStyle.italic);
     if (attrs.contains('lang="ar"')) style = arStyle.copyWith(fontStyle: style.fontStyle, fontWeight: style.fontWeight);
     if (cls == 'num') style = style.copyWith(fontWeight: FontWeight.w600);
@@ -74,6 +76,9 @@ TextSpan laneSpan(String html, TextStyle base, {Color? labelColor}) {
   }
   return TextSpan(children: out.spans(), style: base);
 }
+
+/// What script 06 marks in Salmone's text as not for reading.
+const _notShown = {'measure', 'measure-ref', 'sense-only'};
 
 bool _vowelled(String s) => RegExp('[\u064B-\u0652]').hasMatch(s);
 

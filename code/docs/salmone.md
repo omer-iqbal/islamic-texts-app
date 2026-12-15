@@ -2,13 +2,26 @@
 
 H. Anthony Salmone, *An Advanced Learner's Arabic-English Dictionary* (1889),
 from Perseus's TEI XML (`data/raw/Perseus/Salmone/salmone.xml`). Imported and
-linked by `06_salmone_import.py`; shown beside Lane on the dictionary screen.
+linked by root by `06_salmone_import.py`; each word's own entries are found by
+`09_salmone_word_links.py`. The Word page shows them above Lane's; the whole
+article is beside Lane's on the dictionary screen.
 
 ## Decisions
 
-- **Linked by root only (your decision, 2026-12-15).** Salmone opens for any word
-  whose analysis gives a root: Quran, hadith, or a text added later. Nothing is
-  linked word by word, as Lane is.
+- **The Word page shows the word's own entry (your decision, 2026-12-16),** not only
+  a link to the article. This replaces "linked by root only" (2026-12-15); the root
+  link still opens the whole article, with the word's entries marked.
+- **The text is never changed (your rule, 2026-12-16).** See "What is hidden" below.
+- **The page depends only on the word,** never on the verse or hadith it was opened
+  from. It shows the word's own entry, and every phrase in the root's article that
+  contains the word, in full, under "Phrases" (the lion's heart under heart).
+- **A verb finds only verbs, and a noun only nouns.** Without final vowels `qaAla`
+  (said) and `qaAl` (a noun) look the same; so do `rab~` and `rab~a`.
+- **Two entries are shown only when the rule cannot tell them apart:** the same
+  spelling twice, or the forms `kataba` / `katiba` of a verb that QAC gives by
+  another spelling.
+- **An entry that only says "see ..."** is followed by the entry it names, with a
+  note, as Lane's are. One level only.
 - **No text needs to be known in advance.** Every article is linked under its own
   root in QAC's spelling, used or not. A new text whose words carry QAC root keys
   (as `h02` writes for hadith) finds Salmone without a change here. Re-run 06
@@ -29,9 +42,12 @@ linked by `06_salmone_import.py`; shown beside Lane on the dictionary screen.
 - Root keys are closer to QAC than Lane's: hamza is `'`, and a doubled root is
   written in full (`dqq`).
 - The printed book names noun patterns by number ("27", "3t"). The digital text
-  has both the number and the full word, so the number is left out. References by
-  number ("see 23t (b)") are written with the word of that article: 6,444 of
-  6,832. The other 388 keep the number, because no word or several words have it.
+  has both the number and the full word. See "What is hidden".
+- The plain verb of 1,396 articles (most roots in w) has no form mark. It is
+  known by its place, first in the article, and its vowels.
+- Salmone often splits a root between two neighbouring articles: only the plain
+  verb under the w key (`Elw`), the rest under the y key (`Ely`). Both are linked
+  (rule split_article, 300 links).
 - Long vowels often carry a sukun (`aAo`, `iyo`, `uwo`), but not always: `aAo`
   21,617 times, `aA` without it 16,392. This is the source's own spelling and is
   shown as it is.
@@ -40,12 +56,53 @@ linked by `06_salmone_import.py`; shown beside Lane on the dictionary screen.
   alphabetical order of the articles and checked against the English senses. The
   Arabic text is not corrected; the app says when an article has a misprinted root.
 
+## What is hidden
+
+06 compares the stored text of every passage with the source and stops if one
+differs: 48,691 of 48,691 are the same. The app hides these when it draws a passage
+(`laneSpan`); the exact text can be shown at any time.
+
+| Marked | What it is |
+| --- | --- |
+| `measure` | a noun-pattern number with its brackets, "[2]" (43,338). Other brackets, "[coll.]", are shown |
+| `measure-ref` | such a number used as a reference, "see 23t". The word it stands for is added after it and shown (6,444). For 388, no word or several have the number: it stays visible |
+| `sense-only` | the letter "a" of an entry that has only one sense |
+
+Version 1.0 left the numbers out of the stored text, which showed 5,241 empty "[]".
+
+## Word rules and coverage
+
+`salmone_word_link` has a row per word (root, lemma, kind), not per place in a text.
+A kind is a verb with its form, a participle, a verbal noun, a name, or another word;
+`word_kind` in 09 and `salmoneKind` in `salmone.dart` must give the same answer, and
+their tests share the same cases.
+
+| Rule | Quran | Hadith |
+| --- | ---: | ---: |
+| headword: the word's own entry | 84.7% | 89.2% |
+| verb_form: the verb, spelt differently | 6.9% | 1.6% |
+| participle: "N. Ag.", "N. P.", "N. Ac.", headed by the verb | 1.5% | 0.8% |
+| plural, verbal_noun: listed inside the entry | 1.6% | 0.6% |
+| of_verb: no entry of its own, so its verb's, with a note | 2.4% | 2.4% |
+| override: `data/overrides/salmone_word_links.csv` | 0.1% | 0.2% |
+| only phrases | 0.1% | 0.0% |
+| **words with something of their own** | **48,657 of 49,968 (97.4%)** | **1,678,290 of 1,770,166 (94.8%)** |
+
+Lane, for comparison: 97.6% and 96.3%. Most hadith words without an entry are names.
+A name finds only an entry headed by it: Umar is not shown as the plural of `Eumorap`.
+
+**Phrases:** 1,977. 1,707 are in articles that the texts use; 937 of them are shown
+with a word. The other 770 hold no word that the texts use in a form that can be
+matched with confidence. They are in the full entry only, as are the 270 in other
+articles.
+
 ## Root rules and coverage
 
 | Rule | What it does |
 | --- | --- |
 | exact | the source's key, hamza written `A` |
 | reviewed | `data/overrides/salmone_entry_roots.csv`: the right root of a misprinted or misfiled article, or the passages of an article that another root owns (`brz` inside `br*`) |
+| split_article | besides the root's own article, the one next to it with the other final letter (`Ely` for `Elw`) |
 | weak_variant | final w/y swapped (`rDw` is under `rDy`) |
 | headword_passage | a word filed inside another root's article (`jEfr` in `jEf`): only that passage |
 

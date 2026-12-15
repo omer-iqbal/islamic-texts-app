@@ -14,6 +14,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
@@ -76,7 +77,14 @@ class Linking(unittest.TestCase):
 
     def test_exact_comes_before_weak_variant(self):
         got = self.link([entry(1, "Hlw", ["x"]), entry(2, "Hly", ["y"])], ["Hlw", "Hly"])
-        self.assertEqual(got, {"Hlw": {(1, None, "exact")}, "Hly": {(2, None, "exact")}})
+        self.assertEqual({r: {x for x in v if x[2] != "split_article"} for r, v in got.items()},
+                         {"Hlw": {(1, None, "exact")}, "Hly": {(2, None, "exact")}})
+
+    def test_an_article_split_between_w_and_y_is_linked_whole(self):
+        # Salmone has only EalaA under Elw, and Ealiy~ and the rest under Ely, next to it
+        arts = [entry(1, "Elw", ["EalaA"]), entry(2, "Ely", ["Ealiy~"]), entry(9, "Ely", ["far"])]
+        got = self.link(arts, ["Elw"])
+        self.assertEqual(got["Elw"], {(1, None, "exact"), (2, None, "split_article")})
 
     def test_headword_passage(self):
         arts = [entry(1, "jEf", ["jaEafa", "jaEofar"]), entry(2, "jhr", ["jawohar"]), entry(3, "jwh", ["jawohar"]),
@@ -182,20 +190,73 @@ class Sample(unittest.TestCase):
         self.assertEqual(re.findall(r'class="sense" data-type="" data-n="(.)"', first), list("abcdefghijk"))
         self.assertIn('<span class="tei-itype">II</span>', second)
 
-    def test_measure_codes_are_left_out(self):
-        text = re.sub(r"<[^>]*>", "", " ".join(self.bodies()))
-        self.assertFalse(re.search(r"\b\d+t?\b", text))
+    def test_the_source_text_is_kept_whole(self):
+        # the user's rule (2026-12-16): the stored text is the source's, to the last bracket
+        src = ET.parse(common.SAMPLES_DIR / t06.SOURCE).getroot().iter("entryFree")
+        want = [t06.source_text(e) for e in src]
+        self.assertEqual([t06.stored_text(b) for b in self.bodies()], want)
+        self.assertTrue(any(re.search(r"\d", w) for w in want))
 
-    def test_a_reference_by_code_names_the_word(self):
+    def test_measure_numbers_are_kept_and_marked_for_hiding(self):
+        bodies = " ".join(self.bodies())
+        self.assertIn('<span class="measure">', bodies)
+        shown = re.sub(r'<span class="measure(?:-ref)?">[^<]*</span>', "", bodies)
+        self.assertFalse(re.search(r"\b\d+t?\b|\[\s*\]", re.sub(r"<[^>]*>", "", shown)))
+
+    def test_a_reference_by_code_has_its_word_beside_it(self):
         # "see 23t (b)": 23t is the code of kitaAobap in this article
-        self.assertTrue(any(re.search(r'<i>see</i> <span class="ar"[^>]*data-bw="kitaAobap">[^<]+</span> \(b\)', b)
-                            for b in self.bodies()))
+        self.assertTrue(any(re.search(
+            r'<i>see</i> <span class="measure-ref">23t</span><span class="ar measure-word"[^>]*data-bw="kitaAobap">'
+            r'[^<]+</span> \(b\)', b) for b in self.bodies()))
+
+    def test_kinds_and_forms(self):
+        got = self.con.execute("SELECT headword_bw, kind, form FROM salmone_segment WHERE seq <= 2").fetchall()
+        self.assertEqual(got, [("kataba", "verb", 1), ("kat~aba", "verb", 2)])
+        self.assertEqual(self.con.execute("SELECT kind, form FROM salmone_segment WHERE headword_bw = 'kitaAob'")
+                         .fetchone(), ("noun", None))
+        self.assertEqual(self.con.execute(
+            "SELECT h.bw FROM salmone_head h JOIN salmone_segment s ON s.id = h.segment_id "
+            "WHERE s.headword_bw = 'kitaAob' AND role = 'pl'").fetchall(), [("kutob",), ("kutub",)])
 
     def test_a_sense_that_is_only_a_reference_runs_on(self):
         # form VIII: "see I (a), (j)." The source files the "(j)" as a sense of its own
         body = next(b for b in self.bodies() if 'data-bw="A_ikotataba"' in b)
-        self.assertIn("I (a), (j).", body)
+        self.assertIn("I (a), (j).", re.sub(r"<[^>]*>", "", body))
         self.assertNotIn('data-n="j"', body)
+
+
+class SourceText(unittest.TestCase):
+    """Small made-up entries."""
+
+    def body(self, xml: str) -> tuple[ET.Element, str]:
+        el = ET.fromstring(xml)
+        return el, t06.Renderer(t05.Lane(t05.MAPPING), Counter(), Counter(), "dyn", [None]).entry(el)
+
+    def test_the_brackets_of_a_number_are_marked_with_it(self):
+        el, b = self.body('<entryFree><form><orth lang="ar">diyon</orth> [ <itype>\n 2 </itype> ]</form>, '
+                          '<sense n="a">Faith.</sense></entryFree>')
+        self.assertIn('<span class="measure">[2]</span>', b)
+        self.assertIn('<span class="sense-only" data-n="a"></span>', b)
+        self.assertEqual(t06.stored_text(b), t06.source_text(el))
+
+    def test_a_changed_text_is_noticed(self):
+        el, b = self.body('<entryFree><form><orth lang="ar">diyon</orth> [coll.]</form></entryFree>')
+        self.assertEqual(t06.stored_text(b), "diyon[coll.]")
+        self.assertNotEqual(t06.stored_text(b.replace("[coll.]", "")), t06.source_text(el))
+
+    def test_plain_verbs_without_a_form(self):
+        segs = [t06.Segment(h, "", None, "", k, f, [("head", f, h)]) for h, k, f in
+                [("waEada", "noun", None), ("waE~ada", "verb", 2), ("waEoda", "noun", None)]]
+        self.assertEqual(t06.mark_plain_verbs(segs), 1)
+        self.assertEqual([(s.kind, s.form) for s in segs], [("verb", 1), ("verb", 2), ("noun", None)])
+        for noun in ("baEoda", "wafod", "waraqap", "kitaAob"):
+            self.assertEqual(t06.mark_plain_verbs([t06.Segment(noun, "", None, "", heads=[("head", None, noun)])]), 0, noun)
+
+    def test_a_word_listed_with_another_form(self):
+        el = ET.fromstring('<entryFree><form><orth lang="ar">tajam~aEa</orth><itype type="conj">V</itype>, '
+                           '<form><orth lang="ar">A_ijotamaEa</orth><itype type="conj">VIII</itype></form>'
+                           '</form></entryFree>')
+        self.assertEqual(t06.heading(el), ("verb", 5, [("head", 5, "tajam~aEa"), ("alt", 8, "A_ijotamaEa")]))
 
 
 class Transliteration(unittest.TestCase):

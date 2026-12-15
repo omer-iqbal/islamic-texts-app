@@ -5,14 +5,15 @@ import 'content.dart';
 import 'dictionary.dart';
 import 'lane_html.dart';
 import 'perf.dart';
+import 'salmone.dart';
 import 'settings.dart';
 import 'study/entry.dart';
 
 /// Word screen (plan section 2): the word, its segments with root, lemma and
-/// part of speech (QAC; for a hadith word, h02's analysis), then the Lane
-/// passage that explains it (scripts 07 and h02), with the root's whole entry in
-/// Lane and in Salmone (script 06, by root) one tap away. Swipe for the next or
-/// previous word of the verse or hadith. X returns to the screen it was opened from.
+/// part of speech (QAC; for a hadith word, h02's analysis), then its own entry in
+/// Salmone (script 09) and the Lane passage that explains it (scripts 07 and h02),
+/// each with the root's whole entry one tap away. Swipe for the next or previous
+/// word of the verse or hadith. X returns to the screen it was opened from.
 class WordScreen extends StatefulWidget {
   const WordScreen({super.key, required this.content, required this.wordKeys, required this.index, this.tapped});
   final Content content;
@@ -83,6 +84,7 @@ class _WordBody extends StatefulWidget {
 class _WordBodyState extends State<_WordBody> {
   WordData? _data;
   List<LanePassage>? _lane;
+  List<SalmonePassage>? _salmone;
 
   @override
   void initState() {
@@ -91,6 +93,9 @@ class _WordBodyState extends State<_WordBody> {
       if (!mounted) return;
       setState(() => _data = d);
       if (widget.tapped != null) Perf.afterFrame('word_open', widget.tapped!);
+      widget.content.lane().then((db) => salmonePassages(db, d.segments)).then((p) {
+        if (mounted) setState(() => _salmone = p);
+      });
       final sw = Stopwatch()..start();
       widget.content.wordPassages(widget.wordKey).then((p) {
         if (!mounted) return;
@@ -167,6 +172,12 @@ class _WordBodyState extends State<_WordBody> {
                         ),
                       ),
                     const SizedBox(height: 12),
+                    SalmoneWordSection(
+                      passages: _salmone,
+                      roots: [for (final r in _roots(d)) (r.$1, r.$2)],
+                      onFullEntry: (bw, ar) => _openDictionary(bw, ar, DictionaryTab.salmone),
+                    ),
+                    const SizedBox(height: 12),
                     Text("Lane's Lexicon", textDirection: TextDirection.ltr, style: theme.titleMedium),
                     const SizedBox(height: 4),
                     if (_lane == null)
@@ -205,37 +216,13 @@ class _WordBodyState extends State<_WordBody> {
                         ),
                       ],
                     if (_lane != null)
-                      for (final r in d.roots.where((r) => r.$3 == 'QAC' || r.$3 == 'analyser'))
+                      for (final r in _roots(d))
                         Align(
                           alignment: AlignmentDirectional.centerEnd,
-                          // "Lane, full entry  wHy  Salmone" reads left to right; in the page's RTL
-                          // the root came first and the trailing spaces collapsed ("wHyFull entry")
-                          child: Wrap(
-                            textDirection: TextDirection.ltr,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              TextButton(
-                                key: ValueKey('full_entry_${r.$1}'),
-                                onPressed: () => _openDictionary(r.$1, r.$2, DictionaryTab.lane),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  textDirection: TextDirection.ltr,
-                                  children: [
-                                    const Text('Full entry', textDirection: TextDirection.ltr),
-                                    const SizedBox(width: 10),
-                                    Text(
-                                      r.$2,
-                                      style: TextStyle(fontFamily: 'Hafs', fontSize: 20 * ar),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              TextButton(
-                                key: ValueKey('salmone_${r.$1}'),
-                                onPressed: () => _openDictionary(r.$1, r.$2, DictionaryTab.salmone),
-                                child: const Text('Salmone', textDirection: TextDirection.ltr),
-                              ),
-                            ],
+                          child: FullEntryButton(
+                            key: ValueKey('full_entry_${r.$1}'),
+                            rootAr: r.$2,
+                            onPressed: () => _openDictionary(r.$1, r.$2, DictionaryTab.lane),
                           ),
                         ),
                   ],
@@ -246,13 +233,20 @@ class _WordBodyState extends State<_WordBody> {
           );
   }
 
+  static Iterable<(String, String, String, bool)> _roots(WordData d) =>
+      d.roots.where((r) => r.$3 == 'QAC' || r.$3 == 'analyser');
+
   void _openDictionary(String rootBw, String rootAr, DictionaryTab tab) => Navigator.of(context).push(
     SlideFromRight(
       (_) => DictionaryScreen(
         content: widget.content,
         rootBw: rootBw,
         rootAr: rootAr,
-        marked: {for (final p in _lane!.where((p) => !p.isCopy)) p.id},
+        marked: {
+          for (final p in _lane ?? const <LanePassage>[])
+            if (!p.isCopy) p.id,
+        },
+        markedSalmone: {for (final p in _salmone ?? const <SalmonePassage>[]) p.id},
         tab: tab,
       ),
     ),

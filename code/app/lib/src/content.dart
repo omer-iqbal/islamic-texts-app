@@ -77,10 +77,21 @@ class VerseData {
 }
 
 class Segment {
-  const Segment(this.type, this.formAr, this.pos, this.posLabel, this.features, this.lemmaAr, this.rootAr);
+  const Segment(
+    this.type,
+    this.formAr,
+    this.pos,
+    this.posLabel,
+    this.features,
+    this.lemmaAr,
+    this.rootAr, {
+    this.rootBw,
+    this.codes = '',
+  });
   final String type, formAr, pos, posLabel;
-  final List<String> features;
-  final String? lemmaAr, rootAr;
+  final List<String> features; // in words
+  final String? lemmaAr, rootAr, rootBw;
+  final String codes; // the features as the analysis gives them: "STEM|POS:V|IMPF|(IV)"
 }
 
 class WordData {
@@ -438,7 +449,7 @@ class Content {
     final labels = await _qacLabels();
     final segments = [
       for (final r in await db.rawQuery(
-        'SELECT m.segment_type, m.pos, m.form_ar, m.features, l.lemma_ar, t.root_ar FROM morph m '
+        'SELECT m.segment_type, m.pos, m.form_ar, m.features, m.root_bw, l.lemma_ar, t.root_ar FROM morph m '
         'LEFT JOIN lemma l ON l.lemma_bw = m.lemma_bw LEFT JOIN root t ON t.root_bw = m.root_bw '
         'WHERE m.word_id = ? ORDER BY m.segment_no',
         [id],
@@ -572,6 +583,8 @@ class Content {
       featureLabels(feats, labels),
       r['lemma_ar'] as String?,
       r['root_ar'] as String?,
+      rootBw: r['root_bw'] as String?,
+      codes: r['features'] as String,
     );
   }
 

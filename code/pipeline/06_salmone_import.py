@@ -3,19 +3,29 @@
 Reads Perseus's TEI XML of H. Anthony Salmone, An Advanced Learner's
 Arabic-English Dictionary (1889), stores each root article as an entry and each
 headword sub-entry (<entryFree>) as a passage with its text as safe HTML, then
-links roots to entries. The link is by root only, never by word, so it serves
-the Quran, hadith and any later text whose words carry a QAC root key.
+links roots to entries. The root link serves the Quran, hadith and any later
+text whose words carry a QAC root key; 09 then finds each word's own passages.
+
+The text is never changed
+    Every character of the source is stored, in body_html: an Arabic span keeps
+    the source's transliteration in data-bw. What the reader should not see is
+    marked for the app to hide, not left out, and what the app adds is marked too:
+      measure       a noun-measure number, with its brackets ("[2]")       hidden
+      measure-ref   such a number used as a reference ("see 23t")          hidden
+      measure-word  the word that number stands for, after it              added
+      sense-ref     a sense letter that only continues a reference         added
+      sense-only    the letter of an entry's only sense                    hidden
+    The run compares every passage with the source and stops if any differs.
 
 Transliteration
     Perseus's Buckwalter, the same as Lane's: converted with 05's converter and
     data/reference/lane_transliteration.json. Salmone adds
-      - "V" for a vowel the source leaves open (jaEVla): not written;
+      - "V" for a vowel the source leaves open (jaEVla): no Arabic mark for it;
       - the digit 4 for the root's fourth letter, beside 05's digits 1-3;
-      - noun-measure codes ("27", "3t": numbers of a table in the printed book):
-        left out, as the source already writes each word in full. A reference
-        by such a code ("see 23t (b)") is written with the word of the article
-        that has it; with the code when none or several have. Verb form numbers
-        (II, IV) and the vowel of the imperfect (U) stay.
+      - noun-measure codes ("27", "3t": numbers of a table in the printed book),
+        marked "measure": the source already writes each word in full. A
+        reference by such a code ("see 23t (b)") is followed by the word of the
+        article that has it, unless none or several have.
 
 Root keys (tried in this order for every root the texts use)
     exact              the source writes every hamza "'" and a doubled root in
@@ -27,6 +37,11 @@ Root keys (tried in this order for every root the texts use)
                        under rDy). A middle w/y or a hamza is not swapped: it is
                        too often another root (myz is not mwz); the right ones
                        are in the overrides
+    split_article      besides the above: Salmone often puts only the plain verb
+                       under the w key and all else under the y key next to it
+                       (Elw: EalaA; Ely: Ealiy~, AlEulaY), or the other way. For
+                       a root ending in w or y the article beside its own with
+                       the other ending is linked too, after it
     headword_passage   no entry, but a passage headed by a word with exactly the
                        root's letters: Salmone files many four-letter words
                        inside a three-letter root (jaEofar in jEf). Only that
@@ -50,18 +65,26 @@ Reads
 Writes (content.sqlite)
     dictionary          one row, id "salmone" (the table is shared with 05)
     salmone_entry(id, root_key, root_ar, source_ar, page)     id: source_no
-    salmone_segment(id, entry_id, seq, headword_bw, headword_ar, page, body_html)
+    salmone_segment(id, entry_id, seq, headword_bw, headword_ar, kind, form, page, body_html)
+                        kind: verb, noun, phrase, or nag/np/nac (the participles and
+                        verbal nouns Salmone heads by their verb, "N. Ag." ...);
+                        form: the verb form, 1-15, for all but nouns and phrases
+    salmone_head(segment_id, ord, role, form, bw, ar)   every Arabic word of the heading,
+                        with its own verb form (one entry may list forms V and VIII):
+                        head, alt (another spelling), pl, nac (verbal noun)
     salmone_root_link(root_bw, entry_id, segment_id, rule)    segment_id: only this passage
     Not 05's dict_* tables: 07, h02 and the headword lookup read those whole, as Lane.
 
 Checks (any failure: exit code 1, nothing written)
     overrides are current; every text root key uses only QAC letters; every
-    exact link's root has the entry's letters; no entry without passages
+    exact link's root has the entry's letters; no entry without passages; the
+    stored text of every passage is the source's, and no article has text
+    outside its passages
 
 Report
     output/reports/06_salmone_import.md    counts and Buckwalter keys only
 
-Usage (from the project root, after 03; again after h02 when its roots change)
+Usage (from the project root, after 03; again after h02 when its roots change). Run 09 after it.
     python code/pipeline/06_salmone_import.py
     python code/pipeline/06_salmone_import.py --samples
 """
@@ -84,7 +107,7 @@ import common  # noqa: E402
 t05 = common.load_script("05_lane_import.py")
 
 SCRIPT = "06_salmone_import.py"
-VERSION = "1.0"
+VERSION = "2.0"
 SOURCE = Path("Perseus/Salmone/salmone.xml")
 OVERRIDES = common.OVERRIDES_DIR / "salmone_entry_roots.csv"
 DICT_ID = "salmone"
@@ -93,7 +116,7 @@ QAC_LETTERS = set("$*ADEHSTZbdfghjklmnqrstvwxyz")
 WEAK = set("Awy")
 ROOT_AR_HAMZA = "\u0623"
 PUNCTUATION = set("()[].,-?")          # printed inside some Arabic spans; not letters to convert
-ROMAN = re.compile(r"(?:I{1,3}|IV|VI{0,3}|IX|XI{0,3}|XIV|XV)$")
+FORMS = {r: i for i, r in enumerate("I II III IV V VI VII VIII IX X XI XII XIII XIV XV".split(), 1)}
 
 
 # ---- keys -------------------------------------------------------------------
@@ -202,8 +225,8 @@ class Renderer:
         if len(words) != 1:
             self.stats["references by a code no word, or several, have (kept)"] += 1
             return m[0]
-        self.stats["references by a code written with the word"] += 1
-        return self.arabic_span(next(iter(words)), "ar")
+        self.stats["references by a code, with the word beside it"] += 1
+        return f'<span class="measure-ref">{m[0]}</span>' + self.arabic_span(next(iter(words)), "ar measure-word")
 
     def arabic_span(self, bw: str, cls: str) -> str:
         ar, bad = self.convert(bw)
@@ -227,10 +250,12 @@ class Renderer:
             self.page[0] = el.get("n")
             return f'<span class="pb" data-page="{html.escape(el.get("n") or "")}"></span>'
         if tag == "itype" and el.get("lang") != "ar":
-            if el.get("type") in ("conj", "vowel") or ROMAN.match(value):
+            if el.get("type") in ("conj", "vowel") or value in FORMS:
                 return f' <span class="tei-itype">{html.escape(value)}</span>'
-            self.stats["noun-measure codes left out"] += 1
-            return ""
+            if re.search(r"[ .]", value):      # "acc. Alif": a remark, not a number
+                return " " + self.inner(el)
+            self.stats["noun-measure numbers (hidden by the app)"] += 1
+            return f'<span class="measure">{html.escape(value)}</span>'
         if el.get("lang") == "ar":
             if tag == "orth" and not self.headed and value:
                 self.headed = True
@@ -249,9 +274,11 @@ class Renderer:
         if not re.search(r"[A-Za-z\u0600-\u06FF]", re.sub(r"<[^>]*>", "", body)):
             # "see I (a), (j).": the source took the "(j)" for a sense of its own
             self.stats["empty senses run on as a reference"] += 1
-            return f" ({html.escape(n)}){body.strip()}" if n else body
-        if not n or not label:
+            return f' <span class="sense-ref">({html.escape(n)})</span>{body.strip()}' if n else body
+        if not n:
             return " " + body
+        if not label:
+            return f' <span class="sense-only" data-n="{html.escape(n)}"></span>{body}'
         return f'<span class="sense" data-type="" data-n="{html.escape(n)}"></span>{body}'
 
     def entry(self, el: ET.Element) -> str:
@@ -264,7 +291,24 @@ class Renderer:
         s = re.sub(r"\s+", " ", "".join(out)).strip()
         s = re.sub(r"([(\[]) ", r"\1", s)                 # the source's line breaks inside brackets
         s = re.sub(r" ([),;\]]|\.(?!\.))", r"\1", s)
-        return s
+        # the brackets of a number belong to it: "[2]" is hidden whole
+        return re.sub(r'([\[(])<span class="measure">([^<]*)</span>([\])])', r'<span class="measure">\1\2\3</span>', s)
+
+
+def source_text(el: ET.Element) -> str:
+    """All text of [el] without whitespace."""
+    return re.sub(r"\s+", "", "".join(el.itertext()))
+
+
+ADDED = re.compile(r'<span class="(?:ar measure-word[^"]*|sense-ref)"[^>]*>[^<]*</span>')
+ARABIC = re.compile(r'<span class="ar[^"]*"[^>]*? data-bw="([^"]*)"[^>]*>[^<]*</span>')
+
+
+def stored_text(body: str) -> str:
+    """The source's text as stored in a passage: what the app adds taken out, the
+    Arabic in the source's transliteration, without markup and whitespace."""
+    s = ARABIC.sub(lambda m: m[1], ADDED.sub("", body))
+    return re.sub(r"\s+", "", html.unescape(re.sub(r"<[^>]*>", "", s)))
 
 
 # ---- parsing ----------------------------------------------------------------------
@@ -275,6 +319,9 @@ class Segment:
     headword_ar: str
     page: str | None
     body: str
+    kind: str = "noun"
+    form: int | None = None
+    heads: list[tuple[str, int | None, str]] = field(default_factory=list)     # role, verb form, Buckwalter
 
 
 @dataclass
@@ -294,6 +341,80 @@ def headword(el: ET.Element) -> str:
     return squeeze(el.get("key")).strip()
 
 
+def heading(ent: ET.Element) -> tuple[str, int | None, list[tuple[str, int | None, str]]]:
+    """An entry's kind, verb form and the Arabic words of its heading with their
+    roles and forms (see the docstring), from the source's markup. A word with its
+    imperfect in brackets ("waEada [yaEidu]") is a plain verb: the source gives
+    those no form."""
+    form = ent.find("form")
+    heads: list[list] = []
+    kind = ""
+
+    def walk(el: ET.Element, role: str) -> None:
+        nonlocal kind
+        for c in el:
+            value = squeeze("".join(c.itertext())).strip()
+            if c.tag == "orth" and value:
+                word = re.sub(r"\s*\[[^\]]*\]?", "", value).strip()     # "waqama [yaqimu]"
+                if word:
+                    heads.append(["head" if not heads else role, 1 if "[" in value else None, word])
+            elif c.tag == "mood":
+                tag = re.sub(r"[^a-z]", "", value.lower())
+                if not heads:
+                    kind = tag if tag in ("nag", "np", "nac") else ""
+                elif tag in ("nac", "nacc"):
+                    role = "nac"
+            elif c.tag == "number":
+                role = "pl"
+            elif c.tag == "itype" and c.get("type") in ("vowel", "conj"):
+                number = 1 if c.get("type") == "vowel" else FORMS.get(value)
+                for h in reversed(heads):      # the words since the last form: "X, Y V"
+                    if h[1] is not None or h[0] not in ("head", "alt"):
+                        break
+                    h[1] = number
+            elif c.tag == "form":
+                walk(c, role)
+
+    if form is not None:
+        walk(form, "alt")
+    rows = [(role, number, word) for role, number, word in heads]
+    if rows and " " in rows[0][2]:
+        return "phrase", None, rows
+    number = rows[0][1] if rows else None
+    if not kind and rows and rows[0][2].endswith("ap"):
+        number = None          # a noun, whatever form the source gives it
+    if not kind:
+        kind = "verb" if number else "noun"
+    return kind, number if kind != "noun" else None, rows
+
+
+PLAIN_VERB = re.compile(r"""(?x) (?:
+      H a C [aiuV] C a        # kataba
+    | H a C ~ a               # rad~a
+    | H a A o? C a            # qaAla
+    | H a C o C a C a         # daHoraja
+    | A_i .+ [^Aap~o] a | A_i .+ ~ a      # a derived verb
+    ) $ """.replace("H", "(?:[^aiuo~AY]|A[\\^=])").replace("C", "(?:[^aiuo~AY^_=]|[Awy]\\^|')"))
+PLAIN_W_VERB = re.compile(r"wa(?:[^aiuo~AY]|[AwyY]\^|')[aiuV]?Y$")      # waqaY
+
+
+def mark_plain_verbs(segments: list[Segment]) -> int:
+    """The source gives no form to the plain verb of most roots in w and of about a
+    thousand others. Such an entry opens its article and has a plain verb's vowels."""
+    n = 0
+    for s in segments:
+        if s.kind == "noun" and s.form is None and s.heads and (
+                PLAIN_VERB.match(s.heads[0][2]) or PLAIN_W_VERB.match(s.heads[0][2])):
+            s.kind = "verb"
+            s.form = None if s.heads[0][2].startswith("A_i") else 1
+            s.heads = [(role, s.form if role in ("head", "alt") and form is None else form, word)
+                       for role, form, word in s.heads]
+            n += 1
+        elif not (s.kind == "verb" and s.form in (1, None)):
+            break
+    return n
+
+
 def measure_codes(article: ET.Element) -> dict[str, set[str]]:
     """Noun-measure code -> the headwords of [article] that carry it."""
     out: dict[str, set[str]] = defaultdict(set)
@@ -309,7 +430,9 @@ def measure_codes(article: ET.Element) -> dict[str, set[str]]:
     return out
 
 
-def parse(path: Path, conv: "t05.Lane", ov: Overrides, stats: Counter, unconverted: Counter) -> list[Entry]:
+def parse(path: Path, conv: "t05.Lane", ov: Overrides, stats: Counter, unconverted: Counter,
+          changed: list[str] | None = None) -> list[Entry]:
+    """Every root article. [changed] collects the passages whose stored text is not the source's."""
     body = ET.parse(path).getroot().find("text/body")
     entries, no, page = [], 0, [None]
     for el in body.iter():
@@ -326,7 +449,13 @@ def parse(path: Path, conv: "t05.Lane", ov: Overrides, stats: Counter, unconvert
         for ent in el.iter("entryFree"):
             hw, start = headword(ent), at[0]
             r = Renderer(conv, stats, unconverted, roots[0] if roots else "", at, coded)
-            segments.append(Segment(hw, r.convert(hw)[0], start, r.entry(ent)))
+            text = r.entry(ent)
+            if changed is not None and stored_text(text) != source_text(ent):
+                changed.append(f"{key} {len(segments) + 1}")
+            segments.append(Segment(hw, r.convert(hw)[0], start, text, *heading(ent)))
+        stats["plain verbs the source gives no form"] += mark_plain_verbs(segments)
+        if changed is not None and source_text(el) != "".join(source_text(e) for e in el.iter("entryFree")):
+            changed.append(f"{key}: text outside its passages")
         entries.append(Entry(no, key, roots, page[0], segments))
     return entries
 
@@ -371,6 +500,14 @@ def link(entries: list[Entry], roots: set[str], ov: Overrides) -> Links:
         if passages and (len(root) >= 4 or len({n for n, _ in passages}) == 1):
             res.rows += [(root, n, s, "headword_passage") for n, s in passages]
             res.rule_of[root] = "headword_passage"
+    # the other half of an article that Salmone splits between Xw and Xy
+    whole = {(r, n) for r, n, s, _ in res.rows if s is None}
+    for root, no in sorted(whole):
+        other = weak_variant(root)
+        if other and res.rule_of[root] != "weak_variant":
+            res.rows += [(root, n, None, "split_article") for n in by_key.get(other, [])
+                         if abs(n - no) <= 2 and (root, n) not in whole]
+    res.rows = list(dict.fromkeys(res.rows))
     return res
 
 
@@ -389,7 +526,9 @@ def text_roots(con) -> dict[str, Counter]:
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS dictionary (id TEXT PRIMARY KEY, title TEXT NOT NULL, language TEXT NOT NULL,
     author TEXT, edition TEXT, license TEXT, source_url TEXT, attribution TEXT);
+DROP TABLE IF EXISTS salmone_word_link;    -- 09 writes it again, for the new passage ids
 DROP TABLE IF EXISTS salmone_root_link;
+DROP TABLE IF EXISTS salmone_head;
 DROP TABLE IF EXISTS salmone_segment;
 DROP TABLE IF EXISTS salmone_entry;
 CREATE TABLE salmone_entry (
@@ -405,14 +544,24 @@ CREATE TABLE salmone_segment (
     seq         INTEGER NOT NULL,
     headword_bw TEXT NOT NULL,
     headword_ar TEXT NOT NULL,
+    kind        TEXT NOT NULL CHECK (kind IN ('verb', 'noun', 'phrase', 'nag', 'np', 'nac')),
+    form        INTEGER,               -- verb form, 1-15; NULL for nouns and phrases
     page        TEXT,
-    body_html   TEXT NOT NULL,
+    body_html   TEXT NOT NULL,         -- the source's whole text; see the script for the marks in it
     UNIQUE (entry_id, seq));
+CREATE TABLE salmone_head (
+    segment_id INTEGER NOT NULL REFERENCES salmone_segment(id),
+    ord        INTEGER NOT NULL,
+    role       TEXT NOT NULL CHECK (role IN ('head', 'alt', 'pl', 'nac')),
+    form       INTEGER,                -- verb form, of head and alt
+    bw         TEXT NOT NULL,
+    ar         TEXT NOT NULL,
+    PRIMARY KEY (segment_id, ord));
 CREATE TABLE salmone_root_link (
     root_bw    TEXT NOT NULL,          -- QAC root key, of any text
     entry_id   INTEGER NOT NULL REFERENCES salmone_entry(id),
     segment_id INTEGER REFERENCES salmone_segment(id),   -- only this passage; NULL: the whole entry
-    rule       TEXT NOT NULL,          -- exact, reviewed, weak_variant, headword_passage
+    rule       TEXT NOT NULL,          -- exact, reviewed, weak_variant, headword_passage, split_article
     UNIQUE (root_bw, entry_id, segment_id));
 """
 
@@ -432,7 +581,10 @@ def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = OVE
     except ValueError as e:
         print(f"  FAIL {e}")
         return 1
-    entries = parse(source, conv, ov, stats, unconverted)
+    changed: list[str] = []
+    entries = parse(source, conv, ov, stats, unconverted, changed)
+    if changed:
+        errors.append(f"text: {len(changed)} passages are not the source's text: {changed[:10]}")
     by_no = {e.no: e for e in entries}
     stale = sorted(no for no, key in ov.keys.items() if no not in by_no or by_no[no].key != key)
     if stale:
@@ -477,13 +629,18 @@ def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = OVE
                 for seq, s in enumerate(e.segments, 1):
                     sid += 1
                     seg_id[(e.no, seq)] = sid
-                    con.execute("INSERT INTO salmone_segment VALUES (?,?,?,?,?,?,?)",
-                                (sid, e.no, seq, s.headword_bw, s.headword_ar, s.page, s.body))
+                    con.execute("INSERT INTO salmone_segment VALUES (?,?,?,?,?,?,?,?,?)",
+                                (sid, e.no, seq, s.headword_bw, s.headword_ar, s.kind, s.form, s.page, s.body))
+                    heads = Renderer(conv, Counter(), Counter(), e.roots[0] if e.roots else "", [None])
+                    con.executemany("INSERT INTO salmone_head VALUES (?,?,?,?,?,?)",
+                                    [(sid, i, role, form, bw, heads.convert(bw)[0])
+                                     for i, (role, form, bw) in enumerate(s.heads, 1)])
+                    stats[f"passages: {s.kind}"] += 1
             con.executemany("INSERT INTO salmone_root_link VALUES (?,?,?,?)",
                             [(r, n, seg_id[(n, s)] if s else None, rule) for r, n, s, rule in res.rows])
             root = common.PROJECT_ROOT if db.resolve().is_relative_to(common.PROJECT_ROOT) else db.parent
             sources = [p for p in (source, mapping, overrides) if p.exists() and p.resolve().is_relative_to(root)]
-            common.record_provenance(con, ["salmone_entry", "salmone_segment", "salmone_root_link"],
+            common.record_provenance(con, ["salmone_entry", "salmone_segment", "salmone_head", "salmone_root_link"],
                                      sources, root, SCRIPT, VERSION)
     finally:
         con.close()
@@ -493,6 +650,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = OVE
     stats["links"] = len(res.rows)
     stats["passages without a page number"] = sum(s.page is None for e in entries for s in e.segments)
     stats["source keys that are not roots (not linked)"] = sum(not e.roots for e in entries)
+    stats["passages compared with the source: same text"] = sid
     write_report(reports, entries, texts, res, stats, unconverted, source, partial)
     for k, v in sorted(stats.items()):
         print(f"  {v:7,d}  {k}")

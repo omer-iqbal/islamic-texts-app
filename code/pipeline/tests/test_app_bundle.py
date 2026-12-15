@@ -36,6 +36,7 @@ def build_content(out: Path) -> Path:
                 if script == "11_divisions.py" else load.run(common.SAMPLES_DIR, db, out / "r", partial=True)
             assert code == 0, script
         assert common.load_script("07_lane_links.py").run(db, out / "r", partial=True) == 0, "07_lane_links.py"
+        assert common.load_script("09_salmone_word_links.py").run(db, out / "r", partial=True) == 0
         h01 = common.load_script("h01_hadith_import.py")
         code = h01.run(common.SAMPLES_DIR, db, review_csv=out / "hadith_review.csv", report=out / "r" / "h01.md")
         assert code == 0, "h01_hadith_import.py"
@@ -182,6 +183,14 @@ class Bundle(unittest.TestCase):
             # the dictionary screen's queries (salmone.dart) search by a key
             self.assertIndexed(lane, "SELECT entry_id, segment_id FROM salmone_root_link WHERE root_bw = 'ktb'")
             self.assertIndexed(lane, "SELECT body_html FROM salmone_segment WHERE entry_id = 1 ORDER BY seq")
+            self.assertIndexed(lane, "SELECT s.body_html FROM salmone_word_link l JOIN salmone_segment s ON "
+                                     "s.id = l.segment_id WHERE l.root_bw = 'ktb' AND l.lemma_ar = 'x' AND l.kind = 'W'")
+            # a word finds its own entry: 2:2's "the book" (kitaAb)
+            kitab = "\u0643\u0650\u062a\u064e\u0627\u0628"
+            found = {h.replace("\u0652", "") for h, in lane.execute(
+                "SELECT s.headword_ar FROM salmone_word_link l JOIN salmone_segment s ON s.id = l.segment_id "
+                "WHERE l.root_bw = 'ktb' AND l.kind = 'W' AND l.rule = 'headword'")}
+            self.assertIn(kitab, found)
         finally:
             lane.close()
         manifest = json.loads((self.assets / "bundle.json").read_text(encoding="utf-8"))

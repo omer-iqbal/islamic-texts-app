@@ -9,8 +9,8 @@ import 'settings.dart';
 enum DictionaryTab { lane, salmone }
 
 /// Dictionary entry screen for a root, one tab per dictionary: Lane's whole
-/// entry, every passage in order, with the passages that explain the word it
-/// was opened from marked; and Salmone's, which is linked by root only.
+/// entry and Salmone's, every passage in order, with the passages that explain
+/// the word it was opened from marked.
 class DictionaryScreen extends StatefulWidget {
   const DictionaryScreen({
     super.key,
@@ -18,11 +18,13 @@ class DictionaryScreen extends StatefulWidget {
     required this.rootBw,
     required this.rootAr,
     this.marked = const {},
+    this.markedSalmone = const {},
     this.tab = DictionaryTab.lane,
   });
   final Content content;
   final String rootBw, rootAr;
   final Set<int> marked; // dict_segment ids
+  final Set<int> markedSalmone; // salmone_segment ids
   final DictionaryTab tab; // shown first
 
   @override
@@ -83,7 +85,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           TabBarView(
             children: [
               page(_lane(context)),
-              page(SalmoneView(entries: _salmone)),
+              page(SalmoneView(entries: _salmone, marked: widget.markedSalmone)),
             ],
           ),
         ),
@@ -119,16 +121,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                         );
                       }
                       final (id, _, html) = e.segments[i - 1];
-                      final marked = widget.marked.contains(id);
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: marked ? const EdgeInsets.all(8) : EdgeInsets.zero,
-                        decoration: marked
-                            ? BoxDecoration(
-                                color: accent.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(6),
-                              )
-                            : null,
+                      return MarkedPassage(
+                        marked: widget.marked.contains(id),
                         child: Text.rich(laneSpan(html, text, labelColor: accent), textDirection: TextDirection.ltr),
                       );
                     },
