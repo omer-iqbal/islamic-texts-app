@@ -7,13 +7,14 @@ Stores each Tanzil translation file verbatim, one row per ayah (decided
             license_status, license_note, source_url, source_updated, attribution)
     edition_name(edition_id, language, name, author)   the header's Name and Translator (en)
     translation_text(edition_id, surah_no, ayah_no, text)
-    commentary                                          created empty (translators' notes, tafsir: later)
-Only editions of kind 'translation' are deleted and rewritten.
+    commentary                                          created if missing (notes: 13_corpus_editions.py)
+Only the editions from Tanzil.net are deleted and rewritten.
 
 Reads
     data/raw/tanzil/<lang>.<name>.xml       every Tanzil translation file
-    data/overrides/translations.csv         licence per translation (yours to edit);
-                                            a file without a row here stops the run
+    data/overrides/translations.csv         licence per translation (yours to edit), rows with
+                                            source 'tanzil'; a file without a row here stops the
+                                            run; a name given here replaces the header's
     output/content/content.sqlite           ayah keys (built by 01)
 
 Checks (any failure: exit code 1, nothing written)
@@ -47,7 +48,8 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 
 SCRIPT = "08_translations_import.py"
-VERSION = "2.0"
+VERSION = "2.1"
+SOURCE = "Tanzil.net"  # edition.source of every edition this script owns
 
 TANZIL_DIR = Path("tanzil")
 FILE_NAME = re.compile(r"^([a-z]{2,3})\.([a-z0-9_]+)\.xml$")
@@ -91,7 +93,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     keys = {(s, a) for s, a in con.execute("SELECT surah_no, ayah_no FROM ayah")}
     con.close()
-    licenses = load_licenses(license_file)
+    licenses = {i: r for i, r in load_licenses(license_file).items() if r.get("source", "tanzil") == "tanzil"}
 
     errors: list[str] = []
     stats: dict[str, Counter] = {}
@@ -128,11 +130,12 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
         c["texts with angle brackets or braces"] = sum(1 for _, _, t in rows if re.search(r"[<>{}]", t))
         lic = licenses[tid]
         translations.append((
-            tid, "translation", lang, "rtl" if lang in RTL_LANGUAGES else "ltr", "Tanzil.net",
+            tid, "translation", lang, "rtl" if lang in RTL_LANGUAGES else "ltr", SOURCE,
             int(lic["year"]) if lic.get("year") else None, lic["license"], lic["license_status"], lic.get("note", ""),
             "https://tanzil.net/trans/" + tid, header.get("Last Update", ""),
-            f"Translation by {header.get('Translator', '')}, from Tanzil.net (https://tanzil.net)"))
-        names.append((tid, "en", header.get("Name") or tid, header.get("Translator", "")))
+            f"Translation by {header.get('Translator', '')}, from Tanzil.net (https://tanzil.net)",
+            None, lic.get("duplicate_of") or None))
+        names.append((tid, "en", lic.get("name") or header.get("Name") or tid, header.get("Translator", "")))
         texts.extend((tid, s, a, t) for s, a, t in rows)
     stale = sorted(set(licenses) - {p.stem for p in files})
     if stale and not partial:
@@ -149,13 +152,13 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
     try:
         if con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'translation'").fetchone()[0]:
             quran_schema.drop_legacy(con, OLD_TABLES)
-        quran_schema.ensure(con, TABLES)
+        recreated = quran_schema.ensure(con, TABLES)
+        if recreated:
+            print(f"  Re-created (new declaration): {', '.join(recreated)}. Run 13 again to refill the corpus editions.")
+        con.execute("BEGIN")
         with con:
-            mine = "SELECT edition_id FROM edition WHERE kind = 'translation'"
-            for t in ("translation_text", "edition_name"):
-                con.execute(f"DELETE FROM {t} WHERE edition_id IN ({mine})")
-            con.execute("DELETE FROM edition WHERE kind = 'translation'")
-            con.executemany("INSERT INTO edition VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", translations)
+            quran_schema.delete_editions(con, SOURCE)
+            con.executemany(quran_schema.INSERT_EDITION, translations)
             con.executemany("INSERT INTO edition_name VALUES (?,?,?,?)", names)
             con.executemany("INSERT INTO translation_text VALUES (?,?,?,?)", texts)
             sources = files + ([license_file] if license_file.exists() else [])

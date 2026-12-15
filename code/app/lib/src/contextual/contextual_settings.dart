@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../notes/translation_choice.dart';
 import '../settings.dart';
 import 'divisions.dart';
 
@@ -91,44 +92,12 @@ class ContextTranslationsControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Settings.of(context);
-    final chosen = s.contextTranslations;
-    final theme = Theme.of(context).textTheme;
-    return FutureBuilder<List<TranslationInfo>>(
-      future: source.translations(),
-      builder: (context, snap) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Translations in the Contextual view', style: theme.titleSmall),
-          Text(
-            chosen.isEmpty ? 'None: the Arabic alone.' : '${chosen.length} shown under each ayah.',
-            style: theme.bodySmall,
-          ),
-          for (final t in snap.data ?? const <TranslationInfo>[])
-            CheckboxListTile(
-              key: ValueKey('context_tr_${t.id}'),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              value: chosen.contains(t.id),
-              title: Text(t.translator),
-              subtitle: Text(_language(t.language)),
-              onChanged: (on) {
-                final all = [for (final x in snap.data!) x.id];
-                final next = {...chosen.where((id) => id != t.id), if (on ?? false) t.id};
-                // Kept in the order of the list, so the view shows them in that order.
-                s.contextTranslations = [
-                  for (final id in all)
-                    if (next.contains(id)) id,
-                ];
-              },
-            ),
-        ],
-      ),
+    return TranslationsRow(
+      title: 'Translations in the Contextual view',
+      translations: source.translations(),
+      chosen: s.contextTranslations,
+      onChanged: (ids) => s.contextTranslations = ids,
+      keyPrefix: 'context_tr',
     );
   }
-
-  static String _language(String code) => switch (code) {
-    'en' => 'English',
-    'ur' => 'Urdu',
-    _ => code,
-  };
 }

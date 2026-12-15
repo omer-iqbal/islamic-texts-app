@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../app.dart';
 import '../content.dart';
 import '../mushaf_choice/edition.dart';
+import '../notes/note_text.dart';
 import '../perf.dart';
 import '../settings.dart';
 import '../surah_art.dart';
@@ -360,12 +362,14 @@ class _UnitPageState extends State<_UnitPage> {
                 basmala: _basmala!,
                 ids: ids,
                 translations: widget.translations,
+                db: widget.source.db,
               ),
             _AyahTile(
               key: _keys.putIfAbsent(index.of(a.surah, a.ayah), GlobalKey.new),
               ayah: a,
               ids: ids,
               translations: widget.translations,
+              db: widget.source.db,
               marked: widget.marked == index.of(a.surah, a.ayah),
               onTap: () => widget.onTap(a),
             ),
@@ -404,12 +408,14 @@ class _AyahTile extends StatelessWidget {
     required this.ayah,
     required this.ids,
     required this.translations,
+    required this.db,
     required this.marked,
     required this.onTap,
   });
   final ContextAyah ayah;
   final List<String> ids;
   final Map<String, TranslationInfo> translations;
+  final DatabaseExecutor db;
   final bool marked;
   final VoidCallback onTap;
 
@@ -449,6 +455,8 @@ class _AyahTile extends StatelessWidget {
               ),
               ..._translationTexts(
                 context,
+                db,
+                ayah,
                 shown,
                 translations,
                 number: ayah.ayah,
@@ -474,11 +482,13 @@ TextStyle _arabicStyle(MushafEdition edition, Settings s, Palette pal) => editio
       )
     : TextStyle(fontFamily: 'Hafs', fontSize: s.arabicSize, height: 1.8, color: pal.ink);
 
-/// The translations [shown] (id, text) under an ayah, each with its
+/// The translations [shown] (id, text) under [ayah], each with its
 /// translator's name when there are several; English ones start with
 /// [number] when given.
 List<Widget> _translationTexts(
   BuildContext context,
+  DatabaseExecutor db,
+  ContextAyah ayah,
   List<(String, String)> shown,
   Map<String, TranslationInfo> translations, {
   int? number,
@@ -500,11 +510,16 @@ List<Widget> _translationTexts(
       if (translations[id]?.language == 'ur')
         UrduText(text, key: ValueKey(keyOf(id)))
       else
-        Text(
-          (translations[id]?.rtl ?? false) || number == null ? text : '$number. $text',
+        TranslationText(
+          text,
           key: ValueKey(keyOf(id)),
-          textDirection: translations[id]?.rtl ?? false ? TextDirection.rtl : TextDirection.ltr,
-          textAlign: align,
+          db: db,
+          editionId: id,
+          surah: ayah.surah,
+          ayah: ayah.ayah,
+          prefix: (translations[id]?.rtl ?? false) || number == null ? '' : '$number. ',
+          rtl: translations[id]?.rtl ?? false,
+          align: align,
           style: TextStyle(fontSize: 16 * s.englishScale, height: 1.5, color: pal.ink),
         ),
     ],
@@ -515,10 +530,11 @@ List<Widget> _translationTexts(
 /// at-Tawbah): 1:1's words, centred, without its ayah number, and its
 /// translations. Not an ayah of the surah, so not tappable.
 class _Basmala extends StatelessWidget {
-  const _Basmala({super.key, required this.basmala, required this.ids, required this.translations});
+  const _Basmala({super.key, required this.basmala, required this.ids, required this.translations, required this.db});
   final ContextAyah basmala;
   final List<String> ids;
   final Map<String, TranslationInfo> translations;
+  final DatabaseExecutor db;
 
   @override
   Widget build(BuildContext context) {
@@ -539,6 +555,8 @@ class _Basmala extends StatelessWidget {
           ),
           ..._translationTexts(
             context,
+            db,
+            basmala,
             shown,
             translations,
             keyOf: (id) => 'cx_basmala_tr_$id',

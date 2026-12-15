@@ -27,7 +27,14 @@ Future<Database> makeDb() async {
     'CREATE TABLE mushaf_word (mushaf_id TEXT, word_id INT, page INT, line INT, text TEXT, glyph TEXT, '
     'PRIMARY KEY (mushaf_id, word_id))',
   );
-  await db.execute('CREATE TABLE edition (edition_id TEXT, kind TEXT, language TEXT, direction TEXT)');
+  await db.execute(
+    'CREATE TABLE edition (edition_id TEXT, kind TEXT, language TEXT, direction TEXT, notes_edition_id TEXT, '
+    'duplicate_of TEXT)',
+  );
+  await db.execute(
+    'CREATE TABLE commentary (edition_id TEXT, seq INT, parent_seq INT, first_word_id INT, last_word_id INT, '
+    'kind TEXT, note_no TEXT, text TEXT)',
+  );
   await db.execute('CREATE TABLE edition_name (edition_id TEXT, language TEXT, name TEXT, author TEXT)');
   await db.execute('CREATE TABLE translation_text (edition_id TEXT, surah_no INT, ayah_no INT, text TEXT)');
   await db.execute('CREATE TABLE division (division_id TEXT, name TEXT, mushaf_id TEXT, source TEXT, sort INT)');
@@ -480,7 +487,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('division_other')));
       await tester.pumpAndSettle();
       expect(settings.divisionId, 'other');
-      // Translations: add one, then clear all; kept in list order.
+      // Translations: open the list, add one, then clear all; kept in list order.
+      await tester.tap(find.byKey(const ValueKey('context_tr_list')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('context_tr_en.pickthall')));
       await tester.pumpAndSettle();
       expect(settings.contextTranslations, ['en.pickthall', 'en.sahih']);

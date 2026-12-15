@@ -106,14 +106,17 @@ TABLES: dict[str, list[str]] = {
     kind           TEXT NOT NULL CHECK (kind IN ('translation', 'commentary', 'tafsir')),
     language       TEXT NOT NULL,      -- of the text: en, ur, ...
     direction      TEXT NOT NULL CHECK (direction IN ('ltr', 'rtl')),
-    source         TEXT NOT NULL,      -- where the text comes from: 'Tanzil.net'
-    year           INTEGER,            -- first published
+    source         TEXT NOT NULL,      -- where the text comes from: 'Tanzil.net' (08), 'islamitexts-corpus' (13)
+    year           INTEGER,            -- of this edition, when known
     license        TEXT NOT NULL,
-    license_status TEXT NOT NULL,      -- recorded, to_verify, ... (data/overrides/translations.csv)
+    license_status TEXT NOT NULL,      -- recorded, to_verify, private_only (data/overrides/translations.csv)
     license_note   TEXT,
     source_url     TEXT NOT NULL,
     source_updated TEXT,
-    attribution    TEXT NOT NULL) WITHOUT ROWID"""],
+    attribution    TEXT NOT NULL,
+    notes_edition_id TEXT REFERENCES edition (edition_id),  -- its note markers point to this edition's notes (NULL: its own)
+    duplicate_of     TEXT REFERENCES edition (edition_id)   -- another copy of this edition's text: the app lists only that
+    ) WITHOUT ROWID"""],
     "edition_name": ["""CREATE TABLE edition_name (
     edition_id TEXT NOT NULL REFERENCES edition (edition_id),
     language   TEXT NOT NULL,          -- of the name
@@ -124,7 +127,7 @@ TABLES: dict[str, list[str]] = {
     edition_id TEXT NOT NULL REFERENCES edition (edition_id),
     surah_no   INTEGER NOT NULL,
     ayah_no    INTEGER NOT NULL,
-    text       TEXT NOT NULL,          -- verbatim; numbered notes will be inline markers into commentary
+    text       TEXT NOT NULL,          -- verbatim; a numbered note's marker is [^N], N = commentary.note_no
     PRIMARY KEY (edition_id, surah_no, ayah_no),
     FOREIGN KEY (surah_no, ayah_no) REFERENCES ayah (surah_no, ayah_no)) WITHOUT ROWID"""],
     "commentary": ["""CREATE TABLE commentary (
@@ -134,13 +137,29 @@ TABLES: dict[str, list[str]] = {
     first_word_id INTEGER REFERENCES word (word_id),  -- the anchor, if the piece is about specific text
     last_word_id  INTEGER REFERENCES word (word_id),
     kind          TEXT NOT NULL CHECK (kind IN ('opening', 'explanation', 'question', 'answer', 'digression',
-                                                'closing')),
-    note_no       INTEGER,             -- numbered notes: the number the translation's marker points to
-    text          TEXT NOT NULL,
+                                                'closing', 'note')),
+    note_no       TEXT,                -- numbered notes: the number as printed ('45', '25a', '2122-A'), as in the marker
+    text          TEXT NOT NULL,       -- paragraphs separated by a newline
     PRIMARY KEY (edition_id, seq),
     FOREIGN KEY (edition_id, parent_seq) REFERENCES commentary (edition_id, seq)) WITHOUT ROWID""",
                    "CREATE INDEX commentary_anchor ON commentary (edition_id, first_word_id)"],
 }
+
+
+INSERT_EDITION = ("INSERT INTO edition (edition_id, kind, language, direction, source, year, license, license_status, "
+                  "license_note, source_url, source_updated, attribution, notes_edition_id, duplicate_of) "
+                  "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+
+
+def delete_editions(con: sqlite3.Connection, source: str) -> None:
+    """Deletes the editions from [source] with their names, texts and notes, and the rows of
+    editions that are gone (ensure() re-created the edition table empty). Call inside a
+    transaction; other editions may point at these, so foreign keys are checked at its end."""
+    con.execute("PRAGMA defer_foreign_keys = ON")
+    for t in ("commentary", "translation_text", "edition_name"):
+        con.execute(f"DELETE FROM {t} WHERE edition_id NOT IN (SELECT edition_id FROM edition WHERE source <> ?)",
+                    (source,))
+    con.execute("DELETE FROM edition WHERE source = ?", (source,))
 
 
 def _norm(sql: str) -> str:

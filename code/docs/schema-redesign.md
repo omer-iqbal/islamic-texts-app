@@ -51,7 +51,8 @@ division_unit (division_id, seq, first_surah_no, first_ayah_no, last_surah_no, l
               PK (division_id, seq)
 division_unit_name (division_id, seq, language, name)
 
-edition       (edition_id PK, kind: translation | commentary | tafsir, language, source, year)
+edition       (edition_id PK, kind: translation | commentary | tafsir, language, source, year,
+              notes_edition_id, duplicate_of)
 edition_name  (edition_id, language, name, author)
 translation_text (edition_id, surah_no, ayah_no, text)       PK (edition_id, surah_no, ayah_no)
 commentary       (edition_id, seq, parent_seq, first_word_id, last_word_id, kind, note_no, text)
@@ -126,8 +127,8 @@ marker) or a range of ayahs.
 | `seq` | The author's reading order across the whole work. All pieces by `seq` give the work as written. |
 | `parent_seq` | Nesting: a passage holds its ayah discussions; an ayah discussion holds its word notes, questions and digressions. |
 | `first_word_id`, `last_word_id` | The anchor, set only when a piece is about specific text. A piece without one is about the same text as its nearest anchored parent. |
-| `kind` | opening, explanation, question, answer, digression or closing. The app can label pieces and fold long digressions. |
-| `note_no` | Set for numbered notes (Yusuf Ali, Urdu), which the markers in `translation_text` point to. |
+| `kind` | opening, explanation, question, answer, digression, closing, or note (a translator's numbered note). The app can label pieces and fold long digressions. |
+| `note_no` | Set for numbered notes (Yusuf Ali, Urdu), as printed (text: '25a', '2122-A'), which the markers in `translation_text` point to. |
 
 Example, al-Fatiha 1-3:
 
@@ -187,7 +188,8 @@ half-moved schema. The phone check (`check.ps1 -Phone`) runs once at the end.
 | `01_text_import.py` | `surah`, `surah_name`, `ayah`, `word` |
 | `03_qac_morphology.py` | `morph`, `word_root` (by `word_id`), `lemma`, `root`, `qac_label` |
 | `07_lane_links.py` | `lane_word_link` (by `word_id`), `lane_root_link`, `lane_passage_ref` |
-| `08_translations_import.py` | `edition`, `edition_name`, `translation_text` (kind translation); creates `commentary` empty |
+| `08_translations_import.py` | `edition`, `edition_name`, `translation_text` of the Tanzil translations |
+| `13_corpus_editions.py` | the same three for the corpus translations, and their notes in `commentary` |
 | `10_layout.py` | `mushaf` / `mushaf_name` row `madinah`, its `mushaf_word` and `mushaf_line` rows |
 | `11_divisions.py` | divisions `ruku` (all mushafs), `madinah_juz`, `madinah_hizb_quarter` (from Tanzil's metadata), and any scholar divisions in `data/overrides/divisions/` |
 | `12_indopak_layout.py` | `mushaf` / `mushaf_name` row `indopak`, its `mushaf_word` and `mushaf_line` rows, division `indopak_juz` |
@@ -198,7 +200,7 @@ half-moved schema. The phone check (`check.ps1 -Phone`) runs once at the end.
   only its own rows (its mushaf, its divisions, its editions), so the scripts
   can run in any order after 01, as long as 10 runs before 11 and 11 before
   12 (the IndoPak paras are checked against the Madinah juz).
-- **Order of a full run:** 01, 02, 03, 07, 08, 10, 11, 12, h02, `app_bundle.py`.
+- **Order of a full run:** 01, 02, 03, 07, 08, 10, 11, 12, 13, h02, `app_bundle.py`.
   (05 and h01 read none of these tables.)
 - **Pipeline-only columns.** `word.text` (the KFGQPC Hafs text the analysis is
   checked against) and `word.text_norm`, `ayah.text_tanzil` and
@@ -308,3 +310,6 @@ Phase 5 is built. As built:
   and the study plans' saved translations need nothing.
 - Checked against the run before: all 37,416 translation_text rows and the
   6 translations' metadata: all equal.
+
+`commentary` holds the notes of the corpus editions since 2026-12-15 (script
+13): see `translation-editions.md`.

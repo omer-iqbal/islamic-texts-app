@@ -1,0 +1,285 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/content.dart';
+import 'package:mushaf_study/src/contextual/contextual_screen.dart';
+import 'package:mushaf_study/src/contextual/divisions.dart';
+import 'package:mushaf_study/src/notes/editions.dart';
+import 'package:mushaf_study/src/notes/note_text.dart';
+import 'package:mushaf_study/src/settings.dart';
+import 'package:mushaf_study/src/verse.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'mushaf_choice_test.dart' as base;
+
+/// The small mushaf of mushaf_choice_test (1:1, 1:2, 2:1) with editions:
+/// A1 has notes, A2 (the same author) points to A1's notes, A3 is a copy of
+/// A1, B has none.
+Future<Database> makeDb() async {
+  final db = await base.makeDb();
+  await db.execute('CREATE TABLE division_unit_name (division_id TEXT, seq INT, language TEXT, name TEXT)');
+  final b = db.batch();
+  for (final (id, name, author, notes, copyOf) in [
+    ('en.a1', 'Noted', 'Author A', null, null),
+    ('en.a2', 'Plain', 'Author A', 'en.a1', null),
+    ('en.a3', 'Copy', 'Author A', null, 'en.a1'),
+    ('en.b', 'Bee', 'Author B', null, null),
+  ]) {
+    b.insert('edition', {
+      'edition_id': id,
+      'kind': 'translation',
+      'language': 'en',
+      'direction': 'ltr',
+      'notes_edition_id': notes,
+      'duplicate_of': copyOf,
+    });
+    b.insert('edition_name', {'edition_id': id, 'language': 'en', 'name': name, 'author': author});
+  }
+  for (final (id, s, a, text) in [
+    ('en.a1', 1, 1, 'one[^1] two.[^1-A]'),
+    ('en.a1', 1, 2, 'three[^1]'),
+    ('en.a1', 2, 1, 'four[^1]'),
+    ('en.a2', 1, 1, 'uno'),
+    ('en.a2', 1, 2, 'due[^1]'),
+    ('en.a2', 2, 1, 'tre[^9]'),
+    ('en.a3', 1, 1, 'copy'),
+    ('en.b', 1, 1, 'bee 1:1'),
+    ('en.b', 2, 1, 'bee 2:1'),
+  ]) {
+    b.insert('translation_text', {'edition_id': id, 'surah_no': s, 'ayah_no': a, 'text': text});
+  }
+  // words 1-2 are 1:1, 3-4 are 1:2, 5-7 are 2:1
+  for (final (seq, f, l, no, text) in [
+    (1, 1, 2, '1', 'first *great* note\nits second paragraph'),
+    (2, 3, 4, '1', 'note of 1:2'),
+    (3, 5, 7, '1', 'note of 2:1'),
+  ]) {
+    b.insert('commentary', {
+      'edition_id': 'en.a1',
+      'seq': seq,
+      'first_word_id': f,
+      'last_word_id': l,
+      'kind': 'note',
+      'note_no': no,
+      'text': text,
+    });
+  }
+  await b.commit(noResult: true);
+  return db;
+}
+
+void main() {
+  late Database db;
+  late Settings settings;
+  late Content content;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    settings = await Settings.load();
+    db = await makeDb();
+    content = await Content.forTest(db, await SharedPreferences.getInstance(), base.surahs);
+  });
+  tearDown(() => db.close());
+
+  Finder marker(String edition, String ayah, String number) => find.byKey(ValueKey('note_${edition}_${ayah}_$number'));
+
+  Future<void> pumpVerse(WidgetTester tester, int surah, int ayah) async {
+    tester.view.physicalSize = const Size(500, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      SettingsScope(
+        settings: settings,
+        child: MaterialApp(
+          theme: themeFor(Palette.light, Brightness.light),
+          builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+          home: VerseScreen(content: content, surah: surah, ayah: ayah),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  group('data', () {
+    test('a copy is not listed; an author with two editions is named with the edition', () async {
+      expect(
+        [for (final t in await content.translations()) (t.id, t.translator, t.hasNotes)],
+        [('en.a1', 'Author A · Noted', true), ('en.a2', 'Author A · Plain', true), ('en.b', 'Author B', false)],
+      );
+    });
+
+    test('a note: its own ayah first, then the surah, in the edition that has the notes', () async {
+      expect((await loadNote(db, 'en.a1', 1, 1, '1'))!.text, startsWith('first'));
+      expect((await loadNote(db, 'en.a1', 1, 2, '1'))!.text, 'note of 1:2');
+      final other = (await loadNote(db, 'en.a2', 2, 1, '1'))!;
+      expect((other.text, other.edition, other.surah, other.ayah), ('note of 2:1', 'Noted', 2, 1));
+      await db.delete('commentary', where: 'seq = 2');
+      expect((await loadNote(db, 'en.a1', 1, 2, '1'))!.ayah, 1, reason: 'the same number elsewhere in the surah');
+      expect(await loadNote(db, 'en.a1', 1, 1, '1-A'), isNull);
+      expect(await loadNote(db, 'en.b', 1, 1, '1'), isNull);
+    });
+
+    test('markers', () {
+      expect([for (final m in noteMarker.allMatches('a[^1] b[^25a][^2122-A] [x] ^3')) m[1]], ['1', '25a', '2122-A']);
+    });
+  });
+
+  group('Verse screen', () {
+    testWidgets('a tap on a marker opens its note', (tester) async {
+      settings.verseTranslations = ['en.a1'];
+      await pumpVerse(tester, 1, 1);
+      expect(find.textContaining('[^'), findsNothing, reason: 'markers are drawn as numbers');
+      await tester.tap(marker('en.a1', '1:1', '1'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('note_sheet')), findsOneWidget);
+      expect(find.text('Note 1  ·  1:1'), findsOneWidget);
+      expect(find.text('Author A · Noted'), findsWidgets);
+      expect(find.text('first great note'), findsOneWidget, reason: 'emphasis is italic, without its stars');
+      expect(find.text('its second paragraph'), findsOneWidget);
+    });
+
+    testWidgets('a marker whose note the source lacks says so', (tester) async {
+      settings.verseTranslations = ['en.a1'];
+      await pumpVerse(tester, 1, 1);
+      await tester.tap(marker('en.a1', '1:1', '1-A'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('This note is missing'), findsOneWidget);
+    });
+
+    testWidgets('a marker is no wider than its number needs and does not make its line taller', (tester) async {
+      settings.verseTranslations = ['en.a1', 'en.b'];
+      await pumpVerse(tester, 2, 1);
+      final box = tester.getSize(marker('en.a1', '2:1', '1'));
+      expect(box.width, inInclusiveRange(16, 30));
+      final noted = tester.getSize(find.ancestor(of: marker('en.a1', '2:1', '1'), matching: find.byType(RichText)));
+      expect(noted.height, tester.getSize(find.text('bee 2:1')).height);
+    });
+
+    testWidgets('the reader chooses the translations from the app bar; the choice is kept', (tester) async {
+      settings.verseTranslations = ['en.b'];
+      await pumpVerse(tester, 1, 1);
+      expect(find.text('bee 1:1'), findsOneWidget);
+      expect(find.text('uno'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('verse_translations')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('verse_tr_en.a3')), findsNothing, reason: 'a copy is not offered');
+      await tester.tap(find.byKey(const ValueKey('verse_tr_en.a2')));
+      await tester.pumpAndSettle();
+      expect(settings.verseTranslations, ['en.a2', 'en.b']);
+      expect(find.text('uno'), findsOneWidget);
+      expect((await Settings.load()).verseTranslations, ['en.a2', 'en.b']);
+    });
+
+    test('by default, the translations shown before the corpus editions came', () {
+      expect(settings.verseTranslations, Settings.verseTranslationsDefault);
+    });
+  });
+
+  testWidgets('Settings has a row for each screen, which opens its list', (tester) async {
+    tester.view.physicalSize = const Size(500, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(await base.app(settings, SettingsScreen(content: content)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('verse_tr_list')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('verse_tr_en.a1')));
+    await tester.pumpAndSettle();
+    expect(settings.verseTranslations, ['en.a1']);
+    expect(settings.contextTranslations, ['en.sahih'], reason: 'the two choices are separate');
+  });
+
+  testWidgets('the Contextual view: a marker opens its note, the rest of the ayah its verse', (tester) async {
+    final source = SqlContextSource(db, base.surahs);
+    final verses = <(int, int)>[];
+    tester.view.physicalSize = const Size(500, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final division = (await source.divisions()).first;
+    await tester.pumpWidget(
+      SettingsScope(
+        settings: settings,
+        child: MaterialApp(
+          theme: themeFor(Palette.light, Brightness.light),
+          builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+          home: ContextualScreen(
+            source: source,
+            division: division,
+            unit: 1,
+            translations: const ['en.a2'],
+            onUnit: (_) {},
+            openVerse: (context, s, a, d) async {
+              verses.add((s, a));
+              return null;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(marker('en.a2', '1:2', '1'));
+    await tester.pumpAndSettle();
+    expect(find.text('note of 1:2'), findsOneWidget);
+    expect(verses, isEmpty);
+    await tester.tapAt(const Offset(250, 20)); // above the sheet: closes it
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cx_arabic_1:2')));
+    await tester.pumpAndSettle();
+    expect(verses, [(1, 2)]);
+  });
+
+  // The real content database, if app_bundle.py has built it.
+  const asset = 'assets/content.sqlite';
+  group('real data', skip: File(asset).existsSync() ? null : 'run app_bundle.py first: $asset is missing', () {
+    late Database real;
+    setUpAll(() async {
+      real = await databaseFactoryFfiNoIsolate.openDatabase(
+        File(asset).absolute.path,
+        options: OpenDatabaseOptions(readOnly: true),
+      );
+    });
+    tearDownAll(() => real.close());
+
+    test('18 translations to choose from: 6 from Tanzil, 12 of the corpus (3 are copies)', () async {
+      final ts = await loadTranslations(real);
+      expect(ts.length, 18);
+      expect({for (final t in ts) t.translator}.length, 18, reason: 'every name is different');
+      expect(
+        [
+          for (final t in ts)
+            if (t.hasNotes) t.id,
+        ],
+        [
+          'en.m-asad-message-2003',
+          'en.maududi-meaning-quran',
+          'en.maududi-towards-understanding-quran',
+          'en.pickthall-meaning-1930',
+          'en.yusuf-ali-commentary-1938',
+        ],
+      );
+      expect(ts.map((t) => t.id), containsAll(Settings.verseTranslationsDefault));
+    });
+
+    test('every marker opens a note, but the 38 the sources lack', () async {
+      final missing = <String, int>{};
+      for (final t in await loadTranslations(real)) {
+        if (!t.hasNotes) continue;
+        final rows = await real.rawQuery(
+          "SELECT surah_no, ayah_no, text FROM translation_text WHERE edition_id = ? AND text LIKE '%[^%' "
+          'AND surah_no IN (2, 12, 18, 28, 41, 48, 71, 114)',
+          [t.id],
+        );
+        for (final r in rows) {
+          for (final m in noteMarker.allMatches(r['text'] as String)) {
+            final note = await loadNote(real, t.id, r['surah_no'] as int, r['ayah_no'] as int, m[1]!);
+            if (note == null) missing.update(t.id, (n) => n + 1, ifAbsent: () => 1);
+          }
+        }
+      }
+      // The report of script 13 lists them: in these surahs, 10 of Yusuf Ali's 33 and 2 of Maududi's 5.
+      expect(missing, {'en.maududi-meaning-quran': 2, 'en.yusuf-ali-commentary-1938': 10});
+    });
+  });
+}

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'mushaf_choice/edition.dart';
+import 'notes/editions.dart';
 import 'perf.dart';
 
 class Surah {
@@ -380,7 +381,12 @@ class Content {
     return r.isEmpty ? 0 : r.first['page'] as int? ?? 0;
   }
 
-  /// One ayah in the script of [edition] (default: the reader's mushaf), with its page in that mushaf.
+  Future<List<TranslationInfo>>? _translations;
+
+  /// The translations a reader can choose (notes/editions.dart), read once.
+  Future<List<TranslationInfo>> translations() => _translations ??= loadTranslations(db);
+
+  /// One ayah, with every translation of it, in the script of [edition] (default: the reader's mushaf), with its page in that mushaf.
   Future<VerseData> verse(int surah, int ayah, [MushafEdition? edition]) async {
     final e = edition ?? this.edition;
     final words = [
@@ -391,21 +397,18 @@ class Content {
       ))
         VerseWord('$surah:$ayah:${r['word_position']}', r['text'] as String, r['kind'] == 'ayah_end'),
     ];
-    final translations = [
+    final infos = await this.translations();
+    final texts = {
       for (final r in await db.rawQuery(
-        'SELECT e.edition_id, n.author, e.language, e.direction, x.text FROM edition e '
-        "JOIN edition_name n ON n.edition_id = e.edition_id AND n.language = 'en' "
-        'JOIN translation_text x ON x.edition_id = e.edition_id AND x.surah_no = ? AND x.ayah_no = ? '
-        "WHERE e.kind = 'translation' ORDER BY e.language = 'en' DESC, e.edition_id",
-        [surah, ayah],
+        'SELECT edition_id, text FROM translation_text WHERE surah_no = ? AND ayah_no = ? '
+        "AND edition_id IN (${List.filled(infos.length, '?').join(',')})",
+        [surah, ayah, for (final t in infos) t.id],
       ))
-        VerseTranslation(
-          r['edition_id'] as String,
-          r['author'] as String,
-          r['language'] as String,
-          r['direction'] == 'rtl',
-          r['text'] as String,
-        ),
+        r['edition_id'] as String: r['text'] as String,
+    };
+    final translations = [
+      for (final t in infos)
+        if (texts[t.id] case final text?) VerseTranslation(t.id, t.translator, t.language, t.rtl, text),
     ];
     return VerseData(surah, ayah, await pageOfAyah(surah, ayah, e), words, translations, edition: e);
   }

@@ -2,7 +2,10 @@ import 'package:sqflite/sqflite.dart';
 
 import '../content.dart';
 import '../mushaf_choice/edition.dart';
+import '../notes/editions.dart';
 import '../verse.dart';
+
+export '../notes/editions.dart' show TranslationInfo;
 
 /// Divisions of the Quran into reading units, for the Contextual reading
 /// view (code/docs/contextual-reading.md). A division is data: the tables
@@ -73,12 +76,6 @@ bool basmalaBefore(int surah) => surah != 1 && surah != 9;
   return seq == null ? null : (key.substring(0, colon), seq);
 }
 
-class TranslationInfo {
-  const TranslationInfo(this.id, this.translator, this.language, this.rtl);
-  final String id, translator, language;
-  final bool rtl;
-}
-
 /// One ayah as the Contextual view shows it: its words, the end-of-ayah
 /// mark, and the chosen translations by translation id. [edition] is the
 /// mushaf whose script the words are in (and so the font that draws them).
@@ -102,6 +99,9 @@ class ContextAyah {
 /// What the Contextual view reads. [SqlContextSource] reads content.sqlite.
 abstract class ContextSource {
   List<Surah> get surahs;
+
+  /// content.sqlite, where a translation's note markers find their notes.
+  DatabaseExecutor get db;
   AyahIndex get index;
   Future<List<Division>> divisions();
   Future<List<TranslationInfo>> translations();
@@ -127,6 +127,7 @@ abstract class ContextSource {
 
 class SqlContextSource implements ContextSource {
   SqlContextSource(this.db, this.surahs);
+  @override
   final DatabaseExecutor db;
   @override
   final List<Surah> surahs;
@@ -170,21 +171,7 @@ class SqlContextSource implements ContextSource {
   }();
 
   @override
-  Future<List<TranslationInfo>> translations() => _translations ??= _loadTranslations();
-
-  Future<List<TranslationInfo>> _loadTranslations() async => [
-    for (final r in await db.rawQuery(
-      'SELECT e.edition_id, n.author, e.language, e.direction FROM edition e '
-      "JOIN edition_name n ON n.edition_id = e.edition_id AND n.language = 'en' "
-      "WHERE e.kind = 'translation' ORDER BY e.language = 'en' DESC, e.edition_id",
-    ))
-      TranslationInfo(
-        r['edition_id'] as String,
-        r['author'] as String,
-        r['language'] as String,
-        r['direction'] == 'rtl',
-      ),
-  ];
+  Future<List<TranslationInfo>> translations() => _translations ??= loadTranslations(db);
 
   /// SQL for the ayahs [first]..[last] of a unit, with its arguments.
   (String, List<Object>) _range(int first, int last) {

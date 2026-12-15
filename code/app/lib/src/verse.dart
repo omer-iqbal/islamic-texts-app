@@ -4,13 +4,16 @@ import 'app.dart';
 import 'arabic.dart';
 import 'content.dart';
 import 'mushaf_choice/edition.dart';
+import 'notes/note_text.dart';
+import 'notes/translation_choice.dart';
 import 'perf.dart';
 import 'settings.dart';
 import 'urdu.dart';
 import 'word.dart';
 
 /// Verse screen (plan section 2): the verse in Arabic, each word tappable,
-/// then the translations. Swipe for the next or previous verse (the next
+/// then the translations chosen for this screen, whose note markers open the
+/// notes. Swipe for the next or previous verse (the next
 /// comes from the left, as pages do). X closes back to the page. The Arabic
 /// is in the script of [edition] (default: the reader's mushaf).
 class VerseScreen extends StatefulWidget {
@@ -82,7 +85,7 @@ class _VerseScreenState extends State<VerseScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: Text('${s.nameLatin} $surah:$ayah', textDirection: TextDirection.ltr),
-        actions: [textSizeAction(context), ...closeAction(context)],
+        actions: [verseTranslationsAction(context, widget.content), textSizeAction(context), ...closeAction(context)],
       ),
       body: Column(
         children: [
@@ -199,7 +202,7 @@ class _VerseBodyState extends State<_VerseBody> {
           ],
         ),
         const Divider(height: 32),
-        for (final t in d.translations) ...[
+        for (final t in d.translations.where((t) => size.verseTranslations.contains(t.id))) ...[
           Text(
             t.translator,
             textDirection: TextDirection.ltr,
@@ -209,9 +212,13 @@ class _VerseBodyState extends State<_VerseBody> {
           if (t.language == 'ur')
             UrduText(t.text)
           else
-            Text(
+            TranslationText(
               t.text,
-              textDirection: t.rtl ? TextDirection.rtl : TextDirection.ltr,
+              db: widget.content.db,
+              editionId: t.id,
+              surah: d.surah,
+              ayah: d.ayah,
+              rtl: t.rtl,
               style: TextStyle(fontSize: (t.rtl ? 18 : 16) * size.englishScale, height: 1.5),
             ),
           const SizedBox(height: 18),

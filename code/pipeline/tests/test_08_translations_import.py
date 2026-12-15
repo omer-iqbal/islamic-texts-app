@@ -81,7 +81,7 @@ class SampleRun(unittest.TestCase):
         self.assertEqual(row, ("translation", "ur", "rtl", "en", "Abul A'ala Maududi", "Non-commercial use only",
                                "recorded", "November 15, 2010"))
         self.assertEqual(self.q("SELECT license_status FROM edition WHERE edition_id = 'en.yusufali'"),
-                         [("to_verify",)])
+                         [("recorded",)])
         self.assertEqual(self.q("SELECT count(*) FROM edition_name WHERE name = ''"), [(0,)])
 
     def test_tables_declared(self):
@@ -105,23 +105,44 @@ class SampleRun(unittest.TestCase):
 
 
 class Rerun(unittest.TestCase):
-    def test_rewrites_only_translations(self):
+    def test_rewrites_only_the_tanzil_editions(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             build(out)
             self.assertEqual(run08(common.SAMPLES_DIR, out)[0], 0)
             with sqlite3.connect(out / "content.sqlite") as con:  # an edition another script would own
-                con.execute("INSERT INTO edition VALUES ('en.notes', 'commentary', 'en', 'ltr', 'test', NULL, 'x', "
-                            "'recorded', NULL, 'x', NULL, 'x')")
-                con.execute("INSERT INTO commentary VALUES ('en.notes', 1, NULL, 1, 1, 'explanation', 1, 'note')")
+                con.execute("INSERT INTO edition VALUES ('en.notes', 'translation', 'en', 'ltr', 'test', NULL, 'x', "
+                            "'recorded', NULL, 'x', NULL, 'x', NULL, 'en.yusufali')")
+                con.execute("INSERT INTO commentary VALUES ('en.notes', 1, NULL, 1, 1, 'note', '25a', 'note')")
             con.close()
             self.assertEqual(run08(common.SAMPLES_DIR, out)[0], 0)
             con = sqlite3.connect(out / "content.sqlite")
             try:
-                self.assertEqual(con.execute("SELECT kind, count(*) FROM edition GROUP BY kind").fetchall(),
-                                 [("commentary", 1), ("translation", 6)])
+                self.assertEqual(con.execute("SELECT source, count(*) FROM edition GROUP BY source").fetchall(),
+                                 [("Tanzil.net", 6), ("test", 1)])
+                self.assertEqual(con.execute("PRAGMA foreign_key_check").fetchall(), [])
                 self.assertEqual(con.execute("SELECT count(*) FROM commentary").fetchone(), (1,))
                 self.assertEqual(con.execute("SELECT count(*) FROM translation_text").fetchone(), (6 * 293,))
+            finally:
+                con.close()
+
+
+    def test_rebuilds_after_the_edition_table_changed(self):
+        """A new declaration of edition empties it; the texts and names left behind are replaced."""
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            build(out)
+            self.assertEqual(run08(common.SAMPLES_DIR, out)[0], 0)
+            with sqlite3.connect(out / "content.sqlite") as con:
+                con.execute("ALTER TABLE edition ADD COLUMN old TEXT")
+            con.close()
+            code, text = run08(common.SAMPLES_DIR, out)
+            self.assertEqual(code, 0)
+            self.assertIn("Run 13 again", text)
+            con = sqlite3.connect(out / "content.sqlite")
+            try:
+                self.assertEqual(con.execute("SELECT count(*) FROM translation_text").fetchone(), (6 * 293,))
+                self.assertEqual(con.execute("PRAGMA foreign_key_check").fetchall(), [])
             finally:
                 con.close()
 

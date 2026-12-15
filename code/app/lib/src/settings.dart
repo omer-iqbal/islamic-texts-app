@@ -7,6 +7,7 @@ import 'contextual/contextual_settings.dart';
 import 'contextual/divisions.dart';
 import 'mushaf_choice/chooser.dart';
 import 'mushaf_choice/edition.dart';
+import 'notes/translation_choice.dart';
 
 /// The reader's settings (plan section 9.1): theme and two text sizes,
 /// kept in shared preferences. Screens read them with [Settings.of], so a
@@ -61,6 +62,16 @@ class Settings extends ChangeNotifier {
   List<String> get contextTranslations => _prefs.getStringList('context_translations') ?? const ['en.sahih'];
   set contextTranslations(List<String> ids) {
     _prefs.setStringList('context_translations', ids);
+    notifyListeners();
+  }
+
+  /// Translation ids shown on the Verse screen; may be empty.
+  static const verseTranslationsDefault = [
+    'en.pickthall', 'en.sahih', 'en.wahiduddin', 'en.yusufali', 'ur.jalandhry', 'ur.maududi', //
+  ];
+  List<String> get verseTranslations => _prefs.getStringList('verse_translations') ?? verseTranslationsDefault;
+  set verseTranslations(List<String> ids) {
+    _prefs.setStringList('verse_translations', ids);
     notifyListeners();
   }
 
@@ -225,7 +236,10 @@ class SettingsScreen extends StatelessWidget {
             if (source != null)
               SettingsSection(
                 title: 'Translations',
-                children: [ContextTranslationsControl(source: source)],
+                children: [
+                  VerseTranslationsControl(content: content!),
+                  ContextTranslationsControl(source: source),
+                ],
               ),
             SettingsSection(
               title: 'Appearance',

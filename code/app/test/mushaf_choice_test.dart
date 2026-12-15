@@ -37,7 +37,14 @@ Future<Database> makeDb() async {
     'CREATE TABLE division_unit (division_id TEXT, seq INT, first_surah_no INT, first_ayah_no INT, '
     'last_surah_no INT, last_ayah_no INT, PRIMARY KEY (division_id, seq))',
   );
-  await db.execute('CREATE TABLE edition (edition_id TEXT, kind TEXT, language TEXT, direction TEXT)');
+  await db.execute(
+    'CREATE TABLE edition (edition_id TEXT, kind TEXT, language TEXT, direction TEXT, notes_edition_id TEXT, '
+    'duplicate_of TEXT)',
+  );
+  await db.execute(
+    'CREATE TABLE commentary (edition_id TEXT, seq INT, parent_seq INT, first_word_id INT, last_word_id INT, '
+    'kind TEXT, note_no TEXT, text TEXT)',
+  );
   await db.execute('CREATE TABLE edition_name (edition_id TEXT, language TEXT, name TEXT, author TEXT)');
   await db.execute('CREATE TABLE translation_text (edition_id TEXT, surah_no INT, ayah_no INT, text TEXT)');
   final b = db.batch();
