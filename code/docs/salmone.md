@@ -32,6 +32,9 @@ linked by `06_salmone_import.py`; shown beside Lane on the dictionary screen.
   has both the number and the full word, so the number is left out. References by
   number ("see 23t (b)") are written with the word of that article: 6,444 of
   6,832. The other 388 keep the number, because no word or several words have it.
+- Long vowels often carry a sukun (`aAo`, `iyo`, `uwo`), but not always: `aAo`
+  21,617 times, `aA` without it 16,392. This is the source's own spelling and is
+  shown as it is.
 - **The digital text has misprints in its root keys,** often f/q/g or d/l/z
   swapped, and then in the article's headwords too. They were found by the
   alphabetical order of the articles and checked against the English senses. The
@@ -69,3 +72,8 @@ no dictionary, Lane or Salmone: there is no root to look up.
 
 - The licence is the Perseus repository's default (CC BY-SA 4.0); the file itself
   names none. Confirm before any release.
+
+## Phone check
+
+Passed on 2026-12-15 (`check.ps1 -Phone`, Galaxy A16). Salmone was also opened by
+hand from a hadith word (Bukhari 1, root `Eml`) and a Quran word (56:3:2, root `rfE`).
