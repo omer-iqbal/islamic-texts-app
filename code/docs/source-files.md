@@ -57,5 +57,4 @@ layout; "QUL" (Quranic Universal Library, by Tarteel) is the website the
 | `lane_entry_roots.csv` | Lane entries the Perseus source files under another root's key, or that hold two articles: the right root or roots for each, checked against the source key | 07 |
 | `lane_word_overrides.csv` | Quran lemmas (QAC lemma and part of speech) whose Lane passages were decided by hand: the passages in order, or none for the whole entry; checked against the lemma's root | 07 |
 | `salmone_entry_roots.csv` | Salmone articles the digital text files under a misprinted or wrong root: the right root, or the passages another root owns; checked against the source key | 06 |
-| `salmone_entry_roots.csv` | Salmone articles the digital text files under a misprinted or wrong root: the right root, or the passages another root owns; checked against the source key | 06 |
 | `indopak_layout_fixes.csv` | Lines of the QUL IndoPak layout that are wrong: the fix, and the raw value it replaces. Empty since the switch to the Qudratullah layout (2026-12-14) | 12 |
