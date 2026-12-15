@@ -10,4 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-16 | Salmone's own entry on the Word page (side session): committed; phone check still to do, waiting for the phone to be connected | none until then (phone not held) |
+| 2026-12-16 | Salmone's own entry on the Word page (side session): committed; phone check running | phone |
