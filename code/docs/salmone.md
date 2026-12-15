@@ -86,7 +86,7 @@ their tests share the same cases.
 | of_verb: no entry of its own, so its verb's, with a note | 2.4% | 2.4% |
 | override: `data/overrides/salmone_word_links.csv` | 0.1% | 0.2% |
 | only phrases | 0.1% | 0.0% |
-| **words with something of their own** | **48,657 of 49,968 (97.4%)** | **1,678,290 of 1,770,166 (94.8%)** |
+| **words with something of their own** | **48,663 of 49,968 (97.4%)** | **1,678,461 of 1,770,166 (94.8%)** |
 
 Lane, for comparison: 97.6% and 96.3%. Most hadith words without an entry are names.
 A name finds only an entry headed by it: Umar is not shown as the plural of `Eumorap`.
@@ -131,6 +131,11 @@ no dictionary, Lane or Salmone: there is no root to look up.
   names none. Confirm before any release.
 
 ## Phone check
+
+**To look at when the phone is next connected:** Bukhari 1, word 52 (`Amori}`, a man).
+It showed no entry on 2026-12-16; 09 v1.1 links `AmoraA^` in all its case spellings
+(6 Quran and 171 hadith words). It should show that entry, then the one it refers to.
+The APK in `output/app/` has the change; it is not installed yet.
 
 **The Word page with the word's own entry: passed on 2026-12-16** (`check.ps1 -Phone`,
 Galaxy A16, all seven steps). Also looked at by hand: 1:4:1 (its own entry, and marked

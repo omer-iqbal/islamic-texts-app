@@ -42,6 +42,12 @@ def word(root: str, lemma: str, kind: str):
     return t09.Word(root, ar(lemma), kind, lemma)
 
 
+# QAC's and the hadith analyser's spellings, by code point
+IMRU = {"{mora>": "\u0671\u0645\u0652\u0631\u064e\u0623", "{mori}": "\u0671\u0645\u0652\u0631\u0650\u0626",
+        "Amori}": "\u0627\u0645\u0652\u0631\u0650\u0626", "Aimoru&": "\u0627\u0650\u0645\u0652\u0631\u064f\u0624",
+        "{moru&NA": "\u0671\u0645\u0652\u0631\u064f\u0624\u064c\u0627"}
+
+
 class Case(unittest.TestCase):
     def found(self, w, segs, override=None):
         return [(next(s.heads[0].bw for s in segs if s.id == i), rule) for i, rule, _ in t09.passages_of(w, segs, override)]
@@ -80,6 +86,13 @@ class Words(Case):
         self.assertEqual(self.found(word("bny", "Aibon", "W"), article(("noun", None, "A_ibon"))), [("A_ibon", "headword")])
         self.assertEqual(self.found(word("Hqq", "A^aHaq~", "W"), article(("noun", None, "A^aHoqaqu"))),
                          [("A^aHoqaqu", "headword")])
+
+    def test_a_man_in_every_case(self):
+        # the vowel before the hamza follows the case: imra'a, imru'un, imri'in (Bukhari 1)
+        imra = article(("noun", None, "AmoraA^"), ("noun", None, "A_imorA^ap"))
+        for root_lemma in ("{mora>", "{mori}", "Amori}", "Aimoru&", "{moru&NA"):
+            w = t09.Word("mrA", IMRU[root_lemma], "W", root_lemma)
+            self.assertEqual(self.found(w, imra), [("AmoraA^", "headword")], root_lemma)
 
     def test_participles_and_verbal_nouns(self):
         n_r = article(("verb", 1, "na$ara"), ("verb", 8, "A_inota$ara"), ("nac", 8, "A_inota$ara"),

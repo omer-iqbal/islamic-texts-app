@@ -76,12 +76,13 @@ t06 = common.load_script("06_salmone_import.py")
 t07 = common.load_script("07_lane_links.py")
 
 SCRIPT = "09_salmone_word_links.py"
-VERSION = "1.0"
+VERSION = "1.1"
 OVERRIDES = common.OVERRIDES_DIR / "salmone_word_links.csv"
 VERB_RULES = {"verbal_noun", "of_verb"}      # a noun explained by a verb's entry
 
 MARKS = "[\u064B-\u0652]"
 DOUBLED = re.compile("^(\u0623\u064E)([\u0621-\u064A])\u0652([\u0621-\u064A])[\u064E\u064F]\\3" + MARKS + "?$")
+IMRU = re.compile("^\u0627\u0645\u0652\u0631\u064E\u0623$")
 CLITICS = re.compile("^(?:[\u0648\u0641]" + MARKS + "+)?(?:[\u0628\u0644\u0643]" + MARKS + "+)?")
 PRONOUN = re.compile("(?:\u0647\u064F?\u0645\u064F?\u0627?|\u0647\u064E?\u0627|\u0647" + MARKS + "?|\u0647\u064F\u0646\u0651\u064E"
                      "|\u0643\u064F\u0645" + MARKS + "?|\u0643" + MARKS + "?|\u0646\u064E?\u0627|\u0646\u0650?\u064A|\u064A)$")
@@ -134,7 +135,8 @@ def spellings(bw: str, ar: str) -> str:
     """The head as written and as QAC writes it, where Salmone's habit differs:
       a hamza on a joining alif (A_ibon, A_inokataba, A^all~`h): also a plain alif
       a doubled root written out (A^aHoqaqu, A^aSowaba is not one): also A^aHaq~
-      fAEil of a hollow root with w or y (maAoyidap): also with a hamza"""
+      fAEil of a hollow root with w or y (maAoyidap): also with a hamza
+      AmoraA^ (a man), whose last vowel follows its case: also Amoru& and Amori}"""
     out = [ar]
     if bw.startswith("A_") or bw.startswith("A^al~") or bw.startswith("A^all~"):
         out.append("\u0627" + re.sub("^(?:[\u0622\u0623\u0625]|\u0627[\u0653-\u0655])", "", ar))
@@ -142,6 +144,8 @@ def spellings(bw: str, ar: str) -> str:
         out.append(f"{m[1]}{m[2]}\u064E{m[3]}\u0651")
     if re.search("\u064E\u0627\u0652?[\u0648\u064A]\u0650", ar):
         out.append(re.sub("(\u064E\u0627)\u0652?[\u0648\u064A]\u0650", "\\1\u0626\u0650", ar))
+    if IMRU.match(ar):
+        out += [ar[:-2] + "\u064F\u0624", ar[:-2] + "\u0650\u0626"]
     return ", ".join(out)
 
 
@@ -153,7 +157,7 @@ class Forms:
     """A word's lemma in the spellings the rules compare (07's, for Lane)."""
 
     def __init__(self, w: Word):
-        ar, lb = w.lemma_ar, w.lemma_bw
+        ar, lb = re.sub("\u064C\u0627$", "\u064C", w.lemma_ar), w.lemma_bw   # imru'un (4:176) has a silent alif
         self.exact = t07.headword_form(ar)
         self.marked = t07.headword_form(ar, keep_sukun=True)
         self.sharp = t07.headword_form(ar, keep_final_shadda=True)
