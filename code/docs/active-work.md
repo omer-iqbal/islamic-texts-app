@@ -10,4 +10,3 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-16 | Public-domain English and Urdu hadith translations: research only | `code/docs/hadith-translation-sources.md` (new) |
