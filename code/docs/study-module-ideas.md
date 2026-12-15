@@ -136,7 +136,7 @@ From your comment on i'rab: a switch on the Verse, Word and Hadith screens hides
 ## Your translations
 
 **Newer plan (2026-12-16, waiting for the user's review):** `reviewed-edits.md` takes this section further and
-changes where the edits are kept.
+replaces the CSV: the corrected text is kept in `data/text/`, and is the only text the app ships.
 
 Your translations are content for the app, not private study data. They travel back through the pipeline and ship in the app like any other source. The English hadith translations in the app now are "private build only", so in a public build yours are the only English that can ship.
 
