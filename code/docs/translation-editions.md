@@ -92,3 +92,19 @@ Counts are in `output/reports/13_corpus_editions.md`. What is odd in them:
 - **Notes:** a marker is a small raised number in the translation
   (`lib/src/notes/note_text.dart`), on the Verse screen, in the Contextual
   view and in study plans read ruku by ruku. A tap opens the note in a sheet.
+
+## Phone check
+
+Passed on 2026-12-15 on the Galaxy A16. `check.ps1 -Phone` was run by the Salmone
+session at `31fb576`, which includes the corpus editions (`cb64499`). Then, by eye, at 56:1:
+
+- the Verse screen's translation list offers all 18, and the choice shows at once;
+- a tap on Yusuf Ali's marker 5222 and on Asad's marker 1 opens the note;
+- in the Contextual view the same marker opens the note, not the verse, and the
+  basmala's translation carries its marker;
+- Settings shows both lists, with the right counts.
+
+A cold start took 0.4 s with the database already copied. **Not measured:** the
+first launch after an update, which copies the 73.5 MB `content.sqlite`. Its log line
+(`PERF first_launch_copy_content.sqlite`) was no longer in the phone's log. Read it
+after the next bundle change.
