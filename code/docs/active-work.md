@@ -10,5 +10,5 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-15 | Salmone dictionary (side session): import, root link, dictionary view | new `code/pipeline/06_salmone_import.py`, its test, `data/overrides/salmone_entry_roots.csv`, `code/docs/salmone.md`, `code/app/lib/src/dictionary.dart`, `word.dart`, `lane_html.dart`, `code/app/test/dictionary_test.dart`; short edits later to `app_bundle.py`, `content.dart`, `source-files.md` |
+| 2026-12-15 | Salmone dictionary (side session): committed; only the phone check is left | phone (when it is connected), `code/app/integration_test/salmone_test.dart`, `code/docs/salmone.md`, `code/app/lib/src/salmone.dart`, `dictionary.dart`, `word.dart` |
 | 2026-12-15 | Corpus editions: built (cb64499); only the phone check is left, waiting for the phone to be connected | no files; "phone" once it is connected (not held now) |
