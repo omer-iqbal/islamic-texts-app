@@ -120,8 +120,8 @@ below are from memory, except where linked:
 ## English
 
 **No complete public-domain English translation was found for any of our seven
-collections.** Muslim, Abu Dawud, Tirmidhi, Nasa'i, Ibn Majah and the Muwatta have
-nothing, not even in part. What exists is the Mishkat, selections, and part of
+collections.** For Muslim, Abu Dawud, Tirmidhi, Nasa'i, Ibn Majah and the Muwatta I
+found nothing, not even in part. What exists is the Mishkat, selections, and part of
 Bukhari. "Follows" names the Arabic book the work translates.
 
 | Rank, work | Translator | Print | Follows | Status | Standing |
@@ -154,8 +154,8 @@ Karachi) and is in copyright.
 | fawazahmed0, the other six Urdu files | Modern translations | JSON | Yes | Hadith | Empty: Bukhari 570, Nasa'i 1,891 | **Not public domain** (see below) |
 | [English Wikisource](https://en.wikisource.org/wiki/Selections_from_Mu%E1%B8%A5ammadan_Traditions) | Goldsack | Wiki text, by API | Yes | Chapter | 226 of 307 pages proofread, 69 not yet, 12 blank or a problem; no hadith numbers | Text public domain |
 | archive.org, English scans | All the English works above | PDF, OCR text | Yes | Page | Known words: Goldsack 93%, *Manual* 89%, *Al-Hadis* 83%, Matthews 73 to 81% | Scans free to download |
-| islamicurdubooks.com, mohaddis.com | Modern Urdu translations | Web pages | Yes | Hadith | Good | All rights reserved |
-| sunnah.com, Shamela, OpenITI | No public-domain translation found | | | | | |
+| islamicurdubooks.com, mohaddis.com | Modern Urdu translations | Web pages | Yes | Hadith | Not measured | All rights reserved |
+| sunnah.com, Shamela, OpenITI | Not searched for this. As far as I know, Shamela and OpenITI hold Arabic texts, and sunnah.com modern translations | | | | | |
 
 "OCR gets" and "known words" mean the share of words of four letters or more that
 also occur in the app's hadith texts or fawazahmed0's. It is a rough guide.
