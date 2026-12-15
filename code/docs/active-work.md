@@ -10,4 +10,3 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-16 | Salmone: imru' linked (side session): committed; to be looked at when the phone is next connected (`salmone.md`, Phone check) | phone |

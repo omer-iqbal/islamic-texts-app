@@ -132,15 +132,13 @@ no dictionary, Lane or Salmone: there is no root to look up.
 
 ## Phone check
 
-**To look at when the phone is next connected:** Bukhari 1, word 52 (`Amori}`, a man).
-It showed no entry on 2026-12-16; 09 v1.1 links `AmoraA^` in all its case spellings
-(6 Quran and 171 hadith words). It should show that entry, then the one it refers to.
-The APK in `output/app/` has the change; it is not installed yet.
-
 **The Word page with the word's own entry: passed on 2026-12-16** (`check.ps1 -Phone`,
 Galaxy A16, all seven steps). Also looked at by hand: 1:4:1 (its own entry, and marked
 in the full entry), 1:4:3 and 2:7:4 (phrases), and in Bukhari 1 the words 26 (its
-verb's entry), 63 ("see", with the entry it names) and 52 (no entry).
+verb's entry), 63 ("see", with the entry it names) and 52 (`Amori}`, a man).
+Word 52 showed no entry at first; 09 v1.1 links `AmoraA^` in all its case spellings (6
+Quran and 171 hadith words). Installed and seen the same day: its entry, then the one it
+refers to.
 
 The earlier version, with only a link to the article: passed on 2026-12-15 (`check.ps1 -Phone`, Galaxy A16). Salmone was also opened by
 hand from a hadith word (Bukhari 1, root `Eml`) and a Quran word (56:3:2, root `rfE`).
