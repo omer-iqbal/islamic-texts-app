@@ -28,6 +28,19 @@ the `main` branch. These rules keep them from breaking each other's work.
 - Run Python with the project venv, `.venv\Scripts\python.exe -I`. Install
   nothing without asking the user.
 
+## Original texts are never changed
+
+- **Never change the text of a source** (Quran, hadith, translations, notes,
+  dictionaries): no word, letter, number, mark or bracket is dropped, added,
+  replaced or corrected in the copy we store. Formatting and linking are fine.
+- **Clean up only when showing it.** If something should not be seen, the app
+  hides it. The stored text stays complete, so the exact source text can be
+  shown whenever it is needed.
+- **If an import seems to need a change to the text, stop and discuss it with
+  the user first.** A misprint is marked or noted beside the text, not fixed in it.
+- **Prove it:** an import script checks that its stored text equals the source's,
+  and stops if it does not.
+
 ## Working alongside other sessions
 
 1. **Claim before you edit.**
