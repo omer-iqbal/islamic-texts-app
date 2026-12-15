@@ -132,5 +132,8 @@ no dictionary, Lane or Salmone: there is no root to look up.
 
 ## Phone check
 
+**To do: the Word page with the word's own entry (2026-12-16)** has passed the gate but
+has not been seen on the phone yet. The check below was of the earlier version.
+
 Passed on 2026-12-15 (`check.ps1 -Phone`, Galaxy A16). Salmone was also opened by
 hand from a hadith word (Bukhari 1, root `Eml`) and a Quran word (56:3:2, root `rfE`).

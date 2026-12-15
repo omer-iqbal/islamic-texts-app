@@ -10,4 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-16 | Salmone's own entry on the Word page (side session) | `code/pipeline/06_salmone_import.py`, `09_salmone_word_links.py` (new) and their tests, `code/docs/salmone.md`, `code/app/lib/src/salmone.dart`, `dictionary.dart`, `word.dart`, `lane_html.dart`, `code/app/test/dictionary_test.dart`, `code/app/integration_test/salmone_test.dart`; `app_bundle.py` and `content.dart` for short edits; "phone" at the end |
+| 2026-12-16 | Salmone's own entry on the Word page (side session): committed; phone check still to do, waiting for the phone to be connected | none until then (phone not held) |
