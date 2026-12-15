@@ -131,5 +131,7 @@ the Flutter widget tests.
   - the Yusuf Ali edition;
   - Arabic commentaries and dictionary;
   - interface language;
-  - page-turn smoothness.
+  - page-turn smoothness;
+  - licences and publisher permissions for every source. The user settles
+    them before release: don't track them or remind the user.
 - **The user installs tools,** Flutter and the Android SDK included.
