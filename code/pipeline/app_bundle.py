@@ -8,9 +8,10 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
                        the pipeline (text_tanzil, text_norm, Buckwalter
                        forms of morphology) are left out. VACUUMed.
     lane.sqlite        Lane's tables (dictionary, dict_entry, dict_entry_root,
-                       dict_segment) and the 07 link tables, a separate file the app attaches at
-                       runtime (plan 3.3), so the first launch only has to
-                       copy the core file before showing the surah list
+                       dict_segment) and the 07 link tables, and Salmone's
+                       tables with their root links (06): a separate file the app
+                       opens at runtime (plan 3.3), so the first launch only has
+                       to copy the core file before showing the surah list
     hadith.sqlite      the hadith collections (h01) with their word analysis (h02),
                        another file copied in the background; the Lane links of
                        hadith words (h02) go into lane.sqlite
@@ -23,7 +24,7 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
                        database when its hash changes), row counts, build time
 
 Reads
-    output/content/content.sqlite                (01, 03, 05, 08, 10, 11, 12 done)
+    output/content/content.sqlite                (01, 03, 05, 06, 08, 10, 11, 12 done)
     data/raw/fonts/QPC V1 Font.ttf               a zip of p1.ttf..p604.ttf
     data/raw/fonts/UthmanicHafs_V22.ttf
     data/raw/fonts/Indopak Nastaleeq font.ttf
@@ -37,7 +38,7 @@ Checks (any failure: exit code 1, assets left as they were)
 
 Usage (from the project root)
     python code/pipeline/app_bundle.py
-    python code/pipeline/app_bundle.py --no-lane     # leave the Lane tables out
+    python code/pipeline/app_bundle.py --no-lane     # leave the dictionaries (Lane, Salmone) out
 """
 
 from __future__ import annotations
@@ -57,7 +58,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "2.2"
+VERSION = "2.3"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
@@ -116,6 +117,9 @@ LANE_TABLES: dict[str, list[str] | None] = {
     "lane_word_link": None,  # word stem -> Lane passage, by 07_lane_links.py
     "lane_passage_ref": None,  # "see ..." in a passage -> that passage, by 07_lane_links.py
     "hadith_lane_root_link": None,  # roots only hadith words have -> Lane entry, by h02_hadith_lane.py
+    "salmone_entry": None,  # Salmone's dictionary, by 06_salmone_import.py
+    "salmone_segment": ["id", "entry_id", "seq", "headword_ar", "page", "body_html"],
+    "salmone_root_link": None,  # root of any text -> Salmone entry or passage, by 06_salmone_import.py
 }
 
 def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, int]:

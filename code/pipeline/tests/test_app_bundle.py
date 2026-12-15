@@ -29,7 +29,7 @@ FAKE_FONT = b"\x00\x01\x00\x00" + b"\x00" * 60
 def build_content(out: Path) -> Path:
     db = out / "content.sqlite"
     with contextlib.redirect_stdout(io.StringIO()):
-        for script in ("01_text_import.py", "03_qac_morphology.py", "05_lane_import.py",
+        for script in ("01_text_import.py", "03_qac_morphology.py", "05_lane_import.py", "06_salmone_import.py",
                        "08_translations_import.py", "10_layout.py", "11_divisions.py", "12_indopak_layout.py"):
             load = common.load_script(script)
             code = load.run(common.SAMPLES_DIR, common.OVERRIDES_DIR, db, out / "r", partial=True) \
@@ -178,6 +178,10 @@ class Bundle(unittest.TestCase):
         lane = sqlite3.connect(self.assets / "lane.sqlite")
         try:
             self.assertGreater(lane.execute("SELECT count(*) FROM dict_segment").fetchone()[0], 0)
+            self.assertEqual(lane.execute("SELECT count(*) FROM salmone_segment").fetchone(), (32,))
+            # the dictionary screen's queries (salmone.dart) search by a key
+            self.assertIndexed(lane, "SELECT entry_id, segment_id FROM salmone_root_link WHERE root_bw = 'ktb'")
+            self.assertIndexed(lane, "SELECT body_html FROM salmone_segment WHERE entry_id = 1 ORDER BY seq")
         finally:
             lane.close()
         manifest = json.loads((self.assets / "bundle.json").read_text(encoding="utf-8"))

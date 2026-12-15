@@ -10,9 +10,9 @@ import 'study/entry.dart';
 
 /// Word screen (plan section 2): the word, its segments with root, lemma and
 /// part of speech (QAC; for a hadith word, h02's analysis), then the Lane
-/// passage that explains it (scripts 07 and h02), with the root's whole entry
-/// one tap away. Swipe for the next or previous word of the verse or hadith.
-/// X returns to the screen it was opened from.
+/// passage that explains it (scripts 07 and h02), with the root's whole entry in
+/// Lane and in Salmone (script 06, by root) one tap away. Swipe for the next or
+/// previous word of the verse or hadith. X returns to the screen it was opened from.
 class WordScreen extends StatefulWidget {
   const WordScreen({super.key, required this.content, required this.wordKeys, required this.index, this.tapped});
   final Content content;
@@ -208,32 +208,34 @@ class _WordBodyState extends State<_WordBody> {
                       for (final r in d.roots.where((r) => r.$3 == 'QAC' || r.$3 == 'analyser'))
                         Align(
                           alignment: AlignmentDirectional.centerEnd,
-                          child: TextButton(
-                            key: ValueKey('full_entry_${r.$1}'),
-                            onPressed: () => Navigator.of(context).push(
-                              SlideFromRight(
-                                (_) => DictionaryScreen(
-                                  content: widget.content,
-                                  rootBw: r.$1,
-                                  rootAr: r.$2,
-                                  marked: {for (final p in _lane!.where((p) => !p.isCopy)) p.id},
+                          // "Lane, full entry  wHy  Salmone" reads left to right; in the page's RTL
+                          // the root came first and the trailing spaces collapsed ("wHyFull entry")
+                          child: Wrap(
+                            textDirection: TextDirection.ltr,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              TextButton(
+                                key: ValueKey('full_entry_${r.$1}'),
+                                onPressed: () => _openDictionary(r.$1, r.$2, DictionaryTab.lane),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  textDirection: TextDirection.ltr,
+                                  children: [
+                                    const Text('Full entry', textDirection: TextDirection.ltr),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      r.$2,
+                                      style: TextStyle(fontFamily: 'Hafs', fontSize: 20 * ar),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                            // "Full entry  wHy" reads left to right; in the page's RTL the root
-                            // came first and the trailing spaces collapsed ("wHyFull entry")
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              textDirection: TextDirection.ltr,
-                              children: [
-                                const Text('Full entry', textDirection: TextDirection.ltr),
-                                const SizedBox(width: 10),
-                                Text(
-                                  r.$2,
-                                  style: TextStyle(fontFamily: 'Hafs', fontSize: 20 * ar),
-                                ),
-                              ],
-                            ),
+                              TextButton(
+                                key: ValueKey('salmone_${r.$1}'),
+                                onPressed: () => _openDictionary(r.$1, r.$2, DictionaryTab.salmone),
+                                child: const Text('Salmone', textDirection: TextDirection.ltr),
+                              ),
+                            ],
                           ),
                         ),
                   ],
@@ -243,6 +245,18 @@ class _WordBodyState extends State<_WordBody> {
             ],
           );
   }
+
+  void _openDictionary(String rootBw, String rootAr, DictionaryTab tab) => Navigator.of(context).push(
+    SlideFromRight(
+      (_) => DictionaryScreen(
+        content: widget.content,
+        rootBw: rootBw,
+        rootAr: rootAr,
+        marked: {for (final p in _lane!.where((p) => !p.isCopy)) p.id},
+        tab: tab,
+      ),
+    ),
+  );
 
   /// How the passage was found, when it is a weaker match.
   static String _note(LanePassage p) => p.lettersOnly
