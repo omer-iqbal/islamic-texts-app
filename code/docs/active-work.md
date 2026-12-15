@@ -10,4 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-15 | Corpus editions: built (cb64499); only the phone check is left, waiting for the phone to be connected | no files; "phone" once it is connected (not held now) |
+| 2026-12-15 | Corpus editions: built (cb64499); phone check now | phone |
