@@ -181,17 +181,40 @@ This is a lookup rule, not markup. The hadith data has both `EibaAdap` (52) and
 ### Tables built from it
 
 ```
-piece      (edition_id, seq, parent_seq, kind, at, note_no, text)
-link       (edition_id, seq, start, end, kind, target_first, target_last, term, root)
-           -- one row per place, term, reference or figure
-word_match (edition_id, at, start, end, kind, words, arabic)
-           -- kind: word | hadhf | added
+edition      facts about each book, with `format`        from our list of books
+passage      (edition_id, seq, at, note_no, text)        THE TEXT, copied from data/text/
+verification (edition_id, at, note_no, print, date)      copied from verified.csv
+link         (kind, key_type, key, show,                 COMPUTED from passage.text
+              edition_id, seq, start, end)               index on (key_type, key)
 ```
 
-`piece` and `link` replace `commentary` (built, holding 17,696 notes, each on a whole
-ayah) and `hadith_commentary` (proposed in `hadith-commentaries.md`, not built). The
-stored text keeps its markup and the app hides it. One parser in Python and one in
-Dart, tested on the same cases.
+- **`passage` holds every book:** translations, notes and commentaries, Quran and hadith.
+  It replaces `translation_text`, `hadith_translation_text`, `commentary` (built, holding
+  17,696 notes) and `hadith_commentary` (proposed in `hadith-commentaries.md`, not built).
+- `seq` is only the order in the book. No `parent_seq`: nesting is in the markup.
+- **`link` can be dropped and rebuilt at any time.** It holds no text and nothing the
+  user typed. `start` and `end` are offsets into `passage.text`.
+- The Arabic text stays in `word` and `hadith_word`.
+
+**How `link` reaches the Word page.** Maududi's explanation on 1:5 gives four rows:
+
+| `key_type` | `key` | `show` |
+|---|---|---|
+| place | `1:5:2` | full |
+| lemma | `Eabada`, the lemma of 1:5:2 | full |
+| lemma | `EibaAdat`, the term | full |
+| root | `Ebd` | related |
+
+With a place only, the lemma row has `show` = line and there is no root row. The page
+looks up its word's place, lemma and root (from `morph` or `hadith_morph`), then shows
+`start` to `end` of each passage found. An explanation found by several keys is shown
+once, in its fullest form.
+
+- Word matches are rows of kind `match` with a place key, one for each Arabic word.
+- References are rows of kind `mention` ("which notes mention this verse"). Opening a
+  link, note or figure needs no table: the address is in the markup.
+- For an edit still waiting on the phone, the app computes that passage's rows itself.
+- One parser in Python and one in Dart, tested on the same cases.
 
 ### Script `14_text.py`
 
@@ -210,8 +233,8 @@ Runs after 08, 13 and h01, before `app_bundle.py`.
 
    The user accepts a list with `--accept <list>`. A session runs it only on
    the user's word.
-3. **Checks every seal,** then builds `translation_text`, `hadith_translation_text`,
-   `piece`, `link`, `word_match` and `verification` from the files.
+3. **Checks every seal,** copies the files into `passage` and `verification`, then
+   computes `link`.
 4. **Proves it:** reads the database back and compares it with the files.
 
 The scripts 08, 13 and h01 keep writing their import, so 14 always has the import to
@@ -307,10 +330,10 @@ has one version of each text. Everything else ships.
 ## Own translations as editions (phase 4)
 
 - `edition` gains a column for what it translates (`quran` | `hadith`), and the
-  seven rows of `hadith_translation` move into it. `hadith_translation_text`
-  then points at `edition_id`. `loadTranslations` lists only Quran editions.
+  seven rows of `hadith_translation` move into it. This comes with
+  `passage`, in phase 1. `loadTranslations` lists only Quran editions.
   The new column re-creates `edition`: run 08, 13 and h01, then 14.
-- The notes are pieces in the same files and tables as every other book's.
+- The notes are passages in the same files and table as every other book's.
 - Own translations reach the app through `data/text/` like every other text.
 - Notes are numbered by the order of their markers within a hadith, on each save.
 - If a hadith key no longer has its `refs` after an import, script 14 stops and
@@ -342,7 +365,7 @@ Each ends with the gate, a commit and the phone check.
    phone first (a Downloads copy and its pull; markers as `WidgetSpan`s; the Urdu
    font). Then `data/text/`, markup, seals; store, Verse screen menu, editor, badge,
    pull, build.
-2. **Quran notes.** `piece` and `link`, references as links, pieces, missing notes.
+2. **Quran notes.** The `link` table, references as links, pieces, missing notes.
    Then word explanations, proposed by script and confirmed by the user.
 3. **Hadith: the Arabic text and the translations,** and My edits. A corrected Arabic
    word changes `hadith_word` and what is built on it, so those are rebuilt.
