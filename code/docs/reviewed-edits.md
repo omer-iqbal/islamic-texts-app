@@ -104,20 +104,32 @@ are derived from it.
 ### The markup
 
 ```
-*word*  **word**                         italics, bold
-[^45]                                    note marker
-[note 30](note:30)  [3:2](quran:3:2)     references
-![Map of Badr](figure:badr)              figure or map
-{{at|2:255|note=25a}}                    where a passage starts, on its own line
-{{meaning|1:5:2|term=<Arabic>|text}}     explanation of a word
-{{question|text}}  {{digression|text}}
-{{w|2|we worship}}                       translated words
+## 2:255                                         where a passage starts
+*word*  **word**                                 italics, bold
+[^45]   and below it   [^45]: The note           note marker and note
+[note 30](note:30)  [3:2](quran:3:2)             references
+![Map of Badr](figure:badr)                      figure or map
+{{w|2|we worship}}                               translated words
+{{hadhf|<Arabic>|I begin}}  {{added|is}}
+{{meaning|1:5:2|term=<Arabic>}}text{{/meaning}}  explanation of a word
+{{question}}text{{/question}}  {{answer}}text{{/answer}}
+{{topic|patience}}text{{/topic}}                 topic of a stretch
 ```
 
-The `{{...}}` parts are inline, may hold several paragraphs and may nest. `{` is in
-only five of the texts; square brackets are in thousands, unbalanced in 141.
-
-Addresses are numbers, not Buckwalter, whose letters include `|`, `{`, `}` and `*`.
+- **Headings and notes are standard Markdown.** A heading is needed because 1,342 notes
+  and 765 ayah translations have line breaks inside them.
+- **Notes sit under their ayah,** in the translation's file. The parser looks a marker up
+  within its ayah: in 5 cases a number repeats inside a surah, never inside an ayah.
+- A note's later paragraphs are indented by four spaces, as Markdown requires; the
+  build removes the indent.
+- **Two kinds of curly brackets.** A few words go inside (`w`, `hadhf`, `added`). Longer
+  stretches have an opening and a closing mark, and can overlap and nest. Each name has
+  one form only.
+- **Questions and answers** are listed on their Verse or Hadith page and by book.
+- **Topics** gather stretches from all books. Their names come from one list the user
+  controls. A topic stays within one passage.
+- `{` is in only five of the texts; square brackets are in thousands, unbalanced in 141.
+- Addresses are numbers, not Buckwalter, whose letters include `|`, `{`, `}` and `*`.
 
 ### Explanations of words
 
@@ -163,7 +175,7 @@ This is a lookup rule, not markup. The hadith data has both `EibaAdap` (52) and
 
 ### Rules for the files
 
-- **Files:** one per surah or hadith book: `quran/en.sahih/002.md`, `002.notes.md`,
+- **Files:** one per surah or hadith book: `quran/en.sahih/002.md`,
   `hadith/ar.fath-al-bari/001.md`.
 - **Proof:** with the markup removed, the text equals the import character for
   character, apart from approved changes and the user's corrections.
@@ -213,6 +225,7 @@ once, in its fullest form.
 - Word matches are rows of kind `match` with a place key, one for each Arabic word.
 - References are rows of kind `mention` ("which notes mention this verse"). Opening a
   link, note or figure needs no table: the address is in the markup.
+- Questions are rows with their passage's place as key; topics have the topic's name.
 - For an edit still waiting on the phone, the app computes that passage's rows itself.
 - One parser in Python and one in Dart, tested on the same cases.
 
