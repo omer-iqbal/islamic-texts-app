@@ -85,78 +85,113 @@ own, one commit per pull, a push only on the user's word); the marked-up text be
 Script 08 (Tanzil) changes nothing. The six repairs in row five are shown to the
 user one by one.
 
-## The text: `data/text/`, one marked-up text per book (proposed)
+## The text: one marked-up text per book (proposed)
 
-The user's idea: the book is kept as one text with markup, and the tables are
-built from it for lookups. The tables can then change at any time without touching
-the text.
+Worked out with the user on 2026-12-16; waiting for their review. Each book is kept
+as **one** text with markup in `data/text/`. The printed text and all lookup tables
+are derived from it.
+
+### Plain or Markdown
+
+`edition` gets a field `format`:
+
+- `plain`: shown exactly as stored, nothing escaped. Most downloads start this way.
+- `markdown`: for a book that needs italics, links, explanations or word matches. A
+  script escapes the real `*`, `_`, `[`, `{`, `|` and backticks, after the user's yes
+  for each book.
+- Another kind of Markdown is converted to ours at import.
+
+### The markup
 
 ```
-data/text/quran/en.m-asad-message-2003/002.txt        the translation of surah 2
-data/text/quran/en.m-asad-message-2003/002.notes.txt  its notes
-data/text/hadith/ar.fath-al-bari/001.txt              a commentary, one file per book
-data/text/verified.csv                                edition, address, print, date, seal
+*word*  **word**                         italics, bold
+[^45]                                    note marker
+[note 30](note:30)  [3:2](quran:3:2)     references
+![Map of Badr](figure:badr)              figure or map
+{{at|2:255|note=25a}}                    where a passage starts, on its own line
+{{meaning|1:5:2|term=<Arabic>|text}}     explanation of a word
+{{question|text}}  {{digression|text}}
+{{w|2|we worship}}                       translated words
 ```
 
-A passage with its tags (English placeholder text):
+The `{{...}}` parts are inline, may hold several paragraphs and may nest. `{` is in
+only five of the texts; square brackets are in thousands, unbalanced in 141.
 
-```
-<piece at="2:255" note="25a">
-<explain w="2:255:4-5"><phrase>The Living</phrase>: the explanation of these words.</explain>
-More on this in <ref to="note:30">note 30</ref> and <ref to="3:2">3:2</ref>.
+Addresses are numbers, not Buckwalter, whose letters include `|`, `{`, `}` and `*`.
 
-<piece kind="question">
-A second paragraph, which is a question under the same note.
-<figure id="map-badr"/>
-```
+### Explanations of words
 
-| Tag | Marks | Used for |
+The place is surah:ayah:word. The term is a dictionary form; it need not occur in the
+Quran (then its root is given too). Either may be left out. Example: Maududi's note 6
+is attached to 1:5:2 (lemma `Eabada`) and explains the noun `EibaAdat`; only the root
+`Ebd` joins the two, so the markup has to name the term.
+
+| Word page | With a term | With a place only |
 |---|---|---|
-| `<piece>` | Where a piece starts, what it is about, its kind (note, question, answer, digression) | Verse, Hadith and ruku pages; folding |
-| `<explain w>` | An explanation and the words it explains | Word page |
-| `<phrase>` | The words quoted from the Quran or hadith | Shown in bold |
-| `<ref to>` | A reference to a note, ayah or hadith | A link |
-| `<figure id>` | Where a figure or map stands; the picture is a file | Shown in place |
-| `[^45]` | A note marker, as today | Opens the note |
+| The word at that place | in full | in full |
+| The same lemma elsewhere, Quran or hadith | in full, labelled with book and ayah | one line, opens on a tap |
+| The term itself, anywhere | in full, labelled | does not apply |
+| Other words of the root | one "Related" line | nothing |
 
-Line breaks are the line breaks in the file.
+Explanations for the current verse or hadith come first; the rest are folded by book.
+This is a lookup rule, not markup. The hadith data has both `EibaAdap` (52) and
+`EibaAdat` (9), so the build joins such spellings.
 
-- **Tags, not Markdown's own signs.** Signs that Markdown gives a meaning are real
-  characters in these texts: a backtick in 5,253 hadith, `*` in 106, and `[` in
-  thousands of texts, unbalanced in 141. `<` is in one. A full Markdown reader would
-  misread them. The one `<` is written `&lt;`.
-- **Proof:** with the tags removed, the text equals the import character for
+### Matching a translation to the Arabic words
+
+```
+{{w|1|You alone}} {{w|2|we worship}}, {{w|3|and You alone}} {{w|4|we ask for help}}.
+```
+
+| Case | Written as |
+|---|---|
+| Phrase to phrase | `w` with `2-3`, or `2,5` if the Arabic words are apart |
+| One Arabic word, English words apart | the same number twice |
+| A suppressed word brought out (hadhf) | `hadhf`, with the Arabic if known |
+| A word only English grammar needs | `added` |
+| An Arabic word left untranslated | nothing; listed once the ayah's matching is complete |
+
+- **One copy.** With the markup removed, the result is the printed translation with its
+  italics and notes. The build makes it and proves it.
+- **Two editor modes:** "Correct the text" hides the matches; "Match words" locks the text.
+- **Correcting a word** keeps its match. If matched words are removed, the ayah is shown
+  to the user again.
+- **"Verified" and "matching complete" are separate marks.**
+- **Script suggestions** stay in a separate file until the user confirms them.
+- **Corrections and matches go in separate commits.**
+- Parts of an Arabic word can come later (`3.1`).
+
+### Rules for the files
+
+- **Files:** one per surah or hadith book: `quran/en.sahih/002.md`, `002.notes.md`,
+  `hadith/ar.fath-al-bari/001.md`.
+- **Proof:** with the markup removed, the text equals the import character for
   character, apart from approved changes and the user's corrections.
-- **Seals cover the text without its tags.** Adding a tag later never cancels
-  "Verified". Changing a letter or a comma does.
-- **`verified.csv`** can hold several rows for one passage, one per print.
-- **Adding tags needs the user's yes,** per kind of tag, with counts and samples. A
-  script finds written references: about 4,270 notes have a reference written like
-  2:255 (a few may be Bible or hadith numbers), about 2,840 name a note by number. Word explanations are harder: all 17,696 notes are tied to a whole ayah
-  today. A script proposes them and the user confirms.
-- **Word addresses are checked.** The build stops if a tag points to a word, note or
-  hadith that does not exist. Hadith words can shift when the Arabic is corrected, so
-  those tags also record the words themselves.
-- `.gitattributes`: `data/text/** -text`, so Git never touches line endings.
-- **Sessions never print or diff these files.** Reports give counts and addresses.
+- **Seals cover the words and punctuation,** not the markup.
+- **`data/text/verified.csv`:** edition, address, print, date, seal; several rows for a
+  passage checked against several prints.
+- **Adding markup by script needs the user's yes,** one kind at a time, with counts and
+  samples. About 4,270 notes have a reference written like 2:255 (a few may be Bible or
+  hadith numbers); about 2,840 name a note by number.
+- **Addresses are checked.** The build stops if one points nowhere. If correcting a
+  hadith's Arabic changes its words, its matches and explanations are listed.
+- `.gitattributes`: `data/text/** -text`.
+- **Sessions never print or diff these files.**
 
 ### Tables built from it
 
-The same two for Quran notes, hadith notes and commentaries:
-
 ```
-piece (edition_id, seq, parent_seq, kind, at, note_no, text)
-      -- text keeps its tags; the app hides them
-link  (edition_id, seq, start, end, kind, target_first, target_last)
-      -- kind: explain | ref | figure; one row per tag; indexed by target
+piece      (edition_id, seq, parent_seq, kind, at, note_no, text)
+link       (edition_id, seq, start, end, kind, target_first, target_last, term, root)
+           -- one row per place, term, reference or figure
+word_match (edition_id, at, start, end, kind, words, arabic)
+           -- kind: word | hadhf | added
 ```
 
-They replace two designs: `commentary` (built, holding 17,696 notes, each on a whole
-ayah) and `hadith_commentary` (proposed in `hadith-commentaries.md`, not built). That
-table's `phrase_end` becomes `<phrase>`, and its word columns become `<explain>`.
-Facts about the book (title, author, language, print) stay in `edition`.
-
-One small parser in Python and one in Dart read the tags, tested on the same cases.
+`piece` and `link` replace `commentary` (built, holding 17,696 notes, each on a whole
+ayah) and `hadith_commentary` (proposed in `hadith-commentaries.md`, not built). The
+stored text keeps its markup and the app hides it. One parser in Python and one in
+Dart, tested on the same cases.
 
 ### Script `14_text.py`
 
@@ -164,7 +199,7 @@ Runs after 08, 13 and h01, before `app_bundle.py`.
 
 1. **First run:** writes the files from the approved import and checks that they
    equal the database.
-2. **Every later run** compares the import with the files, without tags:
+2. **Every later run** compares the import with the files, without markup:
 
    | Passage | Import differs from the file | Result |
    |---|---|---|
@@ -176,7 +211,7 @@ Runs after 08, 13 and h01, before `app_bundle.py`.
    The user accepts a list with `--accept <list>`. A session runs it only on
    the user's word.
 3. **Checks every seal,** then builds `translation_text`, `hadith_translation_text`,
-   `piece`, `link` and `verification` from the files.
+   `piece`, `link`, `word_match` and `verification` from the files.
 4. **Proves it:** reads the database back and compares it with the files.
 
 The scripts 08, 13 and h01 keep writing their import, so 14 always has the import to
@@ -231,7 +266,7 @@ meta (key PK, value)   -- device_id, the printed copy per edition
   to `[^N]` on save. It is atomic, and the brackets can't flip in RTL text. Phase 1
   tries this on the phone first. Fallback: the plain code in the accent colour,
   deleted as a unit by an input formatter.
-- **Other tags** are hidden in the same way and keep their place around the words.
+- **Other markup** is hidden in the same way and keeps its place around the words.
 - **Pieces:** text over about 2,000 characters is cut at paragraph and sentence
   ends for editing only. The pieces joined are the text, character for
   character (tested on the full data, counts only).
@@ -275,7 +310,7 @@ has one version of each text. Everything else ships.
   seven rows of `hadith_translation` move into it. `hadith_translation_text`
   then points at `edition_id`. `loadTranslations` lists only Quran editions.
   The new column re-creates `edition`: run 08, 13 and h01, then 14.
-- The notes are `<piece>`s in the same files and tables as every other book's.
+- The notes are pieces in the same files and tables as every other book's.
 - Own translations reach the app through `data/text/` like every other text.
 - Notes are numbered by the order of their markers within a hadith, on each save.
 - If a hadith key no longer has its `refs` after an import, script 14 stops and
@@ -289,7 +324,7 @@ the app are built from it, and it is never printed or diffed.
 ## Tests
 
 - **`code/pipeline/tests/`:** seals (one character changed in a verified and in
-  an unverified passage must fail; an added tag must not); tags removed equal the text; each row of script 14's table; database and
+  an unverified passage must fail; added markup must not); markup removed equals the text; each row of script 14's table; database and
   bundle equal to `data/text/`; `data/raw` hashes unchanged; apply (base
   matches, same file twice, base differs); no text in any report.
 - **`code/app/test/`:** store migrations; overlay in each of the four loaders;
@@ -305,15 +340,16 @@ Each ends with the gate, a commit and the phone check.
 
 1. **The text files, and Quran translations the whole way round.** Trials on the
    phone first (a Downloads copy and its pull; markers as `WidgetSpan`s; the Urdu
-   font). Then `data/text/`, tags, seals; store, Verse screen menu, editor, badge,
+   font). Then `data/text/`, markup, seals; store, Verse screen menu, editor, badge,
    pull, build.
 2. **Quran notes.** `piece` and `link`, references as links, pieces, missing notes.
    Then word explanations, proposed by script and confirmed by the user.
 3. **Hadith: the Arabic text and the translations,** and My edits. A corrected Arabic
    word changes `hadith_word` and what is built on it, so those are rebuilt.
 4. **Own translations.**
-5. **The dictionaries.**
-6. **Before general release:** what other people get, and how unfinished texts show.
+5. **Word matching,** starting with one Quran translation.
+6. **The dictionaries.**
+7. **Before general release:** what other people get, and how unfinished texts show.
 
 Shared files, claimed for each small edit: `content.dart`, `settings.dart`,
 `app.dart`, `app_bundle.py`, `CLAUDE.md`, `check.ps1`. No new package is needed.
