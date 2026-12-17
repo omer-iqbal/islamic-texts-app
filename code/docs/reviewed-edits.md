@@ -2,7 +2,10 @@
 
 **Built so far (2026-12-17):** phase 1a, `data/text/` for the 21 Quran translations and
 their notes (plain format, 2,394 surah files, 148,651 passages), `14_text.py` and its
-tests. Next: the phone trials, then `passage` and the app.
+tests. Phase 1b: `apply_edits.py` (edits from the phone into `data/text/`) and the app's
+`lib/src/edits/store.dart` (`edits.sqlite`, no screens yet); the Python tests build their
+`edits.sqlite` from the app's own migrations. Next: the phone trials (Downloads copy and
+`pull_edits.ps1`, markers in the editor, the Urdu font), then `passage` and the app.
 
 **Status:** proposed, waiting for the user's review in the Claude Doc
 https://claude.ai/artifact/GRroHqNmBcB68X9Acw6veq. Nothing is built. The Doc

@@ -1,0 +1,206 @@
+"""Tests for apply_edits.py: edits from the phone into a made-up data/text/ (no real text).
+
+Run from the project root:
+    python -m unittest discover -s code/pipeline/tests
+"""
+
+import contextlib
+import io
+import re
+import sqlite3
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+PIPELINE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PIPELINE))
+
+import common  # noqa: E402
+
+t14 = common.load_script("14_text.py")
+ae = common.load_script("apply_edits.py")
+
+# The phone's edits.sqlite, built from the app's own migrations, so that the two cannot drift apart.
+STORE_DART = PIPELINE.parents[1] / "code" / "app" / "lib" / "src" / "edits" / "store.dart"
+
+
+def app_migrations() -> list[list[str]]:
+    src = STORE_DART.read_text(encoding="utf-8")
+    body = src[src.index("const List<List<String>> editMigrations = ["):]
+    body = body[:body.index("\n];")]
+    out = []
+    for block in re.split(r"\n  \[", body)[1:]:
+        out.append([a or b for a, b in re.findall(r"'''(.*?)'''|'([^'\n]*)'", block, re.S)])
+    return out
+
+
+MIGRATIONS = app_migrations()
+EDITS_SCHEMA = ";\n".join(sql for m in MIGRATIONS for sql in m) + f";\nPRAGMA user_version = {len(MIGRATIONS)};"
+
+IMPORT = {("en.a", 1, 1, ""): "One[^1] line.", ("en.a", 1, 1, "1"): "A note.\nMore.",
+          ("en.a", 1, 2, ""): "Two.", ("en.a", 2, 1, ""): "Three.", ("en.b", 1, 1, ""): "Uno."}
+
+
+def quiet(fn, *args, **kw):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = fn(*args, **kw)
+    return code, out.getvalue()
+
+
+class Apply(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        self.root = d / "text"
+        self.root.mkdir()
+        t14.write_text(self.root, IMPORT, ["en.a", "en.b"])
+        self.n = 0
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def edits(self, rows, name="edits.sqlite", prints=None, version=1):
+        path = Path(self.tmp.name) / name
+        con = sqlite3.connect(path)
+        con.executescript(EDITS_SCHEMA.replace("user_version = 1", f"user_version = {version}"))
+        con.executemany("INSERT INTO meta VALUES (?,?)", [(f"print:{e}", p) for e, p in (prints or {}).items()])
+        for r in rows:
+            self.n += 1
+            row = {"id": f"id{self.n}", "kind": "quran_translation", "part": "", "base_text": None, "text": None,
+                   "verified": 0, "print": "", "created_at": "2026-12-17T10:00:00Z",
+                   "updated_at": f"2026-12-17T10:{self.n:02d}:00Z", "deleted": 0, "device_id": "d", **r}
+            cols = ",".join(row)
+            con.execute(f"INSERT INTO edit ({cols}) VALUES ({','.join('?' * len(row))})", list(row.values()))
+        con.commit()
+        con.close()
+        return path
+
+    def run_on(self, *paths, dry_run=False):
+        return quiet(ae.run, list(paths), self.root, dry_run)
+
+    def text(self):
+        t = t14.read_text(self.root)
+        self.assertEqual(t.errors, [])
+        return t
+
+    def test_a_correction_and_a_verification(self):
+        f = self.edits([
+            {"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": "Two!", "verified": 1},
+            {"kind": "quran_note", "edition_id": "en.a", "place": "1:1", "part": "1", "base_text": "A note.\nMore.",
+             "text": None, "verified": 1, "print": "Another print, 2001"}], prints={"en.a": "A publisher, 1990"})
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        t = self.text()
+        self.assertEqual(t.passages[("en.a", 1, 2, "")], "Two!")
+        self.assertEqual(t.passages[("en.a", 1, 1, "1")], "A note.\nMore.")
+        c = t.corrections[("en.a", 1, 2, "")]
+        self.assertEqual((c["kind"], c["import_sha256"], c["date"]), ("corrected", t14.sha256("Two."), "2026-12-17"))
+        self.assertEqual(len(t.corrections), 1)
+        self.assertEqual(t.verified[("en.a", 1, 2, "")][0]["print"], "A publisher, 1990")
+        self.assertEqual(t.verified[("en.a", 1, 1, "1")][0]["print"], "Another print, 2001")
+        self.assertNotIn("Two", out)
+        # The same file pulled twice changes nothing.
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
+        self.assertIn("already in the text: 1", out)
+
+    def test_14_accepts_the_result(self):
+        f = self.edits([{"edition_id": "en.a", "place": "2:1", "base_text": "Three.", "text": "Three!"}])
+        self.assertEqual(self.run_on(f)[0], 0)
+        check = t14.compare(self.text(), IMPORT, {"en.a", "en.b"})
+        self.assertEqual(check.errors, [])
+        self.assertEqual(check.counts["corrected by the user"], 1)
+
+    def test_an_edit_on_text_that_changed_since_is_held(self):
+        f = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two?", "text": "Two!"},
+                        {"edition_id": "en.b", "place": "1:1", "base_text": "Uno?", "verified": 1}])
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        self.assertIn("held: en.a 1:2: the text is no longer", out)
+        self.assertIn("held: en.b 1:1: verified a text that is no longer", out)
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
+
+    def test_a_correction_ends_earlier_verifications(self):
+        self.assertEqual(self.run_on(self.edits(
+            [{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "verified": 1}], "e1.sqlite"))[0], 0)
+        self.assertIn(("en.a", 1, 2, ""), self.text().verified)
+        code, out = self.run_on(self.edits(
+            [{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": "Two!"}], "e2.sqlite"))
+        self.assertEqual(code, 0, out)
+        self.assertNotIn(("en.a", 1, 2, ""), self.text().verified)
+        self.assertIn("earlier verifications ended: 1", out)
+
+    def test_a_second_correction_keeps_the_import_hash(self):
+        self.run_on(self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": "Two!"}], "e1"))
+        self.run_on(self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two!", "text": "Two!!"}], "e2"))
+        t = self.text()
+        self.assertEqual(t.passages[("en.a", 1, 2, "")], "Two!!")
+        self.assertEqual(t.corrections[("en.a", 1, 2, "")]["import_sha256"], t14.sha256("Two."))
+
+    def test_a_note_and_a_translation_added(self):
+        f = self.edits([{"edition_id": "en.b", "place": "2:1", "base_text": None, "text": "Tres."},
+                        {"kind": "quran_note", "edition_id": "en.a", "place": "1:2", "part": "2", "text": "New."}])
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        t = self.text()
+        self.assertEqual((t.passages[("en.b", 2, 1, "")], t.passages[("en.a", 1, 2, "2")]), ("Tres.", "New."))
+        self.assertEqual(t.corrections[("en.b", 2, 1, "")]["kind"], "added")
+        self.assertEqual(t14.compare(t, IMPORT, {"en.a", "en.b"}).errors, [])
+
+    def test_the_latest_row_wins_across_files(self):
+        a = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": "Two!"}], "a")
+        b = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": "Two?"}], "b")
+        self.assertEqual(self.run_on(b, a)[0], 0)
+        self.assertEqual(self.text().passages[("en.a", 1, 2, "")], "Two?")
+
+    def test_deleted_drafts_and_unknown_kinds_are_not_applied(self):
+        f = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": "Two!", "deleted": 1},
+                        {"edition_id": "en.a", "place": "2:1", "base_text": "Three.", "draft": "Thr"},
+                        {"kind": "hadith_translation", "edition_id": "en.a", "place": "1:2", "text": "x"},
+                        {"edition_id": "en.zz", "place": "1:1", "text": "x"}])
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        self.assertIn("kind hadith_translation is not applied yet", out)
+        self.assertIn("en.zz 1:1: not a passage", out)
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
+
+    def test_text_a_file_cannot_hold_is_held(self):
+        for i, bad in enumerate(("Two. ", "Two.\n\nThree.", "Two.\n## 1:3", "Two.\n[^5]: x", "")):
+            with self.subTest(bad=bad):
+                f = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": bad}], f"bad{i}")
+                code, out = self.run_on(f)
+                self.assertEqual(code, 0, out)
+                self.assertIn("held: en.a 1:2", out)
+                self.assertEqual(self.text().passages[("en.a", 1, 2, "")], "Two.")
+
+    def test_dry_run_writes_nothing(self):
+        f = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": "Two!"}])
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        code, out = self.run_on(f, dry_run=True)
+        self.assertEqual(code, 0, out)
+        self.assertIn("en.a: corrected: 1", out)
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
+
+    def test_the_app_and_this_script_read_the_same_file(self):
+        self.assertEqual(len(MIGRATIONS), ae.SCHEMA_VERSION)
+        con = sqlite3.connect(self.edits([]))
+        try:
+            self.assertEqual({r[1] for r in con.execute("PRAGMA table_info(edit)")}, ae.EDIT_COLUMNS)
+        finally:
+            con.close()
+
+    def test_a_file_of_another_schema_stops(self):
+        f = self.edits([], version=2)
+        code, out = self.run_on(f)
+        self.assertEqual(code, 1)
+        self.assertIn("schema version 2", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
