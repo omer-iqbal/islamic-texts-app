@@ -10,4 +10,3 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-17 | Verified text, phase 1a: `data/text/` for the Quran translations and notes (plan: `code/docs/reviewed-edits.md`) | `code/pipeline/14_text.py`, `code/pipeline/tests/test_14_text.py`, `data/text/`, `.gitattributes`; `check.ps1` briefly |
