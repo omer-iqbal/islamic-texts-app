@@ -15,8 +15,11 @@
 - Urdu: the bundled font is a copy with the Allah rule (`code/pipeline/font_allah.py`); the stored
   letters are drawn exactly as `urduDisplay` used to draw them, so `urduDisplay` is gone.
 - Not in phase 1: the `passage` and `link` tables (phase 2 with the notes' links; `translation_text`
-  and `commentary` stay until then), leaving the `duplicate_of` editions out of the bundle, the
-  markdown format.
+  and `commentary` stay until then), the markdown format.
+
+**Decided for phase 2 (2026-12-18):** permanent string keys, print editions and source copies,
+page markers and quotes, every translation shown: see "Keys, editions and pages" below. Samples of
+the format: `code/docs/markup-samples.md`.
 
 **Status:** approved by the user in the Claude Doc
 https://claude.ai/artifact/GRroHqNmBcB68X9Acw6veq; phase 1 built (above). The Doc
@@ -137,7 +140,9 @@ rewriting every marked-up passage, so it is fixed.
 <question>text</question>  <answer>text</answer>
 <topic name="patience">text</topic>             topic of a stretch
 <section id="riba">text</section>               a part others may quote
-<include ref="quran:2:275" translation="preferred"/>   another text placed here
+<include ref="quran:2:275" translation="preferred"/>   another text placed here (articles only)
+<page n="245"/>  <page ed="salafiyya" n="3:245"/>       where a print turns the page
+<q ref="quran:4:163">the words as printed</q>           a quote in a source text
 ```
 
 - **Headings and notes are standard Markdown.** A heading is needed because 1,342 notes
@@ -238,14 +243,89 @@ This is a lookup rule, not markup. The hadith data has both `EibaAdap` (52) and
 - `.gitattributes`: `data/text/** -text`.
 - **Sessions never print or diff these files.**
 
+### Keys, editions and pages (decided by the user 2026-12-18)
+
+**Every passage has one permanent key** that always resolves to it, also used in the markup:
+
+```
+book:place[:edition[:part]]
+```
+
+| Text | Key |
+|---|---|
+| The Arabic ayah (word table; an address only) | `quran:2:255` |
+| An Arabic word | `quran:2:255:3` |
+| A translation of it | `quran:2:255:yusufali-1938` |
+| A note in that translation | `quran:2:255:yusufali-1938:45` |
+| A surah's introduction (ayah 0: before ayah 1) | `quran:2:0:maududi-...` |
+| A section's heading and introduction | `quran:2:21:yusufali-1938:intro` |
+| A commentary on several ayahs | `quran:2:1-5:ibnkathir-...` |
+| A hadith (word table; an address only) | `bukhari:276` |
+| Its translation, its commentary | `bukhari:276:muhsinkhan-...`, `bukhari:276:fathalbari-...` |
+| A book or chapter of a collection | `bukhari:kitab1`, `bukhari:bab1` (numbering decided in the hadith phase) |
+| A note inside a commentary | `bukhari:276:fathalbari-...:3` |
+| A dictionary entry | `lane:` and its headword (rule decided when imported) |
+
+- **A place is numbers** (surah, ayah, word; a hadith's number in the collection's one
+  numbering), or `kitabN` / `babN` for a collection's books and chapters. **An edition id starts
+  with a letter.** The part is a note number as printed (`45`, `25a`, `2122-A`) or `intro`.
+- A translation, note or commentary sits under the place it belongs to, so "everything on 2:255"
+  is every key starting `quran:2:255:`.
+- **Keys and edition ids are permanent.** The build stops on a duplicate key and on any
+  reference or include that resolves to nothing.
+- **In a file** the folder gives the book and edition (`quran/yusufali-1938/001.md`), a heading
+  gives the place (`## 1:2`, `## 2:21 intro`, `## 1:0`) and a note line its number (`[^20]:`).
+  The full key is derived from these.
+- **Short references:** `[n. 19](note:19)` is note 19 of the same edition, in the same surah first;
+  the build stops if it is still ambiguous. Anything else is written with its full key.
+- **Order is `seq`,** the book's reading order; the key is for finding, not for sorting
+  (`quran:2:10` sorts before `quran:2:9`).
+- **The Arabic of the Quran and of the hadith stays in the word tables** (`word`, `hadith_word`):
+  their keys are addresses, not files.
+
+**Editions are of two kinds:**
+
+- **A print edition** is named for its print: `yusufali-1938`. It is what the user verifies and
+  corrects to match that print.
+- **A source copy** is named for its source: `yusufali-tanzil`. It stays as copied, as a witness.
+- The choice is made once, before verification starts: the copy to be corrected toward a print
+  gets the print's name. The new name for each of the 21 current editions goes to the user for a
+  yes before anything is renamed (cheapest now: no corrections or verifications yet).
+
+**Every translation is shown in the app,** the three web copies included, each labelled with its
+source, so the user can compare them while correcting. They are not copies of each other
+(2026-12-18, `output/reports/web-editions-differences.html`): Pickthall differs in one word (6:32),
+Yusuf Ali in 48 ayahs, and the Asad web copy is another text (4,593 of 6,236 ayahs differ, no
+notes). `duplicate_of` no longer hides anything.
+
+**Commentary files follow the book's own order,** one file per volume or kitab, with keys in their
+headings, so reading the passages in `seq` order gives the whole book back. Footnotes by a modern
+editor are a separate edition (`fathalbari-...-editor`); how their markers sit in the author's text
+is settled when the first such book is imported.
+
+**Pages** are self-closing markers where the print turns the page: `<page n="14"/>` for the
+edition's own print, `<page ed="salafiyya" n="3:245"/>` for another printing. They may sit
+anywhere, inside a passage or a word, and several paginations can share a file. A page is
+everything between two markers. Page views are a later phase, for example the Yusuf Ali 1938 page:
+the section's heading and introduction, then two columns (Arabic from the word table on the
+right, his translation on the left, ayah by ayah), then the page's notes. The columns are a rule of
+that view, not markup. Where the print splits an ayah's Arabic across pages, a small layout table
+(page, first word) is needed, as for the mushaf.
+
+**Quotes** in a source text keep their printed words and are marked `<q ref="quran:4:163">...</q>`
+so the reader can tap through. An `<include>` replaces nothing in a source text: includes are only
+for the user's own articles. Adding `<q>` by script is markup: counts and samples to the user
+first, kind by kind.
+
 ### Tables built from it
 
 ```
 edition      facts about each book, with `format`        from our list of books
-passage      (edition_id, seq, at, note_no, text)        THE TEXT, copied from data/text/
-verification (edition_id, at, note_no, print, date)      copied from verified.csv
+passage      (key PRIMARY KEY, edition_id, seq, text)    THE TEXT, refilled from data/text/ on
+                                                         every build; index on (edition_id, seq)
+verification (key, print, date, seal)                    copied from verified.csv
 link         (kind, key_type, key, show,                 COMPUTED from passage.text
-              edition_id, seq, start, end)               index on (key_type, key)
+              passage_key, start, end)                   index on (key_type, key)
 ```
 
 - **`passage` holds every book:** translations, notes and commentaries, Quran and hadith.
@@ -386,8 +466,7 @@ meta (key PK, value)   -- device_id, the printed copy per edition
 Each build with new text gives the databases new hashes, so the phone copies
 them again at the next start. Phase 1 measures it.
 
-`app_bundle.py` also leaves out the editions with `duplicate_of` set, so the app
-has one version of each text. Everything else ships.
+Every edition ships and is shown, the web copies included (decided 2026-12-18).
 
 ## Own translations as editions (phase 4)
 
@@ -427,14 +506,17 @@ Each ends with the gate, a commit and the phone check.
    phone first (a Downloads copy and its pull; markers as `WidgetSpan`s; the Urdu
    font). Then `data/text/`, markup, seals; store, Verse screen menu, editor, badge,
    pull, build.
-2. **Quran notes.** The `link` table, references as links, pieces, missing notes.
+2. **Keys and Quran notes.** New edition ids (the user's yes first), `passage` with keys in
+   place of `translation_text` and `commentary` in the app, every translation shown; then the
+   `link` table, references as links, pieces, missing notes.
    Then word explanations, proposed by script and confirmed by the user.
 3. **Hadith: the Arabic text and the translations,** and My edits. A corrected Arabic
    word changes `hadith_word` and what is built on it, so those are rebuilt.
 4. **Own translations.**
 5. **Word matching,** starting with one Quran translation.
 6. **The dictionaries.**
-7. **Before general release:** what other people get, and how unfinished texts show.
+7. **Page views** (Yusuf Ali 1938, Fath al-Bari), from page markers.
+8. **Before general release:** what other people get, and how unfinished texts show.
 
 Shared files, claimed for each small edit: `content.dart`, `settings.dart`,
 `app.dart`, `app_bundle.py`, `CLAUDE.md`, `check.ps1`. No new package is needed.
