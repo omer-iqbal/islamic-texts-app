@@ -83,7 +83,8 @@ flutter:
     - family: IndoPak
       fonts:
         - asset: assets/fonts/indopak.ttf
-    # Urdu text (lib/src/urdu.dart). Tracked, not generated; licence beside it.
+    # Urdu text (lib/src/urdu.dart). Tracked, not generated; licence beside it. The copy with the
+    # Allah rule (code/pipeline/font_allah.py); the original beside it is its source, not bundled.
     - family: NotoNastaliqUrdu
       fonts:
-        - asset: fonts/NotoNastaliqUrdu.ttf
+        - asset: fonts/NotoNastaliqUrdu-Allah.ttf
