@@ -97,39 +97,69 @@ are derived from it.
 
 - `plain`: shown exactly as stored, nothing escaped. Most downloads start this way.
 - `markdown`: for a book that needs italics, links, explanations or word matches. A
-  script escapes the real `*`, `_`, `[`, `{`, `|` and backticks, after the user's yes
-  for each book.
+  script escapes the real `*`, `_`, `[`, `<`, `\` and backticks, and a `#` at the
+  start of a line, after the user's yes for each book.
 - Another kind of Markdown is converted to ours at import.
 
-### The markup
+### The markup (agreed with the user 2026-12-17)
+
+CommonMark, with GitHub's footnotes, plus our own HTML-style tags, as wikitext
+(`<ref>`, `<section>`), MDX and Hugo do. No curly brackets. Changing this later means
+rewriting every marked-up passage, so it is fixed.
 
 ```
-## 2:255                                         where a passage starts
-*word*  **word**                                 italics, bold
-[^45]   and below it   [^45]: The note           note marker and note
-[note 30](note:30)  [3:2](quran:3:2)             references
-![Map of Badr](figure:badr)                      figure or map
-{{w|2|we worship}}                               translated words
-{{hadhf|<Arabic>|I begin}}  {{added|is}}
-{{meaning|1:5:2|term=<Arabic>}}text{{/meaning}}  explanation of a word
-{{question}}text{{/question}}  {{answer}}text{{/answer}}
-{{topic|patience}}text{{/topic}}                 topic of a stretch
+## 2:255                                        where a passage starts
+*word*  **word**                                italics, bold
+(blank line)  /  backslash at a line's end      new paragraph  /  line break
+[^45]   and below it   [^45]: The note          note marker and note
+[note 30](note:30)  [3:2](quran:3:2)            references
+![Map of Badr](figure:badr)                     figure or map
+<w n="2">we worship</w>                         translated words
+<hadhf ar="...">I begin</hadhf>  <added>is</added>
+<meaning place="1:5:2" term="...">text</meaning> explanation of a word
+<question>text</question>  <answer>text</answer>
+<topic name="patience">text</topic>             topic of a stretch
+<section id="riba">text</section>               a part others may quote
+<include ref="quran:2:275" translation="preferred"/>   another text placed here
 ```
 
 - **Headings and notes are standard Markdown.** A heading is needed because 1,342 notes
   and 765 ayah translations have line breaks inside them.
-- **Notes sit under their ayah,** in the translation's file. The parser looks a marker up
+- **Notes sit under their ayah,** in the translation's file. The reader looks a marker up
   within its ayah: in 5 cases a number repeats inside a surah, never inside an ayah.
 - A note's later paragraphs are indented by four spaces, as Markdown requires; the
   build removes the indent.
-- **Two kinds of curly brackets.** A few words go inside (`w`, `hadhf`, `added`). Longer
-  stretches have an opening and a closing mark, and can overlap and nest. Each name has
-  one form only.
+- **Our tags wrap text or are self-closing.** Everything else is plain Markdown.
+- **Tags nest but don't overlap.** For a stretch that must cross a tag, a paired form:
+  `<topic start="patience"/>` ... `<topic end="patience"/>`, as wikitext's sections.
 - **Questions and answers** are listed on their Verse or Hadith page and by book.
 - **Topics** gather stretches from all books. Their names come from one list the user
   controls. A topic stays within one passage.
-- `{` is in only five of the texts; square brackets are in thousands, unbalanced in 141.
-- Addresses are numbers, not Buckwalter, whose letters include `|`, `{`, `}` and `*`.
+- `<` is in one text; it is escaped.
+- Attribute values are numbers or Arabic, never Buckwalter (its letters include `<`,
+  `>`, `|`, `{`, `}` and `*`).
+- **Reading the markup:** Markdown libraries exist for Python and Dart, but installing
+  one needs the user's yes. Otherwise our own small reader. Both tested on the same cases.
+
+### Articles and includes
+
+An article is a book written by the user, in `data/text/articles/`. It can place other
+texts inside itself:
+
+```
+# Riba in the classical commentaries
+<include ref="quran:2:275" translation="preferred"/>
+Ibn Kathir explains:
+<include ref="ibn-kathir:2:275#riba" lang="en"/>
+```
+
+- `translation="preferred"` uses the reader's chosen translator.
+- `#riba` is a `<section id="riba">` in that passage.
+- A translation has the same address as the text it translates, so an include can ask
+  for the original, a named translation or the reader's choice.
+- Included text is not copied: a later correction shows in the article too.
+- `link` has one row per include ("quoted in 3 articles"). The build stops if an
+  include points to a text or section that does not exist.
 
 ### Explanations of words
 
@@ -152,15 +182,16 @@ This is a lookup rule, not markup. The hadith data has both `EibaAdap` (52) and
 ### Matching a translation to the Arabic words
 
 ```
-{{w|1|You alone}} {{w|2|we worship}}, {{w|3|and You alone}} {{w|4|we ask for help}}.
+<w n="1">You alone</w> <w n="2">we worship</w>, <w n="3">and You alone</w>
+<w n="4">we ask for help</w>.
 ```
 
 | Case | Written as |
 |---|---|
-| Phrase to phrase | `w` with `2-3`, or `2,5` if the Arabic words are apart |
+| Phrase to phrase | `n="2-3"`, or `n="2,5"` if the Arabic words are apart |
 | One Arabic word, English words apart | the same number twice |
-| A suppressed word brought out (hadhf) | `hadhf`, with the Arabic if known |
-| A word only English grammar needs | `added` |
+| A suppressed word brought out (hadhf) | `<hadhf>`, with the Arabic in `ar` if known |
+| A word only English grammar needs | `<added>` |
 | An Arabic word left untranslated | nothing; listed once the ayah's matching is complete |
 
 - **One copy.** With the markup removed, the result is the printed translation with its
@@ -225,9 +256,9 @@ once, in its fullest form.
 - Word matches are rows of kind `match` with a place key, one for each Arabic word.
 - References are rows of kind `mention` ("which notes mention this verse"). Opening a
   link, note or figure needs no table: the address is in the markup.
-- Questions are rows with their passage's place as key; topics have the topic's name.
+- Questions are rows with their passage's place as key; topics have the topic's name;
+  includes have the address they quote.
 - For an edit still waiting on the phone, the app computes that passage's rows itself.
-- One parser in Python and one in Dart, tested on the same cases.
 
 ### Script `14_text.py`
 
