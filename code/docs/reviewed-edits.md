@@ -4,7 +4,9 @@
 their notes (plain format, 2,394 surah files, 148,651 passages), `14_text.py` and its
 tests. Phase 1b: `apply_edits.py` (edits from the phone into `data/text/`) and the app's
 `lib/src/edits/store.dart` (`edits.sqlite`, no screens yet); the Python tests build their
-`edits.sqlite` from the app's own migrations. Next: the phone trials (Downloads copy and
+`edits.sqlite` from the app's own migrations. Editor parts: `pieces.dart` (tested on every
+passage: 694 are cut, the pieces joined are the text) and `markers.dart` (a marker is one
+`WidgetSpan`; tested on the computer, still to try on the phone). Next: the phone trials (Downloads copy and
 `pull_edits.ps1`, markers in the editor, the Urdu font), then `passage` and the app.
 
 **Status:** proposed, waiting for the user's review in the Claude Doc
