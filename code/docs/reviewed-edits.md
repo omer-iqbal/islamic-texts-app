@@ -1,5 +1,9 @@
 # The reviewed text, and the user's own hadith translations: plan (2026-12-16)
 
+**Built so far (2026-12-17):** phase 1a, `data/text/` for the 21 Quran translations and
+their notes (plain format, 2,394 surah files, 148,651 passages), `14_text.py` and its
+tests. Next: the phone trials, then `passage` and the app.
+
 **Status:** proposed, waiting for the user's review in the Claude Doc
 https://claude.ai/artifact/GRroHqNmBcB68X9Acw6veq. Nothing is built. The Doc
 has the plan in the user's terms and the nine questions; this file adds the

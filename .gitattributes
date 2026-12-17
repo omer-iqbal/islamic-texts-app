@@ -1,3 +1,5 @@
 # Samples are exact excerpts of the raw sources: never convert their line endings.
 data/samples/** -text
 *.db binary
+# The text: exact bytes, never convert line endings (code/docs/reviewed-edits.md).
+data/text/** -text

@@ -13,8 +13,11 @@ the `main` branch. These rules keep them from breaking each other's work.
   shared work board.
 - **Generated, not committed:** `output/` (databases, reports, APK) and
   `code/app/assets/` (written by `app_bundle.py`). Untouched downloads are
-  in `data/raw/` (never committed); only `data/samples/` and
-  `data/overrides/` are tracked.
+  in `data/raw/` (never committed); only `data/samples/`,
+  `data/overrides/` and `data/text/` are tracked.
+- **`data/text/` is the text** of the Quran translations and their notes:
+  the database is copied from it by `14_text.py`. After running 08 or 13,
+  run 14 before `app_bundle.py`. Never print or diff these files.
 - **The plan** is a Claude Doc:
   https://claude.ai/artifact/SMfdZPEMfLQ9DvVSnbpQFj
 
@@ -43,6 +46,8 @@ translations, notes, commentaries and dictionaries.
 - **Clean up only when showing it.** If something should not be seen, the app
   hides it. The stored text stays complete.
 - **A likely misprint is listed for the user,** never fixed.
+- **Corrections are listed** in `data/text/corrections.csv`; any other
+  difference from the import stops `14_text.py`.
 - **Prove it:** an import script checks that its stored text equals the source's,
   apart from approved changes, and stops if it does not.
 
