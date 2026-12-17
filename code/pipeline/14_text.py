@@ -13,6 +13,9 @@ Files
     data/text/verified.csv                      edition_id, at, note, print, date, seal
     data/text/quran/<edition_id>/<NNN>.md       one surah
 
+Tables written: translation_text and commentary (notes) of these editions, and verification
+(one row per verification in verified.csv: the app's "Verified" badge and its printed copy).
+
 A surah file (format plain: only the lines below are markup, the text is as stored):
 
     ## 2:255                one heading per ayah that has a translation or a note
@@ -58,7 +61,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.0"
+VERSION = "1.1"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format"]
@@ -67,6 +70,14 @@ VERIFIED_FIELDS = ["edition_id", "at", "note", "print", "date", "seal"]
 # The tables of the import this script compares with: (provenance table_name) written by 08 and 13.
 IMPORT_PROVENANCE = ["edition.translation", "translation_text", "edition.corpus", "commentary.note"]
 
+VERIFICATION_TABLE = """CREATE TABLE verification (
+    edition_id TEXT NOT NULL,
+    surah_no   INTEGER NOT NULL,
+    ayah_no    INTEGER NOT NULL,
+    note_no    TEXT NOT NULL,       -- empty: the translation itself
+    print      TEXT NOT NULL,       -- the printed copy it was checked against
+    date       TEXT NOT NULL)"""
+VERIFICATION_INDEX = "CREATE INDEX verification_passage ON verification (edition_id, surah_no, ayah_no, note_no)"
 HEADING = re.compile(r"^## (\d+):(\d+)$")
 NOTE = re.compile(r"^\[\^([^\]\s]+)\]: (.*)$")
 INDENT = "    "
@@ -395,24 +406,32 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
             else:
                 seq += 1
                 n_rows.append((eid, seq, None, *span[(s, a)], "note", no, text.passages[k]))
+    v_rows = [(e, s, a, no, r["print"], r["date"]) for (e, s, a, no), rs in text.verified.items() for r in rs]
     marks = ",".join("?" * len(eds))
     con.execute("BEGIN")
     with con:
+        con.execute("DROP TABLE IF EXISTS verification")
+        con.execute(VERIFICATION_TABLE)
+        con.execute(VERIFICATION_INDEX)
+        con.executemany("INSERT INTO verification VALUES (?,?,?,?,?,?)", v_rows)
         con.execute(f"DELETE FROM translation_text WHERE edition_id IN ({marks})", eds)
         con.execute(f"DELETE FROM commentary WHERE kind = 'note' AND edition_id IN ({marks})", eds)
         con.executemany("INSERT INTO translation_text VALUES (?,?,?,?)", t_rows)
         con.executemany("INSERT INTO commentary VALUES (?,?,?,?,?,?,?,?)", n_rows)
         if root.resolve().is_relative_to(common.PROJECT_ROOT) and con.execute(
                 "SELECT count(*) FROM sqlite_master WHERE name = 'provenance'").fetchone()[0]:
-            common.record_provenance(con, ["text.translation_text", "text.commentary"],
-                                     [root / "books.csv", root / "corrections.csv"],
+            common.record_provenance(con, ["text.translation_text", "text.commentary", "verification"],
+                                     [root / "books.csv", root / "corrections.csv", root / "verified.csv"],
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
-    return len(t_rows) + len(n_rows)
+    return len(t_rows) + len(n_rows) + len(v_rows)
 
 
 def prove(con: sqlite3.Connection, text: Text) -> list[str]:
     """The database read back equals data/text/, character for character."""
     back = read_import(con, list(text.books))
+    want = sorted((*k, r["print"], r["date"]) for k, rs in text.verified.items() for r in rs)
+    if sorted(con.execute("SELECT * FROM verification")) != want:
+        return ["read back from the database, the verification table differs from verified.csv"]
     if back == text.passages:
         return []
     diff = [k for k in set(back) | set(text.passages) if back.get(k) != text.passages.get(k)]

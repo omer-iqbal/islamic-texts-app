@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -210,6 +211,27 @@ class Bundle(unittest.TestCase):
         """Every table of [sql] is searched by an index: no full scan, no temporary (AUTOMATIC) index."""
         plan = [r[3] for r in con.execute("EXPLAIN QUERY PLAN " + sql)]
         self.assertFalse([p for p in plan if p.startswith("SCAN") or "AUTOMATIC" in p], (sql, plan))
+
+    def test_text_must_equal_data_text(self):
+        make_raw(self.raw, ALL_PAGES)
+        db = Path(self.case.name) / "content.sqlite"
+        shutil.copyfile(self.db, db)
+        text = Path(self.case.name) / "text"
+        t14 = common.load_script("14_text.py")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(t14.run(db, text, Path(self.case.name) / "r", init=True), 0)
+        code, out = run(self.raw, db, self.assets, text_root=text)
+        self.assertEqual(code, 0, out)
+        con = sqlite3.connect(self.assets / "content.sqlite")
+        try:
+            self.assertEqual(con.execute("SELECT count(*) FROM verification").fetchone()[0], 0)
+        finally:
+            con.close()
+        f = next((text / "quran").glob("*/*.md"))
+        f.write_bytes(f.read_bytes().replace(b"\n\n", b"\n\nX", 1))   # a file that is no longer the text
+        code, out = run(self.raw, db, Path(self.case.name) / "assets2", text_root=text)
+        self.assertEqual(code, 1)
+        self.assertIn("run 14_text.py", out)
 
     def test_declared_keys(self):
         """The app's copy has the pipeline's keys: primary key, UNIQUE, foreign keys, WITHOUT ROWID,

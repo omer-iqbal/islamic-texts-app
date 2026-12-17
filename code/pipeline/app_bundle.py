@@ -292,7 +292,23 @@ def build_db(src: Path, dst: Path, tables: dict) -> dict[str, int]:
     return counts
 
 
-def run(raw: Path, db: Path, assets: Path, lane: bool = True) -> int:
+def text_errors(db: Path, text_root: Path) -> list[str]:
+    """The database's translations and notes against data/text/ (14_text.py): they must be equal."""
+    t14 = common.load_script("14_text.py")
+    text = t14.read_text(text_root)
+    if text.errors:
+        return [f"data/text/ does not pass its check ({len(text.errors)} errors): run 14_text.py"]
+    con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
+    try:
+        if not con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'verification'").fetchone()[0]:
+            return ["content: no verification table: run 14_text.py"]
+        return [f"content: {x}: run 14_text.py" for x in t14.prove(con, text)]
+    finally:
+        con.close()
+
+
+def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | None = None) -> int:
+    """[text_root]: data/text/, which the database's translations and notes must equal (None: not checked)."""
     print(f"{SCRIPT} v{VERSION}" + ("" if lane else " (no Lane)"))
     zip_path, hafs_path, indopak_path = raw / V1_FONT_ZIP, raw / HAFS_FONT, raw / INDOPAK_FONT
     surah_fonts = {raw / src: name for src, name in SURAH_FONTS.items()}
@@ -322,6 +338,9 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True) -> int:
     missing = sorted(set(tables) - present)
     if missing:
         errors.append(f"content: tables missing: {', '.join(missing)}")
+    content_tables = dict(TABLES, **({"verification": None} if "verification" in present else {}))
+    if text_root is not None and not missing:
+        errors += text_errors(db, text_root)
     if errors:
         for e in errors:
             print(f"  FAIL {e}")
@@ -334,7 +353,7 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True) -> int:
         out = Path(tmp) / "assets"
         (out / "fonts" / "v1").mkdir(parents=True)
         try:
-            counts = build_db(db, out / "content.sqlite", TABLES)
+            counts = build_db(db, out / "content.sqlite", content_tables)
             counts.update({f"hadith.{k}": v for k, v in build_db(db, out / "hadith.sqlite", HADITH_TABLES).items()})
             if lane:
                 counts.update(build_db(db, out / "lane.sqlite", LANE_TABLES))
@@ -381,7 +400,8 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True) -> int:
 
 def main() -> int:
     common.utf8_console()
-    return run(common.RAW_DIR, common.CONTENT_DB, APP_ASSETS, lane="--no-lane" not in sys.argv[1:])
+    return run(common.RAW_DIR, common.CONTENT_DB, APP_ASSETS, lane="--no-lane" not in sys.argv[1:],
+               text_root=common.PROJECT_ROOT / "data" / "text")
 
 
 if __name__ == "__main__":
