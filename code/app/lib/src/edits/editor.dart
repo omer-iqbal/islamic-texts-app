@@ -1,0 +1,228 @@
+/// The editor of one passage (design: code/docs/reviewed-edits.md, "Editor"): the text in
+/// pieces, each marker one raised label, the printed copy, and two ways to save.
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../settings.dart';
+import '../urdu.dart';
+import 'label.dart';
+import 'markers.dart';
+import 'overlay.dart';
+import 'pieces.dart';
+
+/// What a file of data/text/ cannot hold, in words for the reader (null: nothing).
+/// The same rules as apply_edits.py's `fits`.
+String? textProblem(String text) {
+  if (text.trim().isEmpty) return 'The text is empty.';
+  if (text.contains('\n\n')) return 'Remove the empty line: paragraphs are separated by one line break.';
+  final lines = text.split('\n');
+  if (lines.any((l) => l != l.trim())) return 'Remove the spaces at the start or end of a line.';
+  if (lines.any((l) => l.startsWith('## ') || RegExp(r'^\[\^[^\]\s]+\]: ').hasMatch(l))) {
+    return 'A line cannot start with "## " or with a note marker and a colon.';
+  }
+  return null;
+}
+
+class EditorScreen extends StatefulWidget {
+  const EditorScreen({super.key, required this.passage});
+  final Passage passage;
+
+  @override
+  State<EditorScreen> createState() => _EditorScreenState();
+}
+
+class _EditorScreenState extends State<EditorScreen> {
+  List<MarkerController>? _pieces;
+  final _print = TextEditingController();
+  String _start = '';
+  bool _fromDraft = false, _saved = false;
+  String? _problem;
+
+  Passage get p => widget.passage;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final edits = Edits.current;
+    final draft = (await edits.draftOf(p.kind, p.editionId, p.surah, p.ayah, p.part))?.draft;
+    _print.text = await edits.printFor(p.editionId);
+    final text = draft ?? p.text;
+    if (!mounted) return;
+    setState(() {
+      _fromDraft = draft != null;
+      _start = text;
+      _pieces = [for (final piece in pieces(text)) MarkerController.of(piece)];
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final c in _pieces ?? const <MarkerController>[]) {
+      c.dispose();
+    }
+    _print.dispose();
+    super.dispose();
+  }
+
+  String get _text => _pieces!.map((c) => c.markedText).join();
+
+  Future<void> _save({required bool verified}) async {
+    final text = _text;
+    final problem = textProblem(text);
+    if (problem != null) {
+      setState(() => _problem = problem);
+      return;
+    }
+    final print = _print.text.trim();
+    if (verified && print.isEmpty) {
+      setState(() => _problem = 'Name the printed copy you checked it against.');
+      return;
+    }
+    final edits = Edits.current;
+    await edits.save(
+      p.kind,
+      p.editionId,
+      p.surah,
+      p.ayah,
+      part: p.part,
+      base: p.text,
+      text: text,
+      verified: verified,
+      print: print.isEmpty ? null : print,
+    );
+    _saved = true;
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          edits.exportError == null
+              ? (verified ? 'Saved and verified' : 'Saved')
+              : 'Saved. The copy for the computer failed: ${edits.exportError}',
+          textDirection: TextDirection.ltr,
+        ),
+      ),
+    );
+  }
+
+  /// Leaving without saving keeps the typing as a draft (not shown, not sent).
+  Future<void> _keepDraft() async {
+    if (_saved || _pieces == null) return;
+    final text = _text;
+    if (text == _start) return;
+    await Edits.current.saveDraft(p.kind, p.editionId, p.surah, p.ayah, part: p.part, base: p.text, draft: text);
+  }
+
+  Future<void> _discardDraft() async {
+    await Edits.current.clearDraft(p.kind, p.editionId, p.surah, p.ayah, p.part);
+    if (!mounted) return;
+    for (final c in _pieces!) {
+      c.dispose();
+    }
+    setState(() {
+      _fromDraft = false;
+      _start = p.text;
+      _pieces = [for (final piece in pieces(p.text)) MarkerController.of(piece)];
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Palette.of(context);
+    final size = Settings.of(context);
+    final style = p.urdu
+        ? urduStyle(scale: size.englishScale, color: pal.ink)
+        : TextStyle(fontSize: (p.rtl ? 18 : 16) * size.englishScale, height: 1.5, color: pal.ink);
+    final pieces = _pieces;
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _keepDraft();
+      },
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Scaffold(
+          appBar: AppBar(title: Text(p.title, overflow: TextOverflow.ellipsis)),
+          body: pieces == null
+              ? const SizedBox.expand()
+              : ListView(
+                  key: const ValueKey('editor'),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                  children: [
+                    if (_fromDraft)
+                      Row(
+                        children: [
+                          const Expanded(child: Text('Your unsaved typing from last time.')),
+                          TextButton(onPressed: _discardDraft, child: const Text('Start again')),
+                        ],
+                      ),
+                    for (final (i, c) in pieces.indexed) ...[
+                      if (pieces.length > 1)
+                        Text('Part ${i + 1} of ${pieces.length}', style: Theme.of(context).textTheme.labelSmall),
+                      TextField(
+                        key: ValueKey('editor_piece_$i'),
+                        controller: c,
+                        maxLines: null,
+                        keyboardType: TextInputType.multiline,
+                        textDirection: p.rtl ? TextDirection.rtl : TextDirection.ltr,
+                        style: style,
+                        decoration: const InputDecoration(border: OutlineInputBorder()),
+                        onChanged: (_) => setState(() => _problem = null),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    TextField(
+                      key: const ValueKey('editor_print'),
+                      controller: _print,
+                      decoration: const InputDecoration(
+                        labelText: 'Printed copy',
+                        hintText: 'Publisher and year, or the scan you read',
+                      ),
+                    ),
+                    if (_problem != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(
+                          _problem!,
+                          key: const ValueKey('editor_problem'),
+                          style: TextStyle(color: Theme.of(context).colorScheme.error),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            key: const ValueKey('editor_save'),
+                            onPressed: () => _save(verified: false),
+                            child: const Text('Save'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
+                            key: const ValueKey('editor_save_verified'),
+                            onPressed: () => _save(verified: true),
+                            child: const Text('Save as verified'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Save keeps your correction. Save as verified also records that the whole '
+                      'passage matches the printed copy.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,214 @@
+/// The "Verified" badge and the menu of one passage (design: code/docs/reviewed-edits.md).
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../settings.dart';
+import 'editor.dart';
+import 'overlay.dart';
+
+/// A small "Verified" mark (with the printed copy on a tap), or "Edited" for a waiting correction.
+class PassageBadge extends StatelessWidget {
+  const PassageBadge(this.state, {super.key});
+  final PassageState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Palette.of(context);
+    final style = Theme.of(context).textTheme.labelSmall;
+    final v = state.verified;
+    if (v == null) {
+      if (!state.edited) return const SizedBox.shrink();
+      return Text(
+        'Edited',
+        textDirection: TextDirection.ltr,
+        style: style?.copyWith(color: pal.ink.withAlpha(150)),
+      );
+    }
+    return InkWell(
+      key: const ValueKey('verified_badge'),
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            [
+              'Verified against ${v.print.isEmpty ? 'a printed copy' : v.print}, ${v.date}',
+              if (state.edited) 'with a correction',
+              if (v.waiting) 'on this phone, not yet in the app\'s text',
+            ].join(' · '),
+            textDirection: TextDirection.ltr,
+          ),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          textDirection: TextDirection.ltr,
+          children: [
+            Icon(Icons.verified_outlined, size: 14, color: pal.accent),
+            const SizedBox(width: 3),
+            Text(
+              'Verified',
+              textDirection: TextDirection.ltr,
+              style: style?.copyWith(color: pal.accent),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What a passage's menu needs to know.
+class Passage {
+  const Passage({
+    required this.kind,
+    required this.editionId,
+    required this.surah,
+    required this.ayah,
+    required this.text,
+    required this.title,
+    this.part = '',
+    this.rtl = false,
+    this.urdu = false,
+  });
+  final String kind, editionId, text, title, part;
+  final int surah, ayah;
+  final bool rtl, urdu;
+}
+
+/// The header line of a passage: its label, its badge, and its menu.
+class PassageHeader extends StatelessWidget {
+  const PassageHeader({super.key, required this.passage, required this.label});
+  final Passage passage;
+  final Widget label;
+
+  @override
+  Widget build(BuildContext context) {
+    final edits = Edits.current;
+    return ListenableBuilder(
+      listenable: edits,
+      builder: (context, _) {
+        final p = passage;
+        final state = edits.state(p.kind, p.editionId, p.surah, p.ayah, p.part);
+        return Row(
+          textDirection: TextDirection.ltr,
+          children: [
+            Expanded(
+              child: Row(
+                textDirection: TextDirection.ltr,
+                children: [
+                  Flexible(child: label),
+                  const SizedBox(width: 6),
+                  PassageBadge(state),
+                ],
+              ),
+            ),
+            if (edits.canEdit) PassageMenu(passage: p, state: state),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class PassageMenu extends StatelessWidget {
+  const PassageMenu({super.key, required this.passage, required this.state});
+  final Passage passage;
+  final PassageState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = passage;
+    final edits = Edits.current;
+    final waiting = edits.waiting(p.kind, p.editionId, p.surah, p.ayah, p.part);
+    return SizedBox(
+      height: 28,
+      width: 32,
+      child: PopupMenuButton<String>(
+        key: ValueKey('passage_menu_${p.kind}_${p.editionId}_${p.surah}:${p.ayah}_${p.part}'),
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        icon: const Icon(Icons.more_vert),
+        tooltip: 'Edit or verify',
+        onSelected: (choice) async {
+          switch (choice) {
+            case 'edit':
+              await Navigator.of(context).push(SlideFromRight((_) => EditorScreen(passage: p)));
+            case 'verify':
+              await verifyPassage(context, p);
+            case 'unverify':
+              await edits.save(p.kind, p.editionId, p.surah, p.ayah, part: p.part, base: p.text, text: waiting?.text);
+            case 'undo':
+              await edits.undo(p.kind, p.editionId, p.surah, p.ayah, p.part);
+          }
+        },
+        itemBuilder: (context) => [
+          PopupMenuItem(value: 'edit', child: _item('Edit the text')),
+          if (!(waiting?.verified ?? false)) PopupMenuItem(value: 'verify', child: _item('Verified against the print')),
+          if (waiting != null && waiting.verified) PopupMenuItem(value: 'unverify', child: _item('Not verified')),
+          if (waiting != null && waiting.changesText) PopupMenuItem(value: 'undo', child: _item('Undo my correction')),
+        ],
+      ),
+    );
+  }
+}
+
+/// A menu line, left to right in the right-to-left app (each the same width, so all start at the left).
+Widget _item(String text) => SizedBox(
+  width: 220,
+  child: Text(text, textDirection: TextDirection.ltr, textAlign: TextAlign.left),
+);
+
+/// Records that the passage as shown matches the printed copy. The copy is asked
+/// for once per edition, then remembered.
+Future<void> verifyPassage(BuildContext context, Passage p) async {
+  final edits = Edits.current;
+  var print = await edits.printFor(p.editionId);
+  if (print.isEmpty) {
+    if (!context.mounted) return;
+    print = await askPrint(context, print) ?? '';
+    if (print.isEmpty) return;
+  }
+  await edits.save(
+    p.kind,
+    p.editionId,
+    p.surah,
+    p.ayah,
+    part: p.part,
+    base: p.text,
+    text: p.text,
+    verified: true,
+    print: print,
+  );
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text('Verified against $print', textDirection: TextDirection.ltr)));
+}
+
+/// Asks for the printed copy (publisher and year, or a scan's address).
+Future<String?> askPrint(BuildContext context, String current) {
+  final c = TextEditingController(text: current);
+  return showDialog<String>(
+    context: context,
+    builder: (context) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: AlertDialog(
+        title: const Text('Printed copy'),
+        content: TextField(
+          key: const ValueKey('print_field'),
+          controller: c,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Publisher and year, or the scan you read'),
+          onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(c.text.trim()), child: const Text('OK')),
+        ],
+      ),
+    ),
+  );
+}

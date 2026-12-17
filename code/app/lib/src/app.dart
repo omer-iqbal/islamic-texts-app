@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'content.dart';
+import 'edits/overlay.dart';
+import 'edits/store.dart';
 import 'mushaf_choice/chooser.dart';
 import 'mushaf_choice/edition.dart';
 import 'perf.dart';
@@ -50,7 +54,10 @@ class StartScreen extends StatefulWidget {
 }
 
 class _StartScreenState extends State<StartScreen> {
-  late final Future<Content> _content = Content.open();
+  late final Future<Content> _content = Content.open().then((c) async {
+    await openEdits(c);
+    return c;
+  });
   bool _chosen = false;
 
   @override
@@ -78,6 +85,20 @@ class _StartScreenState extends State<StartScreen> {
         return HomeScreen(content: snap.data!);
       },
     );
+  }
+}
+
+/// Opens the reader's edits over the content (lib/src/edits/). If edits.sqlite cannot be opened,
+/// the app shows its own text and offers no editing; the content still opens.
+Future<void> openEdits(Content c) async {
+  try {
+    Edits.current = await Edits.open(
+      c.db,
+      await EditsStore.openDefault(),
+      exportDir: Platform.isAndroid ? phoneExportDir : null,
+    );
+  } on Exception catch (e) {
+    debugPrint('edits.sqlite: $e');
   }
 }
 

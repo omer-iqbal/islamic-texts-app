@@ -20,6 +20,7 @@ Future<List<TranslationInfo>> loadTranslations(DatabaseExecutor db) async {
     "FROM edition e JOIN edition_name n ON n.edition_id = e.edition_id AND n.language = 'en' "
     "WHERE e.kind = 'translation' AND e.duplicate_of IS NULL ORDER BY e.language = 'en' DESC, e.edition_id",
   );
+  final verified = await fullyVerified(db);
   final editionsOf = <String, int>{};
   for (final r in rows) {
     editionsOf.update('${r['language']} ${r['author']}', (n) => n + 1, ifAbsent: () => 1);
@@ -28,7 +29,8 @@ Future<List<TranslationInfo>> loadTranslations(DatabaseExecutor db) async {
     for (final r in rows)
       TranslationInfo(
         r['edition_id'] as String,
-        editionsOf['${r['language']} ${r['author']}']! > 1 ? '${r['author']} · ${r['name']}' : r['author'] as String,
+        (editionsOf['${r['language']} ${r['author']}']! > 1 ? '${r['author']} · ${r['name']}' : r['author'] as String) +
+            (verified.contains(r['edition_id']) ? ' (verified)' : ''),
         r['language'] as String,
         r['direction'] == 'rtl',
         hasNotes: r['notes'] == 1,
@@ -36,10 +38,26 @@ Future<List<TranslationInfo>> loadTranslations(DatabaseExecutor db) async {
   ];
 }
 
+/// The translations whose every ayah is verified (table verification, written by 14_text.py).
+Future<Set<String>> fullyVerified(DatabaseExecutor db) async {
+  if ((await db.rawQuery("SELECT 1 FROM sqlite_master WHERE name = 'verification'")).isEmpty) return {};
+  return {
+    for (final r in await db.rawQuery(
+      'SELECT v.edition_id FROM (SELECT DISTINCT edition_id, surah_no, ayah_no FROM verification '
+      "WHERE note_no = '') v GROUP BY v.edition_id "
+      'HAVING count(*) = (SELECT count(*) FROM translation_text t WHERE t.edition_id = v.edition_id)',
+    ))
+      r['edition_id'] as String,
+  };
+}
+
 /// A translator's note: [text] is its paragraphs, separated by newlines.
 class Note {
-  const Note(this.number, this.edition, this.author, this.surah, this.ayah, this.text);
+  const Note(this.number, this.edition, this.author, this.surah, this.ayah, this.text, {this.editionId = ''});
   final String number, edition, author, text;
+
+  /// The edition that owns the note (notes_edition_id resolved): where an edit of it goes.
+  final String editionId;
   final int surah, ayah; // the ayah the note is on
 }
 
@@ -50,7 +68,7 @@ class Note {
 /// own note is taken before another of the surah.
 Future<Note?> loadNote(DatabaseExecutor db, String editionId, int surah, int ayah, String number) async {
   final rows = await db.rawQuery(
-    'SELECT c.note_no, c.text, n.name, n.author, w.surah_no, w.ayah_no FROM commentary c '
+    'SELECT c.edition_id, c.note_no, c.text, n.name, n.author, w.surah_no, w.ayah_no FROM commentary c '
     'JOIN word w ON w.word_id = c.first_word_id '
     "JOIN edition_name n ON n.edition_id = c.edition_id AND n.language = 'en' "
     'WHERE c.edition_id = (SELECT coalesce(notes_edition_id, edition_id) FROM edition WHERE edition_id = ?) '
@@ -69,5 +87,6 @@ Future<Note?> loadNote(DatabaseExecutor db, String editionId, int surah, int aya
     r['surah_no'] as int,
     r['ayah_no'] as int,
     r['text'] as String,
+    editionId: r['edition_id'] as String,
   );
 }

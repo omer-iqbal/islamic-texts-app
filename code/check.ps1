@@ -56,6 +56,16 @@ if ($Phone) {
         Write-Host '== phone: no device on adb (connect USB, allow debugging)'
         $results.Add([pscustomobject]@{ Step = 'phone connected'; Result = 'FAIL'; Seconds = 0 })
     } else {
+        # First the reader's edits, so that nothing is installed before they are safe on the computer.
+        Invoke-Step 'pull edits from the phone' {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'code\pull_edits.ps1') -Serial $serial
+        }
+        if ($results[-1].Result -eq 'FAIL') {
+            Write-Host '== phone: the pull failed, so nothing is installed (see code\pull_edits.ps1)'
+            $Phone = $false
+        }
+    }
+    if ($serial -and $Phone) {
         # --no-uninstall: the test build updates the installed app in place (same signing key) and
         # leaves it there; uninstalling would erase the reader's study.sqlite and settings.
         Invoke-Step "integration tests on $serial" { cmd /c "flutter test integration_test --no-uninstall -d $serial < NUL" }

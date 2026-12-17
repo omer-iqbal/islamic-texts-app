@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../edits/label.dart';
+import '../edits/overlay.dart';
 import '../settings.dart';
 import 'editions.dart';
 
@@ -122,6 +124,16 @@ class _NoteSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = note;
+    if (n == null) return _build(context, null, '');
+    final edits = Edits.current;
+    return ListenableBuilder(
+      listenable: edits,
+      builder: (context, _) => _build(context, n, edits.note(n.editionId, n.surah, n.ayah, n.number, n.text)),
+    );
+  }
+
+  /// [text]: the note's text as shown (the reader's waiting edit, if any).
+  Widget _build(BuildContext context, Note? n, String text) {
     final theme = Theme.of(context).textTheme;
     final pal = Palette.of(context);
     final style = TextStyle(fontSize: 16 * Settings.of(context).englishScale, height: 1.5, color: pal.ink);
@@ -133,12 +145,24 @@ class _NoteSheet extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
         children: [
           Text('Note $number  ·  ${n == null ? at : '${n.surah}:${n.ayah}'}', style: theme.titleMedium),
-          if (n != null) Text('${n.author} · ${n.edition}', style: theme.labelMedium?.copyWith(color: pal.accent)),
+          if (n != null)
+            PassageHeader(
+              passage: Passage(
+                kind: noteKind,
+                editionId: n.editionId,
+                surah: n.surah,
+                ayah: n.ayah,
+                part: n.number,
+                text: text,
+                title: '${n.surah}:${n.ayah} · Note $number · ${n.author}',
+              ),
+              label: Text('${n.author} · ${n.edition}', style: theme.labelMedium?.copyWith(color: pal.accent)),
+            ),
           const SizedBox(height: 12),
           if (n == null)
             Text('This note is missing from the source this translation was taken from.', style: style)
           else
-            for (final p in n.text.split('\n'))
+            for (final p in text.split('\n'))
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text.rich(TextSpan(children: _emphasis(p)), style: style),

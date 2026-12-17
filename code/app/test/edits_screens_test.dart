@@ -1,0 +1,243 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/content.dart';
+import 'package:mushaf_study/src/edits/editor.dart';
+import 'package:mushaf_study/src/edits/overlay.dart';
+import 'package:mushaf_study/src/edits/store.dart';
+import 'package:mushaf_study/src/notes/editions.dart';
+import 'package:mushaf_study/src/settings.dart';
+import 'package:mushaf_study/src/verse.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'mushaf_choice_test.dart' as base;
+import 'notes_test.dart' as notes;
+
+const tr = translationKind;
+
+Future<void> addVerification(Database db, List<(String, int, int, String, String)> rows) async {
+  await db.execute(
+    'CREATE TABLE IF NOT EXISTS verification (edition_id TEXT, surah_no INT, ayah_no INT, note_no TEXT, '
+    'print TEXT, date TEXT)',
+  );
+  for (final (e, s, a, no, pr) in rows) {
+    await db.insert('verification', {
+      'edition_id': e,
+      'surah_no': s,
+      'ayah_no': a,
+      'note_no': no,
+      'print': pr,
+      'date': '2026-12-01',
+    });
+  }
+}
+
+void main() {
+  late Directory dir;
+  late Database db;
+  late EditsStore store;
+  late Settings settings;
+  late Content content;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    settings = await Settings.load();
+    dir = await Directory.systemTemp.createTemp('edits_screens_test');
+    db = await notes.makeDb();
+    content = await Content.forTest(db, await SharedPreferences.getInstance(), base.surahs);
+    store = await EditsStore.open(p.join(dir.path, 'edits.sqlite'), factory: databaseFactoryFfiNoIsolate);
+  });
+  tearDown(() async {
+    Edits.current = Edits.none;
+    await store.close();
+    await db.close();
+    await dir.delete(recursive: true);
+  });
+
+  group('overlay', () {
+    test('a waiting edit is shown over the app text; its state is the badge', () async {
+      await addVerification(db, [('en.b', 2, 1, '', 'Print B')]);
+      await store.save(tr, 'en.b', '1:1', base: 'bee 1:1', text: 'bee one');
+      await store.save(noteKind, 'en.a1', '1:2', part: '1', base: 'note of 1:2', text: 'note of 1:2!', verified: true);
+      final e = await Edits.open(db, store);
+      expect(e.translation('en.b', 1, 1, 'bee 1:1'), 'bee one');
+      expect(e.translation('en.b', 2, 1, 'bee 2:1'), 'bee 2:1');
+      expect(e.note('en.a1', 1, 2, '1', 'note of 1:2'), 'note of 1:2!');
+      expect((e.state(tr, 'en.b', 1, 1).edited, e.state(tr, 'en.b', 1, 1).verified), (true, null));
+      expect(e.state(tr, 'en.b', 2, 1).verified!.print, 'Print B');
+      final n = e.state(noteKind, 'en.a1', 1, 2, '1');
+      expect((n.edited, n.verified!.waiting), (true, true));
+      expect(e.state(tr, 'en.a1', 1, 1), same(PassageState.none));
+    });
+
+    test('a correction of a verified passage is not verified until verified again', () async {
+      await addVerification(db, [('en.b', 1, 1, '', 'Print B')]);
+      await store.save(tr, 'en.b', '1:1', base: 'bee 1:1', text: 'bee one');
+      final e = await Edits.open(db, store);
+      expect(e.state(tr, 'en.b', 1, 1).verified, isNull);
+    });
+
+    test('at start, edits the app text now has are cleared, the others stay', () async {
+      await addVerification(db, [('en.b', 2, 1, '', 'Print B')]);
+      await store.save(tr, 'en.b', '1:1', base: 'bee one', text: 'bee 1:1'); // the build has it
+      await store.save(tr, 'en.b', '2:1', base: 'bee 2:1', text: null, verified: true, print: 'Print B'); // has it
+      await store.save(tr, 'en.a2', '1:1', base: 'uno', text: null, verified: true, print: 'Print X'); // not yet
+      await store.save(tr, 'en.a2', '1:2', base: 'due[^1]', text: 'due![^1]'); // not yet
+      await Edits.open(db, store);
+      expect([for (final x in await store.waiting()) x.place], ['1:1', '1:2']);
+      expect((await store.waiting()).every((x) => x.editionId == 'en.a2'), isTrue);
+    });
+
+    test('each save copies the store for the computer; a failed copy is reported, not thrown', () async {
+      final out = p.join(dir.path, 'Download');
+      final e = await Edits.open(db, store, exportDir: out);
+      await e.save(tr, 'en.b', 1, 1, base: 'bee 1:1', text: 'bee one');
+      expect(File(p.join(out, 'edits.sqlite')).existsSync(), isTrue);
+      expect(e.exportError, isNull);
+      File(p.join(dir.path, 'blocked')).writeAsStringSync('a file, not a folder');
+      final bad = await Edits.open(db, store, exportDir: p.join(dir.path, 'blocked', 'x'));
+      await bad.save(tr, 'en.b', 2, 1, base: 'bee 2:1', text: 'bee two');
+      expect(bad.exportError, isNotNull);
+      expect((await store.waiting()).length, 2, reason: 'the save itself stands');
+    });
+
+    test('a translation whose every ayah is verified says so in its name', () async {
+      await addVerification(db, [('en.b', 1, 1, '', 'P'), ('en.b', 2, 1, '', 'P'), ('en.b', 2, 1, '', 'Q')]);
+      await addVerification(db, [('en.a2', 1, 1, '', 'P')]);
+      expect(await fullyVerified(db), {'en.b'});
+      expect([for (final t in await loadTranslations(db)) t.translator], contains('Author B (verified)'));
+    });
+
+    test('what a data/text/ file cannot hold is named', () {
+      expect(textProblem('One.\nTwo.'), isNull);
+      for (final bad in ['', ' ', 'One.\n\nTwo.', 'One. ', ' One.', 'One.\n## 1:2', 'One.\n[^5]: note']) {
+        expect(textProblem(bad), isNotNull, reason: bad);
+      }
+    });
+  });
+
+  group('screens', () {
+    Future<void> pumpVerse(WidgetTester tester, int surah, int ayah) async {
+      tester.view.physicalSize = const Size(500, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        SettingsScope(
+          settings: settings,
+          child: MaterialApp(
+            theme: themeFor(Palette.light, Brightness.light),
+            builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+            home: VerseScreen(content: content, surah: surah, ayah: ayah),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> menu(WidgetTester tester, String key, String item) async {
+      await tester.tap(find.byKey(ValueKey('passage_menu_$key')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('without an edits store there is no menu', (tester) async {
+      settings.verseTranslations = ['en.b'];
+      await pumpVerse(tester, 1, 1);
+      expect(find.byIcon(Icons.more_vert), findsNothing);
+      expect(find.text('Verified'), findsNothing);
+    });
+
+    testWidgets('one tap verifies; the printed copy is asked once, then shown on the badge', (tester) async {
+      Edits.current = await Edits.open(db, store);
+      settings.verseTranslations = ['en.b'];
+      await pumpVerse(tester, 1, 1);
+      await menu(tester, '${tr}_en.b_1:1_', 'Verified against the print');
+      await tester.enterText(find.byKey(const ValueKey('print_field')), 'Publisher B, 1999');
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Verified'), findsOneWidget);
+      expect((await store.waiting()).single.print, 'Publisher B, 1999');
+      await tester.tap(find.byKey(const ValueKey('verified_badge')));
+      await tester.pump();
+      expect(find.textContaining('Verified against Publisher B, 1999'), findsOneWidget);
+      // The next ayah: no question, the same copy.
+      await tester.pumpWidget(const SizedBox());
+      await pumpVerse(tester, 2, 1);
+      await menu(tester, '${tr}_en.b_2:1_', 'Verified against the print');
+      expect(find.byKey(const ValueKey('print_field')), findsNothing);
+      expect((await store.waiting()).map((e) => e.print).toSet(), {'Publisher B, 1999'});
+      await menu(tester, '${tr}_en.b_2:1_', 'Not verified');
+      expect((await store.waiting()).map((e) => e.place), ['1:1']);
+    });
+
+    testWidgets('a correction is shown at once, marked Edited, and can be undone', (tester) async {
+      Edits.current = await Edits.open(db, store);
+      settings.verseTranslations = ['en.a1'];
+      await pumpVerse(tester, 1, 2);
+      await menu(tester, '${tr}_en.a1_1:2_', 'Edit the text');
+      expect(find.byType(EditorScreen), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'three corrected￼');
+      await tester.tap(find.byKey(const ValueKey('editor_save')));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditorScreen), findsNothing);
+      expect((await store.waiting()).single.text, 'three corrected[^1]');
+      expect(find.text('Edited'), findsOneWidget);
+      expect(find.textContaining('three corrected'), findsOneWidget);
+      expect(find.byKey(const ValueKey('note_en.a1_1:2_1')), findsOneWidget, reason: 'the marker stays');
+      await menu(tester, '${tr}_en.a1_1:2_', 'Undo my correction');
+      expect(find.textContaining('three corrected'), findsNothing);
+      expect(find.textContaining('three'), findsOneWidget);
+      expect(await store.waiting(), isEmpty);
+    });
+
+    testWidgets('a text the file cannot hold is refused with the reason', (tester) async {
+      Edits.current = await Edits.open(db, store);
+      settings.verseTranslations = ['en.b'];
+      await pumpVerse(tester, 1, 1);
+      await menu(tester, '${tr}_en.b_1:1_', 'Edit the text');
+      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'bee\n\n1:1');
+      await tester.tap(find.byKey(const ValueKey('editor_save_verified')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('editor_problem')), findsOneWidget);
+      expect(await store.waiting(), isEmpty);
+    });
+
+    testWidgets('leaving the editor keeps the typing as a draft, not shown and not sent', (tester) async {
+      Edits.current = await Edits.open(db, store);
+      settings.verseTranslations = ['en.b'];
+      await pumpVerse(tester, 1, 1);
+      await menu(tester, '${tr}_en.b_1:1_', 'Edit the text');
+      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'bee half');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('bee 1:1'), findsOneWidget);
+      expect(await store.waiting(), isEmpty);
+      await menu(tester, '${tr}_en.b_1:1_', 'Edit the text');
+      expect(find.text('Your unsaved typing from last time.'), findsOneWidget);
+      expect(find.text('bee half'), findsOneWidget);
+      await tester.tap(find.text('Start again'));
+      await tester.pumpAndSettle();
+      expect(find.text('bee 1:1'), findsWidgets);
+      expect(await store.find(tr, 'en.b', '1:1'), isNull);
+    });
+
+    testWidgets('a note is edited in its own sheet, under the edition that owns it', (tester) async {
+      Edits.current = await Edits.open(db, store);
+      settings.verseTranslations = ['en.a2'];
+      await pumpVerse(tester, 1, 2);
+      await tester.tap(find.byKey(const ValueKey('note_en.a2_1:2_1')));
+      await tester.pumpAndSettle();
+      await menu(tester, '${noteKind}_en.a1_1:2_1', 'Edit the text');
+      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'note of 1:2, corrected');
+      await tester.tap(find.byKey(const ValueKey('editor_save')));
+      await tester.pumpAndSettle();
+      final e = (await store.waiting()).single;
+      expect((e.kind, e.editionId, e.place, e.part, e.baseText), (noteKind, 'en.a1', '1:2', '1', 'note of 1:2'));
+      expect(find.text('note of 1:2, corrected'), findsOneWidget);
+    });
+  });
+}

@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../edits/overlay.dart';
 import '../content.dart';
 import '../mushaf_choice/edition.dart';
 import '../notes/editions.dart';
@@ -224,7 +225,8 @@ class SqlContextSource implements ContextSource {
         'SELECT edition_id, surah_no, ayah_no, text FROM translation_text WHERE $where AND edition_id IN ($marks)',
         [...args, ...translationIds],
       )) {
-        (texts['${r['surah_no']}:${r['ayah_no']}'] ??= {})[r['edition_id'] as String] = r['text'] as String;
+        final (s, a, e) = (r['surah_no'] as int, r['ayah_no'] as int, r['edition_id'] as String);
+        (texts['$s:$a'] ??= {})[e] = Edits.current.translation(e, s, a, r['text'] as String);
       }
     }
     return [

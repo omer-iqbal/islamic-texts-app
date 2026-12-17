@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'arabic.dart';
 import 'content.dart';
+import 'edits/label.dart';
+import 'edits/overlay.dart';
 import 'mushaf_choice/edition.dart';
 import 'notes/note_text.dart';
 import 'notes/translation_choice.dart';
@@ -140,13 +142,27 @@ class _VerseBody extends StatefulWidget {
 class _VerseBodyState extends State<_VerseBody> {
   VerseData? _data;
 
+  final Edits _edits = Edits.current;
+
   @override
   void initState() {
     super.initState();
+    _load(first: true);
+    _edits.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    _edits.removeListener(_load);
+    super.dispose();
+  }
+
+  /// Loads the verse, and again when the reader saves an edit.
+  void _load({bool first = false}) {
     widget.content.verse(widget.surah, widget.ayah, widget.edition).then((d) {
       if (!mounted) return;
       setState(() => _data = d);
-      if (widget.tapped != null) Perf.afterFrame('verse_open', widget.tapped!);
+      if (first && widget.tapped != null) Perf.afterFrame('verse_open', widget.tapped!);
     });
   }
 
@@ -203,10 +219,22 @@ class _VerseBodyState extends State<_VerseBody> {
         ),
         const Divider(height: 32),
         for (final t in d.translations.where((t) => size.verseTranslations.contains(t.id))) ...[
-          Text(
-            t.translator,
-            textDirection: TextDirection.ltr,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent),
+          PassageHeader(
+            passage: Passage(
+              kind: translationKind,
+              editionId: t.id,
+              surah: d.surah,
+              ayah: d.ayah,
+              text: t.text,
+              title: '${d.surah}:${d.ayah} · ${t.translator}',
+              rtl: t.rtl,
+              urdu: t.language == 'ur',
+            ),
+            label: Text(
+              t.translator,
+              textDirection: TextDirection.ltr,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent),
+            ),
           ),
           const SizedBox(height: 4),
           if (t.language == 'ur')

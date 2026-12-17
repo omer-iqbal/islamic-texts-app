@@ -225,6 +225,17 @@ class EditsStore {
     });
   }
 
+  /// Drops unfinished typing. A draft with nothing waiting under it goes, as with [undo].
+  Future<void> clearDraft(String kind, String editionId, String place, {String part = ''}) async {
+    final e = await find(kind, editionId, place, part);
+    if (e == null) return;
+    if (!e.waiting) {
+      await undo(kind, editionId, place, part: part);
+      return;
+    }
+    await db.update('edit', {'draft': null, 'updated_at': _stamp()}, where: 'id = ?', whereArgs: [e.id]);
+  }
+
   /// Back to the app's own text. The row stays, marked deleted, so that a
   /// newer pull knows the edit was taken back.
   Future<void> undo(String kind, String editionId, String place, {String part = ''}) => db.update(

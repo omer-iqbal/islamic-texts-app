@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import 'edits/overlay.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -415,7 +418,12 @@ class Content {
         "AND edition_id IN (${List.filled(infos.length, '?').join(',')})",
         [surah, ayah, for (final t in infos) t.id],
       ))
-        r['edition_id'] as String: r['text'] as String,
+        r['edition_id'] as String: Edits.current.translation(
+          r['edition_id'] as String,
+          surah,
+          ayah,
+          r['text'] as String,
+        ),
     };
     final translations = [
       for (final t in infos)

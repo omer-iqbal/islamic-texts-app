@@ -1,18 +1,26 @@
 # The reviewed text, and the user's own hadith translations: plan (2026-12-16)
 
-**Built so far (2026-12-17):** phase 1a, `data/text/` for the 21 Quran translations and
-their notes (plain format, 2,394 surah files, 148,651 passages), `14_text.py` and its
-tests. Phase 1b: `apply_edits.py` (edits from the phone into `data/text/`) and the app's
-`lib/src/edits/store.dart` (`edits.sqlite`, no screens yet); the Python tests build their
-`edits.sqlite` from the app's own migrations. Editor parts: `pieces.dart` (tested on every
-passage: 694 are cut, the pieces joined are the text) and `markers.dart` (a marker is one
-`WidgetSpan`; tested on the computer, still to try on the phone). Next: the phone trials (Downloads copy and
-`pull_edits.ps1`, markers in the editor, the Urdu font), then `passage` and the app.
+**Built (phase 1, 2026-12-17/18):**
 
-**Status:** proposed, waiting for the user's review in the Claude Doc
-https://claude.ai/artifact/GRroHqNmBcB68X9Acw6veq. Nothing is built. The Doc
-has the plan in the user's terms and the nine questions; this file adds the
-technical design. If the two differ, the Doc and the user's comments win.
+- `data/text/` for the 21 Quran translations and their notes (plain format, 2,394 surah files,
+  148,651 passages); `14_text.py` copies it into the database with the `verification` table, and
+  `app_bundle.py` stops if the database's text differs from it.
+- The app: `lib/src/edits/` (`store.dart` for `edits.sqlite`, `overlay.dart` puts waiting edits over
+  the app's text in the Verse screen, the ruku view and the notes, `label.dart` the "Verified" badge
+  and the passage menu, `editor.dart` with `pieces.dart` and `markers.dart`). A translation whose
+  every ayah is verified says "(verified)" in its name.
+- The way back: each save copies `edits.sqlite` to the phone's `Download/mushaf-study/`;
+  `code/pull_edits.ps1` pulls it (first step of `check.ps1 -Phone`, which then installs nothing if
+  the pull fails), `-Apply` runs `apply_edits.py`, 14 and the bundle.
+- Urdu: the bundled font is a copy with the Allah rule (`code/pipeline/font_allah.py`); the stored
+  letters are drawn exactly as `urduDisplay` used to draw them, so `urduDisplay` is gone.
+- Not in phase 1: the `passage` and `link` tables (phase 2 with the notes' links; `translation_text`
+  and `commentary` stay until then), leaving the `duplicate_of` editions out of the bundle, the
+  markdown format.
+
+**Status:** approved by the user in the Claude Doc
+https://claude.ai/artifact/GRroHqNmBcB68X9Acw6veq; phase 1 built (above). The Doc
+has the plan in the user's terms; this file adds the technical design. If the two differ, the Doc and the user's comments win.
 
 **Revised the same day.** The first version kept edits private and beside the
 original. The user's correction, which this version is built on:
@@ -347,10 +355,11 @@ meta (key PK, value)   -- device_id, the printed copy per edition
   ends for editing only. The pieces joined are the text, character for
   character (tested on the full data, counts only).
 - **Emphasis** (`*word*`) and newlines stay as typed.
-- **Urdu:** `urduDisplay` changes the length of the text, so it can't run in a
-  text field. The field shows the stored letters, so the word Allah looks plainer.
-  Proposed fix, not tried yet: a copy of the bundled font with one added rule that
-  draws the plain letters as the joined word. `urduDisplay` would then go.
+- **Urdu:** the bundled font is a copy with one added rule (`code/pipeline/font_allah.py`):
+  in its first stage, heh right after lam, lam (no mark between) becomes shadda, dagger
+  alif, Urdu heh, which is what `urduDisplay` did to the text. A test draws five words both
+  ways and compares the pixels: equal. So text fields show the ligature too, and
+  `urduDisplay` is gone (2026-12-18).
 
 ## From the phone to the text
 
