@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/edits/editor.dart';
+import 'package:mushaf_study/src/edits/label.dart';
 import 'package:mushaf_study/src/edits/overlay.dart';
 import 'package:mushaf_study/src/edits/store.dart';
 import 'package:mushaf_study/src/notes/editions.dart';
@@ -143,6 +144,28 @@ void main() {
       await tester.tap(find.text(item));
       await tester.pumpAndSettle();
     }
+
+    testWidgets('a note marker follows its word, with no gap before the number', (tester) async {
+      settings.verseTranslations = ['en.a1'];
+      await pumpVerse(tester, 1, 2);
+      final box = tester.getRect(find.byKey(const ValueKey('note_en.a1_1:2_1')));
+      final number = tester.getRect(
+        find.descendant(of: find.byKey(const ValueKey('note_en.a1_1:2_1')), matching: find.text('1')),
+      );
+      final fontSize = box.height / 1.4;
+      expect(number.left - box.left, lessThanOrEqualTo(fontSize * 0.1));
+    });
+
+    testWidgets('the menu sits beside the first line, its dots at the right edge of the text', (tester) async {
+      Edits.current = await Edits.open(db, store);
+      settings.verseTranslations = ['en.b'];
+      await pumpVerse(tester, 1, 1);
+      final header = tester.getRect(find.byType(PassageHeader));
+      final icon = tester.getRect(find.byIcon(Icons.more_vert));
+      // The glyph's dots are 9 points inside its right side.
+      expect(icon.right - 9, closeTo(header.right, 1));
+      expect(icon.center.dy - header.top, lessThan(12));
+    });
 
     testWidgets('without an edits store there is no menu', (tester) async {
       settings.verseTranslations = ['en.b'];

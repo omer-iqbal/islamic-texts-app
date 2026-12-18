@@ -58,29 +58,33 @@ class TranslationText extends StatelessWidget {
     final size = style.fontSize!;
     return WidgetSpan(
       alignment: PlaceholderAlignment.middle,
-      child: Semantics(
-        button: true,
-        label: 'Note $number',
-        excludeSemantics: true,
-        child: GestureDetector(
-          key: ValueKey('note_${editionId}_$surah:${ayah}_$number'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => showNote(context, db, editionId, surah, ayah, number),
-          child: Container(
-            height: size * 1.4,
-            constraints: BoxConstraints(minWidth: size * 1.2),
-            padding: EdgeInsets.symmetric(horizontal: size * 0.2),
-            child: Align(
-              alignment: Alignment.topCenter,
-              widthFactor: 1, // as wide as the number, not as the line
-              child: Text(
-                number,
-                textDirection: TextDirection.ltr,
-                style: TextStyle(
-                  fontSize: size * 0.7,
-                  height: 1.2,
-                  fontWeight: FontWeight.w600,
-                  color: Palette.of(context).accent,
+      // The number follows its word closely, as printed; the extra room to tap is after it.
+      child: Directionality(
+        textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+        child: Semantics(
+          button: true,
+          label: 'Note $number',
+          excludeSemantics: true,
+          child: GestureDetector(
+            key: ValueKey('note_${editionId}_$surah:${ayah}_$number'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => showNote(context, db, editionId, surah, ayah, number),
+            child: Container(
+              height: size * 1.4,
+              constraints: BoxConstraints(minWidth: size),
+              padding: EdgeInsetsDirectional.only(start: size * 0.05, end: size * 0.2),
+              child: Align(
+                alignment: AlignmentDirectional.topStart,
+                widthFactor: 1, // as wide as the number, not as the line
+                child: Text(
+                  number,
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    fontSize: size * 0.7,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: Palette.of(context).accent,
+                  ),
                 ),
               ),
             ),

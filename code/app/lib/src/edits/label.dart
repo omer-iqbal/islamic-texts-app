@@ -93,12 +93,15 @@ class PassageHeader extends StatelessWidget {
       builder: (context, _) {
         final p = passage;
         final state = edits.state(p.kind, p.editionId, p.surah, p.ayah, p.part);
+        // The menu sits beside the label's first line; its dots line up with the text's right edge.
         return Row(
           textDirection: TextDirection.ltr,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Row(
                 textDirection: TextDirection.ltr,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Flexible(child: label),
                   const SizedBox(width: 6),
@@ -125,14 +128,17 @@ class PassageMenu extends StatelessWidget {
     final edits = Edits.current;
     final waiting = edits.waiting(p.kind, p.editionId, p.surah, p.ayah, p.part);
     return SizedBox(
-      height: 28,
-      width: 32,
+      height: 20,
+      width: 28,
       child: PopupMenuButton<String>(
         key: ValueKey('passage_menu_${p.kind}_${p.editionId}_${p.surah}:${p.ayah}_${p.part}'),
         padding: EdgeInsets.zero,
-        iconSize: 18,
-        icon: const Icon(Icons.more_vert),
         tooltip: 'Edit or verify',
+        // The glyph's dots are 9 points inside its right side: moved out so they meet the text's edge.
+        child: Transform.translate(
+          offset: const Offset(9, 0),
+          child: const Align(alignment: Alignment.centerRight, child: Icon(Icons.more_vert, size: 18)),
+        ),
         onSelected: (choice) async {
           switch (choice) {
             case 'edit':
