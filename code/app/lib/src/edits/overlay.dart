@@ -11,7 +11,11 @@ import 'package:sqflite/sqflite.dart';
 
 import 'store.dart';
 
-const String translationKind = 'quran_translation', noteKind = 'quran_note';
+const String translationKind = 'quran_translation', noteKind = 'quran_note', quranNoteKind = noteKind;
+const String hadithTranslationKind = 'hadith_translation', hadithNoteKind = 'hadith_note';
+
+/// The reader's own translations (data/text/own.csv): named `<language>.own`.
+bool isOwn(String editionId) => editionId.endsWith('.own');
 
 /// Where the copy for the computer goes on the phone (code/pull_edits.ps1 pulls it).
 const String phoneExportDir = '/storage/emulated/0/Download/mushaf-study';
@@ -39,6 +43,33 @@ class PassageState {
 }
 
 String _key(String kind, String editionId, String place, String part) => '$kind|$editionId|$place|$part';
+
+/// One passage of an own translation to save: see [EditsStore.saveOwn].
+class OwnSave {
+  const OwnSave(
+    this.kind,
+    this.editionId,
+    this.place, {
+    this.part = '',
+    required this.base,
+    required this.text,
+    this.status = 'complete',
+    this.baseStatus = 'complete',
+  });
+  final String kind, editionId, place, part, text, status, baseStatus;
+  final String? base;
+}
+
+/// The state of an own translation's passage in the database (null: none recorded).
+Future<String?> ownStatus(DatabaseExecutor db, String editionId, String at) async {
+  final has = await db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'text_status'");
+  if (has.isEmpty) return null;
+  final r = await db.rawQuery("SELECT status FROM text_status WHERE edition_id = ? AND at = ? AND note_no = ''", [
+    editionId,
+    at,
+  ]);
+  return r.isEmpty ? null : r.first['status'] as String;
+}
 
 class Edits extends ChangeNotifier {
   Edits._(this._store, this._exportDir);
@@ -86,7 +117,8 @@ class Edits extends ChangeNotifier {
   /// Whether the app's database now has [e]: its text, and its verification if it has one.
   Future<bool> _arrived(DatabaseExecutor db, TextEdit e) async {
     final at = e.place.split(':').map(int.tryParse).toList();
-    if (at.length != 2 || at.contains(null)) return false;
+    if (at.length != 2 || at.contains(null)) return false; // hadith: kept until the hadith screen sees it
+    if (isOwn(e.editionId)) return _ownArrived(db, e, at[0]!, at[1]!);
     final rows = e.kind == translationKind
         ? await db.rawQuery('SELECT text FROM translation_text WHERE edition_id = ? AND surah_no = ? AND ayah_no = ?', [
             e.editionId,
@@ -103,6 +135,26 @@ class Edits extends ChangeNotifier {
     if (rows.isEmpty || rows.first['text'] != e.shown) return false;
     if (!e.verified) return true;
     return (_verified[_key(e.kind, e.editionId, e.place, e.part)] ?? const []).any((v) => v.print == e.print);
+  }
+
+  /// An own Quran passage has arrived when the database has its text (none, if removed)
+  /// and, for the translation, its state.
+  Future<bool> _ownArrived(DatabaseExecutor db, TextEdit e, int surah, int ayah) async {
+    final rows = e.kind == translationKind
+        ? await db.rawQuery('SELECT text FROM translation_text WHERE edition_id = ? AND surah_no = ? AND ayah_no = ?', [
+            e.editionId,
+            surah,
+            ayah,
+          ])
+        : await db.rawQuery(
+            'SELECT c.text FROM commentary c JOIN word w ON w.word_id = c.first_word_id '
+            "WHERE c.edition_id = ? AND c.kind = 'note' AND c.note_no = ? AND w.surah_no = ? AND w.ayah_no = ?",
+            [e.editionId, e.part, surah, ayah],
+          );
+    final text = rows.isEmpty ? '' : rows.first['text'] as String;
+    if (text != e.text) return false;
+    if (e.kind != translationKind || text.isEmpty) return true;
+    return await ownStatus(db, e.editionId, e.place) == e.status;
   }
 
   Future<void> _reload() async {
@@ -159,6 +211,29 @@ class Edits extends ChangeNotifier {
     if (s == null) return;
     if (print != null && print.isNotEmpty) await s.setPrint(editionId, print);
     await s.save(kind, editionId, '$surah:$ayah', part: part, base: base, text: text, verified: verified, print: print);
+    await _changed();
+  }
+
+  /// The reader's waiting edits of one place of an own translation (its text and its notes).
+  Iterable<TextEdit> ownWaiting(String textKind, String noteKind, String editionId, String place) => _waiting.values
+      .where((e) => e.editionId == editionId && e.place == place && (e.kind == textKind || e.kind == noteKind));
+
+  /// Saves the reader's own passages of one place in one go, then copies the store for the computer.
+  Future<void> saveOwn(List<OwnSave> saves) async {
+    final s = _store;
+    if (s == null) return;
+    for (final x in saves) {
+      await s.saveOwn(
+        x.kind,
+        x.editionId,
+        x.place,
+        part: x.part,
+        base: x.base,
+        text: x.text,
+        status: x.status,
+        baseStatus: x.baseStatus,
+      );
+    }
     await _changed();
   }
 

@@ -468,15 +468,41 @@ them again at the next start. Phase 1 measures it.
 
 Every edition ships and is shown, the web copies included (decided 2026-12-18).
 
-## Own translations as editions (phase 4)
+## My translations (built 2026-12-18, before phase 2)
+
+The user asked for them early, so that the app is usable while the keys are thought over.
+They use the phase 1 files and tables; phase 4 moves them into `passage` with the rest.
+
+- **Editions:** `data/text/own.csv` (edition_id, language, direction, name) lists them:
+  `en.own` and `ur.own`, "My translation". An own edition is named `<language>.own`
+  (script 14 checks it; the app knows them by it). They have no import, no corrections
+  and no verifications: every passage is the user's.
+- **Files:** the Quran as every translation, `quran/<own>/NNN.md`. Hadith:
+  `hadith/<own>/<collection>.md`, the same form with `## N` headings (the key is
+  `collection:N`). Notes are `[^n]:` under their passage, numbered 1, 2, 3 in the order of
+  their markers on each save.
+- **State:** `data/text/status.csv` (edition_id, at, note, status, date), one row per own
+  translation passage: `draft`, `needs_look` (Needs another look) or `complete`.
+- **Tables:** script 14 writes the own editions' `edition` and `edition_name` rows (source
+  `own`), their Quran text into `translation_text` and `commentary`, their hadith text into
+  `hadith_translation` (id `<own>.<collection>`) and `hadith_translation_text`, their hadith
+  notes into `hadith_translation_note`, and `status.csv` into `text_status`; it reads all of
+  them back. It stops if an own passage is on an ayah or a hadith that does not exist.
+- **Phone:** the edit kinds `quran_translation`, `quran_note`, `hadith_translation` and
+  `hadith_note`, with the `status` column (no schema change). An empty text removes the
+  passage. `apply_edits.py` writes them into the files and `status.csv`.
+- **App:** own editions are not in the translation chooser. Under the chosen translations
+  each own translation with text is shown with its state and a menu (Edit, Delete); each
+  without text has a button "My translation: English" / "Urdu". The editor: the text,
+  "Add a note at the cursor", a field per note in marker order, the state, Save. Leaving
+  with changes asks first. Own notes open from the marker in a sheet.
+
+### Later, in phase 4
 
 - `edition` gains a column for what it translates (`quran` | `hadith`), and the
-  seven rows of `hadith_translation` move into it. This comes with
-  `passage`, in phase 1. `loadTranslations` lists only Quran editions.
-  The new column re-creates `edition`: run 08, 13 and h01, then 14.
-- The notes are passages in the same files and table as every other book's.
-- Own translations reach the app through `data/text/` like every other text.
-- Notes are numbered by the order of their markers within a hadith, on each save.
+  seven rows of `hadith_translation` move into it. `loadTranslations` lists only Quran
+  editions. The new column re-creates `edition`: run 08, 13 and h01, then 14.
+- The notes become passages in the same table as every other book's.
 - If a hadith key no longer has its `refs` after an import, script 14 stops and
   names the hadith that has them.
 

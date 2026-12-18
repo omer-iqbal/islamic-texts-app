@@ -5,6 +5,7 @@ import 'arabic.dart';
 import 'content.dart';
 import 'edits/label.dart';
 import 'edits/overlay.dart';
+import 'edits/own.dart';
 import 'mushaf_choice/edition.dart';
 import 'notes/note_text.dart';
 import 'notes/translation_choice.dart';
@@ -251,6 +252,14 @@ class _VerseBodyState extends State<_VerseBody> {
             ),
           const SizedBox(height: 18),
         ],
+        OwnSection(
+          key: ValueKey('own_${d.surah}:${d.ayah}'),
+          at: OwnPlace.quran(d.surah, d.ayah),
+          title: '${d.surah}:${d.ayah}',
+          db: widget.content.db,
+          load: (id) => loadOwnQuran(widget.content.db, id, d.surah, d.ayah),
+        ),
+        const SizedBox(height: 8),
         Text(
           'Page ${d.page} · ${arabicDigits(d.page)}',
           textDirection: TextDirection.ltr,

@@ -26,10 +26,12 @@ void main() {
         final out = p.join(dir, 'copy');
         final first = await store.exportTo(out);
         await store.save('quran_note', 'en.test', '1:1', part: '1', base: 'N.', text: null, verified: true, print: 'P');
+        await store.saveOwn('quran_translation', 'ur.own', '1:2', base: null, text: 'Mine.', status: 'needs_look');
         expect(await store.exportTo(out), first, reason: 'the copy is replaced in place');
         final copy = await openDatabase(first, readOnly: true, singleInstance: false);
         expect(await copy.getVersion(), editMigrations.length);
-        expect((await copy.query('edit')).length, 2);
+        expect((await copy.query('edit')).length, 3);
+        expect((await copy.query('edit', where: "edition_id = 'ur.own'")).single['status'], 'needs_look');
         await copy.close();
       } finally {
         await store.close();
@@ -68,5 +70,22 @@ void main() {
     expect(ur.markedText.endsWith('ے۔'), isTrue);
     expect(ur.labels, ['1']);
     expect(en.markedText, 'Praise[^1] be to God,[^25a] Lord of the worlds.');
+  });
+
+  testWidgets('my Urdu translation: a note added at the cursor is drawn as 1 and saved as a marker', (tester) async {
+    const word1 = '\u0633\u0628', word2 = '\u062a\u0639\u0631\u06cc\u0641';
+    final ur = MarkerController.of('$word1 $word2', numbered: true);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TextField(controller: ur, maxLines: null, textDirection: TextDirection.rtl, style: urduStyle()),
+        ),
+      ),
+    );
+    ur.selection = const TextSelection.collapsed(offset: 2);
+    ur.insertMarker('new1');
+    await tester.pumpAndSettle();
+    expect(find.text('1'), findsOneWidget);
+    expect(ur.markedText, '$word1[^new1] $word2');
   });
 }

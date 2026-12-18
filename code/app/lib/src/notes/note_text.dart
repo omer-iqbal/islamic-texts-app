@@ -23,8 +23,12 @@ class TranslationText extends StatelessWidget {
     this.prefix = '',
     this.rtl = false,
     this.align,
+    this.onNote,
   });
   final String text, editionId, prefix;
+
+  /// Opens a note (default: the note in the database, in a sheet).
+  final void Function(String number)? onNote;
   final DatabaseExecutor db;
   final int surah, ayah;
   final TextStyle style;
@@ -68,7 +72,7 @@ class TranslationText extends StatelessWidget {
           child: GestureDetector(
             key: ValueKey('note_${editionId}_$surah:${ayah}_$number'),
             behavior: HitTestBehavior.opaque,
-            onTap: () => showNote(context, db, editionId, surah, ayah, number),
+            onTap: () => onNote != null ? onNote!(number) : showNote(context, db, editionId, surah, ayah, number),
             child: Container(
               height: size * 1.4,
               constraints: BoxConstraints(minWidth: size),

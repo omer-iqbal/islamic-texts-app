@@ -59,9 +59,13 @@ class TextEdit {
     required this.verified,
     required this.print,
     required this.updatedAt,
+    this.status = 'complete',
   });
 
   final String id, kind, editionId, place, part, print, updatedAt;
+
+  /// Of an own translation: draft, needs_look or complete.
+  final String status;
   final String? baseText, text, draft;
   final bool verified;
 
@@ -86,6 +90,7 @@ class TextEdit {
     verified: (r['verified'] as int) == 1,
     print: r['print'] as String,
     updatedAt: r['updated_at'] as String,
+    status: r['status'] as String,
   );
 }
 
@@ -197,6 +202,41 @@ class EditsStore {
       'deleted': 0,
     });
     return find(kind, editionId, place, part);
+  }
+
+  /// Saves the reader's own [text] of a passage of an own translation (data/text/own.csv),
+  /// with its [status]. [base] and [baseStatus] are the app's own (null: no text yet); an
+  /// empty [text] removes the passage. The same text and state as the app's: the edit goes.
+  Future<void> saveOwn(
+    String kind,
+    String editionId,
+    String place, {
+    String part = '',
+    required String? base,
+    required String text,
+    String status = 'complete',
+    String baseStatus = 'complete',
+  }) async {
+    final old = await _row(kind, editionId, place, part);
+    final live = old != null && old['deleted'] == 0;
+    if (text == (base ?? '') && (status == baseStatus || base == null)) {
+      if (live) await undo(kind, editionId, place, part: part);
+      return;
+    }
+    await _put(old, {
+      'kind': kind,
+      'edition_id': editionId,
+      'place': place,
+      'part': part,
+      'base_text': base,
+      'text': text,
+      'draft': null,
+      'verified': 0,
+      'status': status,
+      'print': '',
+      'updated_at': _stamp(),
+      'deleted': 0,
+    });
   }
 
   /// Keeps unfinished typing, so that leaving the editor loses nothing. It is

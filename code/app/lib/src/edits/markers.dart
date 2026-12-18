@@ -32,12 +32,28 @@ String showMarkers(String shown, List<String> labels) {
 class MarkerController extends TextEditingController {
   MarkerController._(String shown, this._labels) : super(text: shown);
 
-  factory MarkerController.of(String text) {
+  factory MarkerController.of(String text, {bool numbered = false}) {
     final (shown, labels) = hideMarkers(text);
-    return MarkerController._(shown, labels);
+    return MarkerController._(shown, labels).._numbered = numbered;
   }
 
   List<String> _labels;
+
+  /// Draw the markers 1, 2, 3 in order, whatever their labels (the reader's own text,
+  /// renumbered on save).
+  bool _numbered = false;
+
+  /// Puts a new marker [label] at the cursor (at the end, if there is none).
+  void insertMarker(String label) {
+    final sel = selection;
+    final at = sel.isValid ? sel.end : text.length;
+    final before = markerPlaceholder.allMatches(text.substring(0, at)).length;
+    _labels = [..._labels]..insert(before, label);
+    super.value = TextEditingValue(
+      text: text.substring(0, at) + markerPlaceholder + text.substring(at),
+      selection: TextSelection.collapsed(offset: at + 1),
+    );
+  }
 
   /// The markers left, in order.
   List<String> get labels => List.unmodifiable(_labels);
@@ -102,7 +118,7 @@ class MarkerController extends TextEditingController {
       children.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.top,
-          child: Text(_labels[i++], style: mark, textDirection: TextDirection.ltr),
+          child: Text(_numbered ? '${++i}' : _labels[i++], style: mark, textDirection: TextDirection.ltr),
         ),
       );
       start = k + 1;

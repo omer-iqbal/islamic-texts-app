@@ -134,11 +134,7 @@ class PassageMenu extends StatelessWidget {
         key: ValueKey('passage_menu_${p.kind}_${p.editionId}_${p.surah}:${p.ayah}_${p.part}'),
         padding: EdgeInsets.zero,
         tooltip: 'Edit or verify',
-        // The glyph's dots are 9 points inside its right side: moved out so they meet the text's edge.
-        child: Transform.translate(
-          offset: const Offset(9, 0),
-          child: const Align(alignment: Alignment.centerRight, child: Icon(Icons.more_vert, size: 18)),
-        ),
+        child: const MenuDots(),
         onSelected: (choice) async {
           switch (choice) {
             case 'edit':
@@ -152,18 +148,32 @@ class PassageMenu extends StatelessWidget {
           }
         },
         itemBuilder: (context) => [
-          PopupMenuItem(value: 'edit', child: _item('Edit the text')),
-          if (!(waiting?.verified ?? false)) PopupMenuItem(value: 'verify', child: _item('Verified against the print')),
-          if (waiting != null && waiting.verified) PopupMenuItem(value: 'unverify', child: _item('Not verified')),
-          if (waiting != null && waiting.changesText) PopupMenuItem(value: 'undo', child: _item('Undo my correction')),
+          PopupMenuItem(value: 'edit', child: menuItem('Edit the text')),
+          if (!(waiting?.verified ?? false))
+            PopupMenuItem(value: 'verify', child: menuItem('Verified against the print')),
+          if (waiting != null && waiting.verified) PopupMenuItem(value: 'unverify', child: menuItem('Not verified')),
+          if (waiting != null && waiting.changesText)
+            PopupMenuItem(value: 'undo', child: menuItem('Undo my correction')),
         ],
       ),
     );
   }
 }
 
+/// A passage menu's three dots, in a 28 x 20 box at the end of the header line.
+class MenuDots extends StatelessWidget {
+  const MenuDots({super.key});
+
+  // The glyph's dots are 9 points inside its right side: moved out so they meet the text's edge.
+  @override
+  Widget build(BuildContext context) => Transform.translate(
+    offset: const Offset(9, 0),
+    child: const Align(alignment: Alignment.centerRight, child: Icon(Icons.more_vert, size: 18)),
+  );
+}
+
 /// A menu line, left to right in the right-to-left app (each the same width, so all start at the left).
-Widget _item(String text) => SizedBox(
+Widget menuItem(String text) => SizedBox(
   width: 220,
   child: Text(text, textDirection: TextDirection.ltr, textAlign: TextAlign.left),
 );
