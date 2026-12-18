@@ -1,12 +1,140 @@
 # Arabic hadith commentaries (shuruh): sources and plan (2026-12-16)
 
-**Status:** phase 1, proposed, waiting for the user's review in the Claude Doc
+**Status:** phase 1 proposed (Claude Doc below); every copy downloaded and validated
+2026-12-18, see "Downloaded and validated"; nothing imported. Phase 1 was sent for review in the Claude Doc
 https://claude.ai/artifact/15FeAevRNsPX8kMHcPEsE8. Nothing is imported or built. The Doc has the plan in the user's
 terms and the questions; this file adds the measurements and the technical
 design. If the two differ, the Doc and the user's comments win.
 
 All figures were counted on 2026-12-16 with count-only scripts, on copies in a
-temporary folder. Nothing was added to `data/raw/`.
+temporary folder. Since 2026-12-18 every copy is in `data/raw/` and validated:
+see the next section. Still nothing is imported.
+
+## Downloaded and validated (2026-12-18)
+
+The user asked (2026-12-18) for every commentary to be downloaded into `data/raw`,
+every copy of each, without importing, and for each to be checked: does it have
+a comment for every hadith, do its numbers and its hadith text match ours, and
+what exactly is the print edition behind the text.
+
+### What is in `data/raw/hadith/commentaries/`
+
+- **159 copies of 76 works** whose authors died in 1353 AH or earlier, 1.63 GB:
+  - 78 Shamela 4 books: every classical commentary on our seven collections on the
+    hadith-commentary shelf, with every edition Shamela has (three of *Irshad al-Sari*,
+    two of *Tamhid*, *Mughultay* and *al-Nafh al-Shadhi*);
+  - 81 OpenITI versions: every version of every candidate work, with its `.yml` files.
+- **The list** is `data/overrides/hadith_commentary_copies.csv` (copy, collection, work,
+  author's death year, source, reference). `code/pipeline/hc_download.py` fetches it.
+- **Pinned and checked:** Hugging Face revision `07554bee488a12955dd5231d08487ae7ce767d1e`;
+  each OpenITI repository's commit. Every Shamela file matched the dataset's LFS SHA-256;
+  each OpenITI file's git blob id is recorded. `manifest.json` lists every file with its
+  SHA-256, and `data/raw/SOURCES.md` has the checksums.
+- **The edition of every copy** is kept verbatim in `output/reports/hadith-commentary-editions.json`:
+  Shamela's print card (`betaka_text`) and OpenITI's header and `.yml`. The leading copies are
+  listed in English below.
+
+### Shamela's vowels
+
+**Shamela's vowel marks can be hidden in the app.** The stored text stays exactly as Shamela
+has it, marks included, and a display setting strips them (CLAUDE.md: clean up only when
+showing it). They are worth keeping: where both carry marks on the same letters, they agree
+with our hadith's vowels on 97% of words in Fath al-Bari and 94–96% in Irshad al-Sari and
+Zurqani. In other copies it ranges from 37% (*Umdat al-Qari*) to 90% (Tawdih).
+
+### How each copy was checked
+
+`code/pipeline/hc_check.py` (count-only; reports in `output/reports/hadith-commentaries-check.{md,json}`,
+the hadith not reached in `hadith-commentaries-unreached.csv`):
+
+- **Printed:** at least half of the hadith's 5-word sequences are in the copy (letters only;
+  honorifics left out, since prints write them as ligature signs).
+- **Numbering:** paragraph-opening numbers tried against each numbering we hold. A number is
+  *confirmed* when the text after it quotes that hadith, or, in a commentary without the
+  hadith text, shares at least 2 distinctive 3-word phrases with it. The *control* counts
+  the same against the hadith 37 places later: it stays near zero, so confirmations are not chance.
+- **Reached:** printed, or named by a confirmed number.
+- **Text:** each printed hadith aligned word by word with ours.
+
+### Results for the leading copies
+
+| Work | Copy | Print edition (from the card) | Hadith reached | Numbering | Printed text vs ours |
+|---|---|---|---:|---|---|
+| *Fath al-Bari* | Shamela 1673 (HF 1455) | al-Maktaba al-Salafiyya, Cairo, first Salafiyya printing 1380–1390 AH, 13 vols + *Hady al-Sari*; Abd al-Baqi's numbers, checked by Muhibb al-Din al-Khatib; pages as the print | 7,371 of 7,380 | Ours (Abd al-Baqi): 7,170 of 7,186 confirmed | 4,497 identical, 1,703 differ by 1–2 words; 2.3% of words differ |
+| *Umdat al-Qari* | 5756 (1946) | Idarat al-Tiba'a al-Muniriyya (photo reprints Dar Ihya' al-Turath, Dar al-Fikr), 25 parts | 7,213 | Ours where numbered (2,864) | 7.1% of words differ |
+| *Irshad al-Sari* | 21715 (5830) | Bulaq, al-Matba'a al-Kubra al-Amiriyya, 6th printing 1304–1305 AH, 10 vols. **Shamela added the Sahih text (vowelled) and Abd al-Baqi's numbers; neither is in the print** | 7,379 | Ours: 7,233 confirmed | 2.5% differ (Shamela's added text) |
+| *al-Tawdih* (Ibn al-Mulaqqin) | 13252 (4946) | Dar al-Nawadir, Damascus, 1429/2008, 36 vols | 7,364 | Ours: 7,072 | 2.1% differ |
+| *al-Kawakib* (Kirmani) | 13605 (4982) | Dar Ihya' al-Turath al-Arabi, Beirut, 1356/1937 (2nd 1401/1981), 25 parts | 7,366 | None of ours | 10.4% differ |
+| *al-Minhaj* (Nawawi) | 1711 (1473) | Dar Ihya' al-Turath al-Arabi, Beirut, 2nd printing 1392, 18 parts in 9 vols | 3,870 of 6,355 | Abd al-Baqi: 1,830 of 2,033 (control 12) | Hadith not printed |
+| *Ikmal al-Mu'lim* | 122406 (8196) | Dar al-Wafa', Egypt, 1419/1998, ed. Yahya Isma'il, 8 vols | 6,343 | Partly ours (519 numbers) | 3,771 identical |
+| *Awn al-Ma'bud* | 5760 (1948) | Dar al-Kutub al-Ilmiyya, Beirut, 2nd printing 1415, 14 parts, with Ibn al-Qayyim's *Hashiya* | 3,342 of 5,274 | Ours: 3,288 of 4,187 (control 8) | Hadith not printed |
+| Ibn Raslan on Abu Dawud | 131521 (8254) | Dar al-Falah, Fayyum, 1437/2016, 20 vols | 5,274 of 5,274 | Ours: 4,795 | 0.9% differ |
+| *Badhl al-Majhud* | 14601 (5173) | Markaz al-Shaykh Abi al-Hasan al-Nadwi, India, 1427/2006, 14 vols | 5,216 | Ours: 4,581 | 16.6% differ (Indian text of the Sunan) |
+| *Tuhfat al-Ahwadhi* | 21662 (5801) | Dar al-Kutub al-Ilmiyya, Beirut, 10 vols (no date). **The bracketed hadith numbers are Shamela's, not the print's** | 2,191 of 3,937 | Ours: 2,151 of 2,289 | Hadith not printed |
+| al-Sindi on Ibn Majah | 9810 (3538) | Dar al-Jil, Beirut, undated (same pages as Dar al-Fikr, 2nd printing) | 4,340 of 4,341 | Ours: 4,339 of 4,339 | 3.6% differ |
+| al-Sindi on al-Nasa'i | 522 (503) | Maktab al-Matbu'at al-Islamiyya, Aleppo, 2nd printing 1406/1986, with the Sunan | 861 of 5,757 | Ours: 861 | Hadith not printed |
+| al-Suyuti on al-Nasa'i | 360 (340) | Same Aleppo printing | 571 | Ours: 570 | Hadith not printed |
+| al-Zurqani on the Muwatta | 551 (532) | Maktabat al-Thaqafa al-Diniyya, Cairo, 1424/2003, ed. Taha Abd al-Ra'uf Sa'd, 4 vols | 1,826 of 1,826 | Not ours (233 of 1,450) | 1,594 identical; 1.3% differ |
+| *al-Muntaqa* (al-Baji) | 6684 (2350) | Matba'at al-Sa'ada, Cairo, 1332 AH (photo reprint Dar al-Kitab al-Islami); the Muwatta at the top of each page | 1,822 | None | 19.9% differ |
+| *al-Istidhkar* | 1722 (1478) | Dar al-Kutub al-Ilmiyya, 1421/2000, ed. Salim Ata and Muhammad Mu'awwad, 9 vols | 1,682 | None | 15.7% differ |
+| *al-Tamhid* | 1719 (1477) | Ministry of Awqaf, Morocco, 1387 AH, 24 vols (also Bashshar Awwad's edition, al-Furqan, London 2017) | 929 | None (ordered by Malik's teachers) | 13.4% differ |
+
+Numbers in the Copy column: Shamela website id, then the dataset's book id.
+
+**What this shows:**
+
+- **A comment for every hadith:** the full commentaries that print the hadith reach 99–100% of
+  ours: Fath, Irshad, Tawdih, Kawakib, *al-Kawthar al-Jari*, *Minhat al-Bari*, Ibn Raslan,
+  *Fath al-Wadud*, al-Sindi on Ibn Majah, Zurqani, *Ikmal*. Fath misses 9 hadith (keys in the
+  CSV), Irshad 1. Every copy misses `bukhari:3028`: worth a look in our own text.
+- **Works that skip hadith,** by design or because they were never finished, reach what they
+  cover: Ibn Battal 35%, Ibn Rajab 14% (stops at the book of funerals), *Ma'alim* 30%,
+  *al-Manhal* 40% (stops at the hajj), *Tamhid* 51%.
+- **Commentaries without the hadith text** (*Minhaj*, *Awn*, *Tuhfa*, al-Sindi and al-Suyuti on
+  al-Nasa'i, *Dibaj*) were checked by phrases. They reach 15–63% of hadith by number. The rest
+  are either commented under a neighbour's number or not commented at all. Telling the two
+  apart needs the phrase-by-phrase placement of phase 1 (Fath 68%, Minhaj 52% of comments
+  placed at one spot).
+- **Numbering:** Abd al-Baqi's numbers for Bukhari (ours) in Fath, Irshad, Tawdih and most
+  later works. Abd al-Baqi's numbers for Muslim in Minhaj and Dibaj. Our printed numbers in
+  the Sunan commentaries. Kirmani, the Muwatta works and Ibn Battal follow no numbering we
+  hold, and *Ikmal* only in places: those are matched by text.
+- **Text:** where a commentary prints the hadith, its text is ours apart from 1–4% of words in
+  the best copies. The common differences are spelling (*Ishaq* without its alef) and
+  *qala* dropped in isnads (al-Sindi on Ibn Majah). Honorifics are written as ligature signs
+  (U+FDFA and others: 29,028 in Fath).
+
+**Copies of the same work:**
+
+- OpenITI copies drawn from Shamela are the same text as Shamela 4, minus vowels. This holds
+  for *Umdat* (99.3–100% of 5-grams shared), Tawdih (98–100%), Ibn Raslan (98–100%) and
+  Irshad Bulaq (99.9%).
+- Shamela's own Irshad copies: the Ilmiyya edition (21716) shares 100% of its 5-grams with the
+  Bulaq copy (21715), so Shamela seems to carry one text under two cards. The Ata'at al-Ilm
+  edition (21701) is a different text: 79–89% shared, and only 24% of hadith printed.
+- **The Fath's OpenITI copies** (Shamela 1673 old, JK, Shia) carry no hadith text. They share
+  83–92% of their 5-grams with the Shamela 4 copy.
+- **The two *Tamhid* editions** share 86–88%.
+
+**Edition notes from the cards that matter for an import:**
+
+- Irshad (21715): the Sahih text, its vowels and Abd al-Baqi's numbers were added by Shamela;
+  only the commentary is the Bulaq print's.
+- Tuhfa (21662): Shamela added the bracketed numbers.
+- al-Sindi on Tirmidhi (1337): Tirmidhi's text and chapters were inserted by the editor from
+  the al-Halabi (Shakir) edition; they are not al-Sindi's.
+- Mughultay: Shamela's card calls the Nizar al-Baz edition (8544) very poor and recommends
+  Abu al-'Aynayn's (1158, Dar Ibn Abbas 2007).
+- Al-Suyuti's *Misbah al-Zujaja* (791) is printed with two later glosses, by al-Mujaddidi
+  and al-Gangohi, in one Karachi volume (Qadimi Kutub Khana).
+
+**Not yet done:**
+
+- the phrase-by-phrase placement of every comment;
+- choosing, per work, the copy to import, and recording its print as the edition id
+  (`fathalbari-salafiyya-1380`, for example);
+- comparing the commentary text itself, as opposed to the hadith it prints, between copies
+  beyond the 5-gram overlap above.
 
 ## In short
 
