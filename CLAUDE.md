@@ -10,7 +10,8 @@ the `main` branch. These rules keep them from breaking each other's work.
 - `code/app/`: the Flutter app (`lib/src/`), with tests in `test/` and
   on-phone tests in `integration_test/`.
 - `code/docs/`: decisions and source notes. `code/docs/active-work.md` is the
-  shared work board.
+  shared work board. `code/docs/ui-list.md` is the user's list of app bugs
+  and features, built together and checked in one phone run.
 - **Generated, not committed:** `output/` (databases, reports, APK) and
   `code/app/assets/` (written by `app_bundle.py`). Untouched downloads are
   in `data/raw/` (never committed); only `data/samples/`,
