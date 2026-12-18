@@ -1,7 +1,9 @@
 # Arabic hadith commentaries (shuruh): sources and plan (2026-12-16)
 
 **Status:** phase 1 proposed (Claude Doc below); every copy downloaded and validated
-2026-12-18, see "Downloaded and validated"; nothing imported. Phase 1 was sent for review in the Claude Doc
+2026-12-18, see "Downloaded and validated"; every quoted phrase placed and the copies to import
+shortlisted 2026-12-19, see "Every quoted phrase placed" and "Shortlist"; nothing imported (the user
+is still settling the markup and the schema). Phase 1 was sent for review in the Claude Doc
 https://claude.ai/artifact/15FeAevRNsPX8kMHcPEsE8. Nothing is imported or built. The Doc has the plan in the user's
 terms and the questions; this file adds the measurements and the technical
 design. If the two differ, the Doc and the user's comments win.
@@ -130,11 +132,163 @@ Numbers in the Copy column: Shamela website id, then the dataset's book id.
 
 **Not yet done:**
 
-- the phrase-by-phrase placement of every comment;
-- choosing, per work, the copy to import, and recording its print as the edition id
-  (`fathalbari-salafiyya-1380`, for example);
+- ~~the phrase-by-phrase placement of every comment~~ and ~~choosing the copy to import~~:
+  done 2026-12-19, see the next two sections;
 - comparing the commentary text itself, as opposed to the hadith it prints, between copies
   beyond the 5-gram overlap above.
+
+## Every quoted phrase placed (2026-12-19)
+
+The user asked (2026-12-19) for the next step, the phrase-by-phrase placement, and for a
+shortlist of what to import, with nothing imported: the markup and the schema are still being
+settled. `code/pipeline/hc_place.py` (count-only, run after `hc_check.py`) does it for all 159
+copies in about 10 minutes. It writes nothing that the app reads:
+
+- `output/reports/hadith-commentaries-placement.{md,json}`: the counts for every copy;
+- `output/reports/hadith-commentaries-uncommented.csv`: per copy, the hadith with nothing;
+- `output/hadith_commentaries/placement/<copy>.csv`: one row per placed piece (Shamela's
+  `page_id` or OpenITI's page, kind,
+  context keys, key, first and last `hadith_word.position`, words matched, anchor). No text.
+  The importer can start from these rows once the schema is settled.
+
+### How
+
+- **Which hadith is being explained** at each point of a copy (the *context*): the last hadith
+  the copy printed (5-gram test) or named by a paragraph number. Numbers are followed in the
+  numbering `hc_check.py` found for the copy, when it is trusted: half its in-order numbers
+  confirmed, or at least 100 and 20 times its control (short glosses quote too little to
+  confirm every number). A number shared by far-apart hadith (Malik's) is read as the group
+  nearest the previous context.
+- **Pieces:** every "qawluhu" (also *wa-qawluhu*, *qawluha*, *qawluhum*), and every bracket.
+- **Lookup:** the words after "qawluhu" (up to 15) or inside the bracket, in our text of the
+  context hadith and the 5 hadith either side: the longest run of them from the first, letters
+  only, honorifics left out, the first word allowed a leading *wa-*/*fa-*, *ibn* with or
+  without its alef. A leading *bab*, *ta'ala* or the abbreviated honorific is skipped.
+- **Anchors** (the `anchor_by` of the storage proposal):
+  - *phrase*: 2 words or more at one place; *order*: at several places, the first after the
+    last phrase placed;
+  - *one word*: only the first word, found once in the context hadith;
+  - *chapter*: in the title or opening text of the chapter (Bukhari's headings carry verses and
+    reports); "qawluhu bab" with no words found is a comment on the heading itself;
+  - *none*: not found. It stays on the hadith as a whole. Many are comments on a variant
+    ("qawluhu fi riwayat ..."), on a verse, or on someone else's words.
+    A bracket that is not found is not counted: brackets hold much else.
+- **Control:** every "qawluhu" phrase is also looked up around the hadith 37 places later.
+- **Hadith:** *own*, a phrase placed on it while it was being explained; *neighbour*, placed on
+  it from the comment on a hadith next to it; *context only*, its number or text is in the copy
+  but no phrase is placed on it; *nothing*.
+
+### Results for the shortlisted copies
+
+| Work (copy) | "qawluhu" | Placed (3+ words) | Control (3+) | One word | Chapter | Not found | Brackets placed | Isnad | Own | Neighbour | Context only | Nothing |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| *Fath al-Bari* (1455) | 44,937 | 52% (34%) | 6% (2%) | 2,558 | 6,311 | 28% | 1,118 | 21% | 3,257 | 2,122 | 1,995 | 6 |
+| *al-Minhaj* (1473) | 10,082 | 68% (54%) | 7% (3%) | 345 | 15 | 29% | 616 | 19% | 2,224 | 1,005 | 1,361 | 1,765 |
+| *al-Istidhkar* (1478) | 2,633 | 32% (22%) | 3% (1%) | 60 | 7 | 66% | 1,227 | 3% | 549 | 176 | 956 | 145 |
+| *Awn al-Ma'bud* (1948) | 2,700 | 34% (20%) | 2% (1%) | 160 | 5 | 60% | 18,941 | 14% | 4,051 | 581 | 142 | 500 |
+| *Tuhfat al-Ahwadhi* (5801) | 14,596 | 71% (59%) | **37% (28%)** | 297 | 16 | 27% | 12,119 | 18% | 2,298 | 882 | 13 | 744 |
+| al-Suyuti on al-Nasa'i (340) | 201 | 34% (15%) | 0% | 13 | 0 | 60% | 872 | 9% | 854 | 15 | 66 | 4,822 |
+| al-Sindi on al-Nasa'i (503) | 3,660 | 64% (32%) | 2% (1%) | 48 | 16 | 35% | 254 | 5% | 474 | 1,771 | 244 | 3,268 |
+| al-Sindi on Ibn Majah (3538) | 5,425 | 74% (41%) | 3% (1%) | 843 | 14 | 11% | 6,011 | 4% | 4,316 | 4 | 21 | 0 |
+| *Umdat al-Qari* (1946) | 58,861 | 49% (23%) | 2% (1%) | 9,243 | 3,508 | 30% | 6,940 | 13% | 5,951 | 604 | 604 | 221 |
+| *Irshad al-Sari* (5830) | 9,625 | 33% (20%) | 3% (1%) | 773 | 1,194 | 46% | 112,193 | 28% | 7,363 | 11 | 6 | 0 |
+| *al-Tawdih* (4946) | 13,004 | 43% (30%) | 2% (1%) | 477 | 982 | 46% | 8,211 | 7% | 3,942 | 1,020 | 2,395 | 23 |
+| *Ikmal al-Mu'lim* (8196) | 8,594 | 52% (38%) | 3% (1%) | 207 | 37 | 46% | 8,737 | 67% | 2,803 | 3,507 | 33 | 12 |
+| *al-Mufhim* (8284) | 7,058 | 52% (41%) | 2% (0%) | 112 | 12 | 46% | 2,024 | 16% | 906 | 1,383 | 276 | 3,790 |
+| al-Zurqani (532) | 1,340 | 29% (17%) | 3% (0%) | 79 | 2 | 65% | 17,236 | 19% | 1,788 | 36 | 1 | 1 |
+| *al-Muntaqa* (2350) | 6,004 | 62% (50%) | 5% (2%) | 108 | 16 | 36% | 3,516 | 27% | 1,194 | 563 | 59 | 10 |
+| *al-Tamhid* (1477) | 2,780 | 23% (14%) | 3% (1%) | 61 | 6 | 74% | 389 | 17% | 358 | 169 | 424 | 875 |
+| Ibn Rajab (128) | 859 | 25% (19%) | 2% (0%) | 32 | 21 | 69% | 1,295 | 5% | 472 | 84 | 355 | 6,469 |
+| Ibn Battal (3821) | 5,019 | 31% (22%) | 2% (1%) | 83 | 558 | 56% | 4,881 | 3% | 1,382 | 1,631 | 540 | 3,827 |
+| *al-Kawakib* (4982) | 14,552 | 35% (17%) | 9% (3%) | 2,587 | 757 | 42% | 7,404 | 32% | 3,998 | 1,621 | 1,619 | 142 |
+| Ibn Raslan (8254) | 2,784 | 27% (16%) | 1% (0%) | 152 | 5 | 68% | 52,644 | 37% | 4,535 | 461 | 277 | 1 |
+| *Badhl al-Majhud* (5173) | 2,697 | 44% (29%) | 3% (1%) | 139 | 9 | 50% | 43,672 | 27% | 4,994 | 219 | 24 | 37 |
+| *Ma'alim al-Sunan* (1286) | 1,432 | 50% (31%) | 1% (0%) | 124 | 2 | 41% | 19 | 6% | 458 | 118 | 841 | 3,857 |
+| *Fath al-Wadud* (5591) | 3,231 | 66% (33%) | 2% (1%) | 453 | 12 | 19% | 6,471 | 4% | 4,601 | 63 | 610 | 0 |
+| *al-Dibaj* (1474) | 165 | 40% (19%) | 3% (0%) | 8 | 0 | 55% | 1,328 | 18% | 1,244 | 107 | 2,542 | 2,462 |
+
+Copy numbers are the dataset's book ids. Every copy is in `hadith-commentaries-placement.md`.
+
+### What this shows
+
+- **Placing works.** A quoted phrase is found in its hadith 4 to 30 times as often as around an
+  unrelated hadith: in the Fath 52% against 6%, and for phrases of 3 words or more 34% against
+  2%. Split by where the phrase lands:
+  - **on the hadith being explained** it is reliable everywhere: the Fath 14,463 against a control
+    of 394, *al-Minhaj* 4,871 against 175, *Tuhfat al-Ahwadhi* 6,730 against 1,483;
+  - **on a neighbouring hadith** it is weaker: about a quarter could be chance in the Fath (8,975
+    against 2,472) and *al-Minhaj* (1,956 against 521). In ***Tuhfat al-Ahwadhi*** they are chance
+    (3,576 against 3,851): Tirmidhi's hadith are short and their chains repeat. Its 882 hadith
+    reached only through a neighbour count as nothing until a stricter test (for example 4 words
+    or more, or the matn only) does better than its control.
+  The report has these per copy ("On a neighbour"). The importer should keep the neighbour
+  placements apart (`anchor_by` = `phrase` on a neighbour is a weaker claim than on the hadith
+  itself).
+- **Fath al-Bari explains every hadith** it prints. 5,379 hadith have a phrase placed on them,
+  1,995 more are printed with no phrase of their own (Ibn Hajar explains a repeated hadith where
+  it first occurs; whether these are the repeats is not yet checked), and 6 have nothing. 6,311 comments are on a chapter heading.
+- ***al-Minhaj* passes over 1,765 of Muslim's 6,355 hadith.** 3,229 have a phrase placed on them
+  and 1,361 are named by a number with no phrase. Of the 1,765 with nothing, 393 share an Abd
+  al-Baqi number with a hadith that is explained (they are further chains of it), 569 have no Abd
+  al-Baqi number in our data, and 803 are under numbers the Minhaj does not explain at all.
+- ***Awn al-Ma'bud*** places phrases on 4,632 of Abu Dawud's 5,274 hadith; 500 have nothing.
+  It quotes in brackets (18,941 placed) far more than after "qawluhu".
+- ***Tuhfat al-Ahwadhi*** places phrases on 2,298 of Tirmidhi's 3,937 while explaining them; 744
+  have nothing, and 882 more are reached only by neighbour placements that are no better than chance.
+- **The Nasa'i glosses are selective,** as glosses are: al-Suyuti places phrases on 869 hadith and
+  al-Sindi on 2,245 (most of them from the comment under a neighbour's number). Together they
+  leave 3,047 of 5,757 with nothing.
+- **Al-Sindi on Ibn Majah** places phrases on 4,320 of 4,341 and leaves none with nothing.
+- **The Muwatta:** al-Zurqani weaves the whole text in brackets and places phrases on 1,824 of
+  1,826. *Al-Istidhkar* places phrases on 725; for 956 more it prints the hadith and then
+  discusses it by topic, without quoting; 145 have nothing. *Al-Tamhid* is by Malik's teachers
+  and reaches half.
+- **Isnad:** the Fath's placed words are 21% in the isnad. Qadi Iyad's *Ikmal* is 67%: it is
+  largely about narrators and chains.
+
+## Shortlist to import (2026-12-19)
+
+`data/overrides/hadith_commentary_shortlist.csv` lists one copy per work, with its edition id
+(`<work>-<publisher>-<first year AH>`) and its print as the card gives it. Tier 1 is one work
+per collection (two for al-Nasa'i), most revered first, as in "Ranking and recommendation";
+tier 2 the second voices. Nothing is imported until the user has settled the markup and the
+schema.
+
+| Rank | Work | Copy (Shamela) | Edition id | Why this copy |
+|---:|---|---|---|---|
+| 1 | *Fath al-Bari* | 1455 (1673) | `fathalbari-salafiyya-1380` | The only copy with the hadith text, vowels and the print's pages; the OpenITI copies lack the hadith |
+| 2 | *al-Minhaj* | 1473 (1711) | `minhaj-ihya-1392` | Vowelled; the OpenITI copies are the same text without vowels |
+| 3 | *al-Istidhkar* | 1478 (1722) | `istidhkar-ilmiyya-1421` | The only edition; see the note on al-Zurqani below |
+| 4 | *Awn al-Ma'bud* | 1948 (5760) | `awnalmabud-ilmiyya-1415` | Vowelled; with Ibn al-Qayyim's *Hashiya* |
+| 5 | *Tuhfat al-Ahwadhi* | 5801 (21662) | `tuhfa-ilmiyya` | Vowelled. The bracketed numbers are Shamela's; neighbour placements need a stricter test |
+| 6 | al-Suyuti on al-Nasa'i | 340 (360) | `suyutinasai-matbuat-1406` | Our print of the Sunan |
+| 7 | al-Sindi on al-Nasa'i | 503 (522) | `sindinasai-matbuat-1406` | Our print of the Sunan |
+| 8 | al-Sindi on Ibn Majah | 3538 (9810) | `sindiibnmajah-jil` | Vowelled; reaches every hadith |
+| 9-24 | Second voices | | | *Umdat al-Qari*, *Irshad al-Sari* (Bulaq), *al-Tawdih*, *Ikmal*, *al-Mufhim*, al-Zurqani, *al-Muntaqa*, *al-Tamhid* (Moroccan Awqaf), Ibn Rajab, Ibn Battal, *al-Kawakib*, Ibn Raslan, *Badhl al-Majhud*, *Ma'alim al-Sunan*, *Fath al-Wadud*, *al-Dibaj*: the CSV has each print and caution |
+
+**Choices between editions:**
+
+- *Irshad al-Sari*: the Bulaq copy (5830), the classical print. Its Ilmiyya copy (5831) is the
+  same text under another card; the Ata'at al-Ilm edition (5822) is a different text that
+  prints only a quarter of the hadith. In the Bulaq copy the Sahih's text and numbers are
+  Shamela's, not the print's: store them as Shamela's.
+- *al-Tamhid*: the Moroccan Awqaf edition (1477), vowelled. Bashshar Awwad's edition (al-Furqan,
+  2017; copy 222) is the other choice.
+- Shamela 4 rather than OpenITI throughout: the same digitisations, plus the vowels, the print's
+  pages and the editors' footnotes kept apart.
+
+**For the user to decide:**
+
+- **The Muwatta's first work.** *Al-Istidhkar* is first by standing, but al-Zurqani fits our text
+  far better: it places phrases on 1,824 of 1,826 hadith against 725, and its Muwatta text
+  differs from ours in 1% of words against 16%. Swapping ranks 3 and 14 would put it first.
+- **Not shortlisted:** works that cover a few hundred hadith or fewer (the Sahihayn works, al-Isbahani,
+  Ibn Malik's *Shawahid*, the short Muwatta works, Mughultay, al-Busiri, *al-Nafh al-Shadhi*,
+  *Qut al-Mughtadhi*), unfinished works other than Ibn Rajab (*al-Manhal*, al-Ayni on Abu Dawud),
+  later glosses that repeat the leading works (*al-Lami' al-Sabih*, *al-Kawthar al-Jari*,
+  *Minhat al-Bari*, al-Suyuti's *Tawshih*, al-Saharanpuri, al-Sindi on Tirmidhi), and *Fayd
+  al-Bari* (al-Kashmiri's lectures, written up by a student who lived later). Any of them can be
+  added: every copy is downloaded and placed.
 
 ## In short
 
