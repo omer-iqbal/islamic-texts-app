@@ -194,10 +194,11 @@ class LanePassage {
 class Content {
   Content._(this.db, this.prefs, this._dir, this._laneHash, this._hadithHash);
 
-  /// A content database for widget tests: no Lane or hadith files.
+  /// A content database for widget tests: no Lane file, and no hadith file unless [hadith] is given.
   @visibleForTesting
-  static Future<Content> forTest(Database db, SharedPreferences prefs, List<Surah> surahs) async {
+  static Future<Content> forTest(Database db, SharedPreferences prefs, List<Surah> surahs, {Database? hadith}) async {
     final c = Content._(db, prefs, '', null, null);
+    if (hadith != null) c._hadith = Future.value(hadith);
     c.surahs = surahs;
     c.collections = const [];
     await c._loadBasmala();
@@ -736,7 +737,8 @@ class Content {
       english: [
         for (final r in await h.rawQuery(
           'SELECT t.translator, x.sunnah_number, x.text FROM hadith_translation_text x '
-          'JOIN hadith_translation t ON t.id = x.translation_id WHERE x.hadith_key = ? ORDER BY x.seq',
+          'JOIN hadith_translation t ON t.id = x.translation_id WHERE x.hadith_key = ? '
+          "AND t.id NOT LIKE '%.own.%' ORDER BY x.seq", // the reader's own are shown apart (edits/own.dart)
           [key],
         ))
           (r['translator'] as String, r['sunnah_number'] as String, r['text'] as String),

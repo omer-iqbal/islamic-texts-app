@@ -84,6 +84,7 @@ class Edits extends ChangeNotifier {
   final String? _exportDir;
   final Map<String, TextEdit> _waiting = {};
   final Map<String, List<Verification>> _verified = {};
+  bool _hadithCleared = false;
 
   /// The last export's failure, for the editor to show (null: it worked or none was tried).
   String? exportError;
@@ -155,6 +156,41 @@ class Edits extends ChangeNotifier {
     if (text != e.text) return false;
     if (e.kind != translationKind || text.isEmpty) return true;
     return await ownStatus(db, e.editionId, e.place) == e.status;
+  }
+
+  /// Clears the reader's own hadith edits that the build has, once the hadith database is open
+  /// ([hadith]; the states are in [content]). At start only the Quran's are cleared. Once a run.
+  Future<void> clearArrivedHadith(DatabaseExecutor hadith, DatabaseExecutor content) async {
+    final s = _store;
+    if (s == null || _hadithCleared) return;
+    _hadithCleared = true;
+    final notes = (await hadith.rawQuery(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'hadith_translation_note'",
+    )).isNotEmpty;
+    Future<bool> arrived(TextEdit e) async {
+      if (!isOwn(e.editionId) || (e.kind != hadithTranslationKind && e.kind != hadithNoteKind)) return false;
+      final id = '${e.editionId}.${e.place.split(':').first}';
+      final rows = e.kind == hadithTranslationKind
+          ? await hadith.rawQuery(
+              'SELECT text FROM hadith_translation_text WHERE translation_id = ? AND hadith_key = ?',
+              [id, e.place],
+            )
+          : notes
+          ? await hadith.rawQuery(
+              'SELECT text FROM hadith_translation_note WHERE translation_id = ? AND hadith_key = ? AND note_no = ?',
+              [id, e.place, e.part],
+            )
+          : const <Map<String, Object?>>[];
+      final text = rows.isEmpty ? '' : rows.first['text'] as String;
+      if (text != e.text) return false;
+      if (e.kind != hadithTranslationKind || text.isEmpty) return true;
+      return await ownStatus(content, e.editionId, e.place) == e.status;
+    }
+
+    if (await s.clearArrived(arrived) > 0) {
+      await _reload();
+      notifyListeners();
+    }
   }
 
   Future<void> _reload() async {

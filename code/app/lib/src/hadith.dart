@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'content.dart';
+import 'edits/own.dart';
 import 'hadith_index.dart';
 import 'settings.dart';
 import 'word.dart';
@@ -143,6 +144,7 @@ class _HadithScreenState extends State<HadithScreen> {
         itemBuilder: (context, i) => _HadithBody(
           key: ValueKey('hadith_${keys[i]}'),
           content: widget.content,
+          name: widget.collection.nameEn.replaceFirst('Sahih ', ''),
           hadithKey: keys[i],
           onLoaded: (d) {
             if (_numbers[d.key] != d.number && mounted) setState(() => _numbers[d.key] = d.number);
@@ -154,8 +156,17 @@ class _HadithScreenState extends State<HadithScreen> {
 }
 
 class _HadithBody extends StatefulWidget {
-  const _HadithBody({super.key, required this.content, required this.hadithKey, required this.onLoaded});
+  const _HadithBody({
+    super.key,
+    required this.content,
+    required this.name,
+    required this.hadithKey,
+    required this.onLoaded,
+  });
   final Content content;
+
+  /// The collection's name, for the reader's own translation: 'Bukhari'.
+  final String name;
   final String hadithKey;
   final void Function(HadithData) onLoaded;
 
@@ -281,6 +292,14 @@ class _HadithBodyState extends State<_HadithBody> {
                 const SizedBox(height: 18),
               ],
               if (d.english.isEmpty) Text('No English translation is matched to this hadith.', style: theme.bodySmall),
+              if (d.english.isEmpty) const SizedBox(height: 18),
+              OwnSection(
+                key: ValueKey('own_${d.key}'),
+                at: OwnPlace.hadith(d.key),
+                title: '${widget.name} ${d.number}',
+                db: widget.content.db,
+                load: (id) async => loadOwnHadith((await widget.content.hadith())!, widget.content.db, id, d.key),
+              ),
             ],
           ),
         ),

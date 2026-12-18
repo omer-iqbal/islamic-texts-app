@@ -64,6 +64,30 @@ Future<OwnText> loadOwnQuran(DatabaseExecutor db, String editionId, int surah, i
   }, await ownStatus(db, editionId, '$surah:$ayah') ?? 'complete');
 }
 
+/// The own text of [editionId] on hadith [key]: the text and notes in the hadith database, the
+/// state in the content database. The first call also clears the edits the build has.
+Future<OwnText> loadOwnHadith(DatabaseExecutor hadith, DatabaseExecutor content, String editionId, String key) async {
+  await Edits.current.clearArrivedHadith(hadith, content);
+  final id = '$editionId.${key.split(':').first}';
+  final t = await hadith.rawQuery(
+    'SELECT text FROM hadith_translation_text WHERE translation_id = ? AND hadith_key = ? ORDER BY seq',
+    [id, key],
+  );
+  if (t.isEmpty) return OwnText.none;
+  final hasNotes = (await hadith.rawQuery(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'hadith_translation_note'",
+  )).isNotEmpty;
+  final notes = hasNotes
+      ? await hadith.rawQuery(
+          'SELECT note_no, text FROM hadith_translation_note WHERE translation_id = ? AND hadith_key = ? ORDER BY seq',
+          [id, key],
+        )
+      : const <Map<String, Object?>>[];
+  return OwnText(t.first['text'] as String, {
+    for (final n in notes) n['note_no'] as String: n['text'] as String,
+  }, await ownStatus(content, editionId, key) ?? 'complete');
+}
+
 /// [base] (the app's own text) with the reader's waiting edits over it.
 OwnText ownShown(OwnPlace at, String editionId, OwnText base) {
   var text = base.text, status = base.status;

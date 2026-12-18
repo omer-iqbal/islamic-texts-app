@@ -4,11 +4,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
+import 'package:mushaf_study/src/edits/label.dart';
 import 'package:mushaf_study/src/edits/markers.dart';
 import 'package:mushaf_study/src/edits/own.dart';
 import 'package:mushaf_study/src/edits/own_editor.dart';
 import 'package:mushaf_study/src/edits/overlay.dart';
 import 'package:mushaf_study/src/edits/store.dart';
+import 'package:mushaf_study/src/hadith.dart';
 import 'package:mushaf_study/src/notes/editions.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/verse.dart';
@@ -49,6 +51,64 @@ Future<void> addOwn(Database db, {String status = 'needs_look'}) async {
     'status': status,
     'date': '2026-12-18',
   });
+}
+
+/// A hadith database with Bukhari 1: one English translation, and the reader's own (with a note).
+Future<Database> makeHadithDb(String path, Database content) async {
+  final h = await databaseFactoryFfiNoIsolate.openDatabase(path);
+  await h.execute(
+    'CREATE TABLE hadith (key TEXT, collection TEXT, seq INT, book_no INT, chapter_no INT, vol TEXT, page TEXT)',
+  );
+  await h.execute('CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, title_ar TEXT, intro_ar TEXT)');
+  await h.execute('CREATE TABLE hadith_ref (hadith_key TEXT, scheme TEXT, value TEXT)');
+  await h.execute('CREATE TABLE hadith_text (hadith_key TEXT, words TEXT)');
+  await h.execute(
+    'CREATE TABLE hadith_translation (id TEXT, collection TEXT, language TEXT, translator TEXT, license TEXT, '
+    'license_status TEXT, source_url TEXT, attribution TEXT)',
+  );
+  await h.execute(
+    'CREATE TABLE hadith_translation_text (translation_id TEXT, hadith_key TEXT, seq INT, sunnah_number TEXT, text TEXT)',
+  );
+  await h.execute(
+    'CREATE TABLE hadith_translation_note (translation_id TEXT, hadith_key TEXT, note_no TEXT, seq INT, text TEXT)',
+  );
+  await h.insert('hadith', {'key': 'bukhari:1', 'collection': 'bukhari', 'seq': 1, 'book_no': 1, 'chapter_no': 1});
+  await h.insert('hadith_ref', {'hadith_key': 'bukhari:1', 'scheme': 'print_number', 'value': '1'});
+  for (final (id, who) in [('en.x.bukhari', 'Translator X'), ('en.own.bukhari', 'My translation')]) {
+    await h.insert('hadith_translation', {'id': id, 'collection': 'bukhari', 'language': 'en', 'translator': who});
+  }
+  await h.insert('hadith_translation_text', {
+    'translation_id': 'en.x.bukhari',
+    'hadith_key': 'bukhari:1',
+    'seq': 1,
+    'sunnah_number': '1',
+    'text': 'Theirs.',
+  });
+  await h.insert('hadith_translation_text', {
+    'translation_id': 'en.own.bukhari',
+    'hadith_key': 'bukhari:1',
+    'seq': 1,
+    'sunnah_number': '',
+    'text': 'Mine[^1].',
+  });
+  await h.insert('hadith_translation_note', {
+    'translation_id': 'en.own.bukhari',
+    'hadith_key': 'bukhari:1',
+    'note_no': '1',
+    'seq': 1,
+    'text': 'hadith note',
+  });
+  await content.execute(
+    'CREATE TABLE IF NOT EXISTS text_status (edition_id TEXT, at TEXT, note_no TEXT, status TEXT, date TEXT)',
+  );
+  await content.insert('text_status', {
+    'edition_id': 'en.own',
+    'at': 'bukhari:1',
+    'note_no': '',
+    'status': 'needs_look',
+    'date': '2026-12-18',
+  });
+  return h;
 }
 
 void main() {
@@ -280,6 +340,83 @@ void main() {
       });
       expect(find.text('My translation · English'), findsNothing);
       expect(find.byKey(const ValueKey('own_write_en.own')), findsOneWidget);
+    });
+  });
+
+  group('Hadith screen', () {
+    late Database hadith;
+    setUp(() async {
+      hadith = await makeHadithDb(p.join(dir.path, 'hadith.sqlite'), db);
+      content = await Content.forTest(db, await SharedPreferences.getInstance(), base.surahs, hadith: hadith);
+    });
+    tearDown(() => hadith.close());
+
+    Future<void> pumpHadith(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(500, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        SettingsScope(
+          settings: settings,
+          child: MaterialApp(
+            theme: themeFor(Palette.light, Brightness.light),
+            builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+            home: HadithScreen(
+              content: content,
+              collection: const HadithCollection('bukhari', '', 'Sahih al-Bukhari'),
+              book: const HadithBook(1, '1', '', 'Revelation', 1, '1', '1'),
+              keys: const ['bukhari:1'],
+              index: 0,
+            ),
+          ),
+        ),
+      );
+      // The hadith database is a file: its reads finish in real time, not on the test's clock.
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    testWidgets('my translation is under the English ones, not among them, with its state and notes', (tester) async {
+      Edits.current = await Edits.open(db, store);
+      await pumpHadith(tester);
+      expect(find.text('Theirs.'), findsOneWidget);
+      expect(find.textContaining('My translation · sunnah.com'), findsNothing);
+      expect(find.text('My translation · English'), findsOneWidget);
+      expect(find.text('Needs another look'), findsOneWidget);
+      await tapKey(tester, 'note_en.own_0:0_1');
+      expect(find.text('hadith note'), findsOneWidget);
+      expect(find.text('Note 1  ·  al-Bukhari 1'), findsOneWidget);
+    });
+
+    testWidgets('an Urdu translation of a hadith is saved under its key', (tester) async {
+      Edits.current = await Edits.open(db, store);
+      await pumpHadith(tester);
+      await tapKey(tester, 'own_write_ur.own');
+      await tester.enterText(find.byKey(const ValueKey('own_editor_text')), 'urdu text');
+      await tapKey(tester, 'own_editor_save');
+      expect(await waiting(), {'hadith_translation ur.own bukhari:1 ': ('urdu text', 'draft')});
+      expect(find.text('My translation · Urdu'), findsOneWidget);
+      expect(find.text('Draft'), findsOneWidget);
+    });
+
+    testWidgets('own hadith edits the build has are cleared when the hadith screen opens', (tester) async {
+      await store.saveOwn(
+        hadithTranslationKind,
+        'en.own',
+        'bukhari:1',
+        base: null,
+        text: 'Mine[^1].',
+        status: 'needs_look',
+      );
+      await store.saveOwn(hadithNoteKind, 'en.own', 'bukhari:1', part: '1', base: null, text: 'hadith note');
+      await store.saveOwn(hadithNoteKind, 'en.own', 'bukhari:1', part: '2', base: null, text: 'not yet');
+      Edits.current = await Edits.open(db, store);
+      expect((await store.waiting()).length, 3, reason: 'at start, only the Quran\'s are cleared');
+      await pumpHadith(tester);
+      expect(await waiting(), {'hadith_note en.own bukhari:1 2': ('not yet', 'complete')});
+      expect(find.byType(PassageHeader), findsNothing, reason: 'hadith passages have no source-text menu yet');
     });
   });
 }
