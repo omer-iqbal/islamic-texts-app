@@ -12,9 +12,19 @@ Files
                                                 import_sha256 (of the import's text when corrected)
     data/text/verified.csv                      edition_id, at, note, print, date, seal
     data/text/quran/<edition_id>/<NNN>.md       one surah
+    data/text/own.csv                           edition_id, language, direction, name: the user's own
+                                                translations (no import: every passage is the user's)
+    data/text/hadith/<edition_id>/<collection>.md   an own translation of one hadith collection, in the
+                                                surah form with "## <number>" headings (the hadith key
+                                                is <collection>:<number>)
+    data/text/status.csv                        edition_id, at, note, status (draft | needs_look |
+                                                complete), date: the state of each own passage
 
 Tables written: translation_text and commentary (notes) of these editions, and verification
 (one row per verification in verified.csv: the app's "Verified" badge and its printed copy).
+Own editions also get their edition and edition_name rows (source 'own'), their hadith
+translations go into hadith_translation(_text) as <edition>.<collection>, their hadith notes
+into hadith_translation_note, and status.csv into text_status.
 
 A surah file (format plain: only the lines below are markup, the text is as stored):
 
@@ -61,12 +71,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.1"
+VERSION = "1.2"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format"]
 CORRECTIONS_FIELDS = ["edition_id", "at", "note", "date", "kind", "import_sha256"]
 VERIFIED_FIELDS = ["edition_id", "at", "note", "print", "date", "seal"]
+OWN_FIELDS = ["edition_id", "language", "direction", "name"]
+STATUS_FIELDS = ["edition_id", "at", "note", "status", "date"]
+STATUSES = ("draft", "needs_look", "complete")
+HADITH_NOTE_TABLE = """CREATE TABLE hadith_translation_note (
+    translation_id TEXT NOT NULL,      -- <own edition>.<collection>, as in hadith_translation
+    hadith_key     TEXT NOT NULL,
+    note_no        TEXT NOT NULL,
+    seq            INTEGER NOT NULL,   -- reading order within the hadith
+    text           TEXT NOT NULL,
+    PRIMARY KEY (translation_id, hadith_key, note_no)) WITHOUT ROWID"""
+STATUS_TABLE = """CREATE TABLE text_status (
+    edition_id TEXT NOT NULL,          -- an own edition
+    at         TEXT NOT NULL,          -- '2:255', or a hadith key 'bukhari:1'
+    note_no    TEXT NOT NULL,          -- '' for the translation itself
+    status     TEXT NOT NULL CHECK (status IN ('draft', 'needs_look', 'complete')),
+    date       TEXT NOT NULL,
+    PRIMARY KEY (edition_id, at, note_no)) WITHOUT ROWID"""
 # The tables of the import this script compares with: (provenance table_name) written by 08 and 13.
 IMPORT_PROVENANCE = ["edition.translation", "translation_text", "edition.corpus", "commentary.note"]
 
@@ -84,6 +111,8 @@ INDENT = "    "
 
 # A passage: (edition_id, surah, ayah, note_no); note_no is "" for the translation itself.
 Key = tuple[str, int, int, str]
+# A hadith passage of an own edition: (edition_id, hadith key 'bukhari:1', note_no).
+HKey = tuple[str, str, str]
 
 
 def sha256(text: str) -> str:
@@ -168,6 +197,20 @@ def read_surah(text: str, surah: int) -> tuple[list[Ayah], list[str]]:
     return ayahs, errors
 
 
+def write_collection(entries: list[Ayah]) -> str:
+    """The file of one hadith collection: the surah form, hadith number N under "## N"
+    (entries are Ayah(0, N, ...)). Inverse of read_collection."""
+    return re.sub(r"(?m)^## 0:(\d+)$", r"## \1", write_surah(entries))
+
+
+def read_collection(text: str) -> tuple[list[Ayah], list[str]]:
+    """The hadith of a collection file, as Ayah(0, number, text, notes), and its errors."""
+    entries, errors = read_surah(re.sub(r"(?m)^## (\d+)$", r"## 0:\1", text), 0)
+    if not errors and write_collection(entries) != text:
+        errors.append("not in the one written form (read and written again, it differs)")
+    return entries, errors
+
+
 # ---------------------------------------------------------------- data/text/
 
 
@@ -203,6 +246,10 @@ class Text:
     verified: dict[Key, list[dict[str, str]]]
     files: int
     errors: list[str]
+    own: dict[str, dict[str, str]] = field(default_factory=dict)       # own edition -> its own.csv row
+    hadith: dict[HKey, str] = field(default_factory=dict)              # own hadith passages
+    hadith_order: dict[str, list[HKey]] = field(default_factory=dict)  # per own edition, in file order
+    status: dict[tuple[str, str, str], dict[str, str]] = field(default_factory=dict)
 
 
 def read_text(root: Path) -> Text:
@@ -218,13 +265,26 @@ def read_text(root: Path) -> Text:
         if r["edition_id"] in books:
             errors.append(f"books.csv: {r['edition_id']} twice")
         books[r["edition_id"]] = r["format"]
+    own: dict[str, dict[str, str]] = {}
+    if (root / "own.csv").exists():
+        own_rows, e4 = read_csv(root / "own.csv", OWN_FIELDS)
+        errors += e4
+        for r in own_rows:
+            if r["edition_id"] in books or r["edition_id"] in own:
+                errors.append(f"own.csv: {r['edition_id']} twice, or also in books.csv")
+            if r["edition_id"] != f"{r['language']}.own":     # the app knows own editions by this name
+                errors.append(f"own.csv: {r['edition_id']}: an own edition is named <language>.own")
+            if r["direction"] not in ("ltr", "rtl") or not r["language"] or not r["name"]:
+                errors.append(f"own.csv: {r['edition_id']}: needs a language, a name and direction ltr or rtl")
+            own[r["edition_id"]] = r
     passages: dict[Key, str] = {}
     order: dict[str, list[Key]] = defaultdict(list)
     files = 0
-    for eid in books:
+    for eid in [*books, *own]:
         folder = root / "quran" / eid
         if not folder.is_dir():
-            errors.append(f"quran/{eid}/: missing")
+            if eid not in own:            # an own edition starts with no files
+                errors.append(f"quran/{eid}/: missing")
             continue
         names = sorted(p.name for p in folder.iterdir())
         for name in names:
@@ -250,6 +310,50 @@ def read_text(root: Path) -> Text:
                 for no, t in a.notes:
                     order[eid].append((eid, a.surah, a.ayah, no))
                     passages[(eid, a.surah, a.ayah, no)] = t
+    hadith: dict[HKey, str] = {}
+    hadith_order: dict[str, list[HKey]] = defaultdict(list)
+    for eid in own:
+        folder = root / "hadith" / eid
+        if not folder.is_dir():
+            continue
+        for name in sorted(p.name for p in folder.iterdir()):
+            if not re.fullmatch(r"[a-z]+\.md", name):
+                errors.append(f"hadith/{eid}/{name}: not a collection file (<collection>.md)")
+                continue
+            files += 1
+            try:
+                content = (folder / name).read_bytes().decode("utf-8")
+            except UnicodeDecodeError:
+                errors.append(f"hadith/{eid}/{name}: not UTF-8")
+                continue
+            if "\r" in content or content.startswith("\ufeff"):
+                errors.append(f"hadith/{eid}/{name}: has a carriage return or a byte order mark")
+                continue
+            entries, errs = read_collection(content)
+            errors += [f"hadith/{eid}/{name}: {x}" for x in errs]
+            coll = name[:-3]
+            for h in entries:
+                key = f"{coll}:{h.ayah}"
+                if h.text is not None:
+                    hadith_order[eid].append((eid, key, ""))
+                    hadith[(eid, key, "")] = h.text
+                for no, t in h.notes:
+                    hadith_order[eid].append((eid, key, no))
+                    hadith[(eid, key, no)] = t
+    status: dict[tuple[str, str, str], dict[str, str]] = {}
+    if (root / "status.csv").exists():
+        status_rows, e5 = read_csv(root / "status.csv", STATUS_FIELDS)
+        errors += e5
+        for i, r in enumerate(status_rows, 2):
+            k = (r["edition_id"], r["at"], r["note"])
+            m = re.fullmatch(r"(\d+):(\d+)", r["at"])
+            exists = (k in hadith) if not m else ((r["edition_id"], int(m[1]), int(m[2]), r["note"]) in passages)
+            if r["edition_id"] not in own or not exists:
+                errors.append(f"status.csv line {i}: not a passage of an own edition")
+            elif r["status"] not in STATUSES or k in status:
+                errors.append(f"status.csv line {i}: status must be one of {', '.join(STATUSES)}, once a passage")
+            else:
+                status[k] = r
     corrections: dict[Key, dict[str, str]] = {}
     for i, r in enumerate(corr_rows, 2):
         k = key_of(r)
@@ -270,7 +374,8 @@ def read_text(root: Path) -> Text:
             errors.append(f"verified.csv line {i}: {k[0]} {k[1]}:{k[2]} {k[3]}: the seal does not match the text")
         else:
             verified[k].append(r)
-    return Text(books, passages, dict(order), corrections, dict(verified), files, errors)
+    return Text(books, passages, dict(order), corrections, dict(verified), files, errors,
+                own, hadith, dict(hadith_order), status)
 
 
 def write_text(root: Path, imp: dict[Key, str], editions: list[str]) -> int:
@@ -362,7 +467,10 @@ def compare(text: Text, imp: dict[Key, str], editions: set[str]) -> Check:
         c.errors += [f"books.csv lacks the edition {e}" for e in sorted(editions - set(text.books))]
         c.errors += [f"books.csv has {e}, which is not a translation edition" for e in sorted(set(text.books) - editions)]
     imp = {k: t for k, t in imp.items() if k[0] in text.books}
-    for k in sorted(set(text.passages) | set(imp)):
+    own = [k for k in text.passages if k[0] in text.own]
+    if own or text.hadith:
+        c.counts["your own translations and notes"] = len(own) + len(text.hadith)
+    for k in sorted(set(text.passages) - set(own) | set(imp)):
         mine, theirs, corr = text.passages.get(k), imp.get(k), text.corrections.get(k)
         if mine is None:
             c.errors.append(f"{addr(k)}: in the import, not in data/text/")
@@ -391,11 +499,28 @@ def compare(text: Text, imp: dict[Key, str], editions: set[str]) -> Check:
 # ---------------------------------------------------------------- into the database
 
 
+def has_table(con: sqlite3.Connection, name: str) -> bool:
+    return con.execute("SELECT count(*) FROM sqlite_master WHERE name = ?", (name,)).fetchone()[0] > 0
+
+
+def check_places(con: sqlite3.Connection, text: Text) -> list[str]:
+    """Every own passage is on an ayah or a hadith that exists."""
+    ayahs = set(con.execute("SELECT DISTINCT surah_no, ayah_no FROM word"))
+    errors = [f"{addr(k)}: there is no such ayah" for k in text.passages if k[0] in text.own and k[1:3] not in ayahs]
+    if text.hadith:
+        if not has_table(con, "hadith") or not has_table(con, "hadith_translation"):
+            return errors + ["own hadith translations, but the database has no hadith tables: run h01 first"]
+        keys = {k for k, in con.execute("SELECT key FROM hadith")}
+        errors += [f"{e} {k}: there is no such hadith" for e, k, _ in text.hadith if k not in keys]
+    return sorted(set(errors))
+
+
 def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
     """Replaces the rows of these editions with data/text/. Returns the rows written."""
     span = {(s, a): (lo, hi) for s, a, lo, hi in con.execute(
         "SELECT surah_no, ayah_no, min(word_id), max(word_id) FROM word GROUP BY surah_no, ayah_no")}
-    eds = list(text.books)
+    own = list(text.own)
+    eds = [*text.books, *own]
     t_rows, n_rows = [], []
     for eid in eds:
         seq = 0
@@ -407,6 +532,28 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
                 seq += 1
                 n_rows.append((eid, seq, None, *span[(s, a)], "note", no, text.passages[k]))
     v_rows = [(e, s, a, no, r["print"], r["date"]) for (e, s, a, no), rs in text.verified.items() for r in rs]
+    cols = [r[1] for r in con.execute("PRAGMA table_info(edition)")]
+    def edition_row(eid: str) -> tuple:
+        o = text.own[eid]
+        known = {"edition_id": eid, "kind": "translation", "language": o["language"], "direction": o["direction"],
+                 "source": "own", "license": "own", "license_status": "recorded", "source_url": "",
+                 "attribution": o["name"]}
+        return tuple(known.get(c) for c in cols)
+    h_trans, h_text, h_notes = {}, [], []
+    for eid in own:
+        seq: Counter = Counter()
+        for k in text.hadith_order.get(eid, []):
+            _, key, no = k
+            coll = key.split(":")[0]
+            tid = f"{eid}.{coll}"
+            o = text.own[eid]
+            h_trans[tid] = (tid, coll, o["language"], o["name"], "own", "recorded", "", o["name"])
+            if no == "":
+                h_text.append((tid, key, 1, "", text.hadith[k]))
+            else:
+                seq[key] += 1
+                h_notes.append((tid, key, no, seq[key], text.hadith[k]))
+    s_rows = [(e, at, no, r["status"], r["date"]) for (e, at, no), r in text.status.items()]
     marks = ",".join("?" * len(eds))
     con.execute("BEGIN")
     with con:
@@ -416,22 +563,64 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
         con.executemany("INSERT INTO verification VALUES (?,?,?,?,?,?)", v_rows)
         con.execute(f"DELETE FROM translation_text WHERE edition_id IN ({marks})", eds)
         con.execute(f"DELETE FROM commentary WHERE kind = 'note' AND edition_id IN ({marks})", eds)
+        if own:
+            om = ",".join("?" * len(own))
+            if has_table(con, "edition_name"):
+                con.execute(f"DELETE FROM edition_name WHERE edition_id IN ({om})", own)
+            con.execute(f"DELETE FROM edition WHERE edition_id IN ({om})", own)
+            con.executemany(f"INSERT INTO edition ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
+                            [edition_row(e) for e in own])
+            if has_table(con, "edition_name"):
+                con.executemany("INSERT INTO edition_name VALUES (?,?,?,?)",
+                                [(e, "en", text.own[e]["name"], text.own[e]["name"]) for e in own])
         con.executemany("INSERT INTO translation_text VALUES (?,?,?,?)", t_rows)
         con.executemany("INSERT INTO commentary VALUES (?,?,?,?,?,?,?,?)", n_rows)
+        if has_table(con, "hadith_translation"):
+            for eid in own:
+                con.execute("DELETE FROM hadith_translation_text WHERE substr(translation_id, 1, ?) = ?",
+                            (len(eid) + 1, eid + "."))
+                con.execute("DELETE FROM hadith_translation WHERE substr(id, 1, ?) = ?", (len(eid) + 1, eid + "."))
+            con.executemany("INSERT INTO hadith_translation VALUES (?,?,?,?,?,?,?,?)", list(h_trans.values()))
+            con.executemany("INSERT INTO hadith_translation_text VALUES (?,?,?,?,?)", h_text)
+            con.execute("DROP TABLE IF EXISTS hadith_translation_note")
+            con.execute(HADITH_NOTE_TABLE)
+            con.executemany("INSERT INTO hadith_translation_note VALUES (?,?,?,?,?)", h_notes)
+        con.execute("DROP TABLE IF EXISTS text_status")
+        con.execute(STATUS_TABLE)
+        con.executemany("INSERT INTO text_status VALUES (?,?,?,?,?)", s_rows)
         if root.resolve().is_relative_to(common.PROJECT_ROOT) and con.execute(
                 "SELECT count(*) FROM sqlite_master WHERE name = 'provenance'").fetchone()[0]:
-            common.record_provenance(con, ["text.translation_text", "text.commentary", "verification"],
-                                     [root / "books.csv", root / "corrections.csv", root / "verified.csv"],
+            common.record_provenance(con, ["text.translation_text", "text.commentary", "verification", "text_status",
+                                           "text.hadith_translation", "hadith_translation_note"],
+                                     [f for f in (root / "books.csv", root / "corrections.csv", root / "verified.csv",
+                                                  root / "own.csv", root / "status.csv") if f.exists()],
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
-    return len(t_rows) + len(n_rows) + len(v_rows)
+    return len(t_rows) + len(n_rows) + len(v_rows) + len(h_text) + len(h_notes) + len(s_rows)
 
 
 def prove(con: sqlite3.Connection, text: Text) -> list[str]:
     """The database read back equals data/text/, character for character."""
-    back = read_import(con, list(text.books))
+    back = read_import(con, [*text.books, *text.own])
     want = sorted((*k, r["print"], r["date"]) for k, rs in text.verified.items() for r in rs)
     if sorted(con.execute("SELECT * FROM verification")) != want:
         return ["read back from the database, the verification table differs from verified.csv"]
+    want_s = sorted((e, at, no, r["status"], r["date"]) for (e, at, no), r in text.status.items())
+    if (sorted(con.execute("SELECT * FROM text_status")) if has_table(con, "text_status") else []) != want_s:
+        return ["read back from the database, text_status differs from status.csv"]
+    if has_table(con, "hadith_translation_note"):
+        h_back: dict[HKey, str] = {}
+        for eid in text.own:
+            n = len(eid) + 1
+            for key, t in con.execute("SELECT hadith_key, text FROM hadith_translation_text "
+                                      "WHERE substr(translation_id, 1, ?) = ?", (n, eid + ".")):
+                h_back[(eid, key, "")] = t
+            for key, no, t in con.execute("SELECT hadith_key, note_no, text FROM hadith_translation_note "
+                                          "WHERE substr(translation_id, 1, ?) = ?", (n, eid + ".")):
+                h_back[(eid, key, no)] = t
+        if h_back != text.hadith:
+            return ["read back from the database, the own hadith translations differ from data/text/"]
+    elif text.hadith:
+        return ["the own hadith translations were not written"]
     if back == text.passages:
         return []
     diff = [k for k in set(back) | set(text.passages) if back.get(k) != text.passages.get(k)]
@@ -462,9 +651,11 @@ def run(db: Path, root: Path, reports: Path, init: bool = False) -> int:
         text = read_text(root)
         if text.errors:
             return fail(text.errors)
-        check = compare(text, imp, set(editions))
+        check = compare(text, imp, set(editions) - set(text.own))
         if check.errors:
             return fail(check.errors)
+        if errors := check_places(con, text):
+            return fail(errors)
         rows = apply(con, text, root)
         errors = prove(con, text)
         if errors:
@@ -474,7 +665,8 @@ def run(db: Path, root: Path, reports: Path, init: bool = False) -> int:
     write_report(reports, text, check, rows)
     for k, n in sorted(check.counts.items()):
         print(f"  {k}: {n:,}")
-    print(f"  {len(text.books)} editions, {text.files:,} files, {rows:,} rows written and read back equal")
+    print(f"  {len(text.books)} editions and {len(text.own)} of your own, {text.files:,} files, "
+          f"{rows:,} rows written and read back equal")
     if check.import_changed:
         print(f"  The import changed under {len(check.import_changed)} of your corrections: see the report.")
     print(f"Report: {reports / '14_text.md'}")
@@ -500,6 +692,8 @@ def write_report(reports: Path, text: Text, check: Check, rows: int) -> None:
              "translation_text and commentary rows of these editions equal `data/text/`.", "",
              "| Edition | Format | Passages | Of them notes | Corrected | Verified |", "| --- | --- | --- | --- | --- | --- |",
              *[f"| {e} | {f} | {per[e]:,} | {notes[e]:,} | {corr[e]:,} | {ver[e]:,} |" for e, f in text.books.items()],
+             *[f"| {e} (own) | plain | {per[e] + sum(1 for k in text.hadith if k[0] == e):,} | "
+               f"{notes[e] + sum(1 for k in text.hadith if k[0] == e and k[2]):,} | - | - |" for e in text.own],
              "", "## Against the import", "", *[f"- {k}: {n:,}" for k, n in sorted(check.counts.items())],
              f"- rows written and read back: {rows:,}", ""]
     if check.import_changed:

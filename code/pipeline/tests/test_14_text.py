@@ -79,6 +79,20 @@ class SurahFile(unittest.TestCase):
                 self.assertNotEqual(t14.read_surah(bad, 1)[1], [])
 
 
+class CollectionFile(unittest.TestCase):
+    def test_round_trip(self):
+        entries = [t14.Ayah(0, 1, "One[^1].", [("1", "Note.\nMore.")]), t14.Ayah(0, 12, "Twelve.")]
+        text = t14.write_collection(entries)
+        self.assertEqual(text, "## 1\n\nOne[^1].\n\n[^1]: Note.\n\n    More.\n\n## 12\n\nTwelve.\n")
+        back, errors = t14.read_collection(text)
+        self.assertEqual((back, errors), (entries, []))
+
+    def test_not_the_one_written_form(self):
+        for bad in ("## 0:1\n\nA.\n", "## 2\n\nA.\n\n## 1\n\nB.\n", "## 1\n\nA.", "## bukhari:1\n\nA.\n"):
+            with self.subTest(bad=bad):
+                self.assertNotEqual(t14.read_collection(bad)[1], [])
+
+
 class Run(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -213,6 +227,82 @@ class Run(unittest.TestCase):
             "edition_id": "en.b", "at": "2:1", "note": "", "date": "2026-12-17", "kind": "added",
             "import_sha256": ""})
         self.assertEqual(quiet(t14.run, self.db, self.root, self.reports)[0], 0)
+
+
+class OwnEditions(Run):
+    """The user's own translations: no import, Quran and hadith, with their states."""
+
+    def own_files(self, quran=((1, 2),), hadith=(1, 12), status=(("1:2", "draft"), ("bukhari:12", "complete"))):
+        t14.write_csv(self.root / "own.csv", t14.OWN_FIELDS,
+                      [{"edition_id": "en.own", "language": "en", "direction": "ltr", "name": "My translation"}])
+        (self.root / "quran" / "en.own").mkdir(parents=True, exist_ok=True)
+        for s, a in quran:
+            (self.root / "quran" / "en.own" / f"{s:03d}.md").write_bytes(
+                t14.write_surah([t14.Ayah(s, a, "Mine[^1].", [("1", "My note.")])]).encode())
+        (self.root / "hadith" / "en.own").mkdir(parents=True, exist_ok=True)
+        (self.root / "hadith" / "en.own" / "bukhari.md").write_bytes(t14.write_collection(
+            [t14.Ayah(0, hadith[0], "Hadith one[^1].", [("1", "Its note.")]), t14.Ayah(0, hadith[1], "Twelve.")]).encode())
+        t14.write_csv(self.root / "status.csv", t14.STATUS_FIELDS,
+                      [{"edition_id": "en.own", "at": at, "note": "", "status": st, "date": "2026-12-18"}
+                       for at, st in status])
+
+    def hadith_tables(self):
+        con = sqlite3.connect(self.db)
+        con.executescript("""
+            CREATE TABLE hadith (key TEXT PRIMARY KEY);
+            CREATE TABLE hadith_translation (id TEXT PRIMARY KEY, collection TEXT, language TEXT, translator TEXT,
+                license TEXT, license_status TEXT, source_url TEXT, attribution TEXT);
+            CREATE TABLE hadith_translation_text (translation_id TEXT, hadith_key TEXT, seq INTEGER,
+                sunnah_number TEXT, text TEXT);
+            INSERT INTO hadith VALUES ('bukhari:1'), ('bukhari:12');
+            INSERT INTO hadith_translation VALUES ('en.x.bukhari', 'bukhari', 'en', 'X', 'l', 'recorded', '', 'X');
+            INSERT INTO hadith_translation_text VALUES ('en.x.bukhari', 'bukhari:1', 1, '1', 'Theirs.');
+        """)
+        con.commit()
+        con.close()
+
+    def test_own_editions_go_into_the_database(self):
+        self.init()
+        self.hadith_tables()
+        self.own_files()
+        for _ in range(2):                     # the second run finds the own edition in the database: not an import
+            code, out = quiet(t14.run, self.db, self.root, self.reports)
+            self.assertEqual(code, 0, out)
+            self.assertIn("your own translations and notes: 5", out)
+        con = sqlite3.connect(self.db)
+        try:
+            q = lambda sql: con.execute(sql).fetchall()
+            self.assertEqual(q("SELECT kind FROM edition WHERE edition_id = 'en.own'"), [("translation",)])
+            self.assertEqual(q("SELECT text FROM translation_text WHERE edition_id = 'en.own'"), [("Mine[^1].",)])
+            self.assertEqual(q("SELECT note_no, text FROM commentary WHERE edition_id = 'en.own'"), [("1", "My note.")])
+            self.assertEqual(q("SELECT id, collection, translator FROM hadith_translation ORDER BY id"),
+                             [("en.own.bukhari", "bukhari", "My translation"), ("en.x.bukhari", "bukhari", "X")])
+            self.assertEqual(q("SELECT hadith_key, text FROM hadith_translation_text WHERE translation_id = "
+                               "'en.own.bukhari' ORDER BY hadith_key"),
+                             [("bukhari:1", "Hadith one[^1]."), ("bukhari:12", "Twelve.")])
+            self.assertEqual(q("SELECT * FROM hadith_translation_note"), [("en.own.bukhari", "bukhari:1", "1", 1, "Its note.")])
+            self.assertEqual(q("SELECT at, status FROM text_status ORDER BY at"), [("1:2", "draft"), ("bukhari:12", "complete")])
+        finally:
+            con.close()
+
+    def test_a_place_that_does_not_exist_stops(self):
+        self.init()
+        self.hadith_tables()
+        for quran, hadith in ((((9, 9),), (1, 12)), (((1, 2),), (1, 99))):
+            with self.subTest(quran=quran, hadith=hadith):
+                for f in (self.root / "quran" / "en.own").glob("*.md") if (self.root / "quran" / "en.own").exists() else []:
+                    f.unlink()
+                self.own_files(quran=quran, hadith=hadith, status=())
+                code, out = quiet(t14.run, self.db, self.root, self.reports)
+                self.assertEqual(code, 1)
+                self.assertIn("there is no such", out)
+
+    def test_a_state_needs_its_passage(self):
+        self.init()
+        self.own_files(status=(("1:3", "draft"),))
+        self.assertIn("status.csv line 2: not a passage of an own edition", t14.read_text(self.root).errors)
+        self.own_files(status=(("1:2", "finished"),))
+        self.assertTrue(any("status must be one of" in e for e in t14.read_text(self.root).errors))
 
 
 class RealText(unittest.TestCase):

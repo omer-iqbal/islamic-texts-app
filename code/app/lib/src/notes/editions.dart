@@ -18,7 +18,7 @@ Future<List<TranslationInfo>> loadTranslations(DatabaseExecutor db) async {
     'SELECT e.edition_id, n.name, n.author, e.language, e.direction, '
     'EXISTS (SELECT 1 FROM commentary c WHERE c.edition_id = coalesce(e.notes_edition_id, e.edition_id)) notes '
     "FROM edition e JOIN edition_name n ON n.edition_id = e.edition_id AND n.language = 'en' "
-    "WHERE e.kind = 'translation' AND e.duplicate_of IS NULL ORDER BY e.language = 'en' DESC, e.edition_id",
+    "WHERE e.kind = 'translation' AND e.duplicate_of IS NULL AND e.edition_id NOT LIKE '%.own' ORDER BY e.language = 'en' DESC, e.edition_id",
   );
   final verified = await fullyVerified(db);
   final editionsOf = <String, int>{};

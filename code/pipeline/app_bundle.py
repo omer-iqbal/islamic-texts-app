@@ -338,7 +338,9 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
     missing = sorted(set(tables) - present)
     if missing:
         errors.append(f"content: tables missing: {', '.join(missing)}")
-    content_tables = dict(TABLES, **({"verification": None} if "verification" in present else {}))
+    # written by 14_text.py: verifications, the state of the user's own passages, own hadith notes
+    content_tables = dict(TABLES, **{t: None for t in ("verification", "text_status") if t in present})
+    hadith_tables = dict(HADITH_TABLES, **{t: None for t in ("hadith_translation_note",) if t in present})
     if text_root is not None and not missing:
         errors += text_errors(db, text_root)
     if errors:
@@ -354,7 +356,7 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
         (out / "fonts" / "v1").mkdir(parents=True)
         try:
             counts = build_db(db, out / "content.sqlite", content_tables)
-            counts.update({f"hadith.{k}": v for k, v in build_db(db, out / "hadith.sqlite", HADITH_TABLES).items()})
+            counts.update({f"hadith.{k}": v for k, v in build_db(db, out / "hadith.sqlite", hadith_tables).items()})
             if lane:
                 counts.update(build_db(db, out / "lane.sqlite", LANE_TABLES))
             counts.update(pack_hadith(db, out / "hadith.sqlite", out / "lane.sqlite" if lane else None))

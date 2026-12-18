@@ -108,6 +108,55 @@ class Apply(unittest.TestCase):
         self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
         self.assertIn("already in the text: 1", out)
 
+    def own(self):
+        t14.write_csv(self.root / "own.csv", t14.OWN_FIELDS,
+                      [{"edition_id": "en.own", "language": "en", "direction": "ltr", "name": "My translation"}])
+
+    def test_own_translations_with_notes_and_states(self):
+        self.own()
+        f = self.edits([
+            {"edition_id": "en.own", "place": "1:2", "text": "Mine[^1] and[^2].", "status": "draft"},
+            {"kind": "quran_note", "edition_id": "en.own", "place": "1:2", "part": "1", "text": "First."},
+            {"kind": "quran_note", "edition_id": "en.own", "place": "1:2", "part": "2", "text": "Second."},
+            {"kind": "hadith_translation", "edition_id": "en.own", "place": "bukhari:7", "text": "Seven[^1].",
+             "status": "needs_look"},
+            {"kind": "hadith_note", "edition_id": "en.own", "place": "bukhari:7", "part": "1", "text": "Its note."}])
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        t = self.text()
+        self.assertEqual(t.passages[("en.own", 1, 2, "")], "Mine[^1] and[^2].")
+        self.assertEqual(t.passages[("en.own", 1, 2, "2")], "Second.")
+        self.assertEqual(t.hadith, {("en.own", "bukhari:7", ""): "Seven[^1].", ("en.own", "bukhari:7", "1"): "Its note."})
+        self.assertEqual({k: r["status"] for k, r in t.status.items()},
+                         {("en.own", "1:2", ""): "draft", ("en.own", "bukhari:7", ""): "needs_look"})
+        self.assertEqual(t.corrections, {})     # not corrections of an import
+        self.assertNotIn("Mine", out)
+        # Later: the second marker deleted, so its note goes; the translation is complete.
+        f2 = self.edits([
+            {"edition_id": "en.own", "place": "1:2", "base_text": "Mine[^1] and[^2].", "text": "Mine[^1].",
+             "status": "complete"},
+            {"kind": "quran_note", "edition_id": "en.own", "place": "1:2", "part": "2", "base_text": "Second.",
+             "text": ""}], name="later.sqlite")
+        code, out = self.run_on(f2)
+        self.assertEqual(code, 0, out)
+        t = self.text()
+        self.assertNotIn(("en.own", 1, 2, "2"), t.passages)
+        self.assertEqual(t.status[("en.own", "1:2", "")]["status"], "complete")
+        self.assertEqual(t14.compare(t, IMPORT, {"en.a", "en.b"}).errors, [])
+
+    def test_own_text_is_not_verified_and_hadith_only_for_own_editions(self):
+        self.own()
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        f = self.edits([
+            {"edition_id": "en.own", "place": "1:2", "text": "Mine.", "verified": 1},
+            {"kind": "hadith_translation", "edition_id": "en.a", "place": "bukhari:7", "text": "Not mine."},
+            {"kind": "hadith_translation", "edition_id": "en.own", "place": "1:2", "text": "Not a hadith key."}])
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        self.assertIn("3 held", out)
+        after = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file() and p.name != "status.csv"}
+        self.assertEqual(after, before)
+
     def test_14_accepts_the_result(self):
         f = self.edits([{"edition_id": "en.a", "place": "2:1", "base_text": "Three.", "text": "Three!"}])
         self.assertEqual(self.run_on(f)[0], 0)

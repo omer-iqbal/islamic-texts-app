@@ -13,7 +13,11 @@ print, the date and the seal (SHA-256 of the text) to data/text/verified.csv. A 
 without verification ends the earlier verifications of that passage: they were of another
 text. Then run 14_text.py and app_bundle.py.
 
-Only edits of kinds quran_translation and quran_note are applied so far; others are held.
+Edits of kinds quran_translation and quran_note are applied, and, for the user's own
+translations (data/text/own.csv), also hadith_translation and hadith_note (place: the hadith
+key). An own passage needs no import and no verification: its state (draft, needs_look,
+complete) goes into data/text/status.csv, and an empty text removes it (a note whose
+marker the user deleted). Other kinds are held.
 Several files (after a reinstall the app may have to write edits-1.sqlite and so on) are read
 together: for each passage the row changed last wins.
 
@@ -41,11 +45,13 @@ import common  # noqa: E402
 t14 = common.load_script("14_text.py")
 
 SCRIPT = "apply_edits.py"
-VERSION = "1.0"
+VERSION = "1.1"
 SCHEMA_VERSION = 1   # PRAGMA user_version of an edits.sqlite this script reads
 EDIT_COLUMNS = {"id", "kind", "edition_id", "place", "part", "base_text", "text", "draft", "verified", "status",
                 "print", "refs", "created_at", "updated_at", "deleted", "device_id"}
 KINDS = {"quran_translation", "quran_note"}
+OWN_KINDS = KINDS | {"hadith_translation", "hadith_note"}
+STATUSES = {"draft", "needs_look", "complete"}
 
 
 @dataclass
@@ -59,6 +65,7 @@ class Edit:
     verified: bool
     print: str
     updated_at: str
+    status: str = ""
 
 
 @dataclass
@@ -104,7 +111,7 @@ def read_edits(paths: list[Path]) -> tuple[list[Edit], list[str]]:
         finally:
             con.close()
     edits = [Edit(d["kind"], d["edition_id"], d["place"], d["part"] or "", d["base_text"], d["text"],
-                  bool(d["verified"]), d["print"] or "", d["updated_at"])
+                  bool(d["verified"]), d["print"] or "", d["updated_at"], d["status"] or "")
              for _, d in sorted(rows.values(), key=lambda x: x[0])
              if not d["deleted"] and (d["text"] is not None or d["verified"])]
     return edits, errors
@@ -129,27 +136,49 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
         return res
     corrections = {k: dict(r) for k, r in text.corrections.items()}
     verified_rows, _ = t14.read_csv(root / "verified.csv", t14.VERIFIED_FIELDS)
-    files: dict[tuple[str, int], list] = {}          # changed surah files, read once
+    status = {k: dict(r) for k, r in text.status.items()}
+    files: dict[tuple[str, str, str], list] = {}     # changed files, read once: (book, edition, surah or collection)
 
-    def surah(eid: str, s: int) -> list:
-        if (eid, s) not in files:
-            f = root / "quran" / eid / f"{s:03d}.md"
-            files[(eid, s)] = t14.read_surah(f.read_bytes().decode("utf-8"), s)[0] if f.exists() else []
-        return files[(eid, s)]
+    def path(f: tuple[str, str, str]) -> Path:
+        book, eid, name = f
+        return root / book / eid / (f"{int(name):03d}.md" if book == "quran" else f"{name}.md")
+
+    def entries(f: tuple[str, str, str]) -> list:
+        if f not in files:
+            x = path(f)
+            files[f] = [] if not x.exists() else (
+                t14.read_surah(x.read_bytes().decode("utf-8"), int(f[2]))[0] if f[0] == "quran"
+                else t14.read_collection(x.read_bytes().decode("utf-8"))[0])
+        return files[f]
 
     for e in edits:
-        m = re.fullmatch(r"(\d+):(\d+)", e.place)
-        if e.kind not in KINDS:
+        own = e.edition_id in text.own
+        hadith = e.kind.startswith("hadith_")
+        if e.kind not in (OWN_KINDS if own else KINDS):
             res.held.append((address(e), f"kind {e.kind} is not applied yet"))
             continue
-        if not m or e.edition_id not in text.books or (e.kind == "quran_note") != (e.part != ""):
+        m = re.fullmatch(r"([a-z]+):(\d+)" if hadith else r"(\d+):(\d+)", e.place)
+        if (not m or (e.edition_id not in text.books and not own)
+                or e.kind.endswith("_note") != (e.part != "")):
             res.held.append((address(e), "not a passage of data/text/"))
             continue
-        s, a = int(m[1]), int(m[2])
-        key = (e.edition_id, s, a, e.part)
-        current = text.passages.get(key)
+        if own and e.verified:
+            res.held.append((address(e), "your own translation is not verified against a print"))
+            continue
+        if hadith:
+            f, num = ("hadith", e.edition_id, m[1]), int(m[2])
+            key, passages = (e.edition_id, e.place, e.part), text.hadith
+        else:
+            f, num = ("quran", e.edition_id, m[1]), int(m[2])
+            key, passages = (e.edition_id, int(m[1]), num, e.part), text.passages
+        current = passages.get(key)
         new = current
-        if e.text is not None:
+        if own and e.text == "":                 # removed: a note whose marker went, or the whole translation
+            if current is not None and current != e.base_text:
+                res.held.append((address(e), "the text is no longer what the edit started from"))
+                continue
+            new = None
+        elif e.text is not None:
             if not fits(e.text):
                 res.held.append((address(e), "the new text has spaces at its ends or a blank line"))
                 continue
@@ -165,29 +194,47 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
             continue
 
         if new != current:
-            ayahs = surah(e.edition_id, s)
-            ay = next((x for x in ayahs if x.ayah == a), None)
-            if ay is None:
-                ay = t14.Ayah(s, a)
-                ayahs.append(ay)
-                ayahs.sort(key=lambda x: x.ayah)
+            items = entries(f)
+            it = next((x for x in items if x.ayah == num), None)
+            if it is None:
+                it = t14.Ayah(0 if hadith else int(m[1]), num)
+                items.append(it)
+                items.sort(key=lambda x: x.ayah)
             if e.part == "":
-                ay.text = new
-            elif any(no == e.part for no, _ in ay.notes):
-                ay.notes = [(no, new if no == e.part else t) for no, t in ay.notes]
+                it.text = new
+            elif new is None:
+                it.notes = [(no, t) for no, t in it.notes if no != e.part]
+            elif any(no == e.part for no, _ in it.notes):
+                it.notes = [(no, new if no == e.part else t) for no, t in it.notes]
             else:
-                ay.notes.append((e.part, new))
-            old = corrections.get(key)
-            corrections[key] = {
-                "edition_id": e.edition_id, "at": e.place, "note": e.part, "date": e.updated_at[:10],
-                "kind": old["kind"] if old else ("added" if current is None else "corrected"),
-                "import_sha256": old["import_sha256"] if old else ("" if current is None else t14.sha256(current))}
-            text.passages[key] = new
-            res.applied[(e.edition_id, "corrected" if current is not None else "added")] += 1
-            before = len(verified_rows)
-            verified_rows = [r for r in verified_rows if t14.key_of(r) != key]
-            if len(verified_rows) < before:
-                res.applied[(e.edition_id, "earlier verifications ended")] += before - len(verified_rows)
+                it.notes.append((e.part, new))
+            if it.text is None and not it.notes:
+                items.remove(it)
+            if new is None:
+                passages.pop(key, None)
+            else:
+                passages[key] = new
+            what = "removed" if new is None else "corrected" if current is not None else "added"
+            res.applied[(e.edition_id, what)] += 1
+            if not own:
+                old = corrections.get(key)
+                corrections[key] = {
+                    "edition_id": e.edition_id, "at": e.place, "note": e.part, "date": e.updated_at[:10],
+                    "kind": old["kind"] if old else ("added" if current is None else "corrected"),
+                    "import_sha256": old["import_sha256"] if old else ("" if current is None else t14.sha256(current))}
+                before = len(verified_rows)
+                verified_rows = [r for r in verified_rows if t14.key_of(r) != key]
+                if len(verified_rows) < before:
+                    res.applied[(e.edition_id, "earlier verifications ended")] += before - len(verified_rows)
+        if own:
+            sk = (e.edition_id, e.place, e.part)
+            if new is None:
+                status.pop(sk, None)
+            elif e.part == "" and e.status in STATUSES and (sk not in status or status[sk]["status"] != e.status):
+                status[sk] = {"edition_id": e.edition_id, "at": e.place, "note": "", "status": e.status,
+                              "date": e.updated_at[:10]}
+                res.applied[(e.edition_id, f"state {e.status}")] += 1
+            continue
         if e.verified:
             seal = t14.sha256(new)
             if any(t14.key_of(r) == key and r["seal"] == seal and r["print"] == e.print for r in verified_rows):
@@ -200,10 +247,17 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
                     res.applied[(e.edition_id, "verified without a printed copy named")] += 1
 
     if not dry_run:
-        for (eid, s), ayahs in files.items():
-            (root / "quran" / eid / f"{s:03d}.md").write_bytes(t14.write_surah(ayahs).encode("utf-8"))
+        for f, items in files.items():
+            x = path(f)
+            if not items:
+                x.unlink(missing_ok=True)
+                continue
+            x.parent.mkdir(parents=True, exist_ok=True)
+            x.write_bytes((t14.write_surah(items) if f[0] == "quran" else t14.write_collection(items)).encode("utf-8"))
         t14.write_csv(root / "corrections.csv", t14.CORRECTIONS_FIELDS, list(corrections.values()))
         t14.write_csv(root / "verified.csv", t14.VERIFIED_FIELDS, verified_rows)
+        if text.own:
+            t14.write_csv(root / "status.csv", t14.STATUS_FIELDS, list(status.values()))
         after = t14.read_text(root)
         if after.errors:
             res.errors = ["data/text/ fails its own check after the edits: restore it from Git"] + after.errors[:10]
