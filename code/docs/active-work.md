@@ -10,4 +10,3 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-18 | Hadith commentaries: download every copy to raw and validate (no import) | `data/raw/hadith/commentaries/` (new), `code/pipeline/hc_download.py`, `hc_check.py` and their tests (new), `data/overrides/hadith_commentary_copies.csv` (new), `code/docs/hadith-commentaries.md`; `code/docs/source-files.md` (briefly) |
