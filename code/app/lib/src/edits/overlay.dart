@@ -240,6 +240,11 @@ class Edits extends ChangeNotifier {
   PassageState state(String kind, String editionId, int surah, int ayah, [String part = '']) {
     final k = _key(kind, editionId, '$surah:$ayah', part);
     final e = _waiting[k];
+    if (e != null && e.onlyMatches && !e.verified) {
+      // Matching changes no word: the passage stays as verified as it was.
+      final v = _verified[k];
+      return v == null ? PassageState.none : PassageState(verified: v.last);
+    }
     if (e != null) {
       return PassageState(
         verified: e.verified

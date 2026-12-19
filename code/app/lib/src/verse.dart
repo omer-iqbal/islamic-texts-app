@@ -239,6 +239,11 @@ class _VerseBodyState extends State<_VerseBody> {
               title: '${d.surah}:${d.ayah} · ${t.translator}',
               rtl: t.rtl,
               urdu: t.language == 'ur',
+              arabic: [
+                for (final w in d.words)
+                  if (!w.isEnd) (w.position, w.text),
+              ],
+              arabicFont: indopak ? 'IndoPak' : 'Hafs',
             ),
             label: Text(
               t.translator,

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../settings.dart';
+import '../words/match_screen.dart';
 import 'editor.dart';
 import 'overlay.dart';
 import 'verifier.dart';
@@ -75,10 +76,16 @@ class Passage {
     this.part = '',
     this.rtl = false,
     this.urdu = false,
+    this.arabic,
+    this.arabicFont = 'Hafs',
   });
   final String kind, editionId, text, title, part;
   final int surah, ayah;
   final bool rtl, urdu;
+
+  /// The ayah's Arabic words (position, text), for matching a translation to them; null: not offered.
+  final List<(int, String)>? arabic;
+  final String arabicFont;
 }
 
 /// The header line of a passage: its label, its badge, and its menu.
@@ -141,6 +148,8 @@ class PassageMenu extends StatelessWidget {
           switch (choice) {
             case 'edit':
               await Navigator.of(context).push(SlideFromRight((_) => EditorScreen(passage: p)));
+            case 'match':
+              await Navigator.of(context).push(SlideFromRight((_) => MatchScreen(passage: p)));
             case 'verify':
               await verifyPassage(context, p);
             case 'unverify':
@@ -151,11 +160,16 @@ class PassageMenu extends StatelessWidget {
         },
         itemBuilder: (context) => [
           PopupMenuItem(value: 'edit', child: menuItem('Edit the text')),
+          if (p.kind == translationKind && p.arabic != null)
+            PopupMenuItem(value: 'match', child: menuItem('Match words')),
           if (!(waiting?.verified ?? false))
             PopupMenuItem(value: 'verify', child: menuItem('Verified against the print')),
           if (waiting != null && waiting.verified) PopupMenuItem(value: 'unverify', child: menuItem('Not verified')),
           if (waiting != null && waiting.changesText)
-            PopupMenuItem(value: 'undo', child: menuItem('Undo my correction')),
+            PopupMenuItem(
+              value: 'undo',
+              child: menuItem(waiting.onlyMatches ? 'Undo my word matching' : 'Undo my correction'),
+            ),
         ],
       ),
     );

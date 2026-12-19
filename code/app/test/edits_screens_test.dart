@@ -328,6 +328,37 @@ void main() {
       expect(find.byKey(const ValueKey('editor_problem')), findsOneWidget, reason: 'a typed < would start a tag');
     });
 
+    testWidgets('Match words: tap an Arabic word, then its words; saved with tags, still verified', (tester) async {
+      await addVerification(db, [('en.b', 1, 1, '', 'Print B')]);
+      Edits.current = await Edits.open(db, store);
+      settings.verseTranslations = ['en.b'];
+      await pumpVerse(tester, 1, 1);
+      await menu(tester, '${tr}_en.b_1:1_', 'Match words');
+      expect(find.text('0 of 1 Arabic words matched'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('match_ar_1')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('match_en_0'))); // bee
+      await tester.pump();
+      expect(find.text('1 of 1 Arabic words matched'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('match_added')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('match_en_1'))); // 1
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('match_save')));
+      await tester.pumpAndSettle();
+      final e = (await store.waiting()).single;
+      expect((e.baseText, e.text, e.onlyMatches), ('bee 1:1', '<w n="1">bee</w> <added>1</added>:1', true));
+      expect(find.text('bee 1:1'), findsOneWidget, reason: 'the reader sees no tags');
+      expect(find.text('Edited'), findsNothing, reason: 'matching changes no word');
+      expect(Edits.current.state(tr, 'en.b', 1, 1).verified!.print, 'Print B');
+      await tester.tap(find.byKey(const ValueKey('passage_menu_${tr}_en.b_1:1_')));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo my word matching'), findsOneWidget);
+      await tester.tap(find.text('Undo my word matching'));
+      await tester.pumpAndSettle();
+      expect(await store.waiting(), isEmpty);
+    });
+
     testWidgets('a text the file cannot hold is refused with the reason', (tester) async {
       Edits.current = await Edits.open(db, store);
       settings.verseTranslations = ['en.b'];

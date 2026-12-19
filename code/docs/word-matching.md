@@ -29,7 +29,10 @@ committed, so only `data/text/` puts the translations on GitHub.
 | What | Where | Commit |
 |---|---|---|
 | `translation_text` renamed `quran_translation_text`, `commentary` renamed `quran_commentary` | `quran_schema.py`, 08 (v2.2), 13 (v1.1), 14, the app | 3b316bf |
-| Who verified: one row per person, per print, per check, with the time (UTC) | see below | this step |
+| Who verified: one row per person, per print, per check, with the time (UTC) | see below | 4a9475e |
+| Word matching: tags checked by 14 (v1.5), `word_match`, `apply_edits` (v1.3) | pipeline | 02a2eb9 |
+| Tags never shown; kept through edits; "Colour matched words" | app | ff07d45 |
+| "Match words" screen | app | next commit |
 
 ### Who verified
 
@@ -46,7 +49,7 @@ committed, so only `data/text/` puts the translations on GitHub.
   a new verifier is added to `people.csv` with the phone's name. Two people verifying the same passage
   give two rows.
 
-## Word-by-word matching (being built)
+## Word-by-word matching (built 2026-12-19)
 
 Markup in the ayah's own translation record (the file line and `quran_translation_text.text`):
 
@@ -73,6 +76,23 @@ Markup in the ayah's own translation record (the file line and `quran_translatio
 - Quran first; hadith translations later with the same tags (`n` = the word's position in the hadith).
 - `word_match` (computed by 14, droppable): `(edition_id, surah_no, ayah_no, seq, kind, first_word_id,
   last_word_id, part, start, end)`, offsets into the text with tags removed.
-- **Showing it:** a setting colours each Arabic word and its words in every translation that has matches
-  (decided: every translation, colour not tap; tapping a word keeps opening the Word screen).
-- **Matching:** the editor's "Match words" mode locks the text; tap an Arabic word, then its English words.
+- **Showing it:** Settings > Appearance > "Colour matched words" (off by default). On the Verse screen
+  each Arabic word matched in a shown translation takes a colour, and so do its words in every
+  translation (decided: every translation, colour not tap; tapping a word keeps opening the Word
+  screen). Six colours repeat by word position, so neighbouring words differ, in light and dark. A
+  stretch for several Arabic words (`n="2-3"`) takes the colour of the first. The ruku view shows the
+  translations without tags and uncoloured.
+- **Matching:** a translation's menu on the Verse screen > "Match words". The text cannot change there.
+  Tap an Arabic word (a long press adds more), then its words in the translation; "Added in English",
+  "Understood (hadhf)" and "Not translated" do the same for the other tags. Neighbouring words matched
+  alike become one stretch. Saved through the edits store like a correction; `apply_edits.py` writes it
+  to `data/text/` and, since no word changed, lists no correction and keeps the verifications. On the
+  phone a matching-only edit shows no "Edited" badge and keeps the verified badge; its menu offers
+  "Undo my word matching".
+- **Correcting a matched text:** both editors edit the text without its tags and carry them over
+  (`carryTags`, a word-by-word alignment): a stretch keeps its tag over the words that stay and those
+  that replaced its own; words added between stretches are in none; a stretch whose words were all
+  deleted loses its tag. A typed `<` is refused.
+- Code: `code/pipeline/word_tags.py` and `code/app/lib/src/words/` read the tags the same way (the
+  tests use the same example and offsets).
+- Corrections and matches go in separate commits of `data/text/`.

@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../study/ids.dart';
+import '../words/word_tags.dart';
 
 /// Schema migrations: entry i takes the file from version i to i + 1. Never
 /// edit a shipped entry; add a new one. apply_edits.py checks the version
@@ -89,6 +90,10 @@ class TextEdit {
 
   /// Whether it changes the text (rather than only verifying it).
   bool get changesText => text != null;
+
+  /// Whether it changes only the word-matching tags: no correction, so the verifications stay.
+  bool get onlyMatches =>
+      text != null && baseText != null && text != baseText && stripWordTags(text!) == stripWordTags(baseText!);
 
   /// Whether there is anything to send: a change or a verification. A draft alone is not.
   bool get waiting => text != null || verified;

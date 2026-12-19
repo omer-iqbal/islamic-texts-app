@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/words/match_screen.dart';
 import 'package:mushaf_study/src/words/word_tags.dart';
 
 void main() {
+  matchingTests();
   const text =
       '<w n="1">Thee</w> <w n="2">do we worship</w>,[^21] <w n="3,5">and Thine</w> '
       '<added>is</added> <hadhf>I begin</hadhf><w n="4"/> <w n="6-7">aid</w>.';
@@ -80,5 +82,55 @@ void main() {
         expect(wordColour(n, b), isNot(wordColour(n + 1, b)));
       }
     }
+  });
+}
+
+void matchingTests() {
+  group('Matching', () {
+    test('words are the text\'s words, not the numbers of its note markers', () {
+      final m = Matching('Thee do we worship,[^21] and Thine.', 4);
+      expect([for (final (a, b) in m.words) m.plain.substring(a, b)], ['Thee', 'do', 'we', 'worship', 'and', 'Thine']);
+      expect(m.tagged, 'Thee do we worship,[^21] and Thine.');
+    });
+
+    test('neighbouring words matched alike make one stretch; others their own', () {
+      final m = Matching('Thee do we worship,[^21] and Thine.', 4);
+      const w1 = MatchTarget(WordKind.match, [1]), w2 = MatchTarget(WordKind.match, [2]);
+      const w34 = MatchTarget(WordKind.match, [3, 4]);
+      m
+        ..toggle(0, w1)
+        ..toggle(1, w2)
+        ..toggle(2, w2)
+        ..toggle(3, w2)
+        ..toggle(4, MatchTarget.added)
+        ..toggle(5, w34);
+      expect(m.tagged, '<w n="1">Thee</w> <w n="2">do we worship</w>,[^21] <added>and</added> <w n="3-4">Thine</w>.');
+      expect(m.matched, {1, 2, 3, 4});
+      m.toggle(5, w34);
+      expect(m.tagged, '<w n="1">Thee</w> <w n="2">do we worship</w>,[^21] <added>and</added> Thine.');
+    });
+
+    test('an untranslated word follows the stretch of the word before it, and frees its English', () {
+      final m = Matching('<w n="1">Say</w> <w n="2">he</w> is', 3);
+      expect(m.targets, [
+        const MatchTarget(WordKind.match, [1]),
+        const MatchTarget(WordKind.match, [2]),
+        null,
+      ]);
+      m.toggleUntranslated([2]);
+      expect(m.tagged, '<w n="1">Say</w><w n="2"/> he is');
+      m.toggleUntranslated([2]);
+      expect(m.tagged, '<w n="1">Say</w> he is');
+    });
+
+    test('a text read and written back unchanged is the same text', () {
+      const text = '<w n="1">Thee</w> <w n="2,4">do we</w> <hadhf>worship</hadhf><w n="3"/>.';
+      expect(Matching(text, 4).tagged, text);
+      final m = Matching(text, 4)..toggle(3, const MatchTarget(WordKind.match, [2, 4]));
+      expect(m.tagged, '<w n="1">Thee</w> <w n="2,4">do we worship</w><w n="3"/>.', reason: 'never inside a stretch');
+      final n = Matching('<w n="1">a</w><w n="3"/> <w n="2">b</w>', 3)
+        ..toggle(1, const MatchTarget(WordKind.match, [1]));
+      expect(n.tagged, '<w n="1">a b</w><w n="3"/>', reason: 'an untranslated tag never ends up inside a stretch');
+    });
   });
 }
