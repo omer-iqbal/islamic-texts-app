@@ -1,0 +1,278 @@
+# Arabic Quran commentaries (tafsir): sources and plan (2026-12-19)
+
+Research for importing the classical Arabic tafsir, done the way `hadith-commentaries.md` did the hadith commentaries. The user's copy for comments is the Claude Doc https://claude.ai/artifact/D38eJyUiqXrRgm59aZ526B ; this file is the same text (as of 2026-12-19) plus the method and measurements at the end. Nothing is imported yet; import, linking and schema are decided with the user.
+
+
+## In short
+
+- **Import first:** al-Tabari’s *Jami’ al-Bayan* from al-Turki’s edition (Dar Hajr 2001), then Ibn Kathir, al-Zamakhshari, al-Razi and Ibn ‘Ashur.
+- **Source:** Shamela 4, as for the hadith commentaries. It has every print that matters, keeps the print’s pages, and keeps the editors’ footnotes apart from the author’s text. OpenITI and Quranpedia are the same typed texts and serve as checks.
+- **Matching works.** Six Shamela copies mark which ayahs each passage explains, for every ayah. In four (Kashshaf, Razi, Ibn ‘Ashur, one Ibn Kathir) the ayah’s opening words are in its passage 99.5% of the time; after al-Turki’s Tabari anchors, 93%. The same test on an unrelated ayah passes 1–2% of the time.
+- **Downloaded, not imported:** 42 copies of the five works, 0.94 GB, in `data/raw/tafsir/`, every file checked against its published checksum.
+- **For you to decide:** the questions at the end, chiefly which Ibn Kathir edition and how a passage on several ayahs is keyed.
+
+## What was downloaded
+
+Every copy of the five works from three sources is in `data/raw/tafsir/`: 42 copies, 0.94 GB, each file checked against the checksum its server publishes. Nothing is imported.
+
+| Source | Folder | What | Pinned to |
+| --- | --- | --- | --- |
+| Shamela 4 (the Hugging Face export of the full Shamela database) | `shamela4/<book>/` | 9 books: every edition Shamela has of the five (Tabari 2, Kashshaf 1, Ibn Kathir 4, Razi 1, Ibn ‘Ashur 1). Pages with Shamela’s vowel marks, the print’s volume and page, the editors’ footnotes in a field of their own, the table of contents, and the print card | Dataset revision `07554bee` (2026-05-19) |
+| Shamela 4, shared files | `shamela4/_meta/` | Shamela’s numbering of the 6,236 ayahs, and its links from tafsir pages to ayahs | the same |
+| OpenITI | `openiti/<repo>/...` | 27 versions of the five works (every version OpenITI has), each with its description files. No vowel marks | each repository’s commit on 2026-12-19 |
+| Quranpedia | `quranpedia/` | 6 per-ayah dumps (Tabari, Kashshaf, Ibn Kathir twice, Razi, Ibn ‘Ashur), with the dumps’ manifest and licence | dumps version 2026-12-16 |
+
+- **The list** is `data/overrides/tafsir_copies.csv`; `code/pipeline/tafsir_download.py` fetches it again and stops on any checksum mismatch. `data/raw/tafsir/manifest.json` lists every file with its SHA-256, and `data/raw/SOURCES.md` has the checksums.
+- **Not downloaded:** print scans (archive.org, Wikisource; 0.3 to 6 GB a work, one PDF per volume), QUL (needs an account), altafsir.com and tafsir.app (no bulk download). They are described under Digital sources.
+
+## The five works and their prints
+
+Every digital copy follows a named modern print, and Shamela keeps that print’s volumes and pages. “Shared” is the share of one copy’s 5-word sequences found in the other (letters only, a 1-in-16 sample): above 0.95 means the same typed text.
+
+### al-Tabari (d. 310), *Jami’ al-Bayan*
+
+Prints: al-Maymaniyya 1321 AH and Bulaq 1323–1330 AH (30 parts each); al-Halabi 1373/1954; **Mahmud Shakir**, with hadith notes by Ahmad Shakir (Dar al-Ma’arif 1374–1388/1954–1969, 16 vols), which numbers every report but stops at Ibrahim 14:27; **‘Abd Allah al-Turki** with Dar Hajr (1422/2001, 26 vols), the edition scholars prefer for the whole text.
+
+| Copy | Print it follows | Notes |
+| --- | --- | --- |
+| Shamela 7798 | al-Turki, Dar Hajr 2001 | Newly typed from al-Turki (the card says so). Shamela’s ayah anchors for all 6,236 ayahs; al-Tabari’s own lemma headings. 0.31 vowel marks per letter |
+| Shamela 43 | Dar al-Tarbiya wa al-Turath, Mecca, 24 vols, undated | Vols 1–16 are a photo of Shakir (to 14:27), vols 17–24 the Halabi text retyped without credit. Often mislabelled “Mu’assasat al-Risala 2000, ed. Ahmad Shakir”. 0.10 marks per letter |
+| Quranpedia 4 | Labelled “Mu’assasat al-Risala 2000, ed. Ahmad Shakir” | The Shamela 43 text (0.97 shared), tagged ayah by ayah |
+| OpenITI (5 versions) | Shamela 43 (0.98 shared); an older typing of al-Turki (0.78 with Shamela 7798); three more (JK, Shia, altafsir.com) close to each other | No vowels |
+
+### al-Zamakhshari (d. 538), *al-Kashshaf*
+
+Prints: Calcutta 1856–59 (Nassau Lees); Bulaq; **Dar al-Kitab al-‘Arabi, Beirut, 3rd printing 1407/1987, 4 vols** (ed. Mustafa Husayn Ahmad), a reprint of an older setting with four works in its margins; al-‘Ubaykan 1418/1998, 6 vols. No edition yet collates the manuscripts properly.
+
+| Copy | Print it follows | Notes |
+| --- | --- | --- |
+| Shamela 23627 | Dar al-Kitab al-‘Arabi 1407 | The margins are in the footnote field (31% of the words): Ibn al-Munayyir’s *al-Intisaf*, Ibn Hajar’s *al-Kafi al-Shaf* (sources of the hadith), al-Marzuqi’s gloss and his *Mashahid al-Insaf* (sources of the verses). The editor’s ayah headings, each with the ayah’s full text |
+| Quranpedia 346 | The same | 0.97 shared with Shamela |
+| OpenITI (5) | Shamela 23627 (0.98); JK and ShamAY are one other text (0.99) | No vowels |
+
+### Ibn Kathir (d. 774), *Tafsir al-Qur’an al-‘Azim*
+
+Shamela has the four prints that matter; they differ in 7–14% of their sequences.
+
+| Copy | Print it follows | Notes |
+| --- | --- | --- |
+| Shamela 8473 | **Sami al-Salama, Dar Tayba, 2nd printing 1420/1999, 8 vols** | The preferred text; the 2nd printing corrects the 1st. Quranpedia 136 (0.95) and OpenITI Shamela0008473 (0.94, checked by OpenITI against the printed PDF) are this text |
+| Shamela 1503 | Dar Ibn al-Jawzi 1431, 7 vols (Abu Ishaq al-Huwayni to 2:141, then Hikmat Bashir Yasin) | Shamela’s ayah anchors for all 6,236 ayahs |
+| Shamela 23604 | Dar al-Kutub al-‘Ilmiyya 1419/1998, 9 vols (notes by Muhammad Husayn Shams al-Din) | The editor’s ayah headings. Quranpedia 331 (0.94) and OpenITI Shamela0023604 are this text |
+| Shamela 1509 | Qurtuba and Awlad al-Shaykh 1421/2000, 15 vols (collated with the Azhar manuscript) |  |
+
+### Fakhr al-Din al-Razi (d. 606), *Mafatih al-Ghayb*
+
+Prints: Cairo 1278 AH; al-Matba’a al-Bahiyya al-Misriyya 1357/1938, 32 parts; **Dar Ihya’ al-Turath al-‘Arabi, 3rd printing 1420, 32 vols**; Dar al-Fikr 1401/1981. No critical edition. Shamela 23635, Quranpedia 352 and all six OpenITI versions are one text (0.91–1.00 shared); Shamela’s follows Dar Ihya’ 1420 and is fully vowelled (0.80 marks per letter).
+
+**Not all of it is al-Razi’s.** He died before finishing. Al-Mu’allimi’s study gives him the start to the end of al-Qasas, al-Saffat to al-Ahqaf, al-Hadid, al-Mujadila, al-Hashr, and al-Mulk to the end; the rest he gives to al-Khuwayyi (d. 637). Others name al-Qamuli (d. 727). The print presents it all as al-Razi’s.
+
+### Ibn ‘Ashur (d. 1393/1973), *al-Tahrir wa al-Tanwir*
+
+It came out in parts from 1376 AH (1956–57) and complete as **al-Dar al-Tunisiyya li-l-Nashr, Tunis, 1404/1984, 30 parts**, the print readers prefer. Dar Sahnun (1997) and a Beirut printing (2000) are retyped; Dar Sahnun is said to have changed the Quran text from Qalun’s reading to Hafs (not confirmed). Shamela 9776 follows Tunis 1984 and is fully vowelled (0.81); Quranpedia 184 and the four OpenITI versions are the same text (0.90–0.99).
+
+Sources: Shamela’s print cards (in each book’s `book_metadata.json`); [shamela.ws/book/43](https://shamela.ws/book/43), [/7798](https://shamela.ws/book/7798), [/23627](https://shamela.ws/book/23627), [/8473](https://shamela.ws/book/8473), [/9776](https://shamela.ws/book/9776); [al-Mu’allimi on al-Razi’s tafsir](https://ar.wikisource.org/wiki/%D8%A8%D8%AD%D8%AB_%D8%AD%D9%88%D9%84_%D8%AA%D9%81%D8%B3%D9%8A%D8%B1_%D8%A7%D9%84%D9%81%D8%AE%D8%B1_%D8%A7%D9%84%D8%B1%D8%A7%D8%B2%D9%8A); scholars’ views on editions from the [mtafsir.net](https://mtafsir.net) forum.
+
+## Digital sources
+
+Shamela 4 is the text to use, as for the hadith commentaries: the same typed texts as everyone else, plus vowels, the print’s pages and the editors’ footnotes kept apart. Quranpedia is Shamela’s pages tagged with ayahs, and it is the one ready-made ayah map for the Shakir/Halabi Tabari.
+
+| Source | Has the five | Unit | Vowels | Print named | Bulk download | Terms (facts only) | Use |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Shamela 4 via [Hugging Face](https://huggingface.co/datasets/AuthenticIlm/Shamela4_Full_DB) | All, every edition (273 books on the tafsir shelf) | Print page; ayah headings or anchors in some books | Yes, Shamela’s | Yes, a card per book | Yes, pinned revision | “Research and personal use”; respect editors’ rights | **Text** |
+| [OpenITI](https://github.com/OpenITI) | All, 4–7 versions each | Print page (page markers) | None | In some `.yml` files | Yes (git) | Markup CC BY-NC-SA | Check |
+| [Quranpedia dumps](https://quranpedia.net/dumps?lang=en) | All (Ibn Kathir twice) | Shamela’s pages, each tagged with the ayahs it explains; print volume and page kept | As Shamela | Publisher and year | Yes, checksummed | Free in apps; republishing the data needs credit and the dump version | **Ayah map** for Tabari (Shamela 43) |
+| [QUL](https://qul.tarteel.ai/resources/tafsir) | All | One ayah or a group | Not stated | No | JSON and SQLite, free account | “Licence: not yet confirmed” | Not downloaded: needs your account |
+| Quran.com API | Tabari, Ibn Kathir (not the other three) | Ayah | Not stated | No | API keys only | No redistribution of raw data | No |
+| GitHub: [spa5k/tafsir\_api](https://github.com/spa5k/tafsir_api), [qortoba/tafsirs](https://github.com/qortoba/tafsirs) | All | Ayah or range | Not stated | No | Yes | MIT for the code; data from QUL, or unsourced | No |
+| altafsir.com, tafsir.app, quran-tafsir.net, quran.ksu.edu.sa | All (KSU: Tabari, Ibn Kathir) | Ayah pages | Not measured | quran-tafsir.net only | No | None found | No. OpenITI’s “Tafsir0NNNN” versions are altafsir.com’s text (OpenITI’s notes) |
+| Print scans: [archive.org](https://archive.org), Arabic Wikisource | Shakir Tabari (1.5 GB), al-Turki (0.4 GB), Bulaq Tabari, Kashshaf, Salama’s Ibn Kathir, Razi (Bahiyya, Dar al-Fikr; 4–6 GB), Tunis 1984 Ibn ‘Ashur | Page images | Print | Yes | Yes | Varies | **Checking** against the print; not downloaded |
+
+- **Shamela’s ayah links** (`tafsir_xrefs`) exist for only 14 tafsir books. Among the five: al-Turki’s Tabari and the Ibn al-Jawzi Ibn Kathir, all 6,236 ayahs each, matching the anchors in their text 6,236 of 6,236.
+- **Quranpedia’s text is Shamela’s:** its units equal Shamela’s pages in number (Razi 6,230 and 6,230; Ibn ‘Ashur 11,044 and 11,044) and share 0.95–0.99 of the text. Its Tabari ayah tags agree with the ayahs that page quotes: 29,800 of 36,387 quotes fall in the page’s tagged ayahs (82%), against 27 when the tags are shifted 37 ayahs. Its Salama Ibn Kathir is tagged for only 2,094 ayahs and is not usable as a map.
+- **Waqfeya** could not be searched (its search needs a browser); nothing there is confirmed.
+
+## How each copy marks the ayahs, and how well that matches our keys
+
+Six of the nine Shamela copies say which ayahs each passage explains, for every ayah of the Quran; in four of them the mark is right 99.5% of the time. Two more can be placed from their Quran quotes. Shamela’s ayah numbers 1–6,236 are ours: its Uthmani text of each equals ours, letter for letter, for all 6,236.
+
+The test: for each ayah, are its first four words in the passage the copy assigns it to? The control asks the same of the ayah 37 places later, so it shows how often the test passes by chance.
+
+| Copy | How the ayahs are marked | Ayahs covered | Opening found in its passage | Control |
+| --- | --- | --: | --: | --: |
+| Kashshaf (Shamela 23627) | The editor’s heading “\[Sura (n): ayahs a–b\]”, then the full ayahs; 2,982 groups | 6,226 | 6,013 of 6,044 (99.5%) | 62 |
+| Razi (Shamela 23635) | The same kind of heading, in the table of contents; 3,414 groups | 6,236 | 5,996 of 6,029 (99.5%) | 97 |
+| Ibn ‘Ashur (Shamela 9776) | The same; 3,844 groups | 6,235 | 5,997 of 6,028 (99.5%) | 90 |
+| Ibn Kathir, ‘Ilmiyya (Shamela 23604) | The same; 1,901 groups | 6,223 | 5,983 of 6,018 (99.4%) | 79 |
+| Tabari, al-Turki (Shamela 7798) | Shamela’s anchor at each ayah (6,236, in order), and al-Tabari’s own lemma headings “the saying on the interpretation of His words ﴿…﴾” (5,091) | 6,236 | 5,614 of 6,029 (93%), in the 400 characters after the anchor | 35 |
+| Ibn Kathir, Ibn al-Jawzi (Shamela 1503) | Shamela’s anchor at each ayah (6,236, in order) | 6,236 | 4,240 of 6,029 (70%) after the anchor; many ayahs are printed as a group before it | 24 |
+| Tabari, Shakir and Halabi (Shamela 43) | No marks in the text; the table of contents gives the ayah number that starts each lemma (3,727 titles). Quranpedia tags each page with its ayahs | 3,638 from the contents; 6,232 from Quranpedia | 3,018 of 3,564 (85%) on that page or the next | 34 |
+| Ibn Kathir, Salama (Shamela 8473) and Awlad al-Shaykh (1509) | None | — | Only from quotes (below) |  |
+
+- **Groups.** Most passages explain several ayahs at once: in Razi 3,414 passages for 6,236 ayahs, in the Kashshaf 2,982. A passage’s key would be its range (`2:1-5`), and each ayah in it points to it.
+- **The 0.5% not found** are not yet looked at; some may be prints that number ayahs differently or spell them otherwise.
+- **Quran quotes** are a second test, independent of the marks. The Shakir Tabari quotes the Quran in parentheses: 32,278 of its 33,619 quotes of 3 words or more are found in the Quran. Al-Turki’s uses ﴿…﴾: 50,336 of 52,183, and 42,117 of them lie in the passage the anchors give, against 26 by chance. Razi and Ibn ‘Ashur write the Quran without brackets, so only their headings place them.
+- **Without marks,** a copy’s quotes still follow the Quran’s order: in Salama’s Ibn Kathir, 12,786 of 22,587 quotes lie within 30 ayahs after the previous one. That places about 4,300 ayahs, too few to rely on: use a marked copy of the same text instead.
+
+## What is inside: isnads, readings, poetry, grammar, questions, introductions, footnotes
+
+The five are five different kinds of book, and the counts show it: al-Tabari is reports with chains, al-Zamakhshari questions and grammar, al-Razi numbered questions, Ibn Kathir reports and hadith, Ibn ‘Ashur language and long surah introductions. None of these is marked up in the text; each is found by its formula words.
+
+| Count in the author’s text | Tabari (al-Turki) | Kashshaf | Ibn Kathir (Salama) | Razi | Ibn ‘Ashur |
+| --- | --: | --: | --: | --: | --: |
+| Words | 2.83 M | 0.76 M | 1.52 M | 2.92 M | 2.87 M |
+| Chain words (*haddathana*, *akhbarana*, *thana*) | 96,721 | 30 | 15,615 | 76 | 26 |
+| Numbered reports (paragraph opens “N –”) | none | none | none | none | none |
+| Reading words (*qara’a*, *qira’a*, *al-qurra’*) | 6,824 | 1,742 | 1,241 | 3,287 | 3,133 |
+| Verse lines in two halves | 1,795 | 604 | 2,234 | 789 | 2,639 |
+| Grammar terms (*mubtada’*, *khabar*, *marfu’*, *i’rab* …) | 1,346 | 1,220 | 276 | 1,789 | 3,051 |
+| “If you say … I say” (*fa-in qulta*) | 7 | 2,490 | 1 | 71 | 63 |
+| “If it is said … we say” (*fa-in qila*, *qulna*) | 3,352 | 41 | 191 | 4,424 | 157 |
+| Numbered questions (*al-mas’ala al-ula*, *al-thaniya* …) | 3 | 0 | 0 | 8,082 | 8 |
+| Editors’ footnotes, share of all words | 21% | 31% | 12% | 0.2% | 0.6% |
+
+- **Isnads (al-Tabari).** About 97,000 chain words in 2.8 million: nearly every report has its chain. **Shakir numbers the reports** (20,189 numbered paragraphs, rising by one 19,673 times) but only in vols 1–16 of Shamela 43; **al-Turki does not number them**. A report number is therefore not a stable key across the two; a report would be keyed by its ayah and its order in the passage.
+- **Readings (qira’at)** are discussed in running prose everywhere; no copy marks them.
+- **Poetry** is set as a line of two halves separated by “…” in all copies (Shamela’s layout), so verse lines can be found and marked as quotes; who is quoted is not marked.
+- **Questions and answers.** Al-Zamakhshari’s “if you say … I say” appears 2,490 times. Al-Razi numbers his questions under each passage (8,082 for the first four numbers alone) and answers objections with “if it is said … we say”. Both could become sub-passages later; they need no special key now.
+- **Surah introductions.** Ibn ‘Ashur opens 113 surahs with an introduction (median 2 printed pages, 232 pages in all), after ten introductory essays at the start of the book. The others open a surah with a few lines (Kashshaf, Razi) or nothing. An introduction is a passage keyed to the surah, not to an ayah.
+- **The editors’ footnotes are a separate field** in every Shamela copy, never mixed into the author’s text. What they hold differs:
+  - al-Turki’s Tabari: a critical apparatus (“in manuscript M …”, “dropped from …”, 16,000 and 6,600 notes) and the sources of each report;
+  - Shakir’s Tabari: Shakir’s notes on the chains and on the earlier print (“in the printed text …”, 4,095);
+  - the Kashshaf: the four marginal works of the print, which are commentaries in their own right (Ibn al-Munayyir’s rebuttals, Ibn Hajar’s sources of the hadith, al-Marzuqi’s notes on the verses);
+  - Ibn Kathir: sources of the hadith and variant readings of the manuscripts;
+  - Razi and Ibn ‘Ashur: a few hundred notes each. Under our design each gets an edition id of its own. The Kashshaf’s margins are better treated as three more works by their own authors, keyed to the same passages.
+
+## Ranking and order of import
+
+Bring in al-Tabari first, from al-Turki’s edition: it is the foundation the other four draw on, al-Turki’s is the edition scholars prefer for the whole text, and Shamela’s copy of it is the best marked of all (an anchor at every ayah plus al-Tabari’s own lemma headings). The order below is by standing and is yours to change.
+
+| Rank | Work | Copy to import | Edition id | Why this copy |
+| --: | --- | --- | --- | --- |
+| 1 | al-Tabari, *Jami’ al-Bayan* | Shamela 7798 | `tabari-hajr-1422` | The preferred print; anchors at all 6,236 ayahs; Shamela’s ayah links agree with them 6,236 of 6,236 |
+| 2 | Ibn Kathir, *Tafsir al-Qur’an al-‘Azim* | Shamela 8473 (Salama) for the text; the ayah map taken from Shamela 1503 or 23604 | `ibnkathir-tayba-1420` | The preferred text, but unmarked. The alternative is to import the Ibn al-Jawzi edition (Shamela 1503, `ibnkathir-ibnaljawzi-1431`), marked at every ayah. A question below |
+| 3 | al-Zamakhshari, *al-Kashshaf* | Shamela 23627 | `kashshaf-kitabarabi-1407` | The only copy with the print’s pages and the four marginal works; headings place 99.5% of ayahs |
+| 4 | al-Razi, *Mafatih al-Ghayb* | Shamela 23635 | `razi-ihya-1420` | One text everywhere; fully vowelled; headings place 99.5%. Parts are al-Khuwayyi’s, not al-Razi’s |
+| 5 | Ibn ‘Ashur, *al-Tahrir wa al-Tanwir* | Shamela 9776 | `ibnashur-tunisiyya-1404` | The Tunis 1984 print readers prefer; fully vowelled; headings place 99.5% |
+
+- **Why this order:** al-Tabari and Ibn Kathir are the two most used commentaries built on reports from the Prophet, the Companions and their successors; al-Zamakhshari is the classic of language and rhetoric; al-Razi the classic of theology and reasoning; Ibn ‘Ashur the leading modern commentary on language and purpose. Ibn ‘Ashur died in 1973 and his complete text was first printed in 1984; the other four died between 310 and 774 AH.
+- **The vowels are Shamela’s** (fully vowelled only in Razi and Ibn ‘Ashur; 0.13–0.31 marks per letter elsewhere). As with the hadith commentaries, they are probably added by Shamela and not the print’s. They stay in the stored text and can be hidden in the app.
+- **Size:** Tabari 2.8 million words with 0.7 million of footnotes; Razi and Ibn ‘Ashur 2.9 million each; Ibn Kathir 1.5; the Kashshaf 0.76 with 0.34 of margins. All five together are about 11 million words, against 3.5 million for *Fath al-Bari*.
+
+## Other commentaries for later
+
+All of these are on Shamela’s tafsir shelf with a print card and the print’s pages, and most are in OpenITI and Quranpedia too; any of them can be downloaded the same way. None is downloaded yet. Ayah links from Shamela exist only where noted.
+
+| Work | Author (d. AH) | Shamela copy: print | Note |
+| --- | --- | --- | --- |
+| *al-Jami’ li-Ahkam al-Qur’an* | al-Qurtubi (671) | 20855: Dar al-Kutub al-Misriyya, 2nd 1384/1964, ed. al-Barduni and Atfayyish, 20 parts | The commentary on law; next after the five |
+| *Anwar al-Tanzil* | al-Baydawi (685) | 23588: Dar Ihya’ al-Turath 1418, ed. al-Mar’ashli | The school textbook, largely an abridged Kashshaf; glosses by al-Shihab (1535) and al-Suyuti on the shelf |
+| *Ma’alim al-Tanzil* | al-Baghawi (516) | 41: Dar Tayba, 4th 1417/1997, ed. al-Nimr and others, 8 vols; also 12217 (Ihya’ 1420) | Reports, short; Tayba edition preferred |
+| *al-Bahr al-Muhit* | Abu Hayyan (745) | 23591: Dar al-Fikr 1420/2000, 11 vols | The card says it was reset from the old al-Sa’ada print, not from manuscripts; grammar |
+| *Ruh al-Ma’ani* | al-Alusi (1270) | 22835: Dar al-Kutub al-‘Ilmiyya 1415/1994, 16 vols | The last great classical commentary |
+| *al-Muharrar al-Wajiz* | Ibn ‘Atiyya (542) | 23632: ‘Ilmiyya 1422, ed. ‘Abd al-Salam ‘Abd al-Shafi | Andalusian; much used by al-Qurtubi and Abu Hayyan |
+| *Tafsir Ibn Abi Hatim* | Ibn Abi Hatim (327) | 8658: Nizar al-Baz, 3rd 1419 | Reports with chains. The card warns that only al-Fatiha–al-Ra’d and al-Mu’minun–al-‘Ankabut survive; the editor filled the rest from Ibn Kathir and al-Durr al-Manthur |
+| *al-Durr al-Manthur* | al-Suyuti (911) | 12884: Dar al-Fikr, 8 vols | Reports without chains, with their sources |
+| *Zad al-Masir* | Ibn al-Jawzi (597) | 23619: Dar al-Kitab al-‘Arabi 1422, ed. al-Mahdi | Shamela ayah links for 6,091 ayahs |
+| *al-Tashil* | Ibn Juzayy (741) | 30186: Dar Tayba al-Khadra’ 1439/2018, 4 vols; also 23626 | Shamela ayah links for 5,093 ayahs; short |
+| *Fath al-Qadir* | al-Shawkani (1250) | 23623: Dar Ibn Kathir 1414 | Joins reports and reasoning |
+| *Irshad al-‘Aql al-Salim* | Abu al-Su’ud (982) | 1429: Dar Ihya’ al-Turath | Ottoman classic on rhetoric |
+| *Madarik al-Tanzil* | al-Nasafi (710) | 1394: Dar al-Kalim al-Tayyib 1419, 3 vols | Short; Hanafi |
+| *Tafsir al-Jalalayn* | al-Mahalli (864) and al-Suyuti (911) | 12876: Dar al-Hadith | One volume; ayah by ayah |
+| *Nazm al-Durar* | al-Biqa’i (885) | 9098: Hyderabad 1389–1404, 22 vols | On how ayahs and surahs connect |
+| *al-Durr al-Masun* | al-Samin al-Halabi (756) | 9057: Dar al-Qalam, ed. al-Kharrat, 11 vols | Grammar of every ayah |
+| *al-Basit*; *al-Kashf wa al-Bayan* | al-Wahidi (468); al-Tha’labi (427) | 13231: Imam University 1430, 25 vols; 18686: Dar al-Tafsir 1436, 33 vols | Large modern university editions |
+| *Futuh al-Ghayb* | al-Tibi (743) | 20891: Dubai International Holy Quran Award 1434/2013, 17 vols | The great gloss on the Kashshaf |
+| *Tafsir al-Manar* | Rashid Rida (1354) | 12304: Egyptian General Book Organisation 1990, 12 parts | Modern; unfinished (to Yusuf) |
+
+Also on the shelf: the early works (Mujahid, Muqatil, ‘Abd al-Razzaq, Sufyan al-Thawri, Yahya b. Sallam), al-Maturidi, al-Mawardi, al-Sam’ani, al-Samarqandi, al-Khazin, al-Qasimi and Ibn ‘Ajiba. Large modern collections (*Mawsu’at al-Tafsir al-Ma’thur*, al-Zuhayli) carry Shamela ayah links too, but are modern works.
+
+## Questions for you
+
+1. **First work.** Al-Tabari from al-Turki’s edition, as ranked? Or the Kashshaf first as a smaller trial (0.76 million words, already in clean ayah groups)?
+2. **Ibn Kathir’s edition.** Salama’s text (preferred by scholars, no ayah marks: we would take the ayah map from a marked edition by aligning the two), or the Ibn al-Jawzi edition, marked at every ayah and ready as it is?
+3. **Shakir’s Tabari as well?** Shamela 43 carries Shakir’s report numbers (vols 1–16, to Ibrahim 14:27) and his notes on the chains. Import it as a second edition, or keep al-Turki alone?
+4. **The key for a passage on several ayahs.** `quran:2:1-5:tabari-hajr-1422` (the range in the key), or the first ayah `quran:2:1:…` with the range stored beside it? Surah introductions would be `quran:2:intro:…` or similar.
+5. **The Kashshaf’s margins.** Three works by their own authors (Ibn al-Munayyir, Ibn Hajar, al-Marzuqi) keyed to the same passages, or the print’s footnotes under one edition id?
+6. **Al-Razi’s completer.** Mark the surahs al-Mu’allimi gives to al-Khuwayyi, or show the work as the print does?
+7. **QUL’s tafsir files.** They need your free QUL account. Download them for a further comparison, or leave them?
+
+## Method and measurements (for the next session)
+
+Everything here was counted by scripts that print only counts, keys and Buckwalter. The scripts (not project code) are in the session notes folder `tafsir-sources-scripts/`, with a README; the key ones are `measure.py`, `tocsec.py`, `toc38.py`, `cmp.py`, `qpunits.py`, `lines.py`. All counts are for the downloaded files in `data/raw/tafsir/`.
+
+### The Shamela 4 files
+
+- Folder `03__` of the Hugging Face export is the tafsir shelf (273 books). Each book: `pages.jsonl` (one row per printed page: `page_id` in reading order, `shamela_page_id`, `part`, `page_num`, `body`, `footnotes`), `toc.jsonl` (`title_id`, `title_text`, `page_id`, parent), `book_metadata.json` (`betaka_text` is the print card) and `manifest.json`.
+- Line ends are `\r`, not `\n`. Footnote markers in the body look like `(¬N)`. Honorifics are single code points (U+FDFA and others), as in the hadith commentaries.
+- Quran quotes are in U+FD3F … U+FD3E in some books (al-Turki's Tabari, the Kashshaf, Ibn Kathir) and in parentheses in others (Shamela 43).
+- `_meta/quran_verses.jsonl`: `id` 1..6236, `body`, `majma`, `amiri`. `majma` equals the text of our ayahs (QPC) letter for letter for all 6,236 (letters only, marks dropped).
+- `_meta/tafsir_xrefs.jsonl`: `id`, `key_id` (ayah 1..6236), `book_id`, `page_id`. Here `book_id` is the **Shamela website id** (not the export's folder id) and `page_id` is the book's **`shamela_page_id`**, not the export's `page_id`. 84,430 links for 14 books.
+- Inline anchors `<span id="aya-N">` (N = 1..6236, in order) are in two of the five: al-Turki's Tabari (export 2839 = Shamela 7798) and Ibn Kathir, Ibn al-Jawzi (1344 = Shamela 1503). Their pages agree with the xrefs 6,236 of 6,236.
+
+Export folder id and Shamela id of the nine books: Tabari 38 = 43, 2839 = 7798; Kashshaf 6111 = 23627; Ibn Kathir 1344 = 1503, 1346 = 1509, 2994 = 8473, 6094 = 23604; Razi 6118 = 23635; Ibn 'Ashur 3514 = 9776.
+
+| Export id | Pages | Parts | Body words | Footnote words | Vowel marks per letter |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 38 | 14,577 | 24 | 2,778,767 | 735,457 | 0.10 |
+| 2839 | 16,700 | 25 | 2,827,598 | 731,226 | 0.31 |
+| 6111 | 2,890 | 5 | 761,893 | 342,707 | 0.145 |
+| 1344 | 4,710 | 7 | 1,526,072 | 465,490 | 0.16 |
+| 1346 | | | 1,521,442 | 591,648 | 0.16 |
+| 2994 | | | 1,521,270 | 206,349 | 0.17 |
+| 6094 | | | 1,482,110 | 56,677 | 0.13 |
+| 6118 | 6,230 | 32 | 2,915,689 | 7,220 | 0.80 |
+| 3514 | 11,044 | 31 | 2,873,844 | 16,147 | 0.81 |
+
+### Matching to our ayahs
+
+- Letters only: marks, tatweel and Quranic annotation signs dropped; long vowels and hamza seats dropped in the key, so the Uthmani spelling of our text and the ordinary spelling of the commentaries agree. Index: every 3-word key of our QPC words, plus Shamela's `body` and `amiri` spellings.
+- Headings `[sura NAME (n) : ayahs a to b]` (regex `HEAD` in `measure.py`) are in the body in the Kashshaf and the 'Ilmiyya Ibn Kathir, and only in `toc.jsonl` in Razi and Ibn 'Ashur (`tocsec.py` cuts sections by toc page). Shamela 43 has a toc of surahs with ayah numbers as children (`toc38.py`; sort by `page_id`, the file is not in order).
+- The test: is the ayah's first 4 words (letters-only key) inside the section the copy gives it? Control: the same for the ayah 37 places later. Results are in the "How each copy marks the ayahs" table above.
+- Unexplained: Ibn Kathir 1344 finds the opening *before* the anchor 2,611 times (ayahs printed as a group, anchors after). Al-Turki's Tabari: 415 openings not within 400 characters after the anchor; not yet looked at.
+
+### Which copies are the same text
+
+`cmp.py`: letters-only 5-word sequences, a 1-in-16 sample by hash; the share of one copy's sample found in the other.
+
+- Tabari: Shamela 38 = OpenITI Shamela0000043 (0.97/0.98) = Quranpedia 4 (0.97). Al-Turki 2839 vs 38: 0.83. OpenITI Shamela0007798 (older typing of al-Turki) vs 2839: 0.78. JK, Shia and Tafsir01001 are close to each other (0.93–0.97).
+- Kashshaf: Quranpedia 346 and OpenITI Shamela0023627 = 6111 (0.97–0.98). JK and ShamAY are one other text (0.99).
+- Ibn Kathir: Quranpedia 136 = Salama 2994 (0.95); OpenITI Shamela0008473 = Salama (0.94); Quranpedia 331 and OpenITI Shamela0023604 = 'Ilmiyya 6094 (0.94). The four editions share 0.86–0.93 with each other.
+- Razi: every copy 0.91–1.00. Ibn 'Ashur: 0.90–0.99.
+
+### Quranpedia dumps
+
+- `tafsir-book-{id}.json.gz`: a list of `{surah, ayah, content: [{text, part, page, ayahs}]}`. **`ayahs` is a comma list of global ayah numbers 1..6236**, not ayah numbers in the surah. A unit is a Shamela page, repeated under each ayah it is tagged with.
+- Distinct units and ayahs covered: Tabari 4: 14,581 units, 6,232 ayahs; Kashshaf 346: 2,908 units, 6,215; Ibn Kathir 136: 2,094 ayahs only (tagging broken); Ibn Kathir 331: 6,228; Razi 352: 6,230 units = Shamela's pages, 6,236 ayahs; Ibn 'Ashur 184: 11,044 units = pages, 6,235.
+- Tabari 4: of 36,387 Quran quotes (3+ words) placed in the Quran, 29,800 fall in the unit's tagged ayahs; shifted 37 ayahs, 27.
+
+### Features (formula words, letters-only keys)
+
+Counts per export id (rows as in the table above under "What is inside"; Ibn Kathir there is Salama 2994):
+
+| Export id | Chain words | Reading words | *fa-in qulta* | *fa-in qila* | *qulna* | *al-mas'ala al-ula*..*al-rabi'a* | *makki*/*madani* |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 38 | 99,573 | 6,290 | 6 | 11 | 3,325 | 3 | 14 |
+| 2839 | 96,721 | 6,824 | 7 | 8 | 3,344 | 3 | 14 |
+| 6111 | 30 | 1,742 | 2,490 | 0 | 41 | 0 | 133 |
+| 1344 | 15,686 | 1,264 | | 19 | 175 | | 189 |
+| 6118 | 76 | 3,287 | 71 | 1,776 | 2,648 | 8,082 | 195 |
+| 3514 | 26 | 3,133 | 63 | 5 | 152 | 8 | 407 |
+
+- Numbered paragraphs (`lines.py`, split on `[\r\n]+`): 38 has 20,189, rising by one 19,673 times (Shakir's report numbers, vols 1–16); 2839 has 148 (no numbering).
+- Verse lines (two halves separated by dots): 38: 2,279 (and 12,914 lines that are only `* * *`); 2839: 1,795; 6111: 604; 1344: 1,019; 2994: 728, plus 1,506 with a star separator; 6094: 706; 6118: 789; 3514: 2,639.
+- Footnote openings: 38: "in the printed text" 4,095, "the reports" 2,861, "see the tafsir of" 1,701, "in the manuscript" 829. 2839: manuscript sigla "in M" 8,523, "in S" 7,618, "dropped from" 6,598, "transmitted by Ibn" 6,213. 6111: "his words" 2,110, "he said" 959 (al-Intisaf), "transmitted by" 925. 1344: "transmitted by al-Tabari" 4,964. 2994: "added from" 4,689. 6118: 447 notes; 3514: 718 notes.
+- Surah titles in the toc: Kashshaf 113, Ibn Kathir 1344 106, Razi 114, Ibn 'Ashur 114 (plus 11 introduction titles). Pages between a surah title and its first ayah heading: Ibn 'Ashur median 2, 232 in all; Kashshaf 1 in all; Razi 4.
+
+### OpenITI
+
+- Versions are named by where they came from: `Shamela` (old Shamela), `ShamAY`, `JK` (al-Jami' al-Kabir), `Shia`, `Masaha`, `Rafed`; `Tafsir0NNNN` versions were scraped from altafsir.com and have no page markers.
+- mARkdown with `PageVxxPyyy` and `ms` markers; no vowels. Each repository is pinned by commit (`git ls-remote`), recorded in `data/raw/tafsir/manifest.json`.
+- Ayah headers: the altafsir versions mark `[s.a]` for some ayahs only (Tabari 2,793, Kashshaf 1,546, Razi 2,148, Ibn Kathir 470, Ibn 'Ashur 2,583). The Shamela-derived versions keep bracket headings (Kashshaf 3,197, Razi ShamAY 6,233, Ibn 'Ashur 2,573).
+
+### Downloading again
+
+    .venv\Scripts\python.exe -I code/pipeline/tafsir_download.py --list
+    .venv\Scripts\python.exe -I code/pipeline/tafsir_download.py
+
+The copy list is `data/overrides/tafsir_copies.csv` (42 rows: copy id, work, author's death year, source, ref, note). The script fetches what is missing, checks every file against the checksum its server publishes (Hugging Face LFS SHA-256 or git blob id; GitHub git blob id; Quranpedia's `manifest.json` SHA-256), and writes `data/raw/tafsir/manifest.json`. Pins: HF revision `07554bee488a12955dd5231d08487ae7ce767d1e`; OpenITI 0325AH `515c4814…`, 0550AH `f9d419f2…`, 0625AH `b342ddef…`, 0775AH `6abbc68e…`, 1400AH `f3f054e9…`; Quranpedia dumps version 2026-12-16.
