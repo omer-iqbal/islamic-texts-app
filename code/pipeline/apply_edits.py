@@ -13,7 +13,8 @@ print, who verified (the phone's verifier, added to data/text/people.csv with th
 phone gives), when (the edit's time, UTC) and the seal (SHA-256 of the text) to
 data/text/verified.csv. A verification without a verifier (a file of schema 1) is held. A correction
 without verification ends the earlier verifications of that passage: they were of another
-text. Then run 14_text.py and app_bundle.py.
+text. An edit that changes only the word-matching tags (code/docs/word-matching.md) is no
+correction: it is not listed, and the verifications stay (they cover the words, not the tags). Then run 14_text.py and app_bundle.py.
 
 Edits of kinds quran_translation and quran_note are applied, and, for the user's own
 translations (data/text/own.csv), also hadith_translation and hadith_note (place: the hadith
@@ -47,7 +48,7 @@ import common  # noqa: E402
 t14 = common.load_script("14_text.py")
 
 SCRIPT = "apply_edits.py"
-VERSION = "1.2"
+VERSION = "1.3"
 SCHEMA_VERSIONS = (1, 2)   # PRAGMA user_version of an edits.sqlite this script reads; 2 adds verifier
 EDIT_COLUMNS = {"id", "kind", "edition_id", "place", "part", "base_text", "text", "draft", "verified", "status",
                 "print", "refs", "created_at", "updated_at", "deleted", "device_id"}
@@ -231,14 +232,17 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
                 passages.pop(key, None)
             else:
                 passages[key] = new
-            what = "removed" if new is None else "corrected" if current is not None else "added"
+            only_tags = (new is not None and current is not None
+                         and t14.word_tags.plain(new) == t14.word_tags.plain(current))
+            what = ("removed" if new is None else "word matches" if only_tags
+                    else "corrected" if current is not None else "added")
             res.applied[(e.edition_id, what)] += 1
-            if not own:
+            if not own and not only_tags:
                 old = corrections.get(key)
                 corrections[key] = {
                     "edition_id": e.edition_id, "at": e.place, "note": e.part, "date": e.updated_at[:10],
                     "kind": old["kind"] if old else ("added" if current is None else "corrected"),
-                    "import_sha256": old["import_sha256"] if old else ("" if current is None else t14.sha256(current))}
+                    "import_sha256": old["import_sha256"] if old else ("" if current is None else t14.seal_of(current))}
                 before = len(verified_rows)
                 verified_rows = [r for r in verified_rows if t14.key_of(r) != key]
                 if len(verified_rows) < before:
@@ -253,7 +257,7 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
                 res.applied[(e.edition_id, f"state {e.status}")] += 1
             continue
         if e.verified:
-            seal = t14.sha256(new)
+            seal = t14.seal_of(new)
             if any(t14.key_of(r) == key and r["seal"] == seal and r["print"] == e.print
                    and r["verifier"] == e.verifier for r in verified_rows):
                 res.applied[(e.edition_id, "verification already recorded")] += 1

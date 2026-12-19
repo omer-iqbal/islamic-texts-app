@@ -261,6 +261,28 @@ class Apply(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn(f"schema version {len(MIGRATIONS) + 1}", out)
 
+    def test_word_matches_are_no_correction_and_keep_the_verification(self):
+        v = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "verified": 1, "print": "P"}],
+                       "v.sqlite")
+        self.assertEqual(self.run_on(v)[0], 0)
+        m = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.",
+                         "text": '<w n="1">Two</w>.'}], "m.sqlite")
+        code, out = self.run_on(m)
+        self.assertEqual(code, 0, out)
+        self.assertIn("en.a: word matches: 1", out)
+        t = self.text()
+        self.assertEqual(t.passages[("en.a", 1, 2, "")], '<w n="1">Two</w>.')
+        self.assertEqual(t.corrections, {})
+        self.assertEqual(len(t.verified[("en.a", 1, 2, "")]), 1)   # the words did not change
+        # A correction of a matched text is a correction: listed, and it ends the verification.
+        c = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": '<w n="1">Two</w>.',
+                         "text": '<w n="1">Two</w>!'}], "c.sqlite")
+        code, out = self.run_on(c)
+        self.assertEqual(code, 0, out)
+        t = self.text()
+        self.assertEqual(t.corrections[("en.a", 1, 2, "")]["import_sha256"], t14.sha256("Two."))
+        self.assertNotIn(("en.a", 1, 2, ""), t.verified)
+
     def test_a_verification_needs_who_verified(self):
         old = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "verified": 1}],
                          "v1.sqlite", version=1)

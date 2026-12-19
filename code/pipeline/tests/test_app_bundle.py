@@ -226,6 +226,7 @@ class Bundle(unittest.TestCase):
         try:
             self.assertEqual(con.execute("SELECT count(*) FROM verification").fetchone()[0], 0)
             self.assertEqual(con.execute("SELECT count(*) FROM person").fetchone()[0], 0)  # shipped, empty
+            self.assertEqual(con.execute("SELECT count(*) FROM word_match").fetchone()[0], 0)
         finally:
             con.close()
         f = next((text / "quran").glob("*/*.md"))

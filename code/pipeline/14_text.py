@@ -44,7 +44,12 @@ blank line. A file must be in exactly this form: reading it and writing it again
 the same bytes, or the script stops.
 
 Seals: verified.csv has the SHA-256 of each verified passage's text (UTF-8, without
-markup). A seal that no longer matches stops the script.
+its word-matching tags). A seal that no longer matches stops the script.
+
+Word matching (code/docs/word-matching.md): an ayah's translation may carry <w n="2">...</w>,
+<w n="5"/>, <added>...</added> and <hadhf>...</hadhf> tags (word_tags.py). They are checked
+(each n a word of that ayah), the text without them is what is compared with the import, and
+the table word_match lists every tagged stretch. Notes carry no tags.
 
 Changes the text? Never. --init writes the files from the import, unchanged. A normal run
 copies the files into the database and proves it by reading the rows back.
@@ -72,9 +77,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import word_tags  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.4"
+VERSION = "1.5"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format"]
@@ -115,6 +121,18 @@ PERSON_TABLE = """CREATE TABLE person (
     person_id TEXT PRIMARY KEY,         -- short and permanent: 'omer'
     name      TEXT NOT NULL) WITHOUT ROWID"""
 VERIFICATION_INDEX = "CREATE INDEX verification_passage ON verification (edition_id, surah_no, ayah_no, note_no)"
+WORD_MATCH_TABLE = """CREATE TABLE word_match (
+    edition_id    TEXT NOT NULL,
+    surah_no      INTEGER NOT NULL,
+    ayah_no       INTEGER NOT NULL,
+    seq           INTEGER NOT NULL,    -- the stretch's order in the ayah (one row per Arabic word range)
+    kind          TEXT NOT NULL CHECK (kind IN ('match', 'untranslated', 'added', 'hadhf')),
+    first_word_id INTEGER,             -- word.word_id; NULL for added and hadhf
+    last_word_id  INTEGER,
+    start         INTEGER NOT NULL,    -- UTF-16 offsets into the text without its tags
+    end           INTEGER NOT NULL,
+    PRIMARY KEY (edition_id, surah_no, ayah_no, seq)) WITHOUT ROWID"""
+WORD_MATCH_INDEX = "CREATE INDEX word_match_word ON word_match (first_word_id, edition_id)"
 HEADING = re.compile(r"^## (\d+):(\d+)$")
 NOTE = re.compile(r"^\[\^([^\]\s]+)\]: (.*)$")
 INDENT = "    "
@@ -127,6 +145,11 @@ HKey = tuple[str, str, str]
 
 def sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def seal_of(text: str) -> str:
+    """A verification's seal: the SHA-256 of the words and punctuation, not of the matching tags."""
+    return sha256(word_tags.plain(text))
 
 
 @dataclass
@@ -318,7 +341,12 @@ def read_text(root: Path) -> Text:
                 if a.text is not None:
                     order[eid].append((eid, a.surah, a.ayah, ""))
                     passages[(eid, a.surah, a.ayah, "")] = a.text
+                    if "<" in a.text:
+                        errors += [f"quran/{eid}/{name}: {a.surah}:{a.ayah}: {x}"
+                                   for x in sorted(set(word_tags.parse(a.text)[2]))]
                 for no, t in a.notes:
+                    if "<" in t:
+                        errors.append(f"quran/{eid}/{name}: {a.surah}:{a.ayah} note {no}: notes carry no tags")
                     order[eid].append((eid, a.surah, a.ayah, no))
                     passages[(eid, a.surah, a.ayah, no)] = t
     hadith: dict[HKey, str] = {}
@@ -396,7 +424,7 @@ def read_text(root: Path) -> Text:
             errors.append(f"verified.csv line {i}: listed twice")
         elif k not in passages:
             errors.append(f"verified.csv line {i}: {k[0]} {k[1]}:{k[2]} {k[3]} is not in data/text/")
-        elif r["seal"] != sha256(passages[k]):
+        elif r["seal"] != seal_of(passages[k]):
             errors.append(f"verified.csv line {i}: {k[0]} {k[1]}:{k[2]} {k[3]}: the seal does not match the text")
         else:
             verified[k].append(r)
@@ -506,7 +534,7 @@ def compare(text: Text, imp: dict[Key, str], editions: set[str]) -> Check:
                 c.counts["added by the user"] += 1
             else:
                 c.errors.append(f"{addr(k)}: in data/text/, not in the import, and not listed as added")
-        elif mine == theirs:
+        elif word_tags.plain(mine) == theirs:
             c.counts["same as the import"] += 1
             if corr:
                 c.counts["listed as corrected, same as the import"] += 1
@@ -530,10 +558,40 @@ def has_table(con: sqlite3.Connection, name: str) -> bool:
     return con.execute("SELECT count(*) FROM sqlite_master WHERE name = ?", (name,)).fetchone()[0] > 0
 
 
+def word_ids(con: sqlite3.Connection) -> dict[tuple[int, int, int], int]:
+    """(surah, ayah, word_position) -> word_id, for the words (not the ayah-end markers)."""
+    return {(s, a, p): w for w, s, a, p in con.execute(
+        "SELECT word_id, surah_no, ayah_no, word_position FROM word WHERE kind = 'word'")}
+
+
+def match_rows(text: Text, ids: dict[tuple[int, int, int], int]) -> tuple[list[tuple], list[str], Counter]:
+    """The word_match rows of every tagged translation, what is wrong, and counts."""
+    rows, errors, counts = [], [], Counter()
+    count = Counter((s, a) for s, a, _ in ids)
+    for k, t in text.passages.items():
+        eid, s, a, no = k
+        if no or "<" not in t:
+            continue
+        _, spans, _ = word_tags.parse(t)
+        seq = 0
+        for sp in spans:
+            for lo, hi in sp.words or ((None, None),):
+                if lo is not None and not (1 <= lo <= hi <= count[(s, a)]):
+                    errors.append(f"{addr(k)}: n={lo}-{hi}: {s}:{a} has {count[(s, a)]} words")
+                    continue
+                seq += 1
+                rows.append((eid, s, a, seq, sp.kind, ids.get((s, a, lo)), ids.get((s, a, hi)), sp.start, sp.end))
+        counts["ayahs with word matches"] += 1
+        if word_tags.matched_words(spans) >= set(range(1, count[(s, a)] + 1)):
+            counts["ayahs matched completely"] += 1
+    return rows, sorted(errors), counts
+
+
 def check_places(con: sqlite3.Connection, text: Text) -> list[str]:
-    """Every own passage is on an ayah or a hadith that exists."""
+    """Every own passage is on an ayah or a hadith that exists; every word match on a word of its ayah."""
     ayahs = set(con.execute("SELECT DISTINCT surah_no, ayah_no FROM word"))
     errors = [f"{addr(k)}: there is no such ayah" for k in text.passages if k[0] in text.own and k[1:3] not in ayahs]
+    errors += match_rows(text, word_ids(con))[1]
     if text.hadith:
         if not has_table(con, "hadith") or not has_table(con, "hadith_translation"):
             return errors + ["own hadith translations, but the database has no hadith tables: run h01 first"]
@@ -582,6 +640,7 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
                 seq[key] += 1
                 h_notes.append((tid, key, no, seq[key], text.hadith[k]))
     s_rows = [(e, at, no, r["status"], r["date"]) for (e, at, no), r in text.status.items()]
+    m_rows = match_rows(text, word_ids(con))[0]
     marks = ",".join("?" * len(eds))
     con.execute("BEGIN")
     with con:
@@ -616,20 +675,24 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
             con.execute("DROP TABLE IF EXISTS hadith_translation_note")
             con.execute(HADITH_NOTE_TABLE)
             con.executemany("INSERT INTO hadith_translation_note VALUES (?,?,?,?,?)", h_notes)
+        con.execute("DROP TABLE IF EXISTS word_match")
+        con.execute(WORD_MATCH_TABLE)
+        con.execute(WORD_MATCH_INDEX)
+        con.executemany("INSERT INTO word_match VALUES (?,?,?,?,?,?,?,?,?)", m_rows)
         con.execute("DROP TABLE IF EXISTS text_status")
         con.execute(STATUS_TABLE)
         con.executemany("INSERT INTO text_status VALUES (?,?,?,?,?)", s_rows)
         if root.resolve().is_relative_to(common.PROJECT_ROOT) and con.execute(
                 "SELECT count(*) FROM sqlite_master WHERE name = 'provenance'").fetchone()[0]:
             common.record_provenance(con, ["text.quran_translation_text", "text.quran_commentary", "verification",
-                                           "person", "text_status", "text.hadith_translation",
+                                           "person", "word_match", "text_status", "text.hadith_translation",
                                            "hadith_translation_note"],
                                      [f for f in (root / "books.csv", root / "corrections.csv", root / "verified.csv",
                                                   root / "people.csv", root / "own.csv", root / "status.csv")
                                       if f.exists()],
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
             con.execute("DELETE FROM provenance WHERE table_name IN ('text.translation_text', 'text.commentary')")
-    return len(t_rows) + len(n_rows) + len(v_rows) + len(h_text) + len(h_notes) + len(s_rows)
+    return len(t_rows) + len(n_rows) + len(v_rows) + len(h_text) + len(h_notes) + len(s_rows) + len(m_rows)
 
 
 def prove(con: sqlite3.Connection, text: Text) -> list[str]:
@@ -640,6 +703,8 @@ def prove(con: sqlite3.Connection, text: Text) -> list[str]:
         return ["read back from the database, the verification table differs from verified.csv"]
     if sorted(con.execute("SELECT * FROM person")) != sorted(text.people.items()):
         return ["read back from the database, the person table differs from people.csv"]
+    if sorted(con.execute("SELECT * FROM word_match")) != sorted(match_rows(text, word_ids(con))[0]):
+        return ["read back from the database, word_match differs from the tags in data/text/"]
     want_s = sorted((e, at, no, r["status"], r["date"]) for (e, at, no), r in text.status.items())
     if (sorted(con.execute("SELECT * FROM text_status")) if has_table(con, "text_status") else []) != want_s:
         return ["read back from the database, text_status differs from status.csv"]
@@ -693,6 +758,7 @@ def run(db: Path, root: Path, reports: Path, init: bool = False) -> int:
         if errors := check_places(con, text):
             return fail(errors)
         rows = apply(con, text, root)
+        check.counts.update(match_rows(text, word_ids(con))[2])
         errors = prove(con, text)
         if errors:
             return fail(errors)

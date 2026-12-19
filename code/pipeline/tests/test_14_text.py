@@ -24,7 +24,8 @@ t14 = common.load_script("14_text.py")
 def make_db(path: Path) -> None:
     con = sqlite3.connect(path)
     con.executescript("""
-        CREATE TABLE word (word_id INTEGER PRIMARY KEY, surah_no INTEGER, ayah_no INTEGER);
+        CREATE TABLE word (word_id INTEGER PRIMARY KEY, surah_no INTEGER, ayah_no INTEGER, word_position INTEGER,
+                           kind TEXT);
         CREATE TABLE edition (edition_id TEXT PRIMARY KEY, kind TEXT);
         CREATE TABLE quran_translation_text (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, text TEXT,
                                        PRIMARY KEY (edition_id, surah_no, ayah_no));
@@ -34,8 +35,9 @@ def make_db(path: Path) -> None:
         CREATE TABLE provenance (table_name TEXT, source_file TEXT, sha256 TEXT, script TEXT,
                                  script_version TEXT, built_at TEXT);
     """)
-    con.executemany("INSERT INTO word VALUES (?,?,?)",
-                    [(1, 1, 1), (2, 1, 1), (3, 1, 2), (4, 1, 2), (5, 2, 1), (6, 2, 1)])
+    con.executemany("INSERT INTO word VALUES (?,?,?,?,?)",     # 1:1 and 1:2 have two words, 2:1 one
+                    [(1, 1, 1, 1, "word"), (2, 1, 1, 2, "word"), (3, 1, 2, 1, "word"), (4, 1, 2, 2, "word"),
+                     (5, 2, 1, 1, "word"), (6, 2, 1, 2, "ayah_end")])
     con.executemany("INSERT INTO edition VALUES (?,?)", [("en.a", "translation"), ("en.b", "translation"),
                                                        ("ar.c", "tafsir")])
     con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", [
@@ -227,6 +229,39 @@ class Run(unittest.TestCase):
         code, out = quiet(t14.run, self.db, self.root, self.reports)
         self.assertEqual(code, 1)               # corrected after it was verified, seal not renewed
         self.assertIn("the seal does not match", out)
+
+    def test_word_matches(self):
+        self.init()
+        self.add_row("people.csv", t14.PEOPLE_FIELDS, {"person_id": "tester", "name": "A Tester"})
+        self.add_row("verified.csv", t14.VERIFIED_FIELDS, {
+            "edition_id": "en.a", "at": "1:1", "note": "", "print": "P", "verifier": "tester",
+            "verified_at": "2026-12-19T10:00:00Z", "seal": t14.seal_of("One[^1] line.")})
+        self.edit("en.a", 1, "One[^1] line.", '<w n="1">One</w>[^1] <w n="2">line</w>.')
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 0, out)        # the same words as the import, still verified
+        self.assertIn("ayahs matched completely: 1", out)
+        con = sqlite3.connect(self.db)
+        try:
+            self.assertEqual(con.execute("SELECT * FROM word_match").fetchall(), [
+                ("en.a", 1, 1, 1, "match", 1, 1, 0, 3), ("en.a", 1, 1, 2, "match", 2, 2, 8, 12)])
+            self.assertEqual(con.execute("SELECT text FROM quran_translation_text WHERE edition_id = 'en.a' AND "
+                                         "surah_no = 1 AND ayah_no = 1").fetchone(),
+                             ('<w n="1">One</w>[^1] <w n="2">line</w>.',))   # the record keeps its tags
+        finally:
+            con.close()
+        self.edit("en.a", 1, '<w n="2">line</w>', '<w n="3">line</w>')
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 1)
+        self.assertIn("en.a 1:1: n=3-3: 1:1 has 2 words", out)
+        self.edit("en.a", 1, '<w n="3">line</w>', '<b>line</b>')
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 1)
+        self.assertIn("1:1: a '<' that starts no known tag", out)
+        self.edit("en.a", 1, '<b>line</b>', "line")
+        self.edit("en.a", 1, "[^1]: A note.", '[^1]: A <w n="1">note</w>.')
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 1)
+        self.assertIn("1:1 note 1: notes carry no tags", out)
 
     def test_an_added_passage_must_be_listed(self):
         self.init()
