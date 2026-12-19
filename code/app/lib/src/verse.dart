@@ -13,6 +13,7 @@ import 'perf.dart';
 import 'settings.dart';
 import 'urdu.dart';
 import 'word.dart';
+import 'words/word_tags.dart';
 
 /// Verse screen (plan section 2): the verse in Arabic, each word tappable,
 /// then the translations chosen for this screen, whose note markers open the
@@ -187,6 +188,10 @@ class _VerseBodyState extends State<_VerseBody> {
     final pal = Palette.of(context);
     final size = Settings.of(context);
     final indopak = d.edition == MushafEdition.indopak;
+    final shown = d.translations.where((t) => size.verseTranslations.contains(t.id)).toList();
+    // The Arabic words matched in a translation shown here, coloured when the reader asks for it.
+    final matched = size.colourWords ? {for (final t in shown) ...TaggedText.parse(t.text).matched} : const <int>{};
+    final brightness = Theme.of(context).brightness;
     return ListView(
       key: const ValueKey('verse'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -211,7 +216,11 @@ class _VerseBodyState extends State<_VerseBody> {
                       fontSize: indopak ? size.arabicSize * indoPakScale : size.arabicSize,
                       height: indopak ? indoPakLineHeight : 1.7,
                       letterSpacing: indopak ? 0 : null,
-                      color: w.isEnd ? pal.accent : pal.ink,
+                      color: w.isEnd
+                          ? pal.accent
+                          : matched.contains(w.position)
+                          ? wordColour(w.position, brightness)
+                          : pal.ink,
                     ),
                   ),
                 ),
@@ -219,7 +228,7 @@ class _VerseBodyState extends State<_VerseBody> {
           ],
         ),
         const Divider(height: 32),
-        for (final t in d.translations.where((t) => size.verseTranslations.contains(t.id))) ...[
+        for (final t in shown) ...[
           PassageHeader(
             passage: Passage(
               kind: translationKind,
@@ -248,6 +257,7 @@ class _VerseBodyState extends State<_VerseBody> {
               surah: d.surah,
               ayah: d.ayah,
               rtl: t.rtl,
+              colourWords: size.colourWords,
               style: TextStyle(fontSize: (t.rtl ? 18 : 16) * size.englishScale, height: 1.5),
             ),
           const SizedBox(height: 18),

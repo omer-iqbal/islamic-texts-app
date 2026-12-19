@@ -10,6 +10,7 @@ import '../settings.dart';
 import '../urdu.dart';
 import 'editor.dart';
 import 'markers.dart';
+import '../words/word_tags.dart';
 import 'own.dart';
 import 'overlay.dart';
 
@@ -34,7 +35,8 @@ class OwnEditorScreen extends StatefulWidget {
 }
 
 class _OwnEditorScreenState extends State<OwnEditorScreen> {
-  late final MarkerController _text = MarkerController.of(widget.shown.text ?? '', numbered: true);
+  // Edited without its word-matching tags; they are carried over on save.
+  late final MarkerController _text = MarkerController.of(stripWordTags(widget.shown.text ?? ''), numbered: true);
   late final Map<String, TextEditingController> _notes = {
     for (final l in _text.labels) l: TextEditingController(text: widget.shown.notes[l] ?? ''),
   };
@@ -75,7 +77,10 @@ class _OwnEditorScreenState extends State<OwnEditorScreen> {
   Future<void> _save() async {
     final labels = _text.labels;
     final number = {for (final (i, l) in labels.indexed) l: '${i + 1}'};
-    final text = showMarkers(_text.text, [for (final l in labels) number[l]!]).trim();
+    final text = carryTags(
+      widget.shown.text ?? '',
+      showMarkers(_text.text, [for (final l in labels) number[l]!]).trim(),
+    );
     final notes = {for (final l in labels) number[l]!: _notes[l]!.text.trim()};
     String? problem = text.isEmpty ? null : textProblem(text);
     for (final MapEntry(key: n, value: t) in notes.entries) {

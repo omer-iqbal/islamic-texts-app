@@ -56,6 +56,9 @@ class VerseWord {
   const VerseWord(this.key, this.text, this.isEnd);
   final String key, text;
   final bool isEnd;
+
+  /// The word's place in its ayah (word.word_position): the n of a matching tag.
+  int get position => int.parse(key.substring(key.lastIndexOf(':') + 1));
 }
 
 class VerseTranslation {

@@ -77,6 +77,14 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// On the Verse screen, colour each Arabic word and the words matched to it in every translation
+  /// that has word-by-word matches (code/docs/word-matching.md).
+  bool get colourWords => _prefs.getBool('colour_words') ?? false;
+  set colourWords(bool on) {
+    _prefs.setBool('colour_words', on);
+    notifyListeners();
+  }
+
   /// The division the Contextual view reads by (table division; 'ruku' today).
   String get divisionId => _prefs.getString('division') ?? 'ruku';
   set divisionId(String id) {
@@ -259,7 +267,16 @@ class SettingsScreen extends StatelessWidget {
                   selected: {s.themeMode},
                   onSelectionChanged: (v) => s.themeMode = v.first,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  key: const ValueKey('colour_words'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Colour matched words'),
+                  subtitle: const Text('On the Verse screen: each Arabic word and its words in the translations'),
+                  value: s.colourWords,
+                  onChanged: (v) => s.colourWords = v,
+                ),
+                const SizedBox(height: 16),
                 const TextSizeControls(),
               ],
             ),

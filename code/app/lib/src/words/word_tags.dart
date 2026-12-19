@@ -1,0 +1,289 @@
+/// Word-by-word matching tags in a translation (code/docs/word-matching.md):
+///
+///     <w n="1">Thee</w> <w n="2">do we worship</w>,[^21] <w n="3,5">and Thine</w> <added>is</added>
+///
+/// The stored text keeps its tags; every screen shows it without them ([stripWordTags]). The same
+/// reading as code/pipeline/word_tags.py.
+library;
+
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+
+final RegExp _tag = RegExp(r'<(/?)(w|added|hadhf)((?: n="[^"]*")?)(/?)>');
+final RegExp _spec = RegExp(r'^\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$');
+
+enum WordKind { match, untranslated, added, hadhf }
+
+/// One tagged stretch of the text without tags: [start]..[end] (empty for an untranslated word).
+@immutable
+class WordSpan {
+  const WordSpan(this.kind, this.words, this.start, this.end);
+  final WordKind kind;
+
+  /// The Arabic word positions it stands for, as (first, last) ranges; empty for added and hadhf.
+  final List<(int, int)> words;
+  final int start, end;
+
+  /// The first Arabic word: the one that gives the stretch its colour.
+  int? get first => words.isEmpty ? null : words.first.$1;
+
+  Iterable<int> get positions sync* {
+    for (final (lo, hi) in words) {
+      for (var n = lo; n <= hi; n++) {
+        yield n;
+      }
+    }
+  }
+
+  String get spec => words.map((r) => r.$1 == r.$2 ? '${r.$1}' : '${r.$1}-${r.$2}').join(',');
+
+  WordSpan at(int start, int end) => WordSpan(kind, words, start, end);
+
+  @override
+  bool operator ==(Object other) =>
+      other is WordSpan && other.kind == kind && other.start == start && other.end == end && other.spec == spec;
+
+  @override
+  int get hashCode => Object.hash(kind, spec, start, end);
+
+  @override
+  String toString() => 'WordSpan(${kind.name} $spec $start-$end)';
+}
+
+/// A translation read: its text without tags, and its tagged stretches in order.
+@immutable
+class TaggedText {
+  const TaggedText(this.plain, this.spans);
+  final String plain;
+  final List<WordSpan> spans;
+
+  /// [text] read leniently, as screens need it: a tag it cannot place is dropped, never shown.
+  /// (The pipeline refuses such a text, so a built one has none.)
+  factory TaggedText.parse(String text) {
+    if (!text.contains('<')) return TaggedText(text, const []);
+    final plain = StringBuffer();
+    final spans = <WordSpan>[];
+    var pos = 0;
+    (WordKind, List<(int, int)>, int)? open;
+    for (final m in _tag.allMatches(text)) {
+      plain.write(text.substring(pos, m.start));
+      pos = m.end;
+      final at = plain.length;
+      final name = m[2]!, attr = m[3]!, closing = m[1] == '/', self = m[4] == '/';
+      final kind = name == 'w' ? WordKind.match : WordKind.values.byName(name);
+      if (closing) {
+        if (open != null && open.$1 == kind && at > open.$3) spans.add(WordSpan(kind, open.$2, open.$3, at));
+        open = null;
+        continue;
+      }
+      if (open != null) continue;
+      final words = name == 'w' ? _words(attr) : const <(int, int)>[];
+      if (words == null || (name != 'w' && (attr.isNotEmpty || self))) continue;
+      if (self) {
+        spans.add(WordSpan(WordKind.untranslated, words, at, at));
+      } else {
+        open = (kind, words, at);
+      }
+    }
+    plain.write(text.substring(pos));
+    return TaggedText(plain.toString(), spans);
+  }
+
+  /// The text with [spans] written back as tags.
+  String get tagged => writeTags(plain, spans);
+
+  /// The Arabic word positions that have a `<w>` tag.
+  Set<int> get matched => {
+    for (final s in spans)
+      if (s.kind == WordKind.match || s.kind == WordKind.untranslated) ...s.positions,
+  };
+}
+
+List<(int, int)>? _words(String attr) {
+  if (attr.length < 5) return null;
+  final spec = attr.substring(4, attr.length - 1);
+  if (!_spec.hasMatch(spec)) return null;
+  final out = <(int, int)>[];
+  for (final part in spec.split(',')) {
+    final ends = part.split('-');
+    final lo = int.parse(ends.first), hi = int.parse(ends.last);
+    if (lo < 1 || hi < lo) return null;
+    out.add((lo, hi));
+  }
+  return out;
+}
+
+/// The text a reader sees: the translation without its matching tags.
+String stripWordTags(String text) => text.contains('<') ? TaggedText.parse(text).plain : text;
+
+/// [plain] with [spans] as tags. Spans must not overlap; an empty match or added stretch is left out.
+String writeTags(String plain, List<WordSpan> spans) {
+  final events = <(int, int, String)>[]; // offset, order (close, empty, open), tag
+  for (final s in spans) {
+    switch (s.kind) {
+      case WordKind.untranslated:
+        events.add((s.start, 1, '<w n="${s.spec}"/>'));
+      case _ when s.end <= s.start:
+        break;
+      case WordKind.match:
+        events
+          ..add((s.start, 2, '<w n="${s.spec}">'))
+          ..add((s.end, 0, '</w>'));
+      case WordKind.added || WordKind.hadhf:
+        events
+          ..add((s.start, 2, '<${s.kind.name}>'))
+          ..add((s.end, 0, '</${s.kind.name}>'));
+    }
+  }
+  events.sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+  final out = StringBuffer();
+  var at = 0;
+  for (final (offset, _, tag) in events) {
+    out
+      ..write(plain.substring(at, offset))
+      ..write(tag);
+    at = offset;
+  }
+  out.write(plain.substring(at));
+  return out.toString();
+}
+
+/// The tags of [tagged] carried over to [plain], the same text after the reader edited it.
+/// The two are aligned word by word: a stretch keeps its tag over the words that stay, and over
+/// the words that replaced its own; words added between stretches are in none; a stretch whose
+/// words were all deleted loses its tag.
+String carryTags(String tagged, String plain) {
+  final old = TaggedText.parse(tagged);
+  if (old.spans.isEmpty) return plain;
+  if (old.plain == plain) return tagged;
+  final segs = _align(old.plain, plain);
+  int start(int o) {
+    for (final g in segs) {
+      if (g.os <= o && o < g.oe) return g.same ? g.ns + o - g.os : (o == g.os ? g.ns : g.ne);
+    }
+    return plain.length;
+  }
+
+  int end(int o) {
+    for (final g in segs.reversed) {
+      if (g.os < o && o <= g.oe) return g.same ? g.ns + o - g.os : (o == g.oe ? g.ne : g.ns);
+    }
+    return 0;
+  }
+
+  final spans = <WordSpan>[];
+  for (final s in old.spans) {
+    if (s.kind == WordKind.untranslated) {
+      final at = s.start == 0 ? 0 : end(s.start);
+      spans.add(s.at(at, at));
+      continue;
+    }
+    var a = start(s.start), b = end(s.end);
+    while (a < b && _space.hasMatch(plain[a])) {
+      a++;
+    }
+    while (b > a && _space.hasMatch(plain[b - 1])) {
+      b--;
+    }
+    if (a < b) spans.add(s.at(a, b));
+  }
+  return writeTags(plain, spans);
+}
+
+final RegExp _space = RegExp(r'\s');
+final RegExp _token = RegExp(r'[\p{L}\p{M}\p{N}]+|\s+|.', unicode: true, dotAll: true);
+
+/// A stretch of the old text ([os]..[oe]) and what stands in its place in the new ([ns]..[ne]).
+typedef _Seg = ({int os, int oe, int ns, int ne, bool same});
+
+/// [a] and [b] cut into the same words (the same), and words that replaced others, paired in order.
+List<_Seg> _align(String a, String b) {
+  List<(int, int, String)> tokens(String s) => [for (final m in _token.allMatches(s)) (m.start, m.end, m[0]!)];
+  final x = tokens(a), y = tokens(b);
+  var pre = 0;
+  while (pre < x.length && pre < y.length && x[pre].$3 == y[pre].$3) {
+    pre++;
+  }
+  var suf = 0;
+  while (suf < x.length - pre && suf < y.length - pre && x[x.length - 1 - suf].$3 == y[y.length - 1 - suf].$3) {
+    suf++;
+  }
+  // The longest common run of words in the middle (none, if the middle is too long to compare).
+  final n = x.length - pre - suf, m = y.length - pre - suf;
+  final pairs = <(int, int)>[];
+  if (n > 0 && m > 0 && n * m <= 4000000) {
+    final lcs = List.generate(n + 1, (_) => Int32List(m + 1));
+    for (var i = n - 1; i >= 0; i--) {
+      for (var j = m - 1; j >= 0; j--) {
+        lcs[i][j] = x[pre + i].$3 == y[pre + j].$3
+            ? lcs[i + 1][j + 1] + 1
+            : (lcs[i + 1][j] > lcs[i][j + 1] ? lcs[i + 1][j] : lcs[i][j + 1]);
+      }
+    }
+    var i = 0, j = 0;
+    while (i < n && j < m) {
+      if (x[pre + i].$3 == y[pre + j].$3) {
+        pairs.add((pre + i++, pre + j++));
+      } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
+        i++;
+      } else {
+        j++;
+      }
+    }
+  }
+  final same = [
+    for (var k = 0; k < pre; k++) (k, k),
+    ...pairs,
+    for (var k = suf; k > 0; k--) (x.length - k, y.length - k),
+  ];
+  final segs = <_Seg>[];
+  int oAt(int i) => i < x.length ? x[i].$1 : a.length;
+  int nAt(int j) => j < y.length ? y[j].$1 : b.length;
+  // The words between two that are the same: paired in order; extra new words join the last pair.
+  void between(int i0, int i1, int j0, int j1) {
+    final k = i1 - i0, l = j1 - j0;
+    if (k == 0) {
+      if (l > 0) segs.add((os: oAt(i0), oe: oAt(i0), ns: nAt(j0), ne: nAt(j1), same: false));
+      return;
+    }
+    for (var t = 0; t < k; t++) {
+      final ns = t < l ? nAt(j0 + t) : nAt(j1);
+      final ne = t >= l ? nAt(j1) : (t == k - 1 ? nAt(j1) : nAt(j0 + t + 1));
+      segs.add((os: x[i0 + t].$1, oe: x[i0 + t].$2, ns: ns, ne: ne, same: false));
+    }
+  }
+
+  var i = 0, j = 0;
+  for (final (si, sj) in same) {
+    between(i, si, j, sj);
+    segs.add((os: x[si].$1, oe: x[si].$2, ns: y[sj].$1, ne: y[sj].$2, same: true));
+    i = si + 1;
+    j = sj + 1;
+  }
+  between(i, x.length, j, y.length);
+  return segs;
+}
+
+/// The colour of Arabic word [n] and of the English matched to it: six that repeat, so that
+/// neighbouring words always differ, readable on the light and the dark paper.
+Color wordColour(int n, Brightness brightness) {
+  const light = [
+    Color(0xFFB3261E),
+    Color(0xFF1F5FBF),
+    Color(0xFF2E7D32),
+    Color(0xFF8E24AA),
+    Color(0xFFB45309),
+    Color(0xFF00838F),
+  ];
+  const dark = [
+    Color(0xFFFF8A80),
+    Color(0xFF82B1FF),
+    Color(0xFF81C784),
+    Color(0xFFCE93D8),
+    Color(0xFFFFB74D),
+    Color(0xFF4DD0E1),
+  ];
+  final list = brightness == Brightness.dark ? dark : light;
+  return list[(n - 1) % list.length];
+}

@@ -10,6 +10,7 @@ import 'package:mushaf_study/src/edits/store.dart';
 import 'package:mushaf_study/src/notes/editions.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/verse.dart';
+import 'package:mushaf_study/src/words/word_tags.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -198,6 +199,15 @@ void main() {
       expect((await store.verifier())!.name, 'A. Tester');
     });
 
+    testWidgets('Settings turns colouring matched words on and off', (tester) async {
+      await tester.pumpWidget(await base.app(settings, const SettingsScreen()));
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('colour_words')), 200);
+      expect(settings.colourWords, isFalse);
+      await tester.tap(find.byKey(const ValueKey('colour_words')));
+      await tester.pumpAndSettle();
+      expect(settings.colourWords, isTrue);
+    });
+
     testWidgets('without an edits store there is no menu', (tester) async {
       settings.verseTranslations = ['en.b'];
       await pumpVerse(tester, 1, 1);
@@ -257,6 +267,65 @@ void main() {
       expect(find.textContaining('three corrected'), findsNothing);
       expect(find.textContaining('three'), findsOneWidget);
       expect(await store.waiting(), isEmpty);
+    });
+
+    testWidgets('word-matching tags are never shown; with the setting, matched words take their colour', (
+      tester,
+    ) async {
+      await db.update('quran_translation_text', {
+        'text': '<w n="1">bee</w> <added>is</added> <w n="2">1:1</w>',
+      }, where: "edition_id = 'en.b' AND surah_no = 1 AND ayah_no = 1");
+      settings.verseTranslations = ['en.b'];
+      await pumpVerse(tester, 1, 1);
+      expect(find.text('bee is 1:1'), findsOneWidget);
+      expect(find.textContaining('<'), findsNothing);
+      Color? arabic(int n) => tester
+          .widget<Text>(find.descendant(of: find.byKey(ValueKey('vw_1:1:$n')), matching: find.byType(Text)))
+          .style
+          ?.color;
+      final ink = arabic(1);
+      settings.colourWords = true;
+      await tester.pumpAndSettle();
+      expect(find.text('bee is 1:1'), findsOneWidget);
+      final colours = <String, Color?>{};
+      tester.widget<Text>(find.text('bee is 1:1')).textSpan!.visitChildren((s) {
+        if (s is TextSpan && s.text != null) colours[s.text!] = s.style?.color;
+        return true;
+      });
+      expect(colours, {'bee': wordColour(1, Brightness.light), ' is ': null, '1:1': wordColour(2, Brightness.light)});
+      expect(arabic(1), wordColour(1, Brightness.light));
+      expect(
+        arabic(2),
+        isNot(wordColour(2, Brightness.light)),
+        reason: "the test's 1:1 has one word and its end marker",
+      );
+      settings.colourWords = false;
+      await tester.pumpAndSettle();
+      expect(arabic(1), ink);
+    });
+
+    testWidgets('the editor shows the text without its tags and keeps them on save', (tester) async {
+      Edits.current = await Edits.open(db, store);
+      const tagged = '<w n="1">bee</w> <w n="2">1:1</w>';
+      await db.update('quran_translation_text', {
+        'text': tagged,
+      }, where: "edition_id = 'en.b' AND surah_no = 1 AND ayah_no = 1");
+      settings.verseTranslations = ['en.b'];
+      await pumpVerse(tester, 1, 1);
+      await menu(tester, '${tr}_en.b_1:1_', 'Edit the text');
+      final field = tester.widget<TextField>(find.byKey(const ValueKey('editor_piece_0')));
+      expect(field.controller!.text, 'bee 1:1');
+      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'bees 1:1');
+      await tester.tap(find.byKey(const ValueKey('editor_save')));
+      await tester.pumpAndSettle();
+      final e = (await store.waiting()).single;
+      expect((e.baseText, e.text), (tagged, '<w n="1">bees</w> <w n="2">1:1</w>'));
+      expect(find.text('bees 1:1'), findsOneWidget);
+      await menu(tester, '${tr}_en.b_1:1_', 'Edit the text');
+      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'bees < 1:1');
+      await tester.tap(find.byKey(const ValueKey('editor_save')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('editor_problem')), findsOneWidget, reason: 'a typed < would start a tag');
     });
 
     testWidgets('a text the file cannot hold is refused with the reason', (tester) async {

@@ -9,6 +9,7 @@ import '../urdu.dart';
 import 'label.dart';
 import 'markers.dart';
 import 'overlay.dart';
+import '../words/word_tags.dart';
 import 'pieces.dart';
 import 'verifier.dart';
 
@@ -16,6 +17,7 @@ import 'verifier.dart';
 /// The same rules as apply_edits.py's `fits`.
 String? textProblem(String text) {
   if (text.trim().isEmpty) return 'The text is empty.';
+  if (stripWordTags(text).contains('<')) return 'Remove the "<": it would start a word-matching tag.';
   if (text.contains('\n\n')) return 'Remove the empty line: paragraphs are separated by one line break.';
   final lines = text.split('\n');
   if (lines.any((l) => l != l.trim())) return 'Remove the spaces at the start or end of a line.';
@@ -36,6 +38,9 @@ class EditorScreen extends StatefulWidget {
 class _EditorScreenState extends State<EditorScreen> {
   List<MarkerController>? _pieces;
   final _print = TextEditingController();
+
+  /// The text as loaded, with its word-matching tags; [_start] too. The reader edits it
+  /// without them, and the tags are carried over to the edited text.
   String _start = '';
   bool _fromDraft = false, _saved = false;
   String? _problem;
@@ -57,7 +62,7 @@ class _EditorScreenState extends State<EditorScreen> {
     setState(() {
       _fromDraft = draft != null;
       _start = text;
-      _pieces = [for (final piece in pieces(text)) MarkerController.of(piece)];
+      _pieces = [for (final piece in pieces(stripWordTags(text))) MarkerController.of(piece)];
     });
   }
 
@@ -70,7 +75,7 @@ class _EditorScreenState extends State<EditorScreen> {
     super.dispose();
   }
 
-  String get _text => _pieces!.map((c) => c.markedText).join();
+  String get _text => carryTags(_start, _pieces!.map((c) => c.markedText).join());
 
   Future<void> _save({required bool verified}) async {
     final text = _text;
@@ -131,7 +136,7 @@ class _EditorScreenState extends State<EditorScreen> {
     setState(() {
       _fromDraft = false;
       _start = p.text;
-      _pieces = [for (final piece in pieces(p.text)) MarkerController.of(piece)];
+      _pieces = [for (final piece in pieces(stripWordTags(p.text))) MarkerController.of(piece)];
     });
   }
 

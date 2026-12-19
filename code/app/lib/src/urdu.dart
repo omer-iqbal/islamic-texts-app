@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'settings.dart';
+import 'words/word_tags.dart';
 
 /// Urdu text, always in Noto Nastaliq Urdu (code/app/fonts/, SIL Open Font
 /// License), in a copy that draws the word Allah from its plain letters. There is no font setting: the app offers no font choice for any
@@ -38,7 +39,7 @@ class UrduText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    text,
+    stripWordTags(text),
     textDirection: TextDirection.rtl,
     style: urduStyle(scale: Settings.of(context).englishScale),
   );

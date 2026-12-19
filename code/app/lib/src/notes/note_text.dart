@@ -4,13 +4,15 @@ import 'package:sqflite/sqflite.dart';
 import '../edits/label.dart';
 import '../edits/overlay.dart';
 import '../settings.dart';
+import '../words/word_tags.dart';
 import 'editions.dart';
 
 /// A note's marker inside a translation's text: [^45], [^25a], [^2122-A].
 final noteMarker = RegExp(r'\[\^(\d+(?:-?[A-Za-z])?)\]');
 
 /// A translation of one ayah. Its note markers are small raised numbers; a
-/// tap on one opens the note in a sheet. Text without markers is plain text.
+/// tap on one opens the note in a sheet. Its word-matching tags are never shown; with
+/// [colourWords], each stretch matched to an Arabic word takes that word's colour.
 class TranslationText extends StatelessWidget {
   const TranslationText(
     this.text, {
@@ -24,8 +26,10 @@ class TranslationText extends StatelessWidget {
     this.rtl = false,
     this.align,
     this.onNote,
+    this.colourWords = false,
   });
   final String text, editionId, prefix;
+  final bool colourWords;
 
   /// Opens a note (default: the note in the database, in a sheet).
   final void Function(String number)? onNote;
@@ -38,16 +42,45 @@ class TranslationText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final direction = rtl ? TextDirection.rtl : TextDirection.ltr;
+    final tagged = TaggedText.parse(this.text);
+    final text = tagged.plain;
+    final coloured = colourWords
+        ? [
+            for (final s in tagged.spans)
+              if (s.kind == WordKind.match) s,
+          ]
+        : const <WordSpan>[];
     final markers = noteMarker.allMatches(text).toList();
-    if (markers.isEmpty) return Text('$prefix$text', textDirection: direction, textAlign: align, style: style);
+    if (markers.isEmpty && coloured.isEmpty) {
+      return Text('$prefix$text', textDirection: direction, textAlign: align, style: style);
+    }
     final spans = <InlineSpan>[if (prefix.isNotEmpty) TextSpan(text: prefix)];
+    final brightness = Theme.of(context).brightness;
+    // Plain text from [from] to [to], cut where a coloured stretch starts or ends.
+    void plain(int from, int to) {
+      var at = from;
+      for (final s in coloured) {
+        if (s.end <= at || s.start >= to) continue;
+        if (s.start > at) spans.add(TextSpan(text: text.substring(at, s.start)));
+        final end = s.end < to ? s.end : to;
+        spans.add(
+          TextSpan(
+            text: text.substring(s.start > at ? s.start : at, end),
+            style: TextStyle(color: wordColour(s.first!, brightness)),
+          ),
+        );
+        at = end;
+      }
+      if (at < to) spans.add(TextSpan(text: text.substring(at, to)));
+    }
+
     var at = 0;
     for (final m in markers) {
-      if (m.start > at) spans.add(TextSpan(text: text.substring(at, m.start)));
+      plain(at, m.start);
       spans.add(_marker(context, m[1]!));
       at = m.end;
     }
-    if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
+    plain(at, text.length);
     return Text.rich(
       TextSpan(children: spans),
       textDirection: direction,

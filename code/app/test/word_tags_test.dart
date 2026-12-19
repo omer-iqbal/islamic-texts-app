@@ -1,0 +1,84 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/words/word_tags.dart';
+
+void main() {
+  const text =
+      '<w n="1">Thee</w> <w n="2">do we worship</w>,[^21] <w n="3,5">and Thine</w> '
+      '<added>is</added> <hadhf>I begin</hadhf><w n="4"/> <w n="6-7">aid</w>.';
+
+  test('read as code/pipeline/word_tags.py reads it: the same text and offsets', () {
+    final t = TaggedText.parse(text);
+    expect(t.plain, 'Thee do we worship,[^21] and Thine is I begin aid.');
+    expect(t.spans, [
+      const WordSpan(WordKind.match, [(1, 1)], 0, 4),
+      const WordSpan(WordKind.match, [(2, 2)], 5, 18),
+      const WordSpan(WordKind.match, [(3, 3), (5, 5)], 25, 34),
+      const WordSpan(WordKind.added, [], 35, 37),
+      const WordSpan(WordKind.hadhf, [], 38, 45),
+      const WordSpan(WordKind.untranslated, [(4, 4)], 45, 45),
+      const WordSpan(WordKind.match, [(6, 7)], 46, 49),
+    ]);
+    expect(t.matched, {1, 2, 3, 4, 5, 6, 7});
+    expect(t.tagged, text, reason: 'written back as it was');
+    expect(stripWordTags(text), t.plain);
+    expect(stripWordTags('No tags, a note[^2].'), 'No tags, a note[^2].');
+  });
+
+  test('a tag that cannot be placed is dropped, never shown', () {
+    expect(stripWordTags('<w n="1">a <w n="2">b</w></w> <w>c</w> <added n="1">d</added>'), 'a b c d');
+    expect(TaggedText.parse('<w n="0">x</w> <w n="3-2">y</w>').spans, isEmpty);
+  });
+
+  group('an edit keeps the tags of the words it leaves', () {
+    const before = '<w n="1">In the name</w> <w n="2">of God</w>, <w n="3">the Merciful</w>.';
+    test('a word corrected inside a stretch', () {
+      expect(
+        carryTags(before, 'In the name of Allah, the Merciful.'),
+        '<w n="1">In the name</w> <w n="2">of Allah</w>, <w n="3">the Merciful</w>.',
+      );
+    });
+    test('text added before and after', () {
+      expect(
+        carryTags(before, '(1) In the name of God, the Merciful. (end)'),
+        '(1) <w n="1">In the name</w> <w n="2">of God</w>, <w n="3">the Merciful</w>. (end)',
+      );
+    });
+    test('an edit across two stretches keeps what is left of each', () {
+      expect(
+        carryTags(before, 'In the nam God, the Merciful.'),
+        '<w n="1">In the nam</w> <w n="2">God</w>, <w n="3">the Merciful</w>.',
+      );
+    });
+    test('a stretch whose words were replaced keeps its tag over the new words', () {
+      expect(
+        carryTags(before, 'In the name of God, X.'),
+        '<w n="1">In the name</w> <w n="2">of God</w>, <w n="3">X</w>.',
+      );
+    });
+    test('a stretch whose words were all deleted loses its tag', () {
+      expect(carryTags(before, 'In the name of God.'), '<w n="1">In the name</w> <w n="2">of God</w>.');
+    });
+    test('words added between stretches are in none', () {
+      expect(
+        carryTags(before, 'In the name of God, Most High, the Merciful.'),
+        '<w n="1">In the name</w> <w n="2">of God</w>, Most High, <w n="3">the Merciful</w>.',
+      );
+    });
+    test('an untranslated word stays', () {
+      expect(carryTags('<w n="1">Say</w><w n="2"/>: he', 'Say: she'), '<w n="1">Say</w><w n="2"/>: she');
+    });
+    test('unchanged text and text without tags pass through', () {
+      expect(carryTags(before, stripWordTags(before)), before);
+      expect(carryTags('Plain.', 'Plain!'), 'Plain!');
+    });
+  });
+
+  test('neighbouring words never share a colour, in either theme', () {
+    for (final b in Brightness.values) {
+      for (var n = 1; n < 12; n++) {
+        expect(wordColour(n, b), isNot(wordColour(n + 1, b)));
+      }
+    }
+  });
+}
