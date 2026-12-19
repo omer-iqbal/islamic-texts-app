@@ -9,7 +9,9 @@ each edit into data/text/ (code/docs/reviewed-edits.md, "From the phone to the t
     anything else                                                     -> held: listed, not applied
 
 A correction is listed in data/text/corrections.csv. A verification adds a row with the
-print, the date and the seal (SHA-256 of the text) to data/text/verified.csv. A correction
+print, who verified (the phone's verifier, added to data/text/people.csv with the name the
+phone gives), when (the edit's time, UTC) and the seal (SHA-256 of the text) to
+data/text/verified.csv. A verification without a verifier (a file of schema 1) is held. A correction
 without verification ends the earlier verifications of that passage: they were of another
 text. Then run 14_text.py and app_bundle.py.
 
@@ -45,8 +47,8 @@ import common  # noqa: E402
 t14 = common.load_script("14_text.py")
 
 SCRIPT = "apply_edits.py"
-VERSION = "1.1"
-SCHEMA_VERSION = 1   # PRAGMA user_version of an edits.sqlite this script reads
+VERSION = "1.2"
+SCHEMA_VERSIONS = (1, 2)   # PRAGMA user_version of an edits.sqlite this script reads; 2 adds verifier
 EDIT_COLUMNS = {"id", "kind", "edition_id", "place", "part", "base_text", "text", "draft", "verified", "status",
                 "print", "refs", "created_at", "updated_at", "deleted", "device_id"}
 KINDS = {"quran_translation", "quran_note"}
@@ -66,6 +68,8 @@ class Edit:
     print: str
     updated_at: str
     status: str = ""
+    verifier: str = ""          # person_id of who verified it
+    verifier_name: str = ""     # the name the phone has for that person
 
 
 @dataclass
@@ -90,19 +94,23 @@ def read_edits(paths: list[Path]) -> tuple[list[Edit], list[str]]:
                 errors.append(f"{path.name}: fails the integrity check")
                 continue
             version = con.execute("PRAGMA user_version").fetchone()[0]
-            if version != SCHEMA_VERSION:
-                errors.append(f"{path.name}: schema version {version}; this script reads {SCHEMA_VERSION}")
+            if version not in SCHEMA_VERSIONS:
+                errors.append(f"{path.name}: schema version {version}; this script reads "
+                              f"{', '.join(map(str, SCHEMA_VERSIONS))}")
                 continue
             cols = {r[1] for r in con.execute("PRAGMA table_info(edit)")}
             if not EDIT_COLUMNS <= cols:
                 errors.append(f"{path.name}: table edit lacks {', '.join(sorted(EDIT_COLUMNS - cols))}")
                 continue
-            prints = {k[len("print:"):]: v for k, v in con.execute("SELECT key, value FROM meta")
-                      if k.startswith("print:")}
+            meta = dict(con.execute("SELECT key, value FROM meta"))
+            prints = {k[len("print:"):]: v for k, v in meta.items() if k.startswith("print:")}
+            names = {k[len("person:"):]: v for k, v in meta.items() if k.startswith("person:")}
             con.row_factory = sqlite3.Row
             for r in con.execute("SELECT * FROM edit"):
                 d = dict(r)
                 d["print"] = d["print"] or prints.get(d["edition_id"], "")
+                d["verifier"] = d.get("verifier") or ""
+                d["verifier_name"] = names.get(d["verifier"], "")
                 k = (d["kind"], d["edition_id"], d["place"], d["part"] or "")
                 if k not in rows or d["updated_at"] > rows[k][0]:
                     rows[k] = (d["updated_at"], d)
@@ -111,7 +119,8 @@ def read_edits(paths: list[Path]) -> tuple[list[Edit], list[str]]:
         finally:
             con.close()
     edits = [Edit(d["kind"], d["edition_id"], d["place"], d["part"] or "", d["base_text"], d["text"],
-                  bool(d["verified"]), d["print"] or "", d["updated_at"], d["status"] or "")
+                  bool(d["verified"]), d["print"] or "", d["updated_at"], d["status"] or "",
+                  d["verifier"], d["verifier_name"])
              for _, d in sorted(rows.values(), key=lambda x: x[0])
              if not d["deleted"] and (d["text"] is not None or d["verified"])]
     return edits, errors
@@ -137,6 +146,7 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
     corrections = {k: dict(r) for k, r in text.corrections.items()}
     verified_rows, _ = t14.read_csv(root / "verified.csv", t14.VERIFIED_FIELDS)
     status = {k: dict(r) for k, r in text.status.items()}
+    people = dict(text.people)
     files: dict[tuple[str, str, str], list] = {}     # changed files, read once: (book, edition, surah or collection)
 
     def path(f: tuple[str, str, str]) -> Path:
@@ -164,6 +174,13 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
             continue
         if own and e.verified:
             res.held.append((address(e), "your own translation is not verified against a print"))
+            continue
+        if e.verified and not e.verifier:
+            res.held.append((address(e), "verified before the app recorded who verified: verify it again"))
+            continue
+        if e.verified and e.verifier not in people and not (
+                t14.PERSON_ID.fullmatch(e.verifier) and e.verifier_name.strip()):
+            res.held.append((address(e), f"verifier {e.verifier!r} has no name, or a bad id"))
             continue
         if hadith:
             f, num = ("hadith", e.edition_id, m[1]), int(m[2])
@@ -237,11 +254,15 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
             continue
         if e.verified:
             seal = t14.sha256(new)
-            if any(t14.key_of(r) == key and r["seal"] == seal and r["print"] == e.print for r in verified_rows):
+            if any(t14.key_of(r) == key and r["seal"] == seal and r["print"] == e.print
+                   and r["verifier"] == e.verifier for r in verified_rows):
                 res.applied[(e.edition_id, "verification already recorded")] += 1
             else:
+                if e.verifier not in people:
+                    people[e.verifier] = e.verifier_name.strip()
+                    res.applied[("people.csv", f"added {e.verifier}")] += 1
                 verified_rows.append({"edition_id": e.edition_id, "at": e.place, "note": e.part, "print": e.print,
-                                      "date": e.updated_at[:10], "seal": seal})
+                                      "verifier": e.verifier, "verified_at": e.updated_at, "seal": seal})
                 res.applied[(e.edition_id, "verified")] += 1
                 if not e.print:
                     res.applied[(e.edition_id, "verified without a printed copy named")] += 1
@@ -256,6 +277,8 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
             x.write_bytes((t14.write_surah(items) if f[0] == "quran" else t14.write_collection(items)).encode("utf-8"))
         t14.write_csv(root / "corrections.csv", t14.CORRECTIONS_FIELDS, list(corrections.values()))
         t14.write_csv(root / "verified.csv", t14.VERIFIED_FIELDS, verified_rows)
+        t14.write_csv(root / "people.csv", t14.PEOPLE_FIELDS,
+                      [{"person_id": k, "name": v} for k, v in sorted(people.items())])
         if text.own:
             t14.write_csv(root / "status.csv", t14.STATUS_FIELDS, list(status.values()))
         after = t14.read_text(root)

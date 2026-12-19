@@ -5,6 +5,8 @@ import 'app.dart';
 import 'content.dart';
 import 'contextual/contextual_settings.dart';
 import 'contextual/divisions.dart';
+import 'edits/overlay.dart';
+import 'edits/verifier.dart';
 import 'mushaf_choice/chooser.dart';
 import 'mushaf_choice/edition.dart';
 import 'notes/translation_choice.dart';
@@ -241,6 +243,7 @@ class SettingsScreen extends StatelessWidget {
                   ContextTranslationsControl(source: source),
                 ],
               ),
+            if (Edits.current.canEdit) const SettingsSection(title: 'Verifying', children: [VerifierControl()]),
             SettingsSection(
               title: 'Appearance',
               children: [

@@ -7,6 +7,7 @@ import '../app.dart';
 import '../settings.dart';
 import 'editor.dart';
 import 'overlay.dart';
+import 'verifier.dart';
 
 /// A small "Verified" mark (with the printed copy on a tap), or "Edited" for a waiting correction.
 class PassageBadge extends StatelessWidget {
@@ -33,7 +34,8 @@ class PassageBadge extends StatelessWidget {
         SnackBar(
           content: Text(
             [
-              'Verified against ${v.print.isEmpty ? 'a printed copy' : v.print}, ${v.date}',
+              'Verified${v.by.isEmpty ? '' : ' by ${v.by}'} against ${v.print.isEmpty ? 'a printed copy' : v.print}, '
+                  '${v.date}',
               if (state.edited) 'with a correction',
               if (v.waiting) 'on this phone, not yet in the app\'s text',
             ].join(' · '),
@@ -182,6 +184,7 @@ Widget menuItem(String text) => SizedBox(
 /// for once per edition, then remembered.
 Future<void> verifyPassage(BuildContext context, Passage p) async {
   final edits = Edits.current;
+  if (!await ensureVerifier(context)) return;
   var print = await edits.printFor(p.editionId);
   if (print.isEmpty) {
     if (!context.mounted) return;
@@ -200,8 +203,11 @@ Future<void> verifyPassage(BuildContext context, Passage p) async {
     print: print,
   );
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text('Verified against $print', textDirection: TextDirection.ltr)));
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text('Verified by ${edits.verifier?.name ?? ''} against $print', textDirection: TextDirection.ltr),
+    ),
+  );
 }
 
 /// Asks for the printed copy (publisher and year, or a scan's address).

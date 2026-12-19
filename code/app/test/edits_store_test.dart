@@ -33,6 +33,41 @@ void main() {
     expect(store.deviceId, isNotEmpty);
   });
 
+  test('a file of version 1 is upgraded: its edits stay, verifier is added', () async {
+    await store.close();
+    final path = p.join(dir.path, 'edits.sqlite');
+    await File(path).delete();
+    final old = await databaseFactoryFfi.openDatabase(path);
+    for (final sql in editMigrations.first) {
+      await old.execute(sql);
+    }
+    await old.insert('edit', {
+      'id': 'x1', 'kind': tr, 'edition_id': 'en.a', 'place': '1:2', 'text': 'Two!', 'created_at': 't',
+      'updated_at': 't', 'device_id': 'd', //
+    });
+    await old.setVersion(1);
+    await old.close();
+    store = await openStore();
+    expect(await store.db.getVersion(), editMigrations.length);
+    final e = (await store.waiting()).single;
+    expect((e.text, e.verifier), ('Two!', ''));
+  });
+
+  test('a verification records who verifies; earlier ones keep their person', () async {
+    expect(await store.verifier(), isNull);
+    final before = await store.save(tr, 'en.a', '2:1', base: 'Three.', text: null, verified: true, print: 'P');
+    expect(before!.verifier, '', reason: 'nobody named yet');
+    await store.setVerifier(const Verifier('tester', 'A Tester'));
+    expect(((await store.verifier())!.id, (await store.verifier())!.name), ('tester', 'A Tester'));
+    final v = await store.save(tr, 'en.a', '1:2', base: 'Two.', text: null, verified: true, print: 'P');
+    expect(v!.verifier, 'tester');
+    await store.setVerifier(const Verifier('other', 'Another'));
+    expect((await store.find(tr, 'en.a', '1:2'))!.verifier, 'tester');
+    final c = await store.save(tr, 'en.a', '1:1', base: 'One.', text: 'One!');
+    expect(c!.verifier, '', reason: 'a correction alone is not a verification');
+    expect(() => store.setVerifier(const Verifier('Bad Id', 'X')), throwsArgumentError);
+  });
+
   test('a newer file is refused', () async {
     await store.db.setVersion(editMigrations.length + 1);
     await store.close();

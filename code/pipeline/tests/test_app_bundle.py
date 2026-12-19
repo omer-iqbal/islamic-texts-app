@@ -225,6 +225,7 @@ class Bundle(unittest.TestCase):
         con = sqlite3.connect(self.assets / "content.sqlite")
         try:
             self.assertEqual(con.execute("SELECT count(*) FROM verification").fetchone()[0], 0)
+            self.assertEqual(con.execute("SELECT count(*) FROM person").fetchone()[0], 0)  # shipped, empty
         finally:
             con.close()
         f = next((text / "quran").glob("*/*.md"))

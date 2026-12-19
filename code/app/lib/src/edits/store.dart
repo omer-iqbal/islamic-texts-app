@@ -34,7 +34,18 @@ const List<List<String>> editMigrations = [
          created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
          device_id TEXT NOT NULL, UNIQUE (kind, edition_id, place, part))''',
   ],
+  // 2: who verified, a person id. In meta, person:<id> holds the name and verifier the current one.
+  ['ALTER TABLE edit ADD COLUMN verifier TEXT'],
 ];
+
+/// The person who verifies on this phone: a short permanent [id] and a [name].
+class Verifier {
+  const Verifier(this.id, this.name);
+  final String id, name;
+
+  /// A person id: a-z first, then a-z, 0-9 or '-', at most 32 (as data/text/people.csv).
+  static final idPattern = RegExp(r'^[a-z][a-z0-9-]{0,31}$');
+}
 
 /// The file is newer than this app (an older APK was installed over a newer one).
 class EditsStoreTooNew implements Exception {
@@ -60,9 +71,13 @@ class TextEdit {
     required this.print,
     required this.updatedAt,
     this.status = 'complete',
+    this.verifier = '',
   });
 
   final String id, kind, editionId, place, part, print, updatedAt;
+
+  /// The person id of who verified it (empty: not verified, or before version 2).
+  final String verifier;
 
   /// Of an own translation: draft, needs_look or complete.
   final String status;
@@ -91,6 +106,7 @@ class TextEdit {
     print: r['print'] as String,
     updatedAt: r['updated_at'] as String,
     status: r['status'] as String,
+    verifier: r['verifier'] as String? ?? '',
   );
 }
 
@@ -163,11 +179,36 @@ class EditsStore {
   Future<void> setPrint(String editionId, String print) =>
       db.insert('meta', {'key': 'print:$editionId', 'value': print}, conflictAlgorithm: ConflictAlgorithm.replace);
 
+  /// Who verifies on this phone (null: not named yet).
+  Future<Verifier?> verifier() async {
+    final id = await _meta('verifier');
+    if (id == null) return null;
+    return Verifier(id, await _meta('person:$id') ?? '');
+  }
+
+  /// Names who verifies from now on. Earlier verifications keep their own person.
+  Future<void> setVerifier(Verifier v) async {
+    if (!Verifier.idPattern.hasMatch(v.id) || v.name.trim().isEmpty) {
+      throw ArgumentError('a verifier needs an id (a-z, 0-9, -) and a name');
+    }
+    await db.transaction((t) async {
+      for (final kv in {'verifier': v.id, 'person:${v.id}': v.name.trim()}.entries) {
+        await t.insert('meta', {'key': kv.key, 'value': kv.value}, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+
+  Future<String?> _meta(String key) async {
+    final r = await db.query('meta', where: 'key = ?', whereArgs: [key]);
+    return r.isEmpty ? null : r.first['value'] as String;
+  }
+
   /// Saves the reader's text for a passage. [base] is the app's own text of it
   /// (null if it has none); an edit already waiting keeps the base it began
   /// from. A text equal to the base changes nothing; if it is not verified
   /// either, the edit goes (as with [undo]). [print] defaults to the copy last
-  /// named for the edition. Returns the edit, or null if none is left.
+  /// named for the edition. A verification records the current [verifier] and the
+  /// time. Returns the edit, or null if none is left.
   Future<TextEdit?> save(
     String kind,
     String editionId,
@@ -188,6 +229,7 @@ class EditsStore {
     }
     final now = _stamp();
     final printed = print ?? (verified ? await printFor(editionId) : '');
+    final who = verified ? (await verifier())?.id : null;
     await _put(old, {
       'kind': kind,
       'edition_id': editionId,
@@ -198,6 +240,7 @@ class EditsStore {
       'draft': null,
       'verified': verified ? 1 : 0,
       'print': verified ? printed : '',
+      'verifier': who,
       'updated_at': now,
       'deleted': 0,
     });

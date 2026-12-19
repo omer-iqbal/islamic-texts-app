@@ -36,7 +36,12 @@ def app_migrations() -> list[list[str]]:
 
 
 MIGRATIONS = app_migrations()
-EDITS_SCHEMA = ";\n".join(sql for m in MIGRATIONS for sql in m) + f";\nPRAGMA user_version = {len(MIGRATIONS)};"
+TESTER = ("tester", "A Tester")   # the phone's verifier in these tests
+
+
+def edits_schema(version: int) -> str:
+    """The phone's file at [version], from the app's first [version] migrations."""
+    return ";\n".join(sql for m in MIGRATIONS[:version] for sql in m) + f";\nPRAGMA user_version = {version};"
 
 IMPORT = {("en.a", 1, 1, ""): "One[^1] line.", ("en.a", 1, 1, "1"): "A note.\nMore.",
           ("en.a", 1, 2, ""): "Two.", ("en.a", 2, 1, ""): "Three.", ("en.b", 1, 1, ""): "Uno."}
@@ -61,16 +66,19 @@ class Apply(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def edits(self, rows, name="edits.sqlite", prints=None, version=1):
+    def edits(self, rows, name="edits.sqlite", prints=None, version=len(MIGRATIONS), names=(TESTER,)):
         path = Path(self.tmp.name) / name
         con = sqlite3.connect(path)
-        con.executescript(EDITS_SCHEMA.replace("user_version = 1", f"user_version = {version}"))
+        con.executescript(edits_schema(version))
         con.executemany("INSERT INTO meta VALUES (?,?)", [(f"print:{e}", p) for e, p in (prints or {}).items()])
+        con.executemany("INSERT INTO meta VALUES (?,?)", [(f"person:{i}", n) for i, n in names])
         for r in rows:
             self.n += 1
             row = {"id": f"id{self.n}", "kind": "quran_translation", "part": "", "base_text": None, "text": None,
                    "verified": 0, "print": "", "created_at": "2026-12-17T10:00:00Z",
                    "updated_at": f"2026-12-17T10:{self.n:02d}:00Z", "deleted": 0, "device_id": "d", **r}
+            if version >= 2:
+                row.setdefault("verifier", TESTER[0] if row["verified"] else None)
             cols = ",".join(row)
             con.execute(f"INSERT INTO edit ({cols}) VALUES ({','.join('?' * len(row))})", list(row.values()))
         con.commit()
@@ -100,6 +108,9 @@ class Apply(unittest.TestCase):
         self.assertEqual(len(t.corrections), 1)
         self.assertEqual(t.verified[("en.a", 1, 2, "")][0]["print"], "A publisher, 1990")
         self.assertEqual(t.verified[("en.a", 1, 1, "1")][0]["print"], "Another print, 2001")
+        v = t.verified[("en.a", 1, 2, "")][0]
+        self.assertEqual((v["verifier"], v["verified_at"]), ("tester", "2026-12-17T10:01:00Z"))
+        self.assertEqual(t.people, {"tester": "A Tester"})
         self.assertNotIn("Two", out)
         # The same file pulled twice changes nothing.
         before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
@@ -237,18 +248,41 @@ class Apply(unittest.TestCase):
         self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
 
     def test_the_app_and_this_script_read_the_same_file(self):
-        self.assertEqual(len(MIGRATIONS), ae.SCHEMA_VERSION)
+        self.assertEqual(len(MIGRATIONS), max(ae.SCHEMA_VERSIONS))
         con = sqlite3.connect(self.edits([]))
         try:
-            self.assertEqual({r[1] for r in con.execute("PRAGMA table_info(edit)")}, ae.EDIT_COLUMNS)
+            self.assertEqual({r[1] for r in con.execute("PRAGMA table_info(edit)")}, ae.EDIT_COLUMNS | {"verifier"})
         finally:
             con.close()
 
     def test_a_file_of_another_schema_stops(self):
-        f = self.edits([], version=2)
+        f = self.edits([], version=len(MIGRATIONS) + 1)
         code, out = self.run_on(f)
         self.assertEqual(code, 1)
-        self.assertIn("schema version 2", out)
+        self.assertIn(f"schema version {len(MIGRATIONS) + 1}", out)
+
+    def test_a_verification_needs_who_verified(self):
+        old = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "verified": 1}],
+                         "v1.sqlite", version=1)
+        code, out = self.run_on(old)                 # a file from before the app recorded the verifier
+        self.assertEqual(code, 0, out)
+        self.assertIn("held: en.a 1:2: verified before the app recorded who verified", out)
+        nameless = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "verified": 1}],
+                              "v2.sqlite", names=())
+        code, out = self.run_on(nameless)
+        self.assertIn("held: en.a 1:2: verifier 'tester' has no name", out)
+        self.assertEqual(self.text().verified, {})
+
+    def test_two_people_verify_the_same_passage(self):
+        a = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "verified": 1, "print": "P"}],
+                       "a.sqlite")
+        b = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "verified": 1, "print": "P",
+                         "verifier": "other"}], "b.sqlite", names=(("other", "Another Person"),))
+        self.assertEqual(self.run_on(a)[0], 0)
+        self.assertEqual(self.run_on(b)[0], 0)
+        t = self.text()
+        self.assertEqual(sorted(r["verifier"] for r in t.verified[("en.a", 1, 2, "")]), ["other", "tester"])
+        self.assertEqual(t.people, {"other": "Another Person", "tester": "A Tester"})
 
 
 if __name__ == "__main__":

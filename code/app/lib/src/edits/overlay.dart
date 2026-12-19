@@ -20,10 +20,13 @@ bool isOwn(String editionId) => editionId.endsWith('.own');
 /// Where the copy for the computer goes on the phone (code/pull_edits.ps1 pulls it).
 const String phoneExportDir = '/storage/emulated/0/Download/mushaf-study';
 
-/// One verification: the printed copy and the day.
+/// One verification: the printed copy, the day, and who verified it.
 class Verification {
-  const Verification(this.print, this.date, {this.waiting = false});
+  const Verification(this.print, this.date, {this.by = '', this.verifierId = '', this.waiting = false});
   final String print, date;
+
+  /// The verifier's name (their id if the name is not known) and id.
+  final String by, verifierId;
 
   /// Made on this phone, not yet in the app's databases.
   final bool waiting;
@@ -85,6 +88,19 @@ class Edits extends ChangeNotifier {
   final Map<String, TextEdit> _waiting = {};
   final Map<String, List<Verification>> _verified = {};
   bool _hadithCleared = false;
+  Verifier? _verifier;
+
+  /// Who verifies on this phone (null: not named yet; asked at the first verification).
+  Verifier? get verifier => _verifier;
+
+  /// Names who verifies from now on, and copies the store for the computer.
+  Future<void> setVerifier(Verifier v) async {
+    final s = _store;
+    if (s == null) return;
+    await s.setVerifier(v);
+    _verifier = v;
+    await _changed();
+  }
 
   /// The last export's failure, for the editor to show (null: it worked or none was tried).
   String? exportError;
@@ -99,19 +115,32 @@ class Edits extends ChangeNotifier {
     await e._loadVerified(db);
     await store.clearArrived((x) => e._arrived(db, x));
     await e._reload();
+    e._verifier = await store.verifier();
     return e;
   }
 
   Future<void> _loadVerified(DatabaseExecutor db) async {
     final has = await db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'verification'");
     if (has.isEmpty) return;
+    final person = (await db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'person'"))
+        .isNotEmpty;
     for (final r in await db.rawQuery(
-      'SELECT edition_id, surah_no, ayah_no, note_no, print, date FROM verification ORDER BY date',
+      'SELECT v.edition_id, v.surah_no, v.ayah_no, v.note_no, v.print, v.verifier, v.verified_at, '
+      '${person ? 'p.name' : 'NULL'} AS name FROM verification v '
+      '${person ? 'LEFT JOIN person p ON p.person_id = v.verifier ' : ''}ORDER BY v.verified_at',
     )) {
       final kind = (r['note_no'] as String).isEmpty ? translationKind : noteKind;
+      final who = r['verifier'] as String;
       (_verified[_key(kind, r['edition_id'] as String, '${r['surah_no']}:${r['ayah_no']}', r['note_no'] as String)] ??=
               [])
-          .add(Verification(r['print'] as String, r['date'] as String));
+          .add(
+            Verification(
+              r['print'] as String,
+              (r['verified_at'] as String).substring(0, 10),
+              by: r['name'] as String? ?? who,
+              verifierId: who,
+            ),
+          );
     }
   }
 
@@ -134,7 +163,9 @@ class Edits extends ChangeNotifier {
         : const <Map<String, Object?>>[];
     if (rows.isEmpty || rows.first['text'] != e.shown) return false;
     if (!e.verified) return true;
-    return (_verified[_key(e.kind, e.editionId, e.place, e.part)] ?? const []).any((v) => v.print == e.print);
+    return (_verified[_key(e.kind, e.editionId, e.place, e.part)] ?? const []).any(
+      (v) => v.print == e.print && v.verifierId == e.verifier,
+    );
   }
 
   /// An own Quran passage has arrived when the database has its text (none, if removed)
@@ -211,7 +242,15 @@ class Edits extends ChangeNotifier {
     final e = _waiting[k];
     if (e != null) {
       return PassageState(
-        verified: e.verified ? Verification(e.print, e.updatedAt.substring(0, 10), waiting: true) : null,
+        verified: e.verified
+            ? Verification(
+                e.print,
+                e.updatedAt.substring(0, 10),
+                by: e.verifier == _verifier?.id ? _verifier!.name : e.verifier,
+                verifierId: e.verifier,
+                waiting: true,
+              )
+            : null,
         edited: e.changesText,
       );
     }

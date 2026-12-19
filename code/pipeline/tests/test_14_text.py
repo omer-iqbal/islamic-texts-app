@@ -198,17 +198,28 @@ class Run(unittest.TestCase):
 
     def test_seals(self):
         self.init()
-        row = {"edition_id": "en.a", "at": "1:1", "note": "", "print": "A publisher, 1990", "date": "2026-12-17",
-               "seal": t14.sha256("One[^1] line.")}
+        row = {"edition_id": "en.a", "at": "1:1", "note": "", "print": "A publisher, 1990", "verifier": "tester",
+               "verified_at": "2026-12-17T10:01:00Z", "seal": t14.sha256("One[^1] line.")}
         self.add_row("verified.csv", t14.VERIFIED_FIELDS, row)
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 1)               # the verifier is not in people.csv
+        self.assertIn("verifier 'tester' is not in people.csv", out)
+        self.add_row("people.csv", t14.PEOPLE_FIELDS, {"person_id": "tester", "name": "A Tester"})
         code, out = quiet(t14.run, self.db, self.root, self.reports)
         self.assertEqual(code, 0, out)
         con = sqlite3.connect(self.db)
         try:
             self.assertEqual(con.execute("SELECT * FROM verification").fetchall(),
-                             [("en.a", 1, 1, "", "A publisher, 1990", "2026-12-17")])
+                             [("en.a", 1, 1, "", "A publisher, 1990", "tester", "2026-12-17T10:01:00Z")])
+            self.assertEqual(con.execute("SELECT * FROM person").fetchall(), [("tester", "A Tester")])
         finally:
             con.close()
+        self.add_row("verified.csv", t14.VERIFIED_FIELDS, {**row, "verified_at": "2026-12-17"})
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 1)
+        self.assertIn("verified_at must be a UTC time", out)
+        rows, _ = t14.read_csv(self.root / "verified.csv", t14.VERIFIED_FIELDS)
+        t14.write_csv(self.root / "verified.csv", t14.VERIFIED_FIELDS, rows[:1])
         self.edit("en.a", 1, "One[^1] line.", "One[^1] line!")
         self.add_row("corrections.csv", t14.CORRECTIONS_FIELDS, {
             "edition_id": "en.a", "at": "1:1", "note": "", "date": "2026-12-17", "kind": "corrected",

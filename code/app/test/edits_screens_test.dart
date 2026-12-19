@@ -22,8 +22,10 @@ const tr = translationKind;
 Future<void> addVerification(Database db, List<(String, int, int, String, String)> rows) async {
   await db.execute(
     'CREATE TABLE IF NOT EXISTS verification (edition_id TEXT, surah_no INT, ayah_no INT, note_no TEXT, '
-    'print TEXT, date TEXT)',
+    'print TEXT, verifier TEXT, verified_at TEXT)',
   );
+  await db.execute('CREATE TABLE IF NOT EXISTS person (person_id TEXT PRIMARY KEY, name TEXT)');
+  await db.insert('person', {'person_id': 'tester', 'name': 'A Tester'}, conflictAlgorithm: ConflictAlgorithm.ignore);
   for (final (e, s, a, no, pr) in rows) {
     await db.insert('verification', {
       'edition_id': e,
@@ -31,7 +33,8 @@ Future<void> addVerification(Database db, List<(String, int, int, String, String
       'ayah_no': a,
       'note_no': no,
       'print': pr,
-      'date': '2026-12-01',
+      'verifier': 'tester',
+      'verified_at': '2026-12-01T09:30:00Z',
     });
   }
 }
@@ -69,6 +72,10 @@ void main() {
       expect(e.note('en.a1', 1, 2, '1', 'note of 1:2'), 'note of 1:2!');
       expect((e.state(tr, 'en.b', 1, 1).edited, e.state(tr, 'en.b', 1, 1).verified), (true, null));
       expect(e.state(tr, 'en.b', 2, 1).verified!.print, 'Print B');
+      expect(
+        (e.state(tr, 'en.b', 2, 1).verified!.by, e.state(tr, 'en.b', 2, 1).verified!.date),
+        ('A Tester', '2026-12-01'),
+      );
       final n = e.state(noteKind, 'en.a1', 1, 2, '1');
       expect((n.edited, n.verified!.waiting), (true, true));
       expect(e.state(tr, 'en.a1', 1, 1), same(PassageState.none));
@@ -83,13 +90,17 @@ void main() {
 
     test('at start, edits the app text now has are cleared, the others stay', () async {
       await addVerification(db, [('en.b', 2, 1, '', 'Print B')]);
+      await store.setVerifier(const Verifier('tester', 'A Tester'));
       await store.save(tr, 'en.b', '1:1', base: 'bee one', text: 'bee 1:1'); // the build has it
       await store.save(tr, 'en.b', '2:1', base: 'bee 2:1', text: null, verified: true, print: 'Print B'); // has it
       await store.save(tr, 'en.a2', '1:1', base: 'uno', text: null, verified: true, print: 'Print X'); // not yet
       await store.save(tr, 'en.a2', '1:2', base: 'due[^1]', text: 'due![^1]'); // not yet
+      await store.setVerifier(const Verifier('other', 'Another'));
+      await store.save(noteKind, 'en.b', '2:1', part: '1', base: 'n', text: null, verified: true, print: 'Print B');
+      await addVerification(db, [('en.b', 2, 1, '1', 'Print B')]); // by tester, not by other: not yet
       await Edits.open(db, store);
-      expect([for (final x in await store.waiting()) x.place], ['1:1', '1:2']);
-      expect((await store.waiting()).every((x) => x.editionId == 'en.a2'), isTrue);
+      expect([for (final x in await store.waiting()) x.place], ['1:1', '1:2', '2:1']);
+      expect([for (final x in await store.waiting()) x.editionId], ['en.a2', 'en.a2', 'en.b']);
     });
 
     test('each save copies the store for the computer; a failed copy is reported, not thrown', () async {
@@ -167,6 +178,26 @@ void main() {
       expect(icon.center.dy - header.top, lessThan(12));
     });
 
+    testWidgets('Settings shows who verifies; the name can change, the id cannot', (tester) async {
+      await tester.pumpWidget(await base.app(settings, const SettingsScreen()));
+      expect(find.byKey(const ValueKey('verifier_tile')), findsNothing, reason: 'no edits store');
+      Edits.current = await Edits.open(db, store);
+      await tester.pumpWidget(await base.app(settings, const SettingsScreen()));
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('verifier_tile')), 200);
+      expect(find.text('Asked at your first verification'), findsOneWidget);
+      await Edits.current.setVerifier(const Verifier('tester', 'A Tester'));
+      await tester.pump();
+      expect(find.text('A Tester (tester)'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('verifier_tile')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('verifier_id'))).enabled, isFalse);
+      await tester.enterText(find.byKey(const ValueKey('verifier_name')), 'A. Tester');
+      await tester.tap(find.byKey(const ValueKey('verifier_ok')));
+      await tester.pumpAndSettle();
+      expect(find.text('A. Tester (tester)'), findsOneWidget);
+      expect((await store.verifier())!.name, 'A. Tester');
+    });
+
     testWidgets('without an edits store there is no menu', (tester) async {
       settings.verseTranslations = ['en.b'];
       await pumpVerse(tester, 1, 1);
@@ -174,11 +205,20 @@ void main() {
       expect(find.text('Verified'), findsNothing);
     });
 
-    testWidgets('one tap verifies; the printed copy is asked once, then shown on the badge', (tester) async {
+    testWidgets('one tap verifies; who verifies and the printed copy are asked once, then shown on the badge', (
+      tester,
+    ) async {
       Edits.current = await Edits.open(db, store);
       settings.verseTranslations = ['en.b'];
       await pumpVerse(tester, 1, 1);
       await menu(tester, '${tr}_en.b_1:1_', 'Verified against the print');
+      // Who verifies: the id is suggested from the name.
+      await tester.enterText(find.byKey(const ValueKey('verifier_name')), 'Tester Person');
+      await tester.pump();
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('verifier_id'))).controller!.text, 'tester');
+      await tester.tap(find.byKey(const ValueKey('verifier_ok')));
+      await tester.pumpAndSettle();
+      expect((await store.verifier())!.name, 'Tester Person');
       await tester.enterText(find.byKey(const ValueKey('print_field')), 'Publisher B, 1999');
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
@@ -186,12 +226,14 @@ void main() {
       expect((await store.waiting()).single.print, 'Publisher B, 1999');
       await tester.tap(find.byKey(const ValueKey('verified_badge')));
       await tester.pump();
-      expect(find.textContaining('Verified against Publisher B, 1999'), findsOneWidget);
+      expect(find.textContaining('Verified by Tester Person against Publisher B, 1999'), findsOneWidget);
+      expect((await store.waiting()).single.verifier, 'tester');
       // The next ayah: no question, the same copy.
       await tester.pumpWidget(const SizedBox());
       await pumpVerse(tester, 2, 1);
       await menu(tester, '${tr}_en.b_2:1_', 'Verified against the print');
       expect(find.byKey(const ValueKey('print_field')), findsNothing);
+      expect(find.byKey(const ValueKey('verifier_name')), findsNothing);
       expect((await store.waiting()).map((e) => e.print).toSet(), {'Publisher B, 1999'});
       await menu(tester, '${tr}_en.b_2:1_', 'Not verified');
       expect((await store.waiting()).map((e) => e.place), ['1:1']);

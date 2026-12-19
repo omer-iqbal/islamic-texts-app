@@ -10,6 +10,7 @@ import 'label.dart';
 import 'markers.dart';
 import 'overlay.dart';
 import 'pieces.dart';
+import 'verifier.dart';
 
 /// What a file of data/text/ cannot hold, in words for the reader (null: nothing).
 /// The same rules as apply_edits.py's `fits`.
@@ -83,6 +84,8 @@ class _EditorScreenState extends State<EditorScreen> {
       setState(() => _problem = 'Name the printed copy you checked it against.');
       return;
     }
+    if (verified && !await ensureVerifier(context)) return;
+    if (!mounted) return;
     final edits = Edits.current;
     await edits.save(
       p.kind,

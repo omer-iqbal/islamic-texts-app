@@ -10,7 +10,9 @@ Files
     data/text/books.csv                         edition_id, format (plain | markdown)
     data/text/corrections.csv                   edition_id, at, note, date, kind (corrected | added),
                                                 import_sha256 (of the import's text when corrected)
-    data/text/verified.csv                      edition_id, at, note, print, date, seal
+    data/text/verified.csv                      edition_id, at, note, print, verifier, verified_at, seal:
+                                                one row per person, per print, per check
+    data/text/people.csv                        person_id, name: who verifies (verifier is a person_id)
     data/text/quran/<edition_id>/<NNN>.md       one surah
     data/text/own.csv                           edition_id, language, direction, name: the user's own
                                                 translations (no import: every passage is the user's)
@@ -20,8 +22,9 @@ Files
     data/text/status.csv                        edition_id, at, note, status (draft | needs_look |
                                                 complete), date: the state of each own passage
 
-Tables written: quran_translation_text and quran_commentary (notes) of these editions, and verification
-(one row per verification in verified.csv: the app's "Verified" badge and its printed copy).
+Tables written: quran_translation_text and quran_commentary (notes) of these editions, verification
+(one row per verification in verified.csv: the app's "Verified" badge, its printed copy, who and when)
+and person (people.csv).
 Own editions also get their edition and edition_name rows (source 'own'), their hadith
 translations go into hadith_translation(_text) as <edition>.<collection>, their hadith notes
 into hadith_translation_note, and status.csv into text_status.
@@ -71,12 +74,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.3"
+VERSION = "1.4"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format"]
 CORRECTIONS_FIELDS = ["edition_id", "at", "note", "date", "kind", "import_sha256"]
-VERIFIED_FIELDS = ["edition_id", "at", "note", "print", "date", "seal"]
+VERIFIED_FIELDS = ["edition_id", "at", "note", "print", "verifier", "verified_at", "seal"]
+PEOPLE_FIELDS = ["person_id", "name"]
+PERSON_ID = re.compile(r"[a-z][a-z0-9-]{0,31}")
+VERIFIED_AT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z")  # UTC, ISO 8601
 OWN_FIELDS = ["edition_id", "language", "direction", "name"]
 STATUS_FIELDS = ["edition_id", "at", "note", "status", "date"]
 STATUSES = ("draft", "needs_look", "complete")
@@ -103,7 +109,11 @@ VERIFICATION_TABLE = """CREATE TABLE verification (
     ayah_no    INTEGER NOT NULL,
     note_no    TEXT NOT NULL,       -- empty: the translation itself
     print      TEXT NOT NULL,       -- the printed copy it was checked against
-    date       TEXT NOT NULL)"""
+    verifier   TEXT NOT NULL,       -- person.person_id: who checked it
+    verified_at TEXT NOT NULL)      -- when, UTC, ISO 8601 ('2026-12-19T02:31:06Z')"""
+PERSON_TABLE = """CREATE TABLE person (
+    person_id TEXT PRIMARY KEY,         -- short and permanent: 'omer'
+    name      TEXT NOT NULL) WITHOUT ROWID"""
 VERIFICATION_INDEX = "CREATE INDEX verification_passage ON verification (edition_id, surah_no, ayah_no, note_no)"
 HEADING = re.compile(r"^## (\d+):(\d+)$")
 NOTE = re.compile(r"^\[\^([^\]\s]+)\]: (.*)$")
@@ -250,6 +260,7 @@ class Text:
     hadith: dict[HKey, str] = field(default_factory=dict)              # own hadith passages
     hadith_order: dict[str, list[HKey]] = field(default_factory=dict)  # per own edition, in file order
     status: dict[tuple[str, str, str], dict[str, str]] = field(default_factory=dict)
+    people: dict[str, str] = field(default_factory=dict)              # person_id -> name
 
 
 def read_text(root: Path) -> Text:
@@ -363,11 +374,26 @@ def read_text(root: Path) -> Text:
             errors.append(f"corrections.csv line {i}: listed twice")
         else:
             corrections[k] = r
+    people: dict[str, str] = {}
+    if (root / "people.csv").exists():
+        people_rows, e6 = read_csv(root / "people.csv", PEOPLE_FIELDS)
+        errors += e6
+        for i, r in enumerate(people_rows, 2):
+            if not PERSON_ID.fullmatch(r["person_id"]) or not r["name"].strip() or r["person_id"] in people:
+                errors.append(f"people.csv line {i}: needs a new person_id (a-z, 0-9, -) and a name")
+            people[r["person_id"]] = r["name"]
     verified: dict[Key, list[dict[str, str]]] = defaultdict(list)
     for i, r in enumerate(ver_rows, 2):
         k = key_of(r)
         if k is None:
             errors.append(f"verified.csv line {i}: bad address")
+        elif r["verifier"] not in people:
+            errors.append(f"verified.csv line {i}: verifier {r['verifier']!r} is not in people.csv")
+        elif not VERIFIED_AT.fullmatch(r["verified_at"]):
+            errors.append(f"verified.csv line {i}: verified_at must be a UTC time, 2026-12-19T02:31:06Z")
+        elif any(x["print"] == r["print"] and x["verifier"] == r["verifier"] and x["verified_at"] == r["verified_at"]
+                 for x in verified.get(k, [])):
+            errors.append(f"verified.csv line {i}: listed twice")
         elif k not in passages:
             errors.append(f"verified.csv line {i}: {k[0]} {k[1]}:{k[2]} {k[3]} is not in data/text/")
         elif r["seal"] != sha256(passages[k]):
@@ -375,7 +401,7 @@ def read_text(root: Path) -> Text:
         else:
             verified[k].append(r)
     return Text(books, passages, dict(order), corrections, dict(verified), files, errors,
-                own, hadith, dict(hadith_order), status)
+                own, hadith, dict(hadith_order), status, people)
 
 
 def write_text(root: Path, imp: dict[Key, str], editions: list[str]) -> int:
@@ -396,6 +422,7 @@ def write_text(root: Path, imp: dict[Key, str], editions: list[str]) -> int:
     write_csv(root / "books.csv", BOOKS_FIELDS, [{"edition_id": e, "format": "plain"} for e in editions])
     write_csv(root / "corrections.csv", CORRECTIONS_FIELDS, [])
     write_csv(root / "verified.csv", VERIFIED_FIELDS, [])
+    write_csv(root / "people.csv", PEOPLE_FIELDS, [])
     return n
 
 
@@ -531,7 +558,8 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
             else:
                 seq += 1
                 n_rows.append((eid, seq, None, *span[(s, a)], "note", no, text.passages[k]))
-    v_rows = [(e, s, a, no, r["print"], r["date"]) for (e, s, a, no), rs in text.verified.items() for r in rs]
+    v_rows = [(e, s, a, no, r["print"], r["verifier"], r["verified_at"])
+              for (e, s, a, no), rs in text.verified.items() for r in rs]
     cols = [r[1] for r in con.execute("PRAGMA table_info(edition)")]
     def edition_row(eid: str) -> tuple:
         o = text.own[eid]
@@ -560,7 +588,10 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
         con.execute("DROP TABLE IF EXISTS verification")
         con.execute(VERIFICATION_TABLE)
         con.execute(VERIFICATION_INDEX)
-        con.executemany("INSERT INTO verification VALUES (?,?,?,?,?,?)", v_rows)
+        con.executemany("INSERT INTO verification VALUES (?,?,?,?,?,?,?)", v_rows)
+        con.execute("DROP TABLE IF EXISTS person")
+        con.execute(PERSON_TABLE)
+        con.executemany("INSERT INTO person VALUES (?,?)", sorted(text.people.items()))
         con.execute(f"DELETE FROM quran_translation_text WHERE edition_id IN ({marks})", eds)
         con.execute(f"DELETE FROM quran_commentary WHERE kind = 'note' AND edition_id IN ({marks})", eds)
         if own:
@@ -591,9 +622,11 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
         if root.resolve().is_relative_to(common.PROJECT_ROOT) and con.execute(
                 "SELECT count(*) FROM sqlite_master WHERE name = 'provenance'").fetchone()[0]:
             common.record_provenance(con, ["text.quran_translation_text", "text.quran_commentary", "verification",
-                                           "text_status", "text.hadith_translation", "hadith_translation_note"],
+                                           "person", "text_status", "text.hadith_translation",
+                                           "hadith_translation_note"],
                                      [f for f in (root / "books.csv", root / "corrections.csv", root / "verified.csv",
-                                                  root / "own.csv", root / "status.csv") if f.exists()],
+                                                  root / "people.csv", root / "own.csv", root / "status.csv")
+                                      if f.exists()],
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
             con.execute("DELETE FROM provenance WHERE table_name IN ('text.translation_text', 'text.commentary')")
     return len(t_rows) + len(n_rows) + len(v_rows) + len(h_text) + len(h_notes) + len(s_rows)
@@ -602,9 +635,11 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
 def prove(con: sqlite3.Connection, text: Text) -> list[str]:
     """The database read back equals data/text/, character for character."""
     back = read_import(con, [*text.books, *text.own])
-    want = sorted((*k, r["print"], r["date"]) for k, rs in text.verified.items() for r in rs)
+    want = sorted((*k, r["print"], r["verifier"], r["verified_at"]) for k, rs in text.verified.items() for r in rs)
     if sorted(con.execute("SELECT * FROM verification")) != want:
         return ["read back from the database, the verification table differs from verified.csv"]
+    if sorted(con.execute("SELECT * FROM person")) != sorted(text.people.items()):
+        return ["read back from the database, the person table differs from people.csv"]
     want_s = sorted((e, at, no, r["status"], r["date"]) for (e, at, no), r in text.status.items())
     if (sorted(con.execute("SELECT * FROM text_status")) if has_table(con, "text_status") else []) != want_s:
         return ["read back from the database, text_status differs from status.csv"]
