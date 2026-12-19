@@ -6,8 +6,12 @@ technical record; if the two differ, the Doc and the user's comments win.
 
 ## Every text is a record with a key (option 2)
 
-- Each ayah's translation, each note and each piece of commentary is its own record with a key, in its
-  own table. Nothing is stored as a whole book or page to be rendered as it stands.
+- Each ayah's translation, each note and each commentary on an ayah or a hadith is its own record with a
+  key, in its own table. Nothing is stored as a whole book or page to be rendered as it stands.
+- **A record is complete** (the user, 2026-12-19). A commentary is never cut into several rows to be
+  joined back (`seq`/`parent_seq`, kinds such as question or digression): what is inside a record, a word
+  explained or a phrase quoted, is marked up in its text. `quran_commentary.parent_seq` and `kind` are
+  unused (all 17,696 rows are notes, none with a parent).
 - **No `passage` table.** The 2026-12-18 plan in `reviewed-edits.md` ("one marked-up text per book",
   `passage`, `link`, `<include>`, `<page>`, `<section>`) is dropped or waits for page views.
 - **A heading in a `data/text/` file is the record's key,** never text. Nothing displays a file whole.

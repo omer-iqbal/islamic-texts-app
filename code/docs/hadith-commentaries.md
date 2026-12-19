@@ -2,8 +2,9 @@
 
 **Status:** phase 1 proposed (Claude Doc below); every copy downloaded and validated
 2026-12-18, see "Downloaded and validated"; every quoted phrase placed and the copies to import
-shortlisted 2026-12-19, see "Every quoted phrase placed" and "Shortlist"; nothing imported (the user
-is still settling the markup and the schema). Phase 1 was sent for review in the Claude Doc
+shortlisted 2026-12-19, see "Every quoted phrase placed" and "Shortlist"; every record of the
+shortlisted copies linked to our hadith 2026-12-19, see "Each record linked". The schema is settled
+(2026-12-19): one complete record per hadith, see "Storage". Nothing imported. Phase 1 was sent for review in the Claude Doc
 https://claude.ai/artifact/15FeAevRNsPX8kMHcPEsE8. Nothing is imported or built. The Doc has the plan in the user's
 terms and the questions; this file adds the measurements and the technical
 design. If the two differ, the Doc and the user's comments win.
@@ -159,12 +160,14 @@ copies in about 10 minutes. It writes nothing that the app reads:
   confirmed, or at least 100 and 20 times its control (short glosses quote too little to
   confirm every number). A number shared by far-apart hadith (Malik's) is read as the group
   nearest the previous context.
-- **Pieces:** every "qawluhu" (also *wa-qawluhu*, *qawluha*, *qawluhum*), and every bracket.
+- **Quoted phrases:** after every "qawluhu" (also *wa-qawluhu*, *qawluha*, *qawluhum*), and
+  inside every bracket. (The CSV calls each one a "piece"; it is only a place in the text, not a
+  record: see "Storage".)
 - **Lookup:** the words after "qawluhu" (up to 15) or inside the bracket, in our text of the
   context hadith and the 5 hadith either side: the longest run of them from the first, letters
   only, honorifics left out, the first word allowed a leading *wa-*/*fa-*, *ibn* with or
   without its alef. A leading *bab*, *ta'ala* or the abbreviated honorific is skipped.
-- **Anchors** (the `anchor_by` of the storage proposal):
+- **Anchors** (kept in the placement files; the pipeline's, not the app's):
   - *phrase*: 2 words or more at one place; *order*: at several places, the first after the
     last phrase placed;
   - *one word*: only the first word, found once in the context hadith;
@@ -221,9 +224,8 @@ Copy numbers are the dataset's book ids. Every copy is in `hadith-commentaries-p
     (3,576 against 3,851): Tirmidhi's hadith are short and their chains repeat. Its 882 hadith
     reached only through a neighbour count as nothing until a stricter test (for example 4 words
     or more, or the matn only) does better than its control.
-  The report has these per copy ("On a neighbour"). The importer should keep the neighbour
-  placements apart (`anchor_by` = `phrase` on a neighbour is a weaker claim than on the hadith
-  itself).
+  The report has these per copy ("On a neighbour"). A phrase placed on a neighbour is a weaker
+  claim than one on the hadith itself; how it is marked is decided with the markup samples.
 - **Fath al-Bari explains every hadith** it prints. 5,379 hadith have a phrase placed on them,
   1,995 more are printed with no phrase of their own (Ibn Hajar explains a repeated hadith where
   it first occurs; whether these are the repeats is not yet checked), and 6 have nothing. 6,311 comments are on a chapter heading.
@@ -290,6 +292,82 @@ schema.
   al-Bari* (al-Kashmiri's lectures, written up by a student who lived later). Any of them can be
   added: every copy is downloaded and placed.
 
+## Each record linked to our hadith (2026-12-19)
+
+The user's rule (2026-12-19): the commentary's text of a hadith may differ from ours, as long as
+the numbering is consistent and there is assurance that the commentary is about the same hadith.
+Both texts are shown, for now, so the user can verify them against the prints. Works with no
+numbering of ours are linked by text, and numbers with nothing quoted between confirmed records are
+linked too; the user verifies all of them.
+
+`code/pipeline/hc_link.py` (count-only, after `hc_check.py`; about 3 minutes for the 24 shortlisted
+copies) writes:
+
+- `output/hadith_commentaries/links/<copy>.csv`: one row per record, with Shamela's `page_id`, the
+  print's volume and page (for checking against the print), the number as printed, our keys, the
+  outcome and its evidence (share of the hadith's 5-word sequences in the record, phrases found in
+  it, and the best other hadith with its share and phrases). No text.
+- `output/reports/hadith-commentaries-links.{md,json}`: the counts for each copy.
+
+### How
+
+- **Records start at the copy's numbers,** in the numbering `hc_check.py` confirmed for it (the
+  longest in-order run). An Abd al-Baqi number for Muslim names the group of our hadith nearest
+  the previous record.
+- **The print's layout:** where the print sets a hadith's text just before its number, the record
+  starts at the text (the Fath 161 times; Ibn Raslan, *Badhl* and *Fath al-Wadud* put most numbers
+  after the text). A hadith printed in full that no number reaches starts a record of its own
+  (linked *by text*). Text right after a number, before that number's own hadith, counts against
+  the number.
+- **Evidence in each record:** the share of the hadith's 5-word sequences found in it (0.5 or more:
+  printed), and the quoted phrases found in it (`hc_place.py`'s lookup). The text *agrees* when the
+  hadith is printed, or when at least 2 phrases are found in it, one of 3 words or more.
+- **Outcomes:** *number and text*; *between confirmed* (the number alone, the records before and
+  after it number and text); *number only*; *by text* (no number of ours); *conflict* (the number
+  names one hadith, the record's text is another's); *weak* (a printed hadith whose record holds
+  too little of it).
+- **Control:** each record is tested against the hadith 37 places later. The printed-text test
+  agrees by chance in 0.2% of records or fewer in every copy. The phrase test is weaker where the
+  hadith are short and formulaic: *Tuhfat al-Ahwadhi* 10.1%, al-Zurqani 8.0%, *Irshad* 5.0%,
+  *al-Muntaqa* 4.5%, Ibn Raslan 3.7%, *Badhl* 2.4%, all others 1.1% or less. Al-Zurqani and
+  *Irshad* rest on the printed text (1,778 and 7,317 records); *Tuhfa* rests on phrases (2,126
+  records), always together with its number.
+
+### Results for the first tier, and al-Zurqani
+
+| Work | Records | Number and text | Between confirmed | Number only | By text | Conflict | Weak | Hadith linked | Unlinked |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| *Fath al-Bari* | 7,361 | 7,173 | 9 | 0 | 160 | 4 | 15 | 7,342 of 7,380 | 19 |
+| *al-Minhaj* | 2,180 | 952 | 215 | 802 | 82 | 64 | 65 | 3,875 of 6,355 | 2,315 |
+| *al-Istidhkar* | 1,648 | | | | 1,425 | 0 | 223 | 1,425 of 1,826 | 178 |
+| *Awn al-Ma'bud* | 4,213 | 2,884 | 518 | 680 | 9 | 105 | 17 | 4,091 of 5,274 | 1,061 |
+| *Tuhfat al-Ahwadhi* | 2,327 | 2,112 | 104 | 20 | 22 | 53 | 16 | 2,258 of 3,937 | 1,610 |
+| al-Suyuti on al-Nasa'i | 922 | 50 | 3 | 867 | 0 | 2 | 0 | 920 of 5,757 | 4,835 |
+| al-Sindi on al-Nasa'i | 2,168 | 92 | 1 | 2,054 | 0 | 21 | 0 | 2,147 of 5,757 | 3,589 |
+| al-Sindi on Ibn Majah | 4,340 | 4,312 | 27 | 0 | 1 | 0 | 0 | 4,340 of 4,341 | 1 |
+| al-Zurqani | 1,810 | | | | 1,801 | 0 | 9 | 1,801 of 1,826 | 16 |
+
+Hadith counts give each hadith its best record; a record on an Abd al-Baqi number counts every
+hadith of its group. Every shortlisted copy is in `hadith-commentaries-links.md`.
+
+**What this shows:**
+
+- **The Fath and al-Sindi on Ibn Majah link almost completely,** nearly all by number and printed
+  text together. The Fath's 4 conflicts are real differences of order for the user to look at in
+  the print: numbers 3633 and 3634 (vol. 6, p. 629) carry each other's text; 7558 (vol. 13, p. 528) holds
+  all of 7557's text and a third of its own; 4291 (vol. 8, p. 18) holds a fifth of its own text
+  and quotes phrases of 4290.
+- **The glosses without the hadith text link mostly by number alone.** Al-Suyuti and al-Sindi on
+  al-Nasa'i quote too little to confirm a record (867 and 2,054 *number only*). They are printed
+  with the Sunan in our own print of it, so their numbers are the print's; the user's verification
+  is the check.
+- ***al-Minhaj*, *Awn* and *Tuhfa*** link 61%, 78% and 57% of the hadith. The rest are the hadith
+  they pass over or explain under a neighbour's number, as the placement found. Their conflicts (64,
+  105 and 53 records) are listed in their CSVs, to verify first.
+- **The Muwatta:** al-Zurqani links 1,801 of 1,826 by its printed text; *al-Istidhkar* 1,425.
+- **In the second tier,** *Badhl al-Majhud* has 500 conflicts, not yet looked at. To do before it
+  is imported.
+
 ## In short
 
 - **Import first:** Ibn Hajar's *Fath al-Bari* (Bukhari), then al-Nawawi's
@@ -299,8 +377,8 @@ schema.
 - **Matching works.** 68% of the Fath's comments open with a phrase that is
   found at exactly one place in our text of that hadith. The same test against
   an unrelated hadith gives 3%.
-- **Storage:** a table `hadith_commentary` with the design of `commentary`,
-  in a database file of its own.
+- **Storage:** one complete record per hadith in `data/text/`, copied into a table
+  `hadith_commentary`, in a database file of its own (see "Storage").
 
 ## Digital sources
 
@@ -465,8 +543,8 @@ The counts are for the comments under a numbered hadith, cut at each "qawluhu".
 - **Order in a chapter:** the Fath prints the heading, then the chapter's hadith,
   then its comment on the heading, then the phrases (3,486 of 3,915 chapters). Hadith with no number of their own in the comments are
   explained inside their neighbour's.
-- **Digressions** carry no mark. The long pieces (57 in the Fath over 1,000
-  words) are where most of them will be. Marking them is later curation.
+- **Digressions** carry no mark. They stay inside their record (57 of the Fath's comments are
+  over 1,000 words); marking them would be markup, decided later.
 
 ## Ranking and recommendation
 
@@ -491,73 +569,83 @@ The order is my judgement and the user's to change.
 the two Sahihs, use our numbers, are vowelled, and quote in the same way, so
 one parser serves both.
 
-## Storage (proposal)
+## Storage: one complete record per hadith (decided by the user 2026-12-19)
 
-`edition` and `edition_name` already have the kind `commentary`; each work is one
-edition. The comments go in a new table, with the columns of `commentary` where
-they mean the same:
+The user's decision (2026-12-19): **the record in `data/text/` is the complete record.** A
+commentary is not cut into pieces kept as rows (`seq`, `parent_seq`, kinds such as question or
+digression) and joined back together; what is inside a record (the hadith as printed, a quoted
+phrase, a word explained) is marked up in its text. The proposal of 2026-12-16 here (pieces,
+`parent_seq`, `anchor_by` per piece, a proof that joined pieces give each page back, the printed
+hadith hidden) is withdrawn.
+
+**A record** is everything the commentary says about one thing, in the print's words and order:
+
+- one hadith: the hadith as the commentary prints it, then the comment on it;
+- one chapter heading, one book (kitab), or the work's opening.
+
+It runs from where the print starts on that thing to where it starts on the next. The linking
+("Each record linked") finds those places. Where the print interleaves (the Fath often prints a
+hadith, then its comment on the chapter heading, then the hadith's comment), the comment on the
+heading is the chapter's record; how such a record is cut is shown to the user with samples first.
+
+**Files** go in `data/text/hadith/<edition>/<book>.md`, one per book of the collection, under git
+like the translations (each file far under GitHub's 100 MB). Headings are the keys:
+
+| Heading | Key |
+|---|---|
+| `## 52` | `bukhari:52:fathalbari-salafiyya-1380` |
+| `## 120-123` | one record on several of our hadith (an Abd al-Baqi number in Muslim) |
+| `## bab:12` | the chapter, by `hadith_chapter.chapter_no` |
+| `## kitab:3` | the book, by `hadith_book.book_no` |
+| `## intro` | the work's opening |
+
+- **The number the copy prints** stays in its text; the heading is our key, and the link says how
+  the two were matched.
+- **Markup inside a record,** each kind only after the user has seen counts and samples
+  (CLAUDE.md). It wraps printed words only, and with it removed the record equals the copy's text
+  character for character (`14_text.py` proves it):
+  - the hadith as the commentary prints it, for example `<hadith>...</hadith>`; the text Shamela
+    added to *Irshad al-Sari* marked as Shamela's;
+  - a quoted phrase found in our hadith, with the positions `hc_place.py` found, in the way `<w n>`
+    names Arabic words (the tag's name is settled with the samples).
+- **Kept out:** the modern editors' footnotes (their own edition later, if wanted).
+- **Vowels** are stored as Shamela has them; a display setting hides them.
+
+### Tables
 
 ```
-hadith_commentary (edition_id, seq, parent_seq, kind, note_no,
-                   hadith_key, last_hadith_key, first_position, last_position,
-                   collection, book_no, chapter_no,
-                   anchor_by, phrase_end, text, vol, page)
-                   PK (edition_id, seq)
-                   INDEX (hadith_key, edition_id), (collection, chapter_no)
+hadith_commentary (
+  edition_id      TEXT  -- 'fathalbari-salafiyya-1380' (an edition of kind commentary)
+  collection      TEXT
+  place           TEXT  -- the heading: '52', '120-123', 'bab:12', 'kitab:3', 'intro'
+  hadith_key      TEXT  -- a hadith record: the hadith ('bukhari:52'), or the first of several
+  last_hadith_key TEXT  -- the last, when one record is about several; else NULL
+  number          TEXT  -- the number the copy prints, as printed; NULL if none
+  linked_by       TEXT  -- number_text | number_neighbours | number | text ("Each record linked")
+  text            TEXT  -- the whole record, with its markup
+  PRIMARY KEY (edition_id, collection, place))
+INDEX (hadith_key, edition_id)
 ```
 
-This is the table the reviewed-edits plan needs for the user's own hadith notes
-(`reviewed-edits.md`, phase 4), with more columns. Whichever is built first
-creates it; the other uses it.
+One row per record; nothing is joined to make a record. `quran_commentary` keeps its columns
+for now, but `parent_seq` and `kind` are unused: its 17,696 rows are all translators' notes with
+no parent.
 
-| Column | Meaning |
-|---|---|
-| `seq`, `parent_seq` | As in `commentary`: the author's order, and nesting |
-| `kind` | `commentary`'s kinds, plus `hadith_text`: the hadith as the commentary prints it |
-| `hadith_key`, `last_hadith_key` | The hadith; `last_hadith_key` only for a range |
-| `first_position`, `last_position` | The words (`hadith_word.position`); empty for the hadith as a whole |
-| `collection`, `book_no`, `chapter_no` | Set for a comment on a book or chapter heading |
-| `anchor_by` | How the place was found: `number`, `phrase`, `order` (several places, chosen by order), `content`, `hand` |
-| `phrase_end` | How many characters at the start of `text` are "qawluhu" and the phrase, so the app can set them in bold without changing the text |
-| `vol`, `page` | The print's page, for citing |
+### Verification: `hadith_verification`
 
-### What each piece is anchored to
+`verification` is keyed by surah, ayah and note, as the user asked. Hadith records are keyed by
+collection and place, so one table for both would leave half its key empty on every row. The
+user's answer (2026-12-19): a separate table if one would be overloaded. So the hadith side gets
+its own, of the same shape:
 
-| Piece | Anchor |
-|---|---|
-| Phrase found at one place | Those words |
-| Phrase found at several places | The next one in reading order, `anchor_by = 'order'`; if none follows, the hadith |
-| Phrase not found, or no phrase | The hadith as a whole |
-| On a narrator, quoted by name | The name, in the isnad |
-| On a chapter heading | The chapter |
-| A book's introduction | The book |
-| On several hadith together | The range of hadith |
-| Digression, question, side point | None: it belongs to its parent |
-| Introduction to the work (*Hady al-Sari*) | None, at the top level |
+```
+hadith_verification (edition_id, collection, place, print, verifier, verified_at)
+```
 
-Example, a chapter of the Fath:
-
-| seq | parent | Anchor | kind |
-|---|---|---|---|
-| 1 | none | hadith 8 | hadith_text (hidden) |
-| 2 | none | chapter | explanation of the heading |
-| 3 | none | hadith 8 | explanation |
-| 4 | 3 | hadith 8, words 5-7 | explanation of a phrase in the isnad |
-| 5 | 3 | hadith 8, words 14-16 | explanation of a phrase in the matn |
-| 6 | 5 | none | digression |
-
-### The text stays the source's
-
-- **Proof:** for every page, the pieces joined in order must equal the source's
-  text, character for character. The script stops if they do not.
-- **Nothing is dropped.** The hadith text printed inside the Fath (7,163 paragraphs,
-  415,480 words, 11% of the copy) is stored and hidden, because our own text is already
-  on the screen. Numbers and text added by Shamela are stored too, and recorded
-  as not the print's.
-- **Not imported:** modern editors' footnotes (10,997 words in the Fath). They are not
-  the author's text.
-- **Hand corrections** of anchors go in
-  `data/overrides/hadith_commentary_anchors.csv`. They never touch the text.
+It serves the hadith commentaries and the hadith translations, which have no verification today.
+`data/text/verified.csv` keeps one row per check, as now; `14_text.py` writes a hadith edition's
+rows to this table. **Verifying a commentary record also checks its link:** the user compares the
+record's number and printed hadith with the print, and our hadith shown beside it.
 
 ### Size
 
@@ -569,34 +657,49 @@ Compression is decided on the phone's measurements in phase 2.
 
 ## In the app
 
-- **Hadith screen:** under the translations, a Commentary section with one row
-  for each work. It opens the comments in the author's order: the chapter's
-  first, then the hadith's, each phrase in bold.
-- **Word screen:** for a hadith word, the comments whose words include it, in
-  full if short and folded if long.
-- **No markers in the hadith.** In hadith with a Fath comment, 21% of the words are
-  explained, too many for raised numbers like the Quran notes'.
-- **Settings:** which commentaries to show, as for translations.
+- **Hadith screen:** under the translations, a Commentary section with one row for each work.
+  Opening it shows, for now, both texts, so the user can check them against the prints (the
+  user's comment in the Doc: the commentary's hadith folded, behind a setting):
+  - our hadith, as on the screen now;
+  - **"As printed in [edition]",** folded: the record's own text of the hadith, in full, with the words
+    that differ from ours marked (computed on screen; the stored text is untouched). Where our
+    copy does not print the hadith (*Minhaj*, *Awn*, *Tuhfa*, the Nasa'i glosses), the phrases
+    the commentator quotes, at their places in our text. *Irshad al-Sari*'s text is labelled as
+    Shamela's;
+  - **the link:** "No. 52 in the print: number and text agree", "number; the records before and
+    after agree", "number only", or "by text: the print has no number of ours";
+  - the commentary, with the quoted phrases in bold (from the markup).
+- **Word screen:** for a hadith word, the comments whose quoted phrase includes it.
+- **No markers in the hadith.** In hadith with a Fath comment, 21% of the words are explained, too
+  many for raised numbers like the Quran notes'.
+- **Settings:** which commentaries to show, as for translations; "Turn on diacritics (provided by
+  Shamela)"; "Show the hadith from the commentary as well" (the user's wording, 2026-12-19).
 
-## Phase 2 (after the go-ahead)
+## Phase 2 (after the user's go-ahead to import)
 
-1. Copy the two works from Shamela 4 into `data/raw/hadith/commentaries/`, with
-   checksums. Compare a random sample of 50 pages with shamela.ws.
-2. `h03_hadith_commentaries.py`: pages in `page_id` order, cut into pieces, anchor.
-   The Fath's comment numbers come from OpenITI: 5,032 of its 5,045 comments were placed
-   in the Shamela 4 text, 5,024 of them in one unbroken order.
-3. Report (counts only): pieces by kind and `anchor_by`, hadith and chapters
-   reached, and the joined-text proof. A fixed sample of keys and positions to
-   check by hand.
-4. `app_bundle.py`, the two screens, tests, gate, phone check.
+1. Cut each shortlisted copy into records at the linked places; write
+   `data/text/hadith/<edition>/`; prove that each record, its markup removed, equals the copy's text
+   (pages in `page_id` order). Samples of the cuts to the user first.
+2. Markup, one kind at a time with counts and samples: the printed hadith, the quoted phrases.
+3. `14_text.py`: read the hadith files, write `hadith_commentary` and `hadith_verification`.
+   `app_bundle.py`: the commentaries in their own database file (size decided on the phone).
+4. The Hadith screen and the Word screen, tests, the gate, the phone.
 
 ## Questions for the user
 
-1. Start with *Fath al-Bari* and *al-Minhaj*?
-2. Show Shamela's vowels, or hide them?
-3. Store the hadith text printed inside the commentary, but hide it?
-4. Is the table right, shared with your own hadith notes?
-5. Comments in a section under the hadith and on the Word screen, with no marks
-   in the hadith itself?
-6. Comments whose phrase is not found: show them on the whole hadith, without
-   a review by hand first?
+Answered 2026-12-19:
+
+- **The hadith printed inside a commentary:** stored, and shown beside ours for now (not hidden).
+- **Records:** one complete record per hadith; markup inside it, no pieces, no `parent_seq`.
+- **Works with no numbering of ours** (the Muwatta works): linked by their printed text; the user
+  verifies.
+- **A number with nothing quoted, between confirmed records:** linked; the user verifies.
+- **Verification:** a separate table if one would be overloaded: `hadith_verification`.
+- (2026-12-18) **Shamela's vowels:** stored, and a setting hides them.
+
+Open:
+
+1. The Muwatta's first work: *al-Istidhkar* (standing) or al-Zurqani (fit); see "Shortlist".
+2. The go-ahead to import, starting with the cuts and markup samples of phase 2.
+3. `quran_commentary`'s unused `parent_seq` and `kind`: drop them (shared files: `quran_schema.py`,
+   13, `app_bundle.py`)?

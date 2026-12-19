@@ -107,6 +107,11 @@ user one by one.
 
 ## The text: one marked-up text per book (proposed)
 
+> **Superseded 2026-12-19** by `word-matching.md`: every text is a record with a key, in its own
+> table; no `passage` or `link` table; a commentary on an ayah or a hadith is one complete record,
+> never pieces joined back. The markup tags, keys, editions and proof below still hold where
+> `word-matching.md` keeps them.
+
 Worked out with the user on 2026-12-16; waiting for their review. Each book is kept
 as **one** text with markup in `data/text/`. The printed text and all lookup tables
 are derived from it.

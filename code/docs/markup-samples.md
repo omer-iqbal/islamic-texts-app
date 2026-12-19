@@ -1,5 +1,10 @@
 # Markup samples (2026-12-18)
 
+> **2026-12-19:** `<page>`, `<section>` and includes wait for page views, and a book is no
+> longer one text rendered whole (`word-matching.md`). Each heading below is a complete record;
+> sample 2's sections would be markup inside its one record for hadith 1, not separate rows. The
+> hadith commentary records are described in `hadith-commentaries.md` ("Storage").
+
 Two samples of how a book is written in `data/text/`, following the decisions in
 `reviewed-edits.md` ("The markup" and "Keys, editions and pages"). They show the structure only:
 every `«...»` stands for the printed words, which are left out. Page numbers and the references
