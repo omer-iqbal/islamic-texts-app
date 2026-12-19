@@ -1,0 +1,403 @@
+# Classical Arabic dictionaries: sources (2026-12-19)
+
+**Status:** research and raw downloads only. Nothing is imported, linked or built. Import,
+linking by root from the Word screen (as Lane and Salmone), and the schema are decided later
+with the user. Public-domain notes are research facts, not advice. Sent for comments as the
+Claude Doc https://claude.ai/artifact/9QwE1QSMJ3NF77pYez315L; if the two differ, the Doc and
+the user's comments win.
+
+All figures were counted on 2026-12-19 with count-only scripts (counts, keys, Buckwalter). No
+source text was printed. The scripts are scratch tools, not pipeline code; what they measured is
+recorded here.
+
+## Summary
+
+- **Lisan al-'Arab is downloaded:** Shamela 4's copy and all four OpenITI versions. The best copy
+  is **Shamela 4 book 1462** (= Shamela 1687). It is the Dar Sadir edition, Beirut, 3rd printing,
+  1414 AH, 15 volumes. It is fully vowelled, keeps the print's volume and page numbers, and keeps
+  the editors' footnotes in a separate field.
+- **Its entries can be split by root.** OpenITI's version of the same digitisation has every
+  root tagged (9,155 entries). Shamela 4's text has the bare root and a colon at the start of
+  each entry (about 8,900 found by a simple rule). Together they match:
+  - Quran: **99.0% of our Quran roots (99.8% of words)**;
+  - hadith: **96.8% of our hadith roots (99.8% of words)**.
+- **Quotations are not marked in Lisan.** Quran, hadith and poetry are recognisable by their
+  introductions and their layout, and the Quran by matching our Quran text. They can be marked,
+  not replaced.
+- **13 more works are downloaded** for later, each from Shamela 4 and every OpenITI version:
+  Taj al-'Arus, Kitab al-'Ayn, al-Sihah, Maqayis al-Lugha, al-Mufradat, al-Qamus al-Muhit,
+  al-Misbah al-Munir, al-Nihaya, Tahdhib al-Lugha, al-Muhkam, Asas al-Balagha, Mukhtar
+  al-Sihah, 'Umdat al-Huffaz. In all: 70 copies, 645 MB.
+- **After Lisan, bring in two small works, one for each text, then two large ones:**
+  1. *al-Mufradat* (Quran vocabulary): every Quran quote carries its [surah/ayah] reference.
+  2. *al-Nihaya* (hadith vocabulary): every hadith quote is marked.
+  3. *Maqayis* (the root's core meanings).
+  4. *Taj al-'Arus*: the largest, and Lane's main source.
+
+  The ranking and reasons are below.
+
+## Where the copies come from
+
+**Shamela 4, via Hugging Face**
+- Dataset `AuthenticIlm/Shamela4_Full_DB`, revision `07554bee488a12955dd5231d08487ae7ce767d1e`:
+  the same export, and the same revision, as the hadith commentaries.
+- Each book is a folder:
+  - `pages.jsonl`: one row per printed page, with `part` (volume), `page_num`, `body` and
+    `footnotes`;
+  - `toc.jsonl`: Shamela's table of contents;
+  - `book_metadata.json`: the print card (`betaka_text`: editor, publisher, printing,
+    volumes) and "numbering matches the print";
+  - `manifest.json`.
+- Shelf 30 is "gharib and dictionaries" (135 books). *al-Mufradat* is on shelf 04 and
+  *'Umdat al-Huffaz* on shelf 03.
+- **The text keeps Shamela's vowel marks.** This is the copy to use for the text.
+
+**OpenITI**
+- The text comes from the same digital libraries: Shamela, JK (al-Jami' al-Kabir), Shia
+  (shiaonlinelibrary), Masaha, ShamAY.
+- **OpenITI strips every vowel mark** (vowel ratio 0.000 in all 46 versions).
+- What it adds is review work:
+  - the `.yml` files name the print and note the reviewer's checks;
+  - some versions tag each entry (`### $`, `### |`).
+- Each repository is pinned to its commit (`manifest.json`).
+
+**Other datasets: nothing better** (searched 2026-12-19). No open dataset gives a classical
+dictionary already split into entries, with vowels, from a known print. The candidates:
+
+| Resource | What it is | Why not the base |
+|---|---|---|
+| Hugging Face `mysamai/m3ajim` | 40 dictionaries (Lisan, Qamus, Maqayis, Sihah, Jamhara and modern ones), one row per root; a word index for Lisan (9,343 roots) | Source not named (probably scraped from maajim.com), edition unknown, CC BY-NC. Useful as a **check list** of Lisan's roots |
+| Hugging Face `MohamedRashad/arabic-roots` | 56,606 rows from 9 books, scraped from arabiclexicon.hawramani.com | Second-hand, partial |
+| arabiclexicon.hawramani.com | 47 dictionaries by root, Taj and Nihaya included | No download or API; source edition not stated |
+| ejtaal Mawrid Reader (GitHub `ejtaal/mr`) | Root-to-page indexes of print scans: Lisan, Maqayis, 'Ayn, Misbah, Mufradat, Asas, 'Umdat al-Huffaz | Gives print pages for each root, but which edition is not stated. A possible check of our page numbers |
+| SourceForge "Arabic Roots and Derivatives" | Taj al-'Arus roots with their derived words, no definitions (CC BY-SA 3.0) | Word list only |
+| St Andrews `lisan345` | Every 3-, 4- and 5-letter root of Lisan | Root list only; another check list |
+| archive.org scans | Lisan (Bulaq 20 vols; Dar Sadir 15 vols, 2.4 GB), Taj (Kuwait 40 vols, 8.7 GB), Sihah ('Attar), Maqayis, Mufradat | Images, for checking against the print later |
+
+No paper was found on splitting Lisan into entries, or on finding its Quran, hadith and poetry
+quotations.
+
+## Lisan al-'Arab (Ibn Manzur, d. 711)
+
+### Print editions
+
+| Edition | Facts | Standing |
+|---|---|---|
+| Bulaq (al-Matba'a al-Amiriyya), 1300–1307 AH, 20 vols | The first printing, in the author's order | The edition scholars cite. Its misprints were listed by Ahmad Taymur (*Tashih Lisan al-'Arab*) |
+| **Dar Sadir, Beirut, 1955–56, 15 vols** (3rd printing 1414/1993–94) | Newly typeset from Bulaq, in the author's order; adds notes by al-Yaziji "and a group of linguists" | The common reading copy. **Our base: Shamela, OpenITI JK and Shia all follow it** |
+| Dar al-Ma'arif, Cairo, 6 vols, ed. 'Abd Allah 'Ali al-Kabir et al. | **Rearranged by first radical** | Well regarded, but not the author's order |
+| Dar Ihya' al-Turath, Beirut, 18 vols | Rearranged by first radical | Not needed |
+
+### The copies downloaded (`data/raw/dictionaries/lisan/`)
+
+| Copy | Edition | Pages | Vowels | Entries | Notes |
+|---|---|---|---|---|---|
+| **shamela4/1462** (Shamela 1687) | Dar Sadir, 3rd printing 1414, 15 vols | 8,101 rows, 8,097 with a page number, volume = `part` | **Yes** (65 marks per 100 letters) | Root + colon at the start of an entry; Shamela's table of contents has the 760 *bab* and *fasl* headings | The Yaziji footnotes are in `footnotes` (3,731 pages), with «N» as the mark in the text |
+| openiti Shamela0001687 (mARkdown) | Same digitisation (OpenITI's primary version) | 8,095 page markers | No | **9,155 entries tagged `### $`**; 691 *fasl* (`### ||`) and 29 *bab* (`### |`) | Reviewed by OpenITI and collated with the 1st printing: "pagination is the same" |
+| openiti JK000880 | Dar Sadir (JK typing) | 8,028 | No | Not tagged | Another witness |
+| openiti Shia003936Vols | Dar Sadir (Shia typing) | 8,145 | No | Not tagged; keeps the *fasl* headings | Another witness |
+| openiti ShamAY0034695 | **Dar al-Ma'arif**, 6 vols | 4,978 | No | Not tagged | The first-radical edition; another witness |
+
+**Shamela 4 and OpenITI's Shamela version are the same text.**
+- Compared page by page, letters only: 3,817 of 8,093 pages are identical.
+- The rest are 99.5% the same (median). The differences are mostly where each copy puts the
+  page break.
+- The JK and Shia copies are separate typings of the same edition.
+
+### Structure
+
+**Order.**
+- Rhyme order: the *bab* is the last radical and the *fasl* the first radical, then the
+  middle radical.
+- The last *bab* (weak final w/y) holds both w and y roots, written with a final alif or
+  alif maqsura (`dEA`, `rmY`).
+- So a final weak radical must be read from the entry's own forms. A first rule tries both
+  (`dEA` → `dEw` or `dEy`).
+
+**Root headings.**
+- An entry opens on a new line with the bare root and a colon (`br>:`).
+- The root keeps the hamza's seat (`br>`, `s>l`).
+- A doubled root is written in full (`rbb`).
+- Shamela 4 text: 8,972 such openings found.
+  - About 80 are false (words like `qAl:` or `wqyl:` at the start of a line).
+  - About 500 entries are missed by this simple rule.
+- OpenITI tags 9,155. Using both: 9,155–9,200 roots, close to the usual count of about 9,273.
+
+**Sub-entries.**
+- Lisan has no marked sub-entries.
+- Inside a root, each word is introduced in running text, often after "wa-" and a colon.
+- So, as with Lane, a word's own passage must be found inside the root's article by its
+  spelling. The vowels make this workable.
+
+**Root matching with our roots**, by the Salmone rules:
+- every hamza = `A`;
+- a final alif or alif maqsura = `w` or `y`;
+- `p` = `t`;
+- a final w/y swap as a weaker rule.
+
+| Text | Roots found | Words with a root found |
+|---|---:|---:|
+| Quran (QAC) | 1,620 + 5 weak swaps of 1,642 (**99.0%**) | 49,879 of 49,968 (**99.82%**) |
+| Hadith (h02) | 3,309 + 19 of 3,438 (**96.8%**) | 1,766,949 of 1,770,166 (**99.82%**) |
+
+Lane, for comparison: 97.6% and 96.3% of words with a passage of their own. That is a
+different measure, words and not roots; see `salmone.md`.
+
+**Not found:**
+- **Reduplicated four-letter roots**: Quran `zlzl` 6, `wsws` 5, `SlSl` 4, and others with 1–3
+  words. Lisan files them under the doubled root (`zll`); this is to be confirmed with a rule.
+- `gDb` 24, `wSy` 32 and `nHr` 1 (hadith 574, 437, 512): the heading rule missed them. They
+  will come with the full split.
+- Hadith names and loan words: `mDmD`, `$yTn`, `hyvm`, `jndb`.
+
+**Pages.**
+- Volume and page are fields on every Shamela 4 page row.
+- The first root entry (`>b>`) is on vol. 1 p. 23; vol. 15 ends at p. 494.
+
+### Quotations inside entries
+
+**Quran.** No mark in the print or in any copy.
+- Introduced by:
+  - "fi al-tanzil" (1,242);
+  - "qawluhu ta'ala / 'azza wa-jalla" (2,374);
+  - "qawluhu" with Shamela's ligature for 'azza wa-jalla (823).
+- 4,227 places hold 4 or more consecutive words of the Quran (1,354 of 6 or more). Many quotes
+  are shorter (2–3 words) and need the introduction to be found.
+- Marking means: find the introduction, match the following words to our Quran text, and mark
+  the span `<q ref="quran:2:54">`.
+
+**Hadith.**
+- 15,066 "fi al-hadith / fi hadith ..." introductions.
+- 8,392 of them end a line with a colon. The hadith words then stand on their own line in
+  Shamela's layout.
+- 3,489 ﷺ ligatures.
+- Matching them to our hadith is possible for the well-known ones. Many are phrases only.
+
+**Poetry.**
+- 31,534 lines are verses: two half-lines separated by " ... ", on their own line.
+- 1,534 are introduced by "qala al-sha'ir" and 676 by "qala al-rajiz / anshada".
+- They can be marked as verse without changing a word.
+
+**Other marks.**
+- «N» is a footnote reference (5,132).
+- Square brackets (1,047) are mostly editors' short additions; 15 are Quran.
+
+## The other works
+
+Each was downloaded from Shamela 4 and every OpenITI version. "Card" is Shamela's print card.
+Every Shamela card says "numbering matches the print". The exceptions are noted.
+
+### Copies, editions and shape
+
+| Work | Shamela 4 copy: edition (card) | Pages | Vowels* | OpenITI versions |
+|---|---|---:|---:|---|
+| **Taj al-'Arus**, al-Zabidi (d. 1205) | 2502 (Sh. 7030): Kuwait edition, Ministry of Information / National Council, 40 vols, 1385–1422 AH (1965–2001), "a group of editors"; the card says Dar al-Hidaya and Dar Ihya' al-Turath reproduced parts | 21,562, 40 parts | 0.57 | JK007140 (Dar al-Hidaya, same 21,562 pages); Shamela0007030; ShamAY0034693 (20 vols, 1414); Shia003965 (20 vols, 1414/1994, ed. 'Ali Shiri) |
+| **Kitab al-'Ayn**, al-Khalil (d. 170) | 1459 (Sh. 1682): ed. Mahdi al-Makhzumi & Ibrahim al-Samarra'i, Dar wa-Maktabat al-Hilal, 8 vols | 3,216 | 0.22 | JK000930, Shamela0001682, ShamIbadiyya0000225, Shia003887 (2nd printing 1409) |
+| **al-Sihah**, al-Jawhari (d. 393) | 6061 (Sh. 23235): ed. Ahmad 'Abd al-Ghafur 'Attar, Dar al-'Ilm lil-Malayin, 4th printing 1407/1987, 6 vols | 5,081 | 0.15 | Masaha000955, Shamela0023235, Shia003906 |
+| **Maqayis al-Lugha**, Ibn Faris (d. 395) | 5826 (Sh. 21710): ed. 'Abd al-Salam Harun, al-Babi al-Halabi, 2nd printing 1389–1392/1969–72, 6 vols (reprinted by Dar al-Jil and Dar al-Fikr) | 2,694 | 0.23 | JK008008 (Dar al-Jil 1999), Masaha003703, Shamela0021710 (Dar al-Fikr 1979), Shia003913 |
+| **al-Mufradat**, al-Raghib (d. c. 502) | 6119 (Sh. 23636): ed. Safwan 'Adnan Dawudi, Dar al-Qalam / al-Dar al-Shamiyya, 1st printing 1412, 1 vol, 901 pages | 881 | 0.25 | JK001150 and ShamAY0034092 (ed. Kilani, Dar al-Ma'rifa), Masaha003644 (Dawudi), Shamela0023636 (Dawudi), Shia002552 |
+| **al-Qamus al-Muhit**, al-Fayruzabadi (d. 817) | 2558 (Sh. 7283): Mu'assasat al-Risala, ed. under al-'Irqsusi, 8th printing 1426/2005, 1,357 pages | 1,333 | 0.52 | JK001437 (al-Risala), Shamela0007283, Shia003957 |
+| **al-Misbah al-Munir**, al-Fayyumi (d. c. 770) | 4518 (Sh. 12145): al-Maktaba al-'Ilmiyya, Beirut, 2 vols, numbered straight through; no editor, no year | 3,532 | **0.83** | JK001451, Masaha003514, ShamAY0034679, Shamela0012145 |
+| **al-Nihaya fi Gharib al-Hadith**, Ibn al-Athir (d. 606) | 6151 (Sh. 23691): ed. al-Zawi & al-Tanahi, al-Maktaba al-'Ilmiyya, Beirut, 1399/1979, 5 vols | 2,157 | **0.65** | JK000124 (same), Masaha000969, Shamela0023691, Shia003923 |
+| **Tahdhib al-Lugha**, al-Azhari (d. 370) | 2503 (Sh. 7031): ed. Muhammad 'Awad Mur'ib, Dar Ihya' al-Turath, 1st printing 2001; the card says 8 vols, the text has 15 parts | 4,693 | 0.45 | JK007040, Shamela0007031 |
+| **al-Muhkam**, Ibn Sida (d. 458) | 3498 (Sh. 9757): ed. 'Abd al-Hamid Hindawi, Dar al-Kutub al-'Ilmiyya, 1421/2000, 11 vols (vol. 11 indexes) | 5,962 | 0.41 | JK006962, Shamela0009757 |
+| **Asas al-Balagha**, al-Zamakhshari (d. 538) | 5737 (Sh. 21568): ed. Muhammad Basil 'Uyun al-Sud, Dar al-Kutub al-'Ilmiyya, 1419/1998, 2 vols | 1,089 | 0.02 | JK007032 and ShamAY0034676 (Dar al-Fikr 1979), Shamela0021568 |
+| **Mukhtar al-Sihah**, al-Razi (d. 666) | 6059 (Sh. 23193): ed. Yusuf al-Shaykh Muhammad, al-Maktaba al-'Asriyya, 5th printing 1420/1999, 350 pages (rearranged by first radical) | 3,772 | **0.83** | none |
+| **'Umdat al-Huffaz**, al-Samin al-Halabi (d. 756) | 5440 (Sh. 17829): ed. Muhammad Basil 'Uyun al-Sud, Dar al-Kutub al-'Ilmiyya, 1417/1996, 4 vols | 1,752 | 0.02 | Sham19Y0017829 (same) |
+
+\* Vowel marks per letter in Shamela 4's text: Lisan 0.65 is fully vowelled; 0.02 is almost
+none.
+
+**Not downloaded, but in Shamela 4 (book ids for later):**
+- *Jamharat al-Lugha* 2504;
+- *Mujmal al-Lugha* 3304;
+- al-Saghani's *al-'Ubab* 732 and *al-Takmila* 5506;
+- *al-Fa'iq* 2498;
+- Abu 'Ubayd's *Gharib al-Hadith* 1186 and 7156;
+- *al-Gharibayn* 5232;
+- *Majma' Bihar al-Anwar* 4992;
+- *Basa'ir Dhawi al-Tamyiz* 3572 (shelf 04).
+
+The modern works on the shelf (*al-Mu'jam al-Wasit*, *Mu'jam al-Lugha al-'Arabiyya
+al-Mu'asira*, *Mu'jam Matn al-Lugha*) are not classical. They were left out.
+
+### Order, headings and root matching
+
+**Order.**
+- Rhyme order (last radical, then first): Sihah, Lisan, Qamus, Taj.
+- First-radical order: Maqayis (its own wrap-around order inside a letter), Mufradat, Misbah,
+  Asas, Mukhtar al-Sihah (as printed now), 'Umdat al-Huffaz, Nihaya (by the letters of the word
+  as written).
+- Order of articulation, with all permutations of a root in one article: 'Ayn, Tahdhib,
+  Muhkam.
+
+**Coverage.** Measured, as for Lisan, from the root headings found so far.
+- For most works these come from Shamela's table of contents only: one title per entry.
+- They are therefore **lower bounds**. The full split will find more, as it did for Lisan.
+
+| Work | How an entry is marked | Entries found | Quran roots | Hadith roots | Quran words | Hadith words |
+|---|---|---:|---:|---:|---:|---:|
+| Taj al-'Arus | A contents title per root (`bh>`, `q wm`) | 11,911 | 98.8% | 96.8% | 99.83% | 99.90% |
+| al-Sihah | A contents title `[root]` | 5,661 | 97.3% | 92.5% | 98.15% | 99.21% |
+| Maqayis | A contents title per root | 4,762 | 93.0% | 86.1% | 98.28% | 98.16% |
+| al-Mufradat | A contents title per root | 1,621 | 92.1% | 46.4% | 97.84% | 92.72% |
+| al-Nihaya | A contents title `(root)` | 4,320 | 92.4% | 86.8% | 96.85% | 96.75% |
+| Asas al-Balagha | A contents title, spaced letters (`j E d`) | 3,722 | 94.2% | 84.1% | 97.41% | 97.14% |
+| Mukhtar al-Sihah | A contents title, spaced letters | 3,475 | 94.4% | 80.7% | 98.02% | 97.49% |
+| al-Misbah | A contents title, spaced letters in brackets | 2,938 | 88.7% | 74.3% | 95.79% | 95.56% |
+| 'Umdat al-Huffaz | A line of spaced letters and a colon (`r d y:`) | 1,246 | 76.9% | 38.5% | 63.66% | 62.85% |
+| al-Qamus | A bullet (•) before the entry's first word, which is not the bare root | 10,370 | 65.5% | 62.2% | 71.16% | 79.10% |
+| Kitab al-'Ayn | Contents title per *bab* with its permutations in brackets | 4,150 | 77.0% | 72.3% | 64.75% | 67.09% |
+| al-Muhkam | Same | 4,013 | 45.6% | 43.7% | 35.96% | 36.23% |
+| Tahdhib al-Lugha | Contents by *bab*; 900 lines of spaced letters in the text | n/a | — | — | — | — |
+
+**How to read this.**
+- Taj, Sihah, Maqayis, Mufradat and Nihaya are ready to be split by root.
+- The Mufradat and the Nihaya cover the words they set out to cover: the Quran's vocabulary
+  and the hadith's.
+- Qamus, 'Ayn, Muhkam and Tahdhib need their own entry split before they can be linked:
+  - Qamus heads an entry with a word, not a root;
+  - the three permutation works head each *bab* with all its roots together.
+
+### Quotations
+
+**What marks the Quran.**
+- Ornate brackets ﴿ ﴾ in:
+  - Sihah: 256 spans, 189 matched to the Quran;
+  - Maqayis: 637 (451);
+  - Qamus: 567 (376);
+  - Misbah: 446 (318);
+  - Tahdhib: 4,469 (2,875);
+  - Muhkam: 909 (592);
+  - Mukhtar al-Sihah: 844 (601);
+  - 'Umdat al-Huffaz: 7,512 (3,709).
+  The rest are spans too short to match safely.
+- With a [surah: ayah] reference after them:
+  - Misbah: 438;
+  - Mukhtar al-Sihah: 828;
+  - 'Umdat al-Huffaz: 5,028.
+- **al-Mufradat** marks no Quran quotes, but follows each with a [Surah/ayah] reference:
+  8,370 of them.
+- **In Taj the ornate brackets mark al-Qamus's text, not the Quran.** There are 58,002 spans;
+  only 2,198 match the Quran. Taj comments on the Qamus phrase by phrase, and the Kuwait print
+  sets the Qamus text apart. The mark is useful: it separates al-Fayruzabadi's words from
+  al-Zabidi's.
+
+**What marks the hadith.**
+- Guillemets «...» in:
+  - **al-Nihaya**: 20,311 spans; the hadith words it explains;
+  - Maqayis: 1,442;
+  - Mukhtar al-Sihah: 806;
+  - 'Umdat al-Huffaz: 1,212;
+  - Misbah: 188.
+- Only a handful of these match the Quran.
+
+**«N» is a footnote reference** in Lisan, 'Ayn and Mufradat.
+
+**Poetry.** Lines with " ... " between the half-lines:
+- Lisan 31,534; Taj 15,974; Muhkam 11,862; Asas 5,112; 'Ayn 3,651; Maqayis 3,602.
+- 'Umdat al-Huffaz numbers its verses ("583 - ...").
+
+**Editors' footnotes** (a separate field in Shamela 4):
+- 'Ayn, Sihah, Maqayis and Mufradat have them on nearly every page.
+- Lisan has them on 3,731 pages.
+- Taj, Qamus, Muhkam and Asas have almost none.
+
+## Standing, and what to bring in after Lisan
+
+**The works, ranked for this app.**
+- They are judged by: usefulness to a reader of the Quran and hadith; how well the copy can be
+  split and linked; and standing among scholars.
+- What Lane used is from his preface. Lane's main source was the Taj. He used the Lisan, Muhkam,
+  Sihah, Qamus, Tahdhib, Misbah, Mughrib and Asas heavily, and the 'Ayn, Jamhara and Mujmal
+  less.
+
+1. **Lisan al-'Arab.**
+   - The best-known classical dictionary. It gathers five earlier works: al-Azhari's Tahdhib,
+     Ibn Sida's Muhkam, al-Sihah, Ibn Barri's glosses on al-Sihah, and Ibn al-Athir's Nihaya.
+   - Fully vowelled; pages as printed; split by root; 99% of Quran roots.
+   - **First.**
+2. **al-Mufradat** (al-Raghib).
+   - The classic dictionary of the Quran's own vocabulary, with the Quranic sense of each root.
+   - Small: 1,621 entries, 881 pages.
+   - Its 8,370 [surah/ayah] references let each verse link to the entries that quote it.
+   - **Next for the Quran.**
+3. **al-Nihaya** (Ibn al-Athir).
+   - The standard dictionary of hadith vocabulary.
+   - Vowelled; 4,320 entries.
+   - Every hadith phrase it explains is marked «...», so its entries can be linked to our hadith
+     by matching that phrase.
+   - Lisan already contains most of it, but spread through its articles. The Nihaya gives the
+     hadith sense on its own.
+   - **Next for the hadith.**
+4. **Maqayis al-Lugha** (Ibn Faris).
+   - The one dictionary built on each root's core meaning(s): it explains why a root's words
+     belong together.
+   - Harun's edition is excellent. 4,762 roots; 93% of Quran roots in the contents alone.
+5. **Taj al-'Arus** (al-Zabidi).
+   - The largest: 11,911 roots in the contents, 98.8% of Quran roots.
+   - It contains the whole Qamus, already marked apart.
+   - Lane's main source, so it lets a reader check Lane.
+   - Large (58 MB) and lightly vowelled.
+6. **al-Sihah** (al-Jawhari).
+   - The model of the rhyme order; short and authoritative.
+   - Mostly contained in Lisan.
+7. **al-Misbah al-Munir.** Short and well vowelled. Strong on legal vocabulary (it explains
+   al-Rafi'i's Shafi'i commentary).
+8. **'Umdat al-Huffaz.** A fuller Quran dictionary than the Mufradat. Its quotations are
+   well marked; its headings need their own rule.
+9. **Kitab al-'Ayn, Tahdhib, Muhkam.** Historically first, but in permutation order and contained
+   in Lisan. For scholars, not first readers.
+10. **Asas al-Balagha.** Literal and figurative senses. Unvowelled.
+11. **Mukhtar al-Sihah.** An abridged Sihah, vowelled. Useful as a short dictionary for
+    learners.
+12. **al-Qamus.** Very terse. Its text is inside Taj.
+
+**The order to bring them in:** Lisan, then al-Mufradat and al-Nihaya, then Maqayis, then
+Taj. This puts the general dictionary first, then one specialised dictionary for each text, then
+the root-meaning dictionary, then the largest.
+
+## For the import (to decide with the user)
+
+**Keys.** `book:place`; a dictionary entry is keyed by its headword, with a spelling rule per
+dictionary.
+- Proposal for Lisan: `lisan:` and the root as printed, in an ASCII form (hamza seat kept).
+  A repeated heading gets a number (the Shamela text repeats a few dozen headings; the
+  count will come with the full split).
+- The QAC-style root used for linking (`brA`) is a separate field, not the key. A misread root
+  then never changes a key.
+
+**Pages.** Each Shamela 4 row is one printed page with its volume. The `<page>` marker is
+`<page n="1:23"/>` (volume:page), as for the hadith commentaries.
+
+**Text rule.** As for every source, the stored text stays as Shamela has it, marks included.
+Cleaning happens only at display. An import script proves its stored text equals the source's.
+- Lisan's honorific ligatures (U+FDFA, U+FDFF, U+FD40–U+FD4F) are characters in the source.
+  They stay, and the app needs a font that draws them.
+- The «N» footnote marks stay too.
+
+**Quotations.** Marked with `<q ref>`, never replaced:
+- the Quran by matching our text after an introduction or a bracket;
+- hadith by their introduction (Lisan) or their «» (Nihaya);
+- verse by its line layout.
+
+**Witnesses.** For Lisan:
+- OpenITI's Shamela version gives a second split into entries;
+- JK and Shia are separate typings of the same Dar Sadir edition;
+- the Dar al-Ma'arif copy is a separate edition.
+
+These help decide doubtful words, as the hadith commentaries' copies do.
+
+## The files
+
+- Every copy is under `data/raw/dictionaries/<work>/shamela4/<book_id>/` and
+  `data/raw/dictionaries/<work>/openiti/`.
+- `data/raw/dictionaries/manifest.json` records, for every file: its size and SHA-256 (and the
+  git blob id for OpenITI), the Hugging Face revision, and each OpenITI repository's commit.
+- Every file was checked against the server's own hash when downloaded (LFS SHA-256 or git blob
+  SHA-1).
+- `data/raw/SOURCES.md` and `source-files.md` list them.
+- The download tool and the measuring scripts are scratch code, kept in the session notes
+  folder (`arabic-dictionaries-scripts/`), for the import to borrow from.
+- The largest single file is Taj's `pages.jsonl` (64 MB); 645 MB in all, so no download needed
+  the user's yes.
