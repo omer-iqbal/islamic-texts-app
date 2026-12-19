@@ -10,4 +10,3 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-19 | tafsir-sources: research public-domain Arabic tafsir, download raw copies | new: `data/raw/tafsir/`, `code/docs/tafsir-sources.md`, `code/pipeline/tafsir_*.py`, `code/pipeline/tests/test_tafsir_*.py`, `data/overrides/tafsir_copies.csv`; brief edits at the end: `data/raw/SOURCES.md`, `code/docs/source-files.md` |
