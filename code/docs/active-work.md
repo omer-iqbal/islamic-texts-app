@@ -10,3 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
+| 2026-12-19 | Arabic dictionaries research + raw downloads | `data/raw/dictionaries/`, `data/raw/SOURCES.md` (dictionaries rows), `code/docs/arabic-dictionary-sources.md`, `code/docs/source-files.md` (dictionaries section) |
