@@ -1,7 +1,7 @@
 """14 - The text: data/text/ is the text of every Quran translation and its notes (code/docs/reviewed-edits.md).
 
 data/text/ is tracked by Git and is the only place the text changes. The database's
-translation_text and commentary rows of these editions are copied from it, character for
+quran_translation_text and quran_commentary rows of these editions are copied from it, character for
 character. Scripts 08 and 13 still write their import first, so that this script can
 compare: a passage may differ from the import only if data/text/corrections.csv lists it
 (the user's own correction, to match the print).
@@ -20,7 +20,7 @@ Files
     data/text/status.csv                        edition_id, at, note, status (draft | needs_look |
                                                 complete), date: the state of each own passage
 
-Tables written: translation_text and commentary (notes) of these editions, and verification
+Tables written: quran_translation_text and quran_commentary (notes) of these editions, and verification
 (one row per verification in verified.csv: the app's "Verified" badge and its printed copy).
 Own editions also get their edition and edition_name rows (source 'own'), their hadith
 translations go into hadith_translation(_text) as <edition>.<collection>, their hadith notes
@@ -71,7 +71,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.2"
+VERSION = "1.3"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format"]
@@ -95,7 +95,7 @@ STATUS_TABLE = """CREATE TABLE text_status (
     date       TEXT NOT NULL,
     PRIMARY KEY (edition_id, at, note_no)) WITHOUT ROWID"""
 # The tables of the import this script compares with: (provenance table_name) written by 08 and 13.
-IMPORT_PROVENANCE = ["edition.translation", "translation_text", "edition.corpus", "commentary.note"]
+IMPORT_PROVENANCE = ["edition.translation", "quran_translation_text", "edition.corpus", "quran_commentary.note"]
 
 VERIFICATION_TABLE = """CREATE TABLE verification (
     edition_id TEXT NOT NULL,
@@ -415,12 +415,12 @@ def read_import(con: sqlite3.Connection, editions: list[str] | None = None) -> d
     eds = editions or [e for e, in con.execute("SELECT edition_id FROM edition WHERE kind = 'translation'")]
     want = set(eds)
     out: dict[Key, str] = {}
-    for e, s, a, t in con.execute("SELECT edition_id, surah_no, ayah_no, text FROM translation_text "
+    for e, s, a, t in con.execute("SELECT edition_id, surah_no, ayah_no, text FROM quran_translation_text "
                                   "ORDER BY edition_id, surah_no, ayah_no"):
         if e in want:
             out[(e, s, a, "")] = t
     for e, s, a, no, t in con.execute(
-            "SELECT c.edition_id, w.surah_no, w.ayah_no, c.note_no, c.text FROM commentary c "
+            "SELECT c.edition_id, w.surah_no, w.ayah_no, c.note_no, c.text FROM quran_commentary c "
             "JOIN word w ON w.word_id = c.first_word_id WHERE c.kind = 'note' ORDER BY c.edition_id, c.seq"):
         if e in want:
             out[(e, s, a, no)] = t
@@ -561,8 +561,8 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
         con.execute(VERIFICATION_TABLE)
         con.execute(VERIFICATION_INDEX)
         con.executemany("INSERT INTO verification VALUES (?,?,?,?,?,?)", v_rows)
-        con.execute(f"DELETE FROM translation_text WHERE edition_id IN ({marks})", eds)
-        con.execute(f"DELETE FROM commentary WHERE kind = 'note' AND edition_id IN ({marks})", eds)
+        con.execute(f"DELETE FROM quran_translation_text WHERE edition_id IN ({marks})", eds)
+        con.execute(f"DELETE FROM quran_commentary WHERE kind = 'note' AND edition_id IN ({marks})", eds)
         if own:
             om = ",".join("?" * len(own))
             if has_table(con, "edition_name"):
@@ -573,8 +573,8 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
             if has_table(con, "edition_name"):
                 con.executemany("INSERT INTO edition_name VALUES (?,?,?,?)",
                                 [(e, "en", text.own[e]["name"], text.own[e]["name"]) for e in own])
-        con.executemany("INSERT INTO translation_text VALUES (?,?,?,?)", t_rows)
-        con.executemany("INSERT INTO commentary VALUES (?,?,?,?,?,?,?,?)", n_rows)
+        con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", t_rows)
+        con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?,?,?)", n_rows)
         if has_table(con, "hadith_translation"):
             for eid in own:
                 con.execute("DELETE FROM hadith_translation_text WHERE substr(translation_id, 1, ?) = ?",
@@ -590,11 +590,12 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
         con.executemany("INSERT INTO text_status VALUES (?,?,?,?,?)", s_rows)
         if root.resolve().is_relative_to(common.PROJECT_ROOT) and con.execute(
                 "SELECT count(*) FROM sqlite_master WHERE name = 'provenance'").fetchone()[0]:
-            common.record_provenance(con, ["text.translation_text", "text.commentary", "verification", "text_status",
-                                           "text.hadith_translation", "hadith_translation_note"],
+            common.record_provenance(con, ["text.quran_translation_text", "text.quran_commentary", "verification",
+                                           "text_status", "text.hadith_translation", "hadith_translation_note"],
                                      [f for f in (root / "books.csv", root / "corrections.csv", root / "verified.csv",
                                                   root / "own.csv", root / "status.csv") if f.exists()],
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
+            con.execute("DELETE FROM provenance WHERE table_name IN ('text.translation_text', 'text.commentary')")
     return len(t_rows) + len(n_rows) + len(v_rows) + len(h_text) + len(h_notes) + len(s_rows)
 
 
@@ -689,7 +690,7 @@ def write_report(reports: Path, text: Text, check: Check, rows: int) -> None:
     corr = Counter(k[0] for k in text.corrections)
     ver = Counter(k[0] for k in text.verified)
     lines = ["# 14 The text", "", f"Script `{SCRIPT}` v{VERSION}. All checks passed: the database's "
-             "translation_text and commentary rows of these editions equal `data/text/`.", "",
+             "quran_translation_text and quran_commentary rows of these editions equal `data/text/`.", "",
              "| Edition | Format | Passages | Of them notes | Corrected | Verified |", "| --- | --- | --- | --- | --- | --- |",
              *[f"| {e} | {f} | {per[e]:,} | {notes[e]:,} | {corr[e]:,} | {ver[e]:,} |" for e, f in text.books.items()],
              *[f"| {e} (own) | plain | {per[e] + sum(1 for k in text.hadith if k[0] == e):,} | "

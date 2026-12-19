@@ -48,7 +48,7 @@ Future<Database> makeDb() async {
     ('en.b', 1, 1, 'bee 1:1'),
     ('en.b', 2, 1, 'bee 2:1'),
   ]) {
-    b.insert('translation_text', {'edition_id': id, 'surah_no': s, 'ayah_no': a, 'text': text});
+    b.insert('quran_translation_text', {'edition_id': id, 'surah_no': s, 'ayah_no': a, 'text': text});
   }
   // words 1-2 are 1:1, 3-4 are 1:2, 5-7 are 2:1
   for (final (seq, f, l, no, text) in [
@@ -56,7 +56,7 @@ Future<Database> makeDb() async {
     (2, 3, 4, '1', 'note of 1:2'),
     (3, 5, 7, '1', 'note of 2:1'),
   ]) {
-    b.insert('commentary', {
+    b.insert('quran_commentary', {
       'edition_id': 'en.a1',
       'seq': seq,
       'first_word_id': f,
@@ -115,7 +115,7 @@ void main() {
       expect((await loadNote(db, 'en.a1', 1, 2, '1'))!.text, 'note of 1:2');
       final other = (await loadNote(db, 'en.a2', 2, 1, '1'))!;
       expect((other.text, other.edition, other.surah, other.ayah), ('note of 2:1', 'Noted', 2, 1));
-      await db.delete('commentary', where: 'seq = 2');
+      await db.delete('quran_commentary', where: 'seq = 2');
       expect((await loadNote(db, 'en.a1', 1, 2, '1'))!.ayah, 1, reason: 'the same number elsewhere in the surah');
       expect(await loadNote(db, 'en.a1', 1, 1, '1-A'), isNull);
       expect(await loadNote(db, 'en.b', 1, 1, '1'), isNull);
@@ -267,7 +267,7 @@ void main() {
       for (final t in await loadTranslations(real)) {
         if (!t.hasNotes) continue;
         final rows = await real.rawQuery(
-          "SELECT surah_no, ayah_no, text FROM translation_text WHERE edition_id = ? AND text LIKE '%[^%' "
+          "SELECT surah_no, ayah_no, text FROM quran_translation_text WHERE edition_id = ? AND text LIKE '%[^%' "
           'AND surah_no IN (2, 12, 18, 28, 41, 48, 71, 114)',
           [t.id],
         );

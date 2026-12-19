@@ -415,7 +415,7 @@ class Content {
     final infos = await this.translations();
     final texts = {
       for (final r in await db.rawQuery(
-        'SELECT edition_id, text FROM translation_text WHERE surah_no = ? AND ayah_no = ? '
+        'SELECT edition_id, text FROM quran_translation_text WHERE surah_no = ? AND ayah_no = ? '
         "AND edition_id IN (${List.filled(infos.length, '?').join(',')})",
         [surah, ayah, for (final t in infos) t.id],
       ))

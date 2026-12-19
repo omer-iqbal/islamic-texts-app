@@ -145,7 +145,7 @@ class Bundle(unittest.TestCase):
                 "WHERE w.surah_no = 2 AND w.ayah_no = 5 AND w.word_position = 3",
                 "SELECT segment_no, pos FROM morph WHERE word_id = 30 ORDER BY segment_no",
                 # the ruku view's translations
-                "SELECT edition_id, surah_no, ayah_no, text FROM translation_text WHERE surah_no = 2 "
+                "SELECT edition_id, surah_no, ayah_no, text FROM quran_translation_text WHERE surah_no = 2 "
                 "AND ayah_no BETWEEN 8 AND 20 AND edition_id IN ('en.sahih', 'ur.maududi')",
                 "SELECT root FROM word_root WHERE word_id = 30",
             ]:
@@ -154,7 +154,7 @@ class Bundle(unittest.TestCase):
             plan = " ".join(r[3] for r in con.execute(
                 "EXPLAIN QUERY PLAN SELECT e.edition_id, n.author, e.language, e.direction, x.text FROM edition e "
                 "JOIN edition_name n ON n.edition_id = e.edition_id AND n.language = 'en' "
-                "JOIN translation_text x ON x.edition_id = e.edition_id AND x.surah_no = 2 AND x.ayah_no = 5 "
+                "JOIN quran_translation_text x ON x.edition_id = e.edition_id AND x.surah_no = 2 AND x.ayah_no = 5 "
                 "WHERE e.kind = 'translation'"))
             self.assertIn("SEARCH x USING PRIMARY KEY (edition_id=? AND surah_no=? AND ayah_no=?)", plan)
             self.assertNotIn("AUTOMATIC", plan)

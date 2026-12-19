@@ -26,9 +26,9 @@ def make_db(path: Path) -> None:
     con.executescript("""
         CREATE TABLE word (word_id INTEGER PRIMARY KEY, surah_no INTEGER, ayah_no INTEGER);
         CREATE TABLE edition (edition_id TEXT PRIMARY KEY, kind TEXT);
-        CREATE TABLE translation_text (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, text TEXT,
+        CREATE TABLE quran_translation_text (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, text TEXT,
                                        PRIMARY KEY (edition_id, surah_no, ayah_no));
-        CREATE TABLE commentary (edition_id TEXT, seq INTEGER, parent_seq INTEGER, first_word_id INTEGER,
+        CREATE TABLE quran_commentary (edition_id TEXT, seq INTEGER, parent_seq INTEGER, first_word_id INTEGER,
                                  last_word_id INTEGER, kind TEXT, note_no TEXT, text TEXT,
                                  PRIMARY KEY (edition_id, seq));
         CREATE TABLE provenance (table_name TEXT, source_file TEXT, sha256 TEXT, script TEXT,
@@ -38,16 +38,16 @@ def make_db(path: Path) -> None:
                     [(1, 1, 1), (2, 1, 1), (3, 1, 2), (4, 1, 2), (5, 2, 1), (6, 2, 1)])
     con.executemany("INSERT INTO edition VALUES (?,?)", [("en.a", "translation"), ("en.b", "translation"),
                                                        ("ar.c", "tafsir")])
-    con.executemany("INSERT INTO translation_text VALUES (?,?,?,?)", [
+    con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", [
         ("en.a", 1, 1, "One[^1] line."), ("en.a", 1, 2, "Two.\nSecond paragraph.[^10][^9]"),
         ("en.a", 2, 1, "Three."), ("en.b", 1, 1, "Uno."), ("en.b", 2, 1, "Tres.")])
-    con.executemany("INSERT INTO commentary VALUES (?,?,?,?,?,?,?,?)", [
+    con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?,?,?)", [
         ("en.a", 1, None, 1, 2, "note", "1", "A note."),
         ("en.a", 2, None, 3, 4, "note", "10", "Ten.\nIts second paragraph.\nThird."),
         ("en.a", 3, None, 3, 4, "note", "9", "Nine, after ten in the print."),
         ("en.b", 1, None, 5, 6, "note", "2122-A", "A note on an ayah without text.")])
-    con.execute("DELETE FROM translation_text WHERE edition_id = 'en.b' AND surah_no = 2")
-    con.execute("INSERT INTO provenance VALUES ('translation_text', 'x', 'h', '08', '1', '2026-01-01T00:00:00Z')")
+    con.execute("DELETE FROM quran_translation_text WHERE edition_id = 'en.b' AND surah_no = 2")
+    con.execute("INSERT INTO provenance VALUES ('quran_translation_text', 'x', 'h', '08', '1', '2026-01-01T00:00:00Z')")
     con.commit()
     con.close()
 
@@ -106,8 +106,8 @@ class Run(unittest.TestCase):
     def rows(self):
         con = sqlite3.connect(self.db)
         try:
-            return (con.execute("SELECT * FROM translation_text ORDER BY 1,2,3").fetchall(),
-                    con.execute("SELECT * FROM commentary ORDER BY 1,2").fetchall())
+            return (con.execute("SELECT * FROM quran_translation_text ORDER BY 1,2,3").fetchall(),
+                    con.execute("SELECT * FROM quran_commentary ORDER BY 1,2").fetchall())
         finally:
             con.close()
 
@@ -177,8 +177,8 @@ class Run(unittest.TestCase):
             "edition_id": "en.a", "at": "2:1", "note": "", "date": "2026-12-17", "kind": "corrected",
             "import_sha256": t14.sha256("Three.")})
         con = sqlite3.connect(self.db)
-        con.execute("UPDATE translation_text SET text = 'Three?' WHERE edition_id = 'en.a' AND surah_no = 2")
-        con.execute("UPDATE provenance SET built_at = '2026-02-01T00:00:00Z' WHERE table_name = 'translation_text'")
+        con.execute("UPDATE quran_translation_text SET text = 'Three?' WHERE edition_id = 'en.a' AND surah_no = 2")
+        con.execute("UPDATE provenance SET built_at = '2026-02-01T00:00:00Z' WHERE table_name = 'quran_translation_text'")
         con.commit()
         con.close()
         code, out = quiet(t14.run, self.db, self.root, self.reports)
@@ -188,8 +188,8 @@ class Run(unittest.TestCase):
     def test_untouched_text_that_the_import_changed_stops(self):
         self.init()
         con = sqlite3.connect(self.db)
-        con.execute("UPDATE translation_text SET text = 'Uno?' WHERE edition_id = 'en.b'")
-        con.execute("UPDATE provenance SET built_at = '2026-02-01T00:00:00Z' WHERE table_name = 'translation_text'")
+        con.execute("UPDATE quran_translation_text SET text = 'Uno?' WHERE edition_id = 'en.b'")
+        con.execute("UPDATE provenance SET built_at = '2026-02-01T00:00:00Z' WHERE table_name = 'quran_translation_text'")
         con.commit()
         con.close()
         code, out = quiet(t14.run, self.db, self.root, self.reports)
@@ -273,8 +273,8 @@ class OwnEditions(Run):
         try:
             q = lambda sql: con.execute(sql).fetchall()
             self.assertEqual(q("SELECT kind FROM edition WHERE edition_id = 'en.own'"), [("translation",)])
-            self.assertEqual(q("SELECT text FROM translation_text WHERE edition_id = 'en.own'"), [("Mine[^1].",)])
-            self.assertEqual(q("SELECT note_no, text FROM commentary WHERE edition_id = 'en.own'"), [("1", "My note.")])
+            self.assertEqual(q("SELECT text FROM quran_translation_text WHERE edition_id = 'en.own'"), [("Mine[^1].",)])
+            self.assertEqual(q("SELECT note_no, text FROM quran_commentary WHERE edition_id = 'en.own'"), [("1", "My note.")])
             self.assertEqual(q("SELECT id, collection, translator FROM hadith_translation ORDER BY id"),
                              [("en.own.bukhari", "bukhari", "My translation"), ("en.x.bukhari", "bukhari", "X")])
             self.assertEqual(q("SELECT hadith_key, text FROM hadith_translation_text WHERE translation_id = "

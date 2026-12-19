@@ -116,7 +116,7 @@ class Run(unittest.TestCase):
         for _ in range(2):
             code, out = self.run13()
             self.assertEqual(code, 0, out)
-            self.assertEqual(self.q("SELECT edition_id, count(*) FROM translation_text WHERE edition_id LIKE '%n%s' "
+            self.assertEqual(self.q("SELECT edition_id, count(*) FROM quran_translation_text WHERE edition_id LIKE '%n%s' "
                                     "OR edition_id = 'en.plain' GROUP BY 1"),
                              [("en.notes", len(self.keys)), ("en.plain", len(self.keys))])
             self.assertEqual(self.q("SELECT count(*) FROM edition WHERE source = 'Tanzil.net'"), [(6,)])
@@ -126,13 +126,13 @@ class Run(unittest.TestCase):
         # the note's anchor is its ayah, first word to end mark
         self.assertEqual(
             self.q("SELECT c.seq, c.kind, c.note_no, c.text, a.surah_no, a.ayah_no, a.word_position, b.ayah_no, b.kind "
-                   "FROM commentary c JOIN word a ON a.word_id = c.first_word_id JOIN word b ON b.word_id = "
+                   "FROM quran_commentary c JOIN word a ON a.word_id = c.first_word_id JOIN word b ON b.word_id = "
                    "c.last_word_id"), [(1, "note", "5", "a note\nits end", 2, 5, 1, 5, "ayah_end")])
         # script 08 rewrites the edition a copy points at without touching the copy
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(t08.run(common.SAMPLES_DIR, self.db, self.out / "r", partial=True), 0)
         self.assertEqual(self.q("SELECT count(*) FROM edition"), [(8,)])
-        self.assertEqual(self.q("SELECT count(*) FROM commentary"), [(1,)])
+        self.assertEqual(self.q("SELECT count(*) FROM quran_commentary"), [(1,)])
 
     def test_file_without_a_row_fails_and_writes_nothing(self):
         self.rows([["en.notes", "corpus", "N", "Au", "", "x", "recorded", "", "", ""]])

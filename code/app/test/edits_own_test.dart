@@ -30,8 +30,13 @@ Future<void> addOwn(Database db, {String status = 'needs_look'}) async {
     'name': 'My translation',
     'author': 'My translation',
   });
-  await db.insert('translation_text', {'edition_id': 'en.own', 'surah_no': 1, 'ayah_no': 2, 'text': 'mine[^1] too'});
-  await db.insert('commentary', {
+  await db.insert('quran_translation_text', {
+    'edition_id': 'en.own',
+    'surah_no': 1,
+    'ayah_no': 2,
+    'text': 'mine[^1] too',
+  });
+  await db.insert('quran_commentary', {
     'edition_id': 'en.own',
     'seq': 1,
     'first_word_id': 3,

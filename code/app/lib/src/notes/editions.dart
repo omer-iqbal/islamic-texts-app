@@ -1,7 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 /// The translations the app offers and the notes under them (tables edition,
-/// translation_text and commentary; code/docs/translation-editions.md).
+/// quran_translation_text and quran_commentary; code/docs/translation-editions.md).
 
 /// One translation. [translator] is the name shown over its text: the
 /// author, with the edition's name when one author has several.
@@ -16,7 +16,7 @@ class TranslationInfo {
 Future<List<TranslationInfo>> loadTranslations(DatabaseExecutor db) async {
   final rows = await db.rawQuery(
     'SELECT e.edition_id, n.name, n.author, e.language, e.direction, '
-    'EXISTS (SELECT 1 FROM commentary c WHERE c.edition_id = coalesce(e.notes_edition_id, e.edition_id)) notes '
+    'EXISTS (SELECT 1 FROM quran_commentary c WHERE c.edition_id = coalesce(e.notes_edition_id, e.edition_id)) notes '
     "FROM edition e JOIN edition_name n ON n.edition_id = e.edition_id AND n.language = 'en' "
     "WHERE e.kind = 'translation' AND e.duplicate_of IS NULL AND e.edition_id NOT LIKE '%.own' ORDER BY e.language = 'en' DESC, e.edition_id",
   );
@@ -45,7 +45,7 @@ Future<Set<String>> fullyVerified(DatabaseExecutor db) async {
     for (final r in await db.rawQuery(
       'SELECT v.edition_id FROM (SELECT DISTINCT edition_id, surah_no, ayah_no FROM verification '
       "WHERE note_no = '') v GROUP BY v.edition_id "
-      'HAVING count(*) = (SELECT count(*) FROM translation_text t WHERE t.edition_id = v.edition_id)',
+      'HAVING count(*) = (SELECT count(*) FROM quran_translation_text t WHERE t.edition_id = v.edition_id)',
     ))
       r['edition_id'] as String,
   };
@@ -68,7 +68,7 @@ class Note {
 /// own note is taken before another of the surah.
 Future<Note?> loadNote(DatabaseExecutor db, String editionId, int surah, int ayah, String number) async {
   final rows = await db.rawQuery(
-    'SELECT c.edition_id, c.note_no, c.text, n.name, n.author, w.surah_no, w.ayah_no FROM commentary c '
+    'SELECT c.edition_id, c.note_no, c.text, n.name, n.author, w.surah_no, w.ayah_no FROM quran_commentary c '
     'JOIN word w ON w.word_id = c.first_word_id '
     "JOIN edition_name n ON n.edition_id = c.edition_id AND n.language = 'en' "
     'WHERE c.edition_id = (SELECT coalesce(notes_edition_id, edition_id) FROM edition WHERE edition_id = ?) '

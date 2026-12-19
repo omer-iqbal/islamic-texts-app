@@ -123,14 +123,14 @@ TABLES: dict[str, list[str]] = {
     name       TEXT NOT NULL,          -- 'Sahih International'
     author     TEXT NOT NULL,          -- the translator or commentator
     PRIMARY KEY (edition_id, language)) WITHOUT ROWID"""],
-    "translation_text": ["""CREATE TABLE translation_text (
+    "quran_translation_text": ["""CREATE TABLE quran_translation_text (
     edition_id TEXT NOT NULL REFERENCES edition (edition_id),
     surah_no   INTEGER NOT NULL,
     ayah_no    INTEGER NOT NULL,
-    text       TEXT NOT NULL,          -- verbatim; a numbered note's marker is [^N], N = commentary.note_no
+    text       TEXT NOT NULL,          -- verbatim; a numbered note's marker is [^N], N = quran_commentary.note_no
     PRIMARY KEY (edition_id, surah_no, ayah_no),
     FOREIGN KEY (surah_no, ayah_no) REFERENCES ayah (surah_no, ayah_no)) WITHOUT ROWID"""],
-    "commentary": ["""CREATE TABLE commentary (
+    "quran_commentary": ["""CREATE TABLE quran_commentary (
     edition_id    TEXT NOT NULL REFERENCES edition (edition_id),
     seq           INTEGER NOT NULL,    -- the author's reading order across the whole work
     parent_seq    INTEGER,             -- the piece this one sits under (NULL: top level)
@@ -141,8 +141,8 @@ TABLES: dict[str, list[str]] = {
     note_no       TEXT,                -- numbered notes: the number as printed ('45', '25a', '2122-A'), as in the marker
     text          TEXT NOT NULL,       -- paragraphs separated by a newline
     PRIMARY KEY (edition_id, seq),
-    FOREIGN KEY (edition_id, parent_seq) REFERENCES commentary (edition_id, seq)) WITHOUT ROWID""",
-                   "CREATE INDEX commentary_anchor ON commentary (edition_id, first_word_id)"],
+    FOREIGN KEY (edition_id, parent_seq) REFERENCES quran_commentary (edition_id, seq)) WITHOUT ROWID""",
+                   "CREATE INDEX quran_commentary_anchor ON quran_commentary (edition_id, first_word_id)"],
 }
 
 
@@ -156,7 +156,7 @@ def delete_editions(con: sqlite3.Connection, source: str) -> None:
     editions that are gone (ensure() re-created the edition table empty). Call inside a
     transaction; other editions may point at these, so foreign keys are checked at its end."""
     con.execute("PRAGMA defer_foreign_keys = ON")
-    for t in ("commentary", "translation_text", "edition_name"):
+    for t in ("quran_commentary", "quran_translation_text", "edition_name"):
         con.execute(f"DELETE FROM {t} WHERE edition_id NOT IN (SELECT edition_id FROM edition WHERE source <> ?)",
                     (source,))
     con.execute("DELETE FROM edition WHERE source = ?", (source,))
@@ -194,6 +194,10 @@ def ensure(con: sqlite3.Connection, tables: list[str]) -> list[str]:
         finally:
             con.execute("PRAGMA foreign_keys = ON")
     return recreated
+
+
+# The text tables under their names before 2026-12-19 ('translation': before 2.0 of script 08).
+OLD_TEXT_TABLES = ["translation_text", "commentary", "translation"]
 
 
 def drop_legacy(con: sqlite3.Connection, tables: list[str]) -> None:

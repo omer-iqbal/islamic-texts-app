@@ -6,8 +6,8 @@ Stores each Tanzil translation file verbatim, one row per ayah (decided
     edition(edition_id, kind, language, direction, source, year, license,
             license_status, license_note, source_url, source_updated, attribution)
     edition_name(edition_id, language, name, author)   the header's Name and Translator (en)
-    translation_text(edition_id, surah_no, ayah_no, text)
-    commentary                                          created if missing (notes: 13_corpus_editions.py)
+    quran_translation_text(edition_id, surah_no, ayah_no, text)
+    quran_commentary                                created if missing (notes: 13_corpus_editions.py)
 Only the editions from Tanzil.net are deleted and rewritten.
 
 Reads
@@ -48,14 +48,14 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 
 SCRIPT = "08_translations_import.py"
-VERSION = "2.1"
+VERSION = "2.2"
 SOURCE = "Tanzil.net"  # edition.source of every edition this script owns
 
 TANZIL_DIR = Path("tanzil")
 FILE_NAME = re.compile(r"^([a-z]{2,3})\.([a-z0-9_]+)\.xml$")
 LICENSE_FILE = "translations.csv"
-TABLES = ["edition", "edition_name", "translation_text", "commentary"]
-OLD_TABLES = ["translation_text", "translation"]  # before 2.0: translation_text keyed by translation_id
+TABLES = ["edition", "edition_name", "quran_translation_text", "quran_commentary"]
+OLD_TABLES = quran_schema.OLD_TEXT_TABLES  # the names before 2.2: dropped, then created anew
 RTL_LANGUAGES = {"ar", "ur", "fa", "ps", "sd", "ug", "dv", "he", "ku"}
 LANGUAGE_NAMES = {"English": "en", "Urdu": "ur"}
 COMMENT = re.compile(r"<!--(.*?)-->", re.S)
@@ -150,8 +150,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
 
     con = common.connect(db)
     try:
-        if con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'translation'").fetchone()[0]:
-            quran_schema.drop_legacy(con, OLD_TABLES)
+        quran_schema.drop_legacy(con, OLD_TABLES)
         recreated = quran_schema.ensure(con, TABLES)
         if recreated:
             print(f"  Re-created (new declaration): {', '.join(recreated)}. Run 13 again to refill the corpus editions.")
@@ -160,11 +159,11 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
             quran_schema.delete_editions(con, SOURCE)
             con.executemany(quran_schema.INSERT_EDITION, translations)
             con.executemany("INSERT INTO edition_name VALUES (?,?,?,?)", names)
-            con.executemany("INSERT INTO translation_text VALUES (?,?,?,?)", texts)
+            con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", texts)
             sources = files + ([license_file] if license_file.exists() else [])
-            common.record_provenance(con, ["edition.translation", "translation_text"], sources,
+            common.record_provenance(con, ["edition.translation", "quran_translation_text"], sources,
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
-            con.execute("DELETE FROM provenance WHERE table_name = 'translation'")  # the name before 2.0
+            con.execute("DELETE FROM provenance WHERE table_name IN ('translation', 'translation_text')")  # old names
     finally:
         con.close()
 

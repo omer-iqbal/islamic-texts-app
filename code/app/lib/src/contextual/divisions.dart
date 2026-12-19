@@ -222,7 +222,7 @@ class SqlContextSource implements ContextSource {
     if (translationIds.isNotEmpty) {
       final marks = List.filled(translationIds.length, '?').join(',');
       for (final r in await db.rawQuery(
-        'SELECT edition_id, surah_no, ayah_no, text FROM translation_text WHERE $where AND edition_id IN ($marks)',
+        'SELECT edition_id, surah_no, ayah_no, text FROM quran_translation_text WHERE $where AND edition_id IN ($marks)',
         [...args, ...translationIds],
       )) {
         final (s, a, e) = (r['surah_no'] as int, r['ayah_no'] as int, r['edition_id'] as String);

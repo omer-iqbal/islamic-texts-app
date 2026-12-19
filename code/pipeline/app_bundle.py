@@ -91,8 +91,8 @@ TABLES: dict[str, list[str] | None] = {
     "qac_label": None,
     "edition": None,  # translations now; commentary and tafsir later (08_translations_import.py)
     "edition_name": None,
-    "translation_text": None,
-    "commentary": None,
+    "quran_translation_text": None,
+    "quran_commentary": None,
     "provenance": None,
     "hadith_collection": None,  # the home screen lists the collections before hadith.sqlite is copied
     "division": None,  # rukus, each mushaf's juz, scholars' divisions (11_divisions.py, 12_indopak_layout.py)

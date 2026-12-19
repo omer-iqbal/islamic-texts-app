@@ -50,12 +50,12 @@ class OwnText {
 /// The own text of [editionId] on [surah]:[ayah] in the content database.
 Future<OwnText> loadOwnQuran(DatabaseExecutor db, String editionId, int surah, int ayah) async {
   final t = await db.rawQuery(
-    'SELECT text FROM translation_text WHERE edition_id = ? AND surah_no = ? AND ayah_no = ?',
+    'SELECT text FROM quran_translation_text WHERE edition_id = ? AND surah_no = ? AND ayah_no = ?',
     [editionId, surah, ayah],
   );
   if (t.isEmpty) return OwnText.none;
   final notes = await db.rawQuery(
-    'SELECT c.note_no, c.text FROM commentary c JOIN word w ON w.word_id = c.first_word_id '
+    'SELECT c.note_no, c.text FROM quran_commentary c JOIN word w ON w.word_id = c.first_word_id '
     "WHERE c.edition_id = ? AND c.kind = 'note' AND w.surah_no = ? AND w.ayah_no = ? ORDER BY c.seq",
     [editionId, surah, ayah],
   );

@@ -43,10 +43,12 @@ class SampleRun(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         out = Path(cls.tmp.name)
         build(out)
-        with sqlite3.connect(out / "content.sqlite") as con:  # the tables of a run before 2.0
+        with sqlite3.connect(out / "content.sqlite") as con:  # the tables of runs before 2.0 and before 2.2
             con.execute("CREATE TABLE translation (id TEXT PRIMARY KEY)")
             con.execute("CREATE TABLE translation_text (translation_id TEXT, surah INT, ayah INT, text TEXT)")
+            con.execute("CREATE TABLE commentary (edition_id TEXT, seq INT, text TEXT)")
             con.execute("INSERT INTO provenance VALUES ('translation', 'x', 'x', '08', '1.1', 'x')")
+            con.execute("INSERT INTO provenance VALUES ('translation_text', 'x', 'x', '08', '2.1', 'x')")
         con.close()
         cls.code, _ = run08(common.SAMPLES_DIR, out)
         cls.con = sqlite3.connect(out / "content.sqlite")
@@ -62,17 +64,17 @@ class SampleRun(unittest.TestCase):
 
     def test_all_six_with_every_sample_ayah(self):
         self.assertEqual(self.code, 0)
-        self.assertEqual(self.q("SELECT edition_id, count(*) FROM translation_text GROUP BY 1 ORDER BY 1"),
+        self.assertEqual(self.q("SELECT edition_id, count(*) FROM quran_translation_text GROUP BY 1 ORDER BY 1"),
                          [(t, 293) for t in ("en.pickthall", "en.sahih", "en.wahiduddin", "en.yusufali",
                                              "ur.jalandhry", "ur.maududi")])
 
     def test_text_verbatim(self):
-        self.assertEqual(self.q("SELECT text FROM translation_text WHERE edition_id = 'en.sahih' "
+        self.assertEqual(self.q("SELECT text FROM quran_translation_text WHERE edition_id = 'en.sahih' "
                                 "AND surah_no = 1 AND ayah_no = 1")[0][0],
                          "In the name of Allah, the Entirely Merciful, the Especially Merciful.")
         # &quot; in the file is a plain quotation mark in the database
         self.assertIn('"We believe in Allah', self.q(
-            "SELECT text FROM translation_text WHERE edition_id = 'en.sahih' AND surah_no = 2 AND ayah_no = 8")[0][0])
+            "SELECT text FROM quran_translation_text WHERE edition_id = 'en.sahih' AND surah_no = 2 AND ayah_no = 8")[0][0])
 
     def test_metadata_and_licence(self):
         row = self.q("SELECT e.kind, e.language, e.direction, n.language, n.author, e.license, e.license_status, "
@@ -85,17 +87,19 @@ class SampleRun(unittest.TestCase):
         self.assertEqual(self.q("SELECT count(*) FROM edition_name WHERE name = ''"), [(0,)])
 
     def test_tables_declared(self):
-        self.assertEqual(self.q("SELECT name FROM sqlite_master WHERE name = 'translation'"), [])  # dropped
-        self.assertEqual(self.q("SELECT count(*) FROM commentary"), [(0,)])  # created empty
-        self.assertIn("commentary_anchor", [r[1] for r in self.q("PRAGMA index_list(commentary)")])
-        self.assertEqual({r[2] for r in self.q("PRAGMA foreign_key_list(translation_text)")}, {"edition", "ayah"})
+        self.assertEqual(self.q("SELECT name FROM sqlite_master WHERE name IN "
+                                "('translation', 'translation_text', 'commentary')"), [])  # dropped
+        self.assertEqual(self.q("SELECT count(*) FROM quran_commentary"), [(0,)])  # created empty
+        self.assertIn("quran_commentary_anchor", [r[1] for r in self.q("PRAGMA index_list(quran_commentary)")])
+        self.assertEqual({r[2] for r in self.q("PRAGMA foreign_key_list(quran_translation_text)")}, {"edition", "ayah"})
         self.assertEqual(self.q("PRAGMA foreign_key_check"), [])
-        self.assertEqual(self.q("SELECT count(*) FROM provenance WHERE table_name = 'translation'"), [(0,)])
+        self.assertEqual(self.q("SELECT count(*) FROM provenance WHERE table_name IN "
+                                "('translation', 'translation_text')"), [(0,)])
 
     def test_range_query_uses_the_key(self):
         """The ruku view reads a range of ayahs of each chosen translation."""
         plan = " ".join(r[3] for r in self.q(
-            "EXPLAIN QUERY PLAN SELECT text FROM translation_text WHERE edition_id IN ('en.sahih', 'ur.maududi') "
+            "EXPLAIN QUERY PLAN SELECT text FROM quran_translation_text WHERE edition_id IN ('en.sahih', 'ur.maududi') "
             "AND surah_no = 2 AND ayah_no BETWEEN 8 AND 20"))
         self.assertNotIn("SCAN", plan)
 
@@ -113,7 +117,7 @@ class Rerun(unittest.TestCase):
             with sqlite3.connect(out / "content.sqlite") as con:  # an edition another script would own
                 con.execute("INSERT INTO edition VALUES ('en.notes', 'translation', 'en', 'ltr', 'test', NULL, 'x', "
                             "'recorded', NULL, 'x', NULL, 'x', NULL, 'en.yusufali')")
-                con.execute("INSERT INTO commentary VALUES ('en.notes', 1, NULL, 1, 1, 'note', '25a', 'note')")
+                con.execute("INSERT INTO quran_commentary VALUES ('en.notes', 1, NULL, 1, 1, 'note', '25a', 'note')")
             con.close()
             self.assertEqual(run08(common.SAMPLES_DIR, out)[0], 0)
             con = sqlite3.connect(out / "content.sqlite")
@@ -121,8 +125,8 @@ class Rerun(unittest.TestCase):
                 self.assertEqual(con.execute("SELECT source, count(*) FROM edition GROUP BY source").fetchall(),
                                  [("Tanzil.net", 6), ("test", 1)])
                 self.assertEqual(con.execute("PRAGMA foreign_key_check").fetchall(), [])
-                self.assertEqual(con.execute("SELECT count(*) FROM commentary").fetchone(), (1,))
-                self.assertEqual(con.execute("SELECT count(*) FROM translation_text").fetchone(), (6 * 293,))
+                self.assertEqual(con.execute("SELECT count(*) FROM quran_commentary").fetchone(), (1,))
+                self.assertEqual(con.execute("SELECT count(*) FROM quran_translation_text").fetchone(), (6 * 293,))
             finally:
                 con.close()
 
@@ -141,7 +145,7 @@ class Rerun(unittest.TestCase):
             self.assertIn("Run 13 again", text)
             con = sqlite3.connect(out / "content.sqlite")
             try:
-                self.assertEqual(con.execute("SELECT count(*) FROM translation_text").fetchone(), (6 * 293,))
+                self.assertEqual(con.execute("SELECT count(*) FROM quran_translation_text").fetchone(), (6 * 293,))
                 self.assertEqual(con.execute("PRAGMA foreign_key_check").fetchall(), [])
             finally:
                 con.close()

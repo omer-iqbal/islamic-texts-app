@@ -32,11 +32,11 @@ Future<Database> makeDb() async {
     'duplicate_of TEXT)',
   );
   await db.execute(
-    'CREATE TABLE commentary (edition_id TEXT, seq INT, parent_seq INT, first_word_id INT, last_word_id INT, '
+    'CREATE TABLE quran_commentary (edition_id TEXT, seq INT, parent_seq INT, first_word_id INT, last_word_id INT, '
     'kind TEXT, note_no TEXT, text TEXT)',
   );
   await db.execute('CREATE TABLE edition_name (edition_id TEXT, language TEXT, name TEXT, author TEXT)');
-  await db.execute('CREATE TABLE translation_text (edition_id TEXT, surah_no INT, ayah_no INT, text TEXT)');
+  await db.execute('CREATE TABLE quran_translation_text (edition_id TEXT, surah_no INT, ayah_no INT, text TEXT)');
   await db.execute('CREATE TABLE division (division_id TEXT, name TEXT, mushaf_id TEXT, source TEXT, sort INT)');
   await db.execute(
     'CREATE TABLE division_unit (division_id TEXT, seq INT, first_surah_no INT, first_ayah_no INT, '
@@ -57,19 +57,24 @@ Future<Database> makeDb() async {
       final ip = s.id == 1 ? 1 : (a < 4 ? 2 : 3);
       b.insert('mushaf_word', {'mushaf_id': 'indopak', 'word_id': id, 'page': ip, 'line': 1, 'text': 'i${s.id}.$a'});
       b.insert('mushaf_word', {'mushaf_id': 'indopak', 'word_id': id + 1, 'page': ip, 'line': 1, 'text': 'e$a'});
-      b.insert('translation_text', {
+      b.insert('quran_translation_text', {
         'edition_id': 'en.sahih',
         'surah_no': s.id,
         'ayah_no': a,
         'text': 'sahih ${s.id}:$a',
       });
-      b.insert('translation_text', {
+      b.insert('quran_translation_text', {
         'edition_id': 'en.pickthall',
         'surah_no': s.id,
         'ayah_no': a,
         'text': 'pick ${s.id}:$a',
       });
-      b.insert('translation_text', {'edition_id': 'ur.x', 'surah_no': s.id, 'ayah_no': a, 'text': 'urdu ${s.id}:$a'});
+      b.insert('quran_translation_text', {
+        'edition_id': 'ur.x',
+        'surah_no': s.id,
+        'ayah_no': a,
+        'text': 'urdu ${s.id}:$a',
+      });
     }
   }
   for (final (id, kind, lang, dir, author) in [

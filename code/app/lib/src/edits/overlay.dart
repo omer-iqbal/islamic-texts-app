@@ -121,14 +121,13 @@ class Edits extends ChangeNotifier {
     if (at.length != 2 || at.contains(null)) return false; // hadith: kept until the hadith screen sees it
     if (isOwn(e.editionId)) return _ownArrived(db, e, at[0]!, at[1]!);
     final rows = e.kind == translationKind
-        ? await db.rawQuery('SELECT text FROM translation_text WHERE edition_id = ? AND surah_no = ? AND ayah_no = ?', [
-            e.editionId,
-            at[0],
-            at[1],
-          ])
+        ? await db.rawQuery(
+            'SELECT text FROM quran_translation_text WHERE edition_id = ? AND surah_no = ? AND ayah_no = ?',
+            [e.editionId, at[0], at[1]],
+          )
         : e.kind == noteKind
         ? await db.rawQuery(
-            'SELECT c.text FROM commentary c JOIN word w ON w.word_id = c.first_word_id '
+            'SELECT c.text FROM quran_commentary c JOIN word w ON w.word_id = c.first_word_id '
             "WHERE c.edition_id = ? AND c.kind = 'note' AND c.note_no = ? AND w.surah_no = ? AND w.ayah_no = ?",
             [e.editionId, e.part, at[0], at[1]],
           )
@@ -142,13 +141,12 @@ class Edits extends ChangeNotifier {
   /// and, for the translation, its state.
   Future<bool> _ownArrived(DatabaseExecutor db, TextEdit e, int surah, int ayah) async {
     final rows = e.kind == translationKind
-        ? await db.rawQuery('SELECT text FROM translation_text WHERE edition_id = ? AND surah_no = ? AND ayah_no = ?', [
-            e.editionId,
-            surah,
-            ayah,
-          ])
+        ? await db.rawQuery(
+            'SELECT text FROM quran_translation_text WHERE edition_id = ? AND surah_no = ? AND ayah_no = ?',
+            [e.editionId, surah, ayah],
+          )
         : await db.rawQuery(
-            'SELECT c.text FROM commentary c JOIN word w ON w.word_id = c.first_word_id '
+            'SELECT c.text FROM quran_commentary c JOIN word w ON w.word_id = c.first_word_id '
             "WHERE c.edition_id = ? AND c.kind = 'note' AND c.note_no = ? AND w.surah_no = ? AND w.ayah_no = ?",
             [e.editionId, e.part, surah, ayah],
           );
