@@ -132,16 +132,13 @@ TABLES: dict[str, list[str]] = {
     FOREIGN KEY (surah_no, ayah_no) REFERENCES ayah (surah_no, ayah_no)) WITHOUT ROWID"""],
     "quran_commentary": ["""CREATE TABLE quran_commentary (
     edition_id    TEXT NOT NULL REFERENCES edition (edition_id),
-    seq           INTEGER NOT NULL,    -- the author's reading order across the whole work
-    parent_seq    INTEGER,             -- the piece this one sits under (NULL: top level)
-    first_word_id INTEGER REFERENCES word (word_id),  -- the anchor, if the piece is about specific text
+    seq           INTEGER NOT NULL,    -- the record's order in the work
+    first_word_id INTEGER REFERENCES word (word_id),  -- the words the record is about
     last_word_id  INTEGER REFERENCES word (word_id),
-    kind          TEXT NOT NULL CHECK (kind IN ('opening', 'explanation', 'question', 'answer', 'digression',
-                                                'closing', 'note')),
     note_no       TEXT,                -- numbered notes: the number as printed ('45', '25a', '2122-A'), as in the marker
-    text          TEXT NOT NULL,       -- paragraphs separated by a newline
-    PRIMARY KEY (edition_id, seq),
-    FOREIGN KEY (edition_id, parent_seq) REFERENCES quran_commentary (edition_id, seq)) WITHOUT ROWID""",
+    text          TEXT NOT NULL,       -- the whole record (one record, never pieces: 2026-12-19); paragraphs
+                                       -- separated by a newline
+    PRIMARY KEY (edition_id, seq)) WITHOUT ROWID""",
                    "CREATE INDEX quran_commentary_anchor ON quran_commentary (edition_id, first_word_id)"],
 }
 

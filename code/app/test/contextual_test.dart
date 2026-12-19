@@ -32,8 +32,8 @@ Future<Database> makeDb() async {
     'duplicate_of TEXT)',
   );
   await db.execute(
-    'CREATE TABLE quran_commentary (edition_id TEXT, seq INT, parent_seq INT, first_word_id INT, last_word_id INT, '
-    'kind TEXT, note_no TEXT, text TEXT)',
+    'CREATE TABLE quran_commentary (edition_id TEXT, seq INT, first_word_id INT, last_word_id INT, note_no TEXT, '
+    'text TEXT)',
   );
   await db.execute('CREATE TABLE edition_name (edition_id TEXT, language TEXT, name TEXT, author TEXT)');
   await db.execute('CREATE TABLE quran_translation_text (edition_id TEXT, surah_no INT, ayah_no INT, text TEXT)');

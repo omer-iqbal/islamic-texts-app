@@ -4,7 +4,7 @@ Imports the 15 files of the user's corpus repository (omer-iqbal/islamitexts-cor
 folder Verses) as editions of kind 'translation', beside the Tanzil ones of script 08:
     edition, edition_name   one row per file, described in data/overrides/translations.csv
     quran_translation_text  one row per ayah; a note's marker stays in the text as [^N]
-    quran_commentary        one row per note: kind 'note', note_no as printed ('45', '25a',
+    quran_commentary        one row per note: note_no as printed ('45', '25a',
                             '2122-A'), anchored to its ayah's words, seq in file order;
                             the paragraphs of a long note are separated by a newline
 Only the editions of this source, and their notes, are deleted and rewritten.
@@ -52,7 +52,7 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 
 SCRIPT = "13_corpus_editions.py"
-VERSION = "1.1"
+VERSION = "1.2"
 SOURCE = "islamitexts-corpus"  # edition.source of every edition this script owns
 CORPUS_DIR = Path("corpus") / "Verses"
 COMMIT = "2e65f4912c21fbb7e6dc6e4ff499d3c60a3e4146"
@@ -266,7 +266,7 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
                              r["notes_edition_id"] or None, r["duplicate_of"] or None))
         name_rows.append((eid, "en", r["name"], r["author"]))
         text_rows.extend((eid, s, a, t) for (s, a), t in e.texts.items())
-        note_rows.extend((eid, seq, None, *span[k], "note", no, t) for seq, (k, no, t) in enumerate(e.notes, 1))
+        note_rows.extend((eid, seq, *span[k], no, t) for seq, (k, no, t) in enumerate(e.notes, 1))
 
     con = common.connect(db)
     try:
@@ -278,7 +278,7 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
             con.executemany(quran_schema.INSERT_EDITION, edition_rows)
             con.executemany("INSERT INTO edition_name VALUES (?,?,?,?)", name_rows)
             con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", text_rows)
-            con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?,?,?)", note_rows)
+            con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?)", note_rows)
             common.record_provenance(con, ["edition.corpus", "quran_commentary.note"], [*files.values(), table],
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
             con.execute("DELETE FROM provenance WHERE table_name = 'commentary.note'")  # the name before 1.1

@@ -61,7 +61,6 @@ Future<Database> makeDb() async {
       'seq': seq,
       'first_word_id': f,
       'last_word_id': l,
-      'kind': 'note',
       'note_no': no,
       'text': text,
     });

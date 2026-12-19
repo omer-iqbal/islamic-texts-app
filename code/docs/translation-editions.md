@@ -42,10 +42,11 @@ Four of the 15 hold notes, 17,696 in all, in table `commentary`: Maududi's
 6. **Note numbers are text** (`commentary.note_no`): the prints have 25a,
    2122-A. A number may start again in each surah, so the app looks for the
    note on the same ayah first, then in the same surah.
-7. **Notes are kind `note`,** top level, in file order (`seq`), anchored to
-   their ayah's words from the first word to the end mark. Paragraphs are
-   separated by a newline. Surah introductions, essays and maps come later,
-   from other sources, as new kinds.
+7. **Each note is one complete record** in `quran_commentary`, in file order
+   (`seq`), anchored to its ayah's words from the first word to the end mark.
+   Paragraphs are separated by a newline. The table has no `kind` or
+   `parent_seq` (dropped 2026-12-19): a note is never cut into pieces. Surah
+   introductions, essays and maps come later, from other sources.
 
 ## Licences
 

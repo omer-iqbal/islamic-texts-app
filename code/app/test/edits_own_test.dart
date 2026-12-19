@@ -41,7 +41,6 @@ Future<void> addOwn(Database db, {String status = 'needs_look'}) async {
     'seq': 1,
     'first_word_id': 3,
     'last_word_id': 4,
-    'kind': 'note',
     'note_no': '1',
     'text': 'my note',
   });

@@ -91,6 +91,9 @@ class SampleRun(unittest.TestCase):
                                 "('translation', 'translation_text', 'commentary')"), [])  # dropped
         self.assertEqual(self.q("SELECT count(*) FROM quran_commentary"), [(0,)])  # created empty
         self.assertIn("quran_commentary_anchor", [r[1] for r in self.q("PRAGMA index_list(quran_commentary)")])
+        # One complete record per note; no pieces joined by parent_seq, no kind (the user, 2026-12-19)
+        self.assertEqual([r[1] for r in self.q("PRAGMA table_info(quran_commentary)")],
+                         ["edition_id", "seq", "first_word_id", "last_word_id", "note_no", "text"])
         self.assertEqual({r[2] for r in self.q("PRAGMA foreign_key_list(quran_translation_text)")}, {"edition", "ayah"})
         self.assertEqual(self.q("PRAGMA foreign_key_check"), [])
         self.assertEqual(self.q("SELECT count(*) FROM provenance WHERE table_name IN "
@@ -117,7 +120,7 @@ class Rerun(unittest.TestCase):
             with sqlite3.connect(out / "content.sqlite") as con:  # an edition another script would own
                 con.execute("INSERT INTO edition VALUES ('en.notes', 'translation', 'en', 'ltr', 'test', NULL, 'x', "
                             "'recorded', NULL, 'x', NULL, 'x', NULL, 'en.yusufali')")
-                con.execute("INSERT INTO quran_commentary VALUES ('en.notes', 1, NULL, 1, 1, 'note', '25a', 'note')")
+                con.execute("INSERT INTO quran_commentary VALUES ('en.notes', 1, 1, 1, '25a', 'note')")
             con.close()
             self.assertEqual(run08(common.SAMPLES_DIR, out)[0], 0)
             con = sqlite3.connect(out / "content.sqlite")

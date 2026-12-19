@@ -80,7 +80,7 @@ import common  # noqa: E402
 import word_tags  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.5"
+VERSION = "1.6"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format"]
@@ -476,7 +476,7 @@ def read_import(con: sqlite3.Connection, editions: list[str] | None = None) -> d
             out[(e, s, a, "")] = t
     for e, s, a, no, t in con.execute(
             "SELECT c.edition_id, w.surah_no, w.ayah_no, c.note_no, c.text FROM quran_commentary c "
-            "JOIN word w ON w.word_id = c.first_word_id WHERE c.kind = 'note' ORDER BY c.edition_id, c.seq"):
+            "JOIN word w ON w.word_id = c.first_word_id ORDER BY c.edition_id, c.seq"):
         if e in want:
             out[(e, s, a, no)] = t
     return out
@@ -615,7 +615,7 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
                 t_rows.append((eid, s, a, text.passages[k]))
             else:
                 seq += 1
-                n_rows.append((eid, seq, None, *span[(s, a)], "note", no, text.passages[k]))
+                n_rows.append((eid, seq, *span[(s, a)], no, text.passages[k]))
     v_rows = [(e, s, a, no, r["print"], r["verifier"], r["verified_at"])
               for (e, s, a, no), rs in text.verified.items() for r in rs]
     cols = [r[1] for r in con.execute("PRAGMA table_info(edition)")]
@@ -652,7 +652,7 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
         con.execute(PERSON_TABLE)
         con.executemany("INSERT INTO person VALUES (?,?)", sorted(text.people.items()))
         con.execute(f"DELETE FROM quran_translation_text WHERE edition_id IN ({marks})", eds)
-        con.execute(f"DELETE FROM quran_commentary WHERE kind = 'note' AND edition_id IN ({marks})", eds)
+        con.execute(f"DELETE FROM quran_commentary WHERE edition_id IN ({marks})", eds)
         if own:
             om = ",".join("?" * len(own))
             if has_table(con, "edition_name"):
@@ -664,7 +664,7 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
                 con.executemany("INSERT INTO edition_name VALUES (?,?,?,?)",
                                 [(e, "en", text.own[e]["name"], text.own[e]["name"]) for e in own])
         con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", t_rows)
-        con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?,?,?)", n_rows)
+        con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?)", n_rows)
         if has_table(con, "hadith_translation"):
             for eid in own:
                 con.execute("DELETE FROM hadith_translation_text WHERE substr(translation_id, 1, ?) = ?",

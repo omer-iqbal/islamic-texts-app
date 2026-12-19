@@ -157,7 +157,7 @@ class Edits extends ChangeNotifier {
         : e.kind == noteKind
         ? await db.rawQuery(
             'SELECT c.text FROM quran_commentary c JOIN word w ON w.word_id = c.first_word_id '
-            "WHERE c.edition_id = ? AND c.kind = 'note' AND c.note_no = ? AND w.surah_no = ? AND w.ayah_no = ?",
+            "WHERE c.edition_id = ? AND c.note_no = ? AND w.surah_no = ? AND w.ayah_no = ?",
             [e.editionId, e.part, at[0], at[1]],
           )
         : const <Map<String, Object?>>[];
@@ -178,7 +178,7 @@ class Edits extends ChangeNotifier {
           )
         : await db.rawQuery(
             'SELECT c.text FROM quran_commentary c JOIN word w ON w.word_id = c.first_word_id '
-            "WHERE c.edition_id = ? AND c.kind = 'note' AND c.note_no = ? AND w.surah_no = ? AND w.ayah_no = ?",
+            "WHERE c.edition_id = ? AND c.note_no = ? AND w.surah_no = ? AND w.ayah_no = ?",
             [e.editionId, e.part, surah, ayah],
           );
     final text = rows.isEmpty ? '' : rows.first['text'] as String;

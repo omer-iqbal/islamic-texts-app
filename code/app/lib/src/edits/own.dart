@@ -56,7 +56,7 @@ Future<OwnText> loadOwnQuran(DatabaseExecutor db, String editionId, int surah, i
   if (t.isEmpty) return OwnText.none;
   final notes = await db.rawQuery(
     'SELECT c.note_no, c.text FROM quran_commentary c JOIN word w ON w.word_id = c.first_word_id '
-    "WHERE c.edition_id = ? AND c.kind = 'note' AND w.surah_no = ? AND w.ayah_no = ? ORDER BY c.seq",
+    "WHERE c.edition_id = ? AND w.surah_no = ? AND w.ayah_no = ? ORDER BY c.seq",
     [editionId, surah, ayah],
   );
   return OwnText(t.first['text'] as String, {

@@ -72,7 +72,7 @@ Future<Note?> loadNote(DatabaseExecutor db, String editionId, int surah, int aya
     'JOIN word w ON w.word_id = c.first_word_id '
     "JOIN edition_name n ON n.edition_id = c.edition_id AND n.language = 'en' "
     'WHERE c.edition_id = (SELECT coalesce(notes_edition_id, edition_id) FROM edition WHERE edition_id = ?) '
-    "AND c.kind = 'note' AND c.note_no = ? "
+    'AND c.note_no = ? '
     'AND c.first_word_id BETWEEN (SELECT min(word_id) FROM word WHERE surah_no = ?) '
     'AND (SELECT max(word_id) FROM word WHERE surah_no = ?) '
     'ORDER BY w.ayah_no = ? DESC, c.seq LIMIT 1',

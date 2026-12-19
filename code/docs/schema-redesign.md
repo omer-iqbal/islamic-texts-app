@@ -122,9 +122,9 @@ word_root        (word_id, root, ...)
 > rows and joined back by `seq` and `parent_seq`. Each note or commentary on an ayah or a hadith
 > is one complete record, as printed; the parts inside it (a word explained, a quote, a question)
 > are marked up in its text (`word-matching.md`, `hadith-commentaries.md`). The table is now
-> `quran_commentary`; its 17,696 rows are all translators' notes (`kind = note`, no parent), so
-> `parent_seq` and `kind` are unused. The design below is kept only as the record of what was
-> proposed on 2026-12-14.
+> `quran_commentary (edition_id, seq, first_word_id, last_word_id, note_no, text)`: `parent_seq`
+> and `kind` were dropped on 2026-12-19; its 17,696 rows are translators' notes. The design below
+> is kept only as the record of what was proposed on 2026-12-14.
 
 Word ids run in Quran order (1..83,668), so any stretch of text is a range
 of word ids: one word, a range of words, an ayah (its first word to its end

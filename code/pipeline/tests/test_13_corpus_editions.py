@@ -125,9 +125,9 @@ class Run(unittest.TestCase):
                          [("en.notes", "en.sahih")])
         # the note's anchor is its ayah, first word to end mark
         self.assertEqual(
-            self.q("SELECT c.seq, c.kind, c.note_no, c.text, a.surah_no, a.ayah_no, a.word_position, b.ayah_no, b.kind "
+            self.q("SELECT c.seq, c.note_no, c.text, a.surah_no, a.ayah_no, a.word_position, b.ayah_no, b.kind "
                    "FROM quran_commentary c JOIN word a ON a.word_id = c.first_word_id JOIN word b ON b.word_id = "
-                   "c.last_word_id"), [(1, "note", "5", "a note\nits end", 2, 5, 1, 5, "ayah_end")])
+                   "c.last_word_id"), [(1, "5", "a note\nits end", 2, 5, 1, 5, "ayah_end")])
         # script 08 rewrites the edition a copy points at without touching the copy
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(t08.run(common.SAMPLES_DIR, self.db, self.out / "r", partial=True), 0)

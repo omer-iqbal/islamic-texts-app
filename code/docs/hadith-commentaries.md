@@ -627,9 +627,9 @@ hadith_commentary (
 INDEX (hadith_key, edition_id)
 ```
 
-One row per record; nothing is joined to make a record. `quran_commentary` keeps its columns
-for now, but `parent_seq` and `kind` are unused: its 17,696 rows are all translators' notes with
-no parent.
+One row per record; nothing is joined to make a record. `quran_commentary` is the same: its
+`parent_seq` and `kind` were dropped on 2026-12-19 (the user's yes); its 17,696 rows are
+translators' notes, one complete record each.
 
 ### Verification: `hadith_verification`
 
@@ -689,6 +689,11 @@ Compression is decided on the phone's measurements in phase 2.
 
 Answered 2026-12-19:
 
+- **Go-ahead to import** (later the same day): `hadith_commentary` as above is approved. Mark up,
+  wherever it can be found, the isnad and the matn, and the hadith's text and the commentary inside
+  each record. Show conflicting records in the app, labelled as conflicts, so the user can decide
+  on them while studying. The Shamela copies mark only headings (`span data-type='title'`); the
+  hadith and its isnad/matn are found by matching against our hadith.
 - **The hadith printed inside a commentary:** stored, and shown beside ours for now (not hidden).
 - **Records:** one complete record per hadith; markup inside it, no pieces, no `parent_seq`.
 - **Works with no numbering of ours** (the Muwatta works): linked by their printed text; the user
@@ -701,5 +706,4 @@ Open:
 
 1. The Muwatta's first work: *al-Istidhkar* (standing) or al-Zurqani (fit); see "Shortlist".
 2. The go-ahead to import, starting with the cuts and markup samples of phase 2.
-3. `quran_commentary`'s unused `parent_seq` and `kind`: drop them (shared files: `quran_schema.py`,
-   13, `app_bundle.py`)?
+3. ~~`quran_commentary`'s unused `parent_seq` and `kind`~~: dropped 2026-12-19 (the user's yes).

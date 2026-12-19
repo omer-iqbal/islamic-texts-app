@@ -29,8 +29,8 @@ def make_db(path: Path) -> None:
         CREATE TABLE edition (edition_id TEXT PRIMARY KEY, kind TEXT);
         CREATE TABLE quran_translation_text (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, text TEXT,
                                        PRIMARY KEY (edition_id, surah_no, ayah_no));
-        CREATE TABLE quran_commentary (edition_id TEXT, seq INTEGER, parent_seq INTEGER, first_word_id INTEGER,
-                                 last_word_id INTEGER, kind TEXT, note_no TEXT, text TEXT,
+        CREATE TABLE quran_commentary (edition_id TEXT, seq INTEGER, first_word_id INTEGER,
+                                 last_word_id INTEGER, note_no TEXT, text TEXT,
                                  PRIMARY KEY (edition_id, seq));
         CREATE TABLE provenance (table_name TEXT, source_file TEXT, sha256 TEXT, script TEXT,
                                  script_version TEXT, built_at TEXT);
@@ -43,11 +43,11 @@ def make_db(path: Path) -> None:
     con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", [
         ("en.a", 1, 1, "One[^1] line."), ("en.a", 1, 2, "Two.\nSecond paragraph.[^10][^9]"),
         ("en.a", 2, 1, "Three."), ("en.b", 1, 1, "Uno."), ("en.b", 2, 1, "Tres.")])
-    con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?,?,?)", [
-        ("en.a", 1, None, 1, 2, "note", "1", "A note."),
-        ("en.a", 2, None, 3, 4, "note", "10", "Ten.\nIts second paragraph.\nThird."),
-        ("en.a", 3, None, 3, 4, "note", "9", "Nine, after ten in the print."),
-        ("en.b", 1, None, 5, 6, "note", "2122-A", "A note on an ayah without text.")])
+    con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?)", [
+        ("en.a", 1, 1, 2, "1", "A note."),
+        ("en.a", 2, 3, 4, "10", "Ten.\nIts second paragraph.\nThird."),
+        ("en.a", 3, 3, 4, "9", "Nine, after ten in the print."),
+        ("en.b", 1, 5, 6, "2122-A", "A note on an ayah without text.")])
     con.execute("DELETE FROM quran_translation_text WHERE edition_id = 'en.b' AND surah_no = 2")
     con.execute("INSERT INTO provenance VALUES ('quran_translation_text', 'x', 'h', '08', '1', '2026-01-01T00:00:00Z')")
     con.commit()
@@ -158,7 +158,7 @@ class Run(unittest.TestCase):
             "import_sha256": t14.sha256("Ten.\nIts second paragraph.\nThird.")})
         code, out = quiet(t14.run, self.db, self.root, self.reports)
         self.assertEqual(code, 0, out)
-        self.assertIn(("en.a", 2, None, 3, 4, "note", "10", "Ten!\nIts second paragraph.\nThird."), self.rows()[1])
+        self.assertIn(("en.a", 2, 3, 4, "10", "Ten!\nIts second paragraph.\nThird."), self.rows()[1])
 
     def test_the_import_is_kept_after_the_database_holds_the_corrections(self):
         self.init()
