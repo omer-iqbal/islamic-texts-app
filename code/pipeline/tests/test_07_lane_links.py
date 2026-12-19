@@ -662,6 +662,17 @@ class FixesV18(unittest.TestCase):
             self.assertEqual(got, [("72:15:2", 112, "override", 1, "A2"), ("72:15:2", 110, "override", 2, None)])
 
 
+class HafsWaw(unittest.TestCase):
+    def test_lemma_in_the_dictionaries_spelling(self):    # huzuw: Lane and Salmone write huzu'
+        self.assertEqual(t07.dictionary_spelling("huzuw", A("0647 064F 0632 064F 0648")),
+                         A("0647 064F 0632 064F 0624"))
+        self.assertEqual(t07.dictionary_spelling("kufuw", A("0643 064F 0641 064F 0648")),
+                         A("0643 064F 0641 064F 0624"))
+        self.assertEqual(t07.dictionary_spelling("Eaduw~", A("0639 064E 062F 064F 0648 0651")),
+                         A("0639 064E 062F 064F 0648 0651"))
+        self.assertIsNone(t07.dictionary_spelling("xyz", None))
+
+
 class FullBuild(unittest.TestCase):
     def test_74_6_tamnun_links_to_mn(self):
         con = common.connect(common.CONTENT_DB)
@@ -691,6 +702,12 @@ class FullBuild(unittest.TestCase):
             self.assertEqual(words, [("32:12:5", "", "naAkisN", "headword", None),
                                      ("32:13:14", "", "jin~N", "override", "A2"),
                                      ("32:16:1", "6", "tjAfY", "verb_headword", None)])
+            # Hafs's huzuwan (31:6) and kufuwan (112:4): the passages naming huzu'N and kufu'N (07 v1.10)
+            words = con.execute(f"SELECT w.word_key, s.itype, s.headword_bw, w.rule FROM {LINKS} w "
+                                "JOIN dict_segment s ON s.id = w.segment_id WHERE w.rank = 1 "
+                                "AND w.word_key IN ('31:6:14', '112:4:4') ORDER BY 1").fetchall()
+            self.assertEqual(words, [("112:4:4", "", "kafo'N", "in_passage_text"),
+                                     ("31:6:14", "1", "hazaA^a minohu", "in_passage_text")])
         finally:
             con.close()
 

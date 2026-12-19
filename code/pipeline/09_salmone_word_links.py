@@ -26,7 +26,11 @@ Rules, the first that finds passages (only inside the root's linked articles)
                       side does not write is forgiven as 07 does for Lane
         participle    the entry headed "N. Ag.", "N. P." or "N. Ac." of the form
         plural        an entry whose heading lists the word as its plural
-        verbal_noun   a verb entry whose heading lists the word as "n. ac."
+        verbal_noun   a verb entry whose heading lists the word as "n. ac.",
+                      or among the words after it with no form of their own
+                      ("n. ac. huzo', huzuw^"). QAC's huzuw and kufuw, which
+                      Hafs reads with a waw, are compared as 07 spells them
+                      for the dictionaries (huzu')
         of_verb       participles and verbal nouns: the verb of the form
         letters       a noun entry with the same letters, no vowel contradicting
     Several passages are kept only where the rule cannot tell them apart (two
@@ -76,7 +80,7 @@ t06 = common.load_script("06_salmone_import.py")
 t07 = common.load_script("07_lane_links.py")
 
 SCRIPT = "09_salmone_word_links.py"
-VERSION = "1.1"
+VERSION = "1.2"
 OVERRIDES = common.OVERRIDES_DIR / "salmone_word_links.csv"
 VERB_RULES = {"verbal_noun", "of_verb"}      # a noun explained by a verb's entry
 
@@ -158,6 +162,7 @@ class Forms:
 
     def __init__(self, w: Word):
         ar, lb = re.sub("\u064C\u0627$", "\u064C", w.lemma_ar), w.lemma_bw   # imru'un (4:176) has a silent alif
+        ar = t07.dictionary_spelling(lb, ar)    # Hafs's huzuw: Salmone writes huzu'
         self.exact = t07.headword_form(ar)
         self.marked = t07.headword_form(ar, keep_sukun=True)
         self.sharp = t07.headword_form(ar, keep_final_shadda=True)
@@ -204,6 +209,17 @@ def verb_passages(w: Word, f: Forms, segs: list[Segment]) -> tuple[str, list[Seg
     return "verb_form", [s for s in verbs if has_form(s, form)]
 
 
+def nac_heads(s: Segment) -> list[Head]:
+    """A verb entry's verbal nouns: its "n. ac." and the words after it with no form of their own."""
+    out: list[Head] = []
+    after_nac = False
+    for h in s.heads:
+        after_nac = h.role == "nac" or (after_nac and h.role == "alt" and h.form is None)
+        if after_nac:
+            out.append(h)
+    return out
+
+
 def noun_passages(w: Word, f: Forms, segs: list[Segment]) -> tuple[str, list[Segment]]:
     nouns = [s for s in segs if s.kind == "noun"]
     form = int(w.kind[1:]) if w.kind[1:] else None
@@ -222,6 +238,11 @@ def noun_passages(w: Word, f: Forms, segs: list[Segment]) -> tuple[str, list[Seg
     def listed(role: str, where: list[Segment]) -> list[Segment]:
         return having(where, (role,), lambda h: f.all & h.p.heads)
 
+    def verbal_noun() -> list[Segment]:
+        # "n. ac. huzo', huzuw^, ...": the words after the n. ac., with no form of their
+        # own, are its other verbal nouns
+        return [s for s in verbs if any(f.all & h.p.heads for h in nac_heads(s))]
+
     def letters() -> list[Segment]:
         return having(nouns, ("head", "alt"), lambda h: bare(f.all) & bare(h.p.heads)
                       and any(t07.compatible(f.marked, m) for m in h.p.marked_heads))
@@ -229,7 +250,7 @@ def noun_passages(w: Word, f: Forms, segs: list[Segment]) -> tuple[str, list[Seg
     rules = [("headword", headword),
              ("participle", lambda: [s for s in segs if own_kind and s.kind == own_kind and s.form == form]),
              ("plural", lambda: listed("pl", nouns)),
-             ("verbal_noun", lambda: listed("nac", verbs)),
+             ("verbal_noun", verbal_noun),
              ("of_verb", lambda: [s for s in verbs if has_form(s, form)]),
              ("letters", letters)]
     if w.kind[0] == "N":       # a verbal noun is its verb's before it is some noun's plural

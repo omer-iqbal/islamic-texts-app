@@ -99,7 +99,10 @@ app should open the passage.
 
 When the hits come from two Lane entries under one key, only the entry with
 more passages (Lane's main article) is kept. QAC gives "sons" the lemma
-bunayy, Lane's diminutive; its plural stems are compared as ibn.
+bunayy, Lane's diminutive; its plural stems are compared as ibn. Two words
+Hafs reads with a waw for the hamza (huzuwan, kufuwan) are compared as Lane
+writes them, huzu'un and kufu'un (HAFS_WAW_LEMMA, dictionary_spelling(), used
+by 09 and h02 too).
 
 Step 3 resolves Lane's cross-references ("see the next paragraph", "see 1",
 "see [word]", each also "in art. [root]") to the passages they point to,
@@ -185,7 +188,7 @@ import common  # noqa: E402
 from arabic import BUCKWALTER  # noqa: E402
 
 SCRIPT = "07_lane_links.py"
-VERSION = "1.9"
+VERSION = "1.10"
 ENTRY_ROOTS_FILE = common.OVERRIDES_DIR / "lane_entry_roots.csv"
 WORD_OVERRIDES_FILE = common.OVERRIDES_DIR / "lane_word_overrides.csv"
 
@@ -327,6 +330,15 @@ M = "[\u064B-\u0652]*"  # vowel marks after a letter
 # QAC lemmas whose plural Lane explains under another word: QAC gives "sons" (banuuna,
 # banii) the lemma bunayy, which Lane heads as the diminutive (my little son)
 QAC_PLURAL_LEMMA = {"bunaY~": "{bon"}
+# Hafs reads two words with a waw where the hamza was (huzuwan, kufuwan); QAC's lemma keeps
+# the waw, but Lane and Salmone write the hamza (huzu'un, kufu'un), as the hadith do
+HAFS_WAW_LEMMA = {"huzuw": "\u0647\u064F\u0632\u064F\u0624",
+                  "kufuw": "\u0643\u064F\u0641\u064F\u0624"}
+
+
+def dictionary_spelling(lemma_bw: str, lemma_ar: str | None) -> str | None:
+    """A lemma as the dictionaries spell it: huzuw as huzu'."""
+    return HAFS_WAW_LEMMA.get(lemma_bw, lemma_ar)
 
 
 def plural_or_dual(features: list[str]) -> bool:
@@ -916,7 +928,7 @@ def load(db: Path, overrides: Path = ENTRY_ROOTS_FILE):
         def lemma_ar(lb: str, features: list[str]) -> str | None:
             if lb in QAC_PLURAL_LEMMA and plural_or_dual(features) and QAC_PLURAL_LEMMA[lb] in lemmas:
                 return lemmas[QAC_PLURAL_LEMMA[lb]]
-            return lemmas.get(lb)
+            return dictionary_spelling(lb, lemmas.get(lb))
         stems = [Stem(k, n, pos or "", (f or "").split("|"), lb or "", lemma_ar(lb, (f or "").split("|")), r,
                       fa or "")
                  for k, n, pos, f, lb, r, fa in con.execute(

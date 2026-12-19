@@ -175,6 +175,24 @@ Not changed, and left for the user:
 
 The app does not yet open a passage at its stored sense; that is app work.
 
+## v1.10: Hafs's huzuwan (2026-12-19)
+
+The user reported 31:6:14 *huzuwFA* (هزوا): no passage, so the whole entry was shown. Lane
+lists *huzo'N* and *huzuw^N* as verbal nouns in its Form I passage (24559). QAC's lemma
+*huzuw* keeps the waw that Hafs reads in place of the hamza, so no spelling matched. The
+same holds for *kufuw* (112:4). 07 now compares both as Lane writes them
+(`HAFS_WAW_LEMMA`, `dictionary_spelling()`, also used by 09 and h02):
+
+| Lemma | Stems | Was | Now |
+|---|---:|---|---|
+| *huzuw* | 11 | whole entry | 24559, Form I *hazaA^a minohu*, by `in_passage_text` |
+| *kufuw* | 1 | whole entry | 27934 *kafo'N*, by `in_passage_text` |
+
+No other link changed. In the report: `in_passage_text` went from 1,095 to 1,107, and
+"no passage" from 992 to 980. In h02, 12 hadith tokens with the Quran's analysis gained the same
+passages (11 *kufuw*, 1 *huzuw*); no hadith link was lost. Salmone (09 v1.2): see
+`salmone.md`.
+
 ## Summary (v1.5)
 
 Estimated precision of the word links today: **97.8%** of the 48,596 linked stems point first to

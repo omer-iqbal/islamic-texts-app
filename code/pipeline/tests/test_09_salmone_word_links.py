@@ -107,6 +107,18 @@ class Words(Case):
         self.assertEqual(self.found(word("rjl", "rijaAl", "W"), rjl), [("rajul", "plural")])
         self.assertEqual(self.found(word("rjl", "rajal", "W"), rjl), [("rajila", "verbal_noun")])
 
+    def test_verbal_nouns_listed_after_the_first(self):         # 31:6 huzuw: "n. ac. huzo', huzuw^, ..."
+        hza = article(("verb", 1, "hazaA^a", [("nac", None, "huzo'"), ("alt", None, "huzuw^"),
+                                              ("alt", None, "mahozaA^ap")]),
+                      ("verb", 5, "tahaz~aA^a", [("alt", 6, "tahaAozaA^a"), ("alt", None, "tahozi}ap")]))
+        self.assertEqual(self.found(word("hzA", "huzuw^", "W"), hza), [("hazaA^a", "verbal_noun")])
+        # Hafs reads huzuwan: QAC's lemma huzuw, compared in the dictionaries' spelling huzu'
+        qac = t09.Word("hzA", "\u0647\u064F\u0632\u064F\u0648", "W", "huzuw")
+        self.assertEqual(self.found(qac, hza), [("hazaA^a", "verbal_noun")])
+        # a word with a form of its own ends the list: tahozi}ap is not named as a verbal noun
+        self.assertEqual([h.bw for h in t09.nac_heads(hza[0])], ["huzo'", "huzuw^", "mahozaA^ap"])
+        self.assertEqual(t09.nac_heads(hza[1]), [])
+
     def test_a_name_is_no_plural(self):
         umra = article(("noun", None, "Eumorap", [("pl", None, "Eumar")]), ("noun", None, "zayod"))
         self.assertEqual(self.found(word("Emr", "Eumar", "W"), umra), [("Eumorap", "plural")])

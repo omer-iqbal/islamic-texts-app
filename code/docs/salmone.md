@@ -83,10 +83,10 @@ their tests share the same cases.
 | verb_form: the verb, spelt differently | 6.9% | 1.6% |
 | participle: "N. Ag.", "N. P.", "N. Ac.", headed by the verb | 1.5% | 0.8% |
 | plural, verbal_noun: listed inside the entry | 1.6% | 0.6% |
-| of_verb: no entry of its own, so its verb's, with a note | 2.4% | 2.4% |
+| of_verb: no entry of its own, so its verb's, with a note | 2.4% | 2.3% |
 | override: `data/overrides/salmone_word_links.csv` | 0.1% | 0.2% |
 | only phrases | 0.1% | 0.0% |
-| **words with something of their own** | **48,663 of 49,968 (97.4%)** | **1,678,461 of 1,770,166 (94.8%)** |
+| **words with something of their own** | **48,680 of 49,968 (97.4%)** | **1,678,540 of 1,770,166 (94.8%)** |
 
 Lane, for comparison: 97.6% and 96.3%. Most hadith words without an entry are names.
 A name finds only an entry headed by it: Umar is not shown as the plural of `Eumorap`.
@@ -124,6 +124,16 @@ passages to check, are in `output/reports/06_salmone_import.md`.
 
 **Hadith words with no root** (names, particles, words no analyser could read) show
 no dictionary, Lane or Salmone: there is no root to look up.
+
+**09 v1.2 (2026-12-19), verbal nouns after the first.** Salmone lists a verb's
+verbal nouns after "n. ac." (`hazaA^a`: n. ac. `huzo'`, `huzuw^`, `mahozaA^ap`, ...).
+v1.1 matched only the first; v1.2 also matches the words after it that have no verb form of
+their own. QAC's `huzuw` (11 Quran words, 31:6 among them) and `kufuw` (112:4) are
+compared as Lane and Salmone spell them, with the hamza (`huzu'`): Hafs reads them with a
+waw (07's `dictionary_spelling`). The run gave 17 more Quran words and 79 more hadith
+words a passage (`huzuw` 11, `da>ab` 5, `ruqiy~` 1; in hadith also `binaA'`, `riDaY`,
+`jinaAyap`, ...). 13 word links kept their passage and changed from `of_verb` to
+`verbal_noun`. No link was lost.
 
 ## Open
 

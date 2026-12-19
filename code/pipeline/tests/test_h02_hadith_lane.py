@@ -27,6 +27,13 @@ def A(codes: str) -> str:
     return "".join(chr(int(c, 16)) for c in codes.split())
 
 
+class QacLemma(unittest.TestCase):
+    def test_hafs_waw_lemma_in_the_dictionaries_spelling(self):   # a hadith huzuwan takes QAC's huzuw
+        lemmas = {"huzuw": A("0647 064F 0632 064F 0648"), "kitaAb": A("0643 0650 062A 064E 0627 0628")}
+        self.assertEqual(h02.lemma_for_stem(lemmas, "huzuw", ["STEM", "POS:N"]), A("0647 064F 0632 064F 0624"))
+        self.assertEqual(h02.lemma_for_stem(lemmas, "kitaAb", ["STEM", "POS:N"]), lemmas["kitaAb"])
+
+
 class Norm(unittest.TestCase):
     def test_kfgqpc_marks(self):
         # rajulun before idgham (U+065E), -hu and -hi of silah (U+0657, U+0656)

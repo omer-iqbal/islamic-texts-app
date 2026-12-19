@@ -124,7 +124,7 @@ def _load_path(name: str, path: Path):
 hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
 
 SCRIPT = "h02_hadith_lane.py"
-VERSION = "1.8"
+VERSION = "1.9"
 REPORT = "h02_hadith_lane.md"
 SAMPLE = "h02_link_sample.tsv"
 SEED = 20261211
@@ -499,10 +499,10 @@ def one_link_set(links: dict[tuple[str, int], list[tuple]], morph_rows: list[tup
 
 
 def lemma_for_stem(lemmas: dict, lb: str, features: list[str]) -> str | None:
-    """07's lemma for a QAC stem (its plural-lemma rule included)."""
+    """07's lemma for a QAC stem (its plural-lemma rule and Hafs's huzuw for huzu' included)."""
     if lb in t07.QAC_PLURAL_LEMMA and t07.plural_or_dual(features) and t07.QAC_PLURAL_LEMMA[lb] in lemmas:
         return lemmas[t07.QAC_PLURAL_LEMMA[lb]]
-    return lemmas.get(lb)
+    return t07.dictionary_spelling(lb, lemmas.get(lb))
 
 
 def wilson(x: int, n: int, z: float = 1.96) -> tuple[float, float]:
