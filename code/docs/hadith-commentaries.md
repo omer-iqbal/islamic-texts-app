@@ -588,27 +588,31 @@ It runs from where the print starts on that thing to where it starts on the next
 hadith, then its comment on the chapter heading, then the hadith's comment), the comment on the
 heading is the chapter's record; how such a record is cut is shown to the user with samples first.
 
-**Files** go in `data/text/hadith/<edition>/<book>.md`, one per book of the collection, under git
-like the translations (each file far under GitHub's 100 MB). Headings are the keys:
+**Files** go in `data/text/hadith/<edition>/vol-NN.md`, one per printed volume (changed from one
+per book in the Fath trial: the volume is in the source, a book is not), and `vol-NN-editor.md`
+for the editor's footnotes, under git like the translations (each file about 5 MB). Headings are
+the keys (the trial's, 2026-12-19):
 
-| Heading | Key |
+| Heading | Record |
 |---|---|
-| `## 52` | `bukhari:52:fathalbari-salafiyya-1380` |
-| `## 120-123` | one record on several of our hadith (an Abd al-Baqi number in Muslim) |
-| `## bab:12` | the chapter, by `hadith_chapter.chapter_no` |
-| `## kitab:3` | the book, by `hadith_book.book_no` |
-| `## intro` | the work's opening |
+| `## 52` | the hadith record that starts at the copy's number 52 |
+| `## 1541-1542` | consecutive numbers that start on one line of the print: one record |
+| `## text:5` | a hadith the copy prints without a number of ours, found by its text |
+| `## head:6:12` | one of the copy's own headings (its title tag) on vol. 6 p. 12, up to the next record; `-2`, `-3` when a page has several |
+| `## vol:7` | a volume's opening, up to its first record |
+| `## editor:6:12` | the editor's footnotes of vol. 6 p. 12 |
+
+The links (our hadith, how linked, the print's volume and page) are in `links.csv` beside them.
 
 - **The number the copy prints** stays in its text; the heading is our key, and the link says how
   the two were matched.
-- **Markup inside a record,** each kind only after the user has seen counts and samples
-  (CLAUDE.md). It wraps printed words only, and with it removed the record equals the copy's text
-  character for character (`14_text.py` proves it):
-  - the hadith as the commentary prints it, for example `<hadith>...</hadith>`; the text Shamela
-    added to *Irshad al-Sari* marked as Shamela's;
-  - a quoted phrase found in our hadith, with the positions `hc_place.py` found, in the way `<w n>`
-    names Arabic words (the tag's name is settled with the samples).
-- **Kept out:** the modern editors' footnotes (their own edition later, if wanted).
+- **Only what the source holds** (the user, 2026-12-19: "If it's not in the source, we don't have
+  it"). The Shamela copies mark only their headings, so there is no markup for the printed hadith,
+  its isnad and matn, or quoted phrases; none is guessed. Added: a page marker `<page n="V:P"/>`
+  where each page starts (the source gives volume and page), and the record headings. With them
+  removed the records give back the copy's text character for character.
+- **The editors' footnotes** are imported (the user, 2026-12-19), as `editor:` records: the page's
+  footnotes as Shamela gives them; the body keeps its markers.
 - **Vowels** are stored as Shamela has them; a display setting hides them.
 
 ### Tables
@@ -680,20 +684,44 @@ Compression is decided on the phone's measurements in phase 2.
 1. Cut each shortlisted copy into records at the linked places; write
    `data/text/hadith/<edition>/`; prove that each record, its markup removed, equals the copy's text
    (pages in `page_id` order). Samples of the cuts to the user first.
-2. Markup, one kind at a time with counts and samples: the printed hadith, the quoted phrases.
+2. ~~Markup of the printed hadith and the quoted phrases~~: none, the sources do not mark them
+   (the user, 2026-12-19). The app can still find the quoted phrases on screen, as `hc_place.py` does.
 3. `14_text.py`: read the hadith files, write `hadith_commentary` and `hadith_verification`.
    `app_bundle.py`: the commentaries in their own database file (size decided on the phone).
 4. The Hadith screen and the Word screen, tests, the gate, the phone.
+
+## Trial import: *Fath al-Bari* (2026-12-19)
+
+`hc_import.py --copy shamela4-1455` writes `output/hadith_commentaries/text/fathalbari-salafiyya-1380/`
+(not `data/text/` until the user's yes) and `output/reports/hc_import-fathalbari-salafiyya-1380.md`.
+
+- **The source:** 7,996 pages; 488 are empty: the whole introduction volume (*Hady al-Sari*) has no
+  text in this copy. 13 volumes with text; 4,137 heading tags; 505 pages of editor's footnotes
+  (575 markers in the text); 2 pictures (embedded JPEG, kept); 2 literal `<ToRem>` (as HTML
+  entities, kept: likely a Shamela left-over, listed for the user).
+- **Added:** 7,508 page markers, the record headings; Shamela's CR written as LF (73,470).
+- **Records:** 11,423: 7,355 hadith (number and text 7,167; number between confirmed 9; text only
+  160; weak 15; conflict 4), 4,057 headings, 11 volume openings; 505 editor records.
+- **Cuts are at line starts.** Two record starts on one line are one record: 80 heading tags wrap a
+  hadith's number line (78) or share a line (2), and 6 pairs of consecutive numbers start on one
+  line (`1541-1542` and five more).
+- **Proof:** the records without the markers give back every page's text in order, character for
+  character; the editor records give back every page's footnotes; each file reads and writes back
+  to the same bytes.
+- **The number as printed** is kept in `links.csv`: the Fath prints Arabic-Indic digits.
+- **Conflicts:** 3633 and 3634 (6:629), 4291 (8:18), 7558 (13:528).
 
 ## Questions for the user
 
 Answered 2026-12-19:
 
-- **Go-ahead to import** (later the same day): `hadith_commentary` as above is approved. Mark up,
-  wherever it can be found, the isnad and the matn, and the hadith's text and the commentary inside
-  each record. Show conflicting records in the app, labelled as conflicts, so the user can decide
-  on them while studying. The Shamela copies mark only headings (`span data-type='title'`); the
-  hadith and its isnad/matn are found by matching against our hadith.
+- **Go-ahead to import** (later the same day): `hadith_commentary` as above is approved. Show
+  conflicting records in the app, labelled as conflicts, so the user can decide on them while
+  studying.
+- **Markup: only what the source holds** (the user's answer): "If it's not in the source, we don't
+  have it." No isnad/matn or printed-hadith markup is guessed; the Shamela copies mark only
+  headings. **Editors' notes are imported,** recorded as the editor's. **Page numbers** come in
+  (the source has them). Start with a trial of the Fath, then discuss before the next phase.
 - **The hadith printed inside a commentary:** stored, and shown beside ours for now (not hidden).
 - **Records:** one complete record per hadith; markup inside it, no pieces, no `parent_seq`.
 - **Works with no numbering of ours** (the Muwatta works): linked by their printed text; the user
