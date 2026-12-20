@@ -19,12 +19,17 @@ Research for importing the classical Arabic tafsir, done the way `hadith-comment
 
 **What `code/pipeline/t01_tafsir_import.py` writes** to `data/text/tafsir/<edition>/`:
 
-- `vol-NN.md`: one per volume, a heading `## vol:NN`, then each page as `<page n="V:P"/>` and its text exactly as Shamela gives it.
+- `NNN.md`: one per surah (`000.md`: the work's opening). One record per passage, headed by its key, holding the copy's text from where the passage starts to where the next starts. A new page starts with `<page n="V:P"/>`, then its text exactly as Shamela gives it. Keys:
+  - `2:5`: the passage on one ayah;
+  - `2:1-5`: one passage on several ayahs;
+  - `2:0`: a surah's opening (its title up to the first passage);
+  - `intro`: the work's opening;
+  - `24:62#2`: a key the copy gives twice.
 - `vol-NN-margin.md`: the Kashshaf's margins, `## margin:V:P` per page.
 - `excluded.csv`: the margin notes left out, by volume, page and number; no text.
-- `data/text/tafsir/editions.csv`: each edition's print, source copy, the checksum of its `pages.jsonl`, and what is left out.
+- `data/text/tafsir/editions.csv`: each edition's print, source copy, the checksum of its `pages.jsonl`, how its ayahs are found, and what is left out.
 
-The script proves, reading its files back, that they give every kept page's text and the kept notes character for character. `14_text.py` and the app do not read these files yet.
+The script proves, reading its files back, that they give every kept page's text and the kept notes character for character. Run it after `01` (it reads our ayahs from `content.sqlite`), then `t02_tafsir_db.py`, then `app_bundle.py`. `14_text.py` does not read these files.
 
 | Edition | Pages kept | Left out | File MB |
 | --- | ---: | --- | ---: |
@@ -32,6 +37,32 @@ The script proves, reading its files back, that they give every kept page's text
 | `ibnkathir-tayba-1420` | 4,533 | the editor's introduction (55 pages); all footnotes (1.3 M chars) | 17.0 |
 | `kashshaf-kitabarabi-1407` | 2,890 | 133 of 5,729 margin notes | 12.1 |
 | `razi-ihya-1420` | 6,230 | all footnotes (349 pages, 44 K chars) | 48.7 |
+
+### Passages and ayah links (2026-12-21)
+
+The user asked for the next step on 2026-12-20: the passages in the database, linked from the ayahs. `tafsir_places.py` reads where each passage starts as the copy marks it; nothing is guessed where the copy has a mark.
+
+| Edition | How the ayahs are found | Passages on ayahs | On one ayah | Surah openings | Ayahs in no passage's range | In two |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `tabari-hajr-1422` | Shamela's anchor at each ayah; anchors with nothing between them start one passage | 6,215 | 6,195 | 90 | 0 | 0 |
+| `ibnkathir-tayba-1420` | no marks: each ayah found where the copy prints it in full | 2,186 | 726 | 110 | 115 | 0 |
+| `kashshaf-kitabarabi-1407` | the copy's headings "[Sura (n): ayahs a to b]" | 2,982 | 1,574 | 114 | 10 | 25 |
+| `razi-ihya-1420` | the same headings | 3,408 | 2,176 | 114 | 6 | 0 |
+
+- **Ibn Kathir (Salama) has no marks.** Ibn Kathir prints each group of ayahs in full, in ﴿ ﴾, before commenting on it, so `find_ayahs` looks for every ayah's words. Its search key: letters only, with alif, waw, ya and hamza dropped, so the Uthmani and ordinary spellings agree.
+  - **Which printing counts.** It keeps the longest chain of printings in the Quran's order. A printing that opens a bracket or follows an ayah number counts first; a quote fills in only where no printing does.
+  - **Results.** 6,002 of the 6,029 ayahs of 3 words or more are found. 2,159 of the 2,186 passages open with the bracket. Ayahs printed one after another make one passage.
+  - **Checked against another edition.** 1,837 of the 1,900 groups in the 'Ilmiyya edition's headings start a passage here too. Of Salama's 349 other starts, 302 have 21 words or more of comment between the two ayahs, so that edition prints them apart.
+- **Al-Tabari from surah 34 on** has the surah's title on the same line as its first ayah's anchor, so the title opens that ayah's passage; there is no `S:0` record for those surahs.
+- **The Kashshaf's headings, as printed:**
+  - **Overlaps.** 12 headings overlap the next one (14:11-12 then 14:12-14). They are kept as the copy has them, and the ayah is linked to both passages.
+  - **A key printed twice.** 24:62 is printed twice and becomes `24:62#2`.
+- **The database** (`t02_tafsir_db.py`, in `content.sqlite`; the app does not read it yet):
+  - `tafsir_edition`.
+  - `tafsir_passage`: key, order, surah, first and last ayah, first and last page of the print, and the text as in the file.
+  - `tafsir_ayah`: each ayah's passages.
+  - `tafsir_margin`.
+  - **Every ayah is linked in all four works.** An ayah in no passage's range (Ibn Kathir 115, the Kashshaf 10, al-Razi 6) is linked to the passage before it in its surah, or after it at a surah's start, marked `nearby`.
 
 **The Kashshaf's margins.** Shamela's print card lists four works in them, all by authors in the public domain:
 
