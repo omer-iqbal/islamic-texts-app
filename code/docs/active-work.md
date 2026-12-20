@@ -10,4 +10,3 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-20 | Tafsir import: Tabari (al-Turki), Ibn Kathir (Salama), Kashshaf, Razi as is | `code/pipeline/t01_tafsir_import.py`, its test, `data/text/tafsir/`, `code/docs/tafsir-sources.md` |
