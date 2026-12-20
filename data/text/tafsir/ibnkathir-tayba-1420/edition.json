@@ -1,0 +1,169 @@
+{
+ "edition_id": "ibnkathir-tayba-1420",
+ "work": {
+  "title": "Tafsir al-Qur'an al-'Azim",
+  "author": "Ibn Kathir",
+  "author_died": "774 AH (1373 CE)"
+ },
+ "print": "ed. Sami b. Muhammad Salama, Dar Tayba, Riyadh, 2nd printing 1420/1999, 8 vols",
+ "public_domain": "Ibn Kathir died in 774 AH (1373 CE); his text is in the public domain.",
+ "source": {
+  "name": "Shamela (al-Maktaba al-Shamila), Shamela 4 database",
+  "distributor": "the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB",
+  "dataset_revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+  "revision_date": "2026-05-19",
+  "book": "2994",
+  "files": [
+   {
+    "path": "data/raw/tafsir/shamela4/2994/book_metadata.json",
+    "sha256": "3682b4f28dff45969d9d7106a5920bc43d08a729e1c9c6bc102b3af2ff8b5ee7",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/2994/manifest.json",
+    "sha256": "cb8a8f43e303caa55c9e4ffd81f009efb4a65aa0db2eb8984115f0ecbe36fa8a",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/2994/pages.jsonl",
+    "sha256": "0d795c6af6c8065970e9892753b96ae32388bbbe0cfa03aa11406f1d2bef0f7a",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/2994/toc.jsonl",
+    "sha256": "2938a30e0352662fae645ecfc9051e7d5a25fcf2aa5b417ad541ac0bf3bc683e",
+    "matches_published_checksum": true
+   }
+  ]
+ },
+ "left_out": [
+  "the editor's introduction (55 pages)",
+  "all footnotes: the editor's notes on the manuscripts and the sources of the hadith"
+ ],
+ "import": {
+  "script": "t01_tafsir_import.py",
+  "version": "0.3",
+  "unchanged": "the copy's text, character for character",
+  "added": [
+   "page markers <page n=\"V:P\"/>",
+   "a heading per passage (its key)"
+  ],
+  "line_breaks": "Shamela's CR written as LF",
+  "proof": "passed: the stored files give back every kept page and note of the download",
+  "pages_kept": 4533,
+  "pages_left_out": 55,
+  "margin_notes_left_out": 0
+ },
+ "ayah_links": {
+  "method": "text",
+  "explained": "This copy has no marks for the ayahs. Ibn Kathir prints each group of ayahs in full before explaining it, so the app finds where each ayah is printed, in the Quran's order.",
+  "passages": 2186,
+  "ayahs_in_no_passage": 115,
+  "ayahs_in_two_passages": 0
+ },
+ "vowel_marks": {
+  "per_letter": 0.172,
+  "note": "may have been added by Shamela, not the print"
+ },
+ "other_copies": {
+  "compared": "2026-12-19",
+  "method": "share of 5-word phrases (letters only), 1-in-16 sample",
+  "copies": [
+   {
+    "copy": "shamela4-1344",
+    "from": "another edition in Shamela (book 1344 of the Shamela 4 database)",
+    "ours_found_in_it": 0.871,
+    "its_found_in_ours": 0.865,
+    "same_typing": false
+   },
+   {
+    "copy": "shamela4-1346",
+    "from": "another edition in Shamela (book 1346 of the Shamela 4 database)",
+    "ours_found_in_it": 0.885,
+    "its_found_in_ours": 0.883,
+    "same_typing": false
+   },
+   {
+    "copy": "shamela4-6094",
+    "from": "another edition in Shamela (book 6094 of the Shamela 4 database)",
+    "ours_found_in_it": 0.838,
+    "its_found_in_ours": 0.851,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-JK000161",
+    "from": "al-Jami' al-Kabir, as kept by OpenITI (JK000161)",
+    "ours_found_in_it": 0.726,
+    "its_found_in_ours": 0.748,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-ShamAY0034045",
+    "from": "an older Shamela release, as kept by OpenITI (ShamAY0034045)",
+    "ours_found_in_it": 0.72,
+    "its_found_in_ours": 0.765,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-ShamAY0034063",
+    "from": "an older Shamela release, as kept by OpenITI (ShamAY0034063)",
+    "ours_found_in_it": 0.762,
+    "its_found_in_ours": 0.796,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-Shamela0008473",
+    "from": "an older Shamela release, as kept by OpenITI (Shamela0008473)",
+    "ours_found_in_it": 0.943,
+    "its_found_in_ours": 0.942,
+    "same_typing": true
+   },
+   {
+    "copy": "openiti-Shamela0023604",
+    "from": "an older Shamela release, as kept by OpenITI (Shamela0023604)",
+    "ours_found_in_it": 0.799,
+    "its_found_in_ours": 0.781,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-Shia002658Vols",
+    "from": "a Shi'i online library, as kept by OpenITI (Shia002658Vols)",
+    "ours_found_in_it": 0.778,
+    "its_found_in_ours": 0.783,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-Tafsir01007",
+    "from": "altafsir.com, as kept by OpenITI (Tafsir01007)",
+    "ours_found_in_it": 0.764,
+    "its_found_in_ours": 0.805,
+    "same_typing": false
+   },
+   {
+    "copy": "quranpedia-136",
+    "from": "Quranpedia (book 136)",
+    "ours_found_in_it": 0.954,
+    "its_found_in_ours": 0.817,
+    "same_typing": false
+   },
+   {
+    "copy": "quranpedia-331",
+    "from": "Quranpedia (book 331)",
+    "ours_found_in_it": 0.794,
+    "its_found_in_ours": 0.751,
+    "same_typing": false
+   }
+  ]
+ },
+ "checked_by_a_person": null,
+ "about": [
+  "Tafsir al-Qur'an al-'Azim, by Ibn Kathir. The text is that of the printed edition: ed. Sami b. Muhammad Salama, Dar Tayba, Riyadh, 2nd printing 1420/1999, 8 vols. It was typed by the Shamela library (al-Maktaba al-Shamila, book 8473).",
+  "Copied unchanged. The text here is Shamela's, exactly as downloaded from the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB (version of 2026-05-19). The downloaded file matched the checksum its publisher gives. Only two things were added: page markers, so that every passage can be cited by the print's volume and page, and a heading for each passage. Line breaks were written in the standard form. On every import a check proves that the stored text gives back the downloaded text, character for character, apart from what is listed below as left out.",
+  "Ibn Kathir died in 774 AH (1373 CE); his text is in the public domain.",
+  "Left out: the editor's introduction (55 pages); all footnotes: the editor's notes on the manuscripts and the sources of the hadith.",
+  "This copy has no marks for the ayahs. Ibn Kathir prints each group of ayahs in full before explaining it, so the app finds where each ayah is printed, in the Quran's order. 115 ayahs fall in no passage's range; each is shown with the passage nearest to it.",
+  "Vowel marks: lightly vowelled (0.17 marks per letter). They may have been added by Shamela rather than taken from the print.",
+  "Compared with 12 other digital copies of this work: 1 share this typing (at least 90% of sampled phrases in common both ways, vowel marks and punctuation set aside); the others are different typings or editions, so differences there are expected.",
+  "Not yet checked against the printed book by a person."
+ ]
+}

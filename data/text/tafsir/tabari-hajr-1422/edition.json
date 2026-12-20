@@ -1,0 +1,134 @@
+{
+ "edition_id": "tabari-hajr-1422",
+ "work": {
+  "title": "Jami' al-Bayan 'an Ta'wil Ay al-Qur'an",
+  "author": "al-Tabari",
+  "author_died": "310 AH (923 CE)"
+ },
+ "print": "ed. 'Abd Allah al-Turki, Dar Hajr, Cairo, 1st printing 1422/2001, 24 vols + indexes",
+ "public_domain": "Al-Tabari died in 310 AH (923 CE); his text is in the public domain.",
+ "source": {
+  "name": "Shamela (al-Maktaba al-Shamila), Shamela 4 database",
+  "distributor": "the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB",
+  "dataset_revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+  "revision_date": "2026-05-19",
+  "book": "2839",
+  "files": [
+   {
+    "path": "data/raw/tafsir/shamela4/2839/book_metadata.json",
+    "sha256": "db7a01950b8709550526d041a493fd152a93250db2ef2d377f36113c670e0069",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/2839/manifest.json",
+    "sha256": "6f561e666e1e49bfe872f7e1fa247d8b1f5fcba21991a739f4ab990efafbb0e2",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/2839/pages.jsonl",
+    "sha256": "3e27200dd2701de470058c50d249faec4b41eed9fe53b547bf0b088827303fa5",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/2839/toc.jsonl",
+    "sha256": "b706c786fdcbf44c8c88c136bf93119d8f55193e4ed93adb31a5fb29032fed10",
+    "matches_published_checksum": true
+   }
+  ]
+ },
+ "left_out": [
+  "the editor's introduction (182 pages)",
+  "all footnotes: the editor's notes on the manuscripts and the sources of the reports"
+ ],
+ "import": {
+  "script": "t01_tafsir_import.py",
+  "version": "0.3",
+  "unchanged": "the copy's text, character for character",
+  "added": [
+   "page markers <page n=\"V:P\"/>",
+   "a heading per passage (its key)"
+  ],
+  "line_breaks": "Shamela's CR written as LF",
+  "proof": "passed: the stored files give back every kept page and note of the download",
+  "pages_kept": 16518,
+  "pages_left_out": 182,
+  "margin_notes_left_out": 0
+ },
+ "ayah_links": {
+  "method": "anchor",
+  "explained": "Shamela marks where the commentary on each ayah begins; the app follows those marks.",
+  "passages": 6215,
+  "ayahs_in_no_passage": 0,
+  "ayahs_in_two_passages": 0
+ },
+ "vowel_marks": {
+  "per_letter": 0.308,
+  "note": "may have been added by Shamela, not the print"
+ },
+ "other_copies": {
+  "compared": "2026-12-19",
+  "method": "share of 5-word phrases (letters only), 1-in-16 sample",
+  "copies": [
+   {
+    "copy": "shamela4-38",
+    "from": "another edition in Shamela (book 38 of the Shamela 4 database)",
+    "ours_found_in_it": 0.833,
+    "its_found_in_ours": 0.842,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-JK000164",
+    "from": "al-Jami' al-Kabir, as kept by OpenITI (JK000164)",
+    "ours_found_in_it": 0.864,
+    "its_found_in_ours": 0.868,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-Shamela0000043",
+    "from": "an older Shamela release, as kept by OpenITI (Shamela0000043)",
+    "ours_found_in_it": 0.812,
+    "its_found_in_ours": 0.818,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-Shamela0007798",
+    "from": "an older Shamela release, as kept by OpenITI (Shamela0007798)",
+    "ours_found_in_it": 0.776,
+    "its_found_in_ours": 0.775,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-Shia002468Vols",
+    "from": "a Shi'i online library, as kept by OpenITI (Shia002468Vols)",
+    "ours_found_in_it": 0.859,
+    "its_found_in_ours": 0.865,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-Tafsir01001",
+    "from": "altafsir.com, as kept by OpenITI (Tafsir01001)",
+    "ours_found_in_it": 0.828,
+    "its_found_in_ours": 0.865,
+    "same_typing": false
+   },
+   {
+    "copy": "quranpedia-4",
+    "from": "Quranpedia (book 4)",
+    "ours_found_in_it": 0.811,
+    "its_found_in_ours": 0.62,
+    "same_typing": false
+   }
+  ]
+ },
+ "checked_by_a_person": null,
+ "about": [
+  "Jami' al-Bayan 'an Ta'wil Ay al-Qur'an, by al-Tabari. The text is that of the printed edition: ed. 'Abd Allah al-Turki, Dar Hajr, Cairo, 1st printing 1422/2001, 24 vols + indexes. It was typed by the Shamela library (al-Maktaba al-Shamila, book 7798).",
+  "Copied unchanged. The text here is Shamela's, exactly as downloaded from the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB (version of 2026-05-19). The downloaded file matched the checksum its publisher gives. Only two things were added: page markers, so that every passage can be cited by the print's volume and page, and a heading for each passage. Line breaks were written in the standard form. On every import a check proves that the stored text gives back the downloaded text, character for character, apart from what is listed below as left out.",
+  "Al-Tabari died in 310 AH (923 CE); his text is in the public domain.",
+  "Left out: the editor's introduction (182 pages); all footnotes: the editor's notes on the manuscripts and the sources of the reports.",
+  "Shamela marks where the commentary on each ayah begins; the app follows those marks.",
+  "Vowel marks: partly vowelled (0.31 marks per letter). They may have been added by Shamela rather than taken from the print.",
+  "Compared with 7 other digital copies of this work: 0 share this typing (at least 90% of sampled phrases in common both ways, vowel marks and punctuation set aside); the others are different typings or editions, so differences there are expected.",
+  "Not yet checked against the printed book by a person."
+ ]
+}

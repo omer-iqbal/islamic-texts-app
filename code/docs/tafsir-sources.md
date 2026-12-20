@@ -22,7 +22,7 @@ Research for importing the classical Arabic tafsir, done the way `hadith-comment
 - `NNN.md`: one per surah (`000.md`: the work's opening). One record per passage, headed by its key, holding the copy's text from where the passage starts to where the next starts. A new page starts with `<page n="V:P"/>`, then its text exactly as Shamela gives it. Keys:
   - `2:5`: the passage on one ayah;
   - `2:1-5`: one passage on several ayahs;
-  - `2:0`: a surah's opening (its title up to the first passage);
+  - `2:intro`: a surah's opening (its title up to the first passage). The user's rule (2026-12-21): a surah's opening is `S:intro`, not `S:0`. A closing section after a surah's last ayah, if a work has one, is `S:ending`. Ayah numbers start at 1; the build stops on any other key;
   - `intro`: the work's opening;
   - `24:62#2`: a key the copy gives twice.
 - `vol-NN-margin.md`: the Kashshaf's margins, `## margin:V:P` per page.
@@ -53,7 +53,7 @@ The user asked for the next step on 2026-12-20: the passages in the database, li
   - **Which printing counts.** It keeps the longest chain of printings in the Quran's order. A printing that opens a bracket or follows an ayah number counts first; a quote fills in only where no printing does.
   - **Results.** 6,002 of the 6,029 ayahs of 3 words or more are found. 2,159 of the 2,186 passages open with the bracket. Ayahs printed one after another make one passage.
   - **Checked against another edition.** 1,837 of the 1,900 groups in the 'Ilmiyya edition's headings start a passage here too. Of Salama's 349 other starts, 302 have 21 words or more of comment between the two ayahs, so that edition prints them apart.
-- **Al-Tabari from surah 34 on** has the surah's title on the same line as its first ayah's anchor, so the title opens that ayah's passage; there is no `S:0` record for those surahs.
+- **Al-Tabari from surah 34 on** has the surah's title on the same line as its first ayah's anchor, so the title opens that ayah's passage; there is no `S:intro` record for those surahs.
 - **The Kashshaf's headings, as printed:**
   - **Overlaps.** 12 headings overlap the next one (14:11-12 then 14:12-14). They are kept as the copy has them, and the ayah is linked to both passages.
   - **A key printed twice.** 24:62 is printed twice and becomes `24:62#2`.
@@ -63,6 +63,25 @@ The user asked for the next step on 2026-12-20: the passages in the database, li
   - `tafsir_ayah`: each ayah's passages.
   - `tafsir_margin`.
   - **Every ayah is linked in all four works.** An ayah in no passage's range (Ibn Kathir 115, the Kashshaf 10, al-Razi 6) is linked to the passage before it in its surah, or after it at a surah's start, marked `nearby`.
+
+### What the app tells readers: `edition.json` (2026-12-21)
+
+The user asked (2026-12-21) for a record of each edition, its sources and how its text was checked, so the app can explain to readers how the text was sourced and verified. `t01_tafsir_import.py` writes `data/text/tafsir/<edition>/edition.json` on every import (wording and fixed facts in `tafsir_editions.py`). `t02_tafsir_db.py` copies it into `tafsir_edition.about`.
+
+| Field | What it holds | Measured |
+| --- | --- | --- |
+| `work`, `print` | title, author, author's death, the printed edition | fixed |
+| `public_domain` | why the text may be used: the authors' deaths | fixed |
+| `source` | Shamela 4 (Hugging Face `AuthenticIlm/Shamela4_Full_DB`), its revision and date, the book, and every file with its SHA-256 and whether it still matches the checksum the publisher gave at download | every import; the import stops if `pages.jsonl` does not match |
+| `left_out` | what was not imported and why | fixed; counts every import |
+| `import` | unchanged text, what was added (page markers, passage headings), the line breaks, the proof's result | every import (the import stops if the proof fails) |
+| `ayah_links` | how passages are found, the number of passages, ayahs in no passage's range (shown with the nearest), ayahs in two | every import |
+| `vowel_marks` | marks per letter, and that they may be Shamela's | every import |
+| `other_copies` | each other digital copy compared, where it comes from, the share of phrases in common both ways, and whether it is the same typing (90% or more both ways) | once, 2026-12-19 |
+| `checked_by_a_person` | empty: no one has compared the text with the print yet | when the user verifies |
+| `about` | the same in plain English, one paragraph each, for the app's "About this text" | every import |
+
+**What "verified" means here.** These checks prove that the text is Shamela's copy unchanged, and show how far other digital copies agree with it. They do not prove that it matches the printed book; that is the user's verification against the print (`verified.csv`), which this record leaves empty until it is done.
 
 **The Kashshaf's margins.** Shamela's print card lists four works in them, all by authors in the public domain:
 

@@ -169,7 +169,7 @@ class Passages(unittest.TestCase):
     def test_keys_and_texts(self):
         cuts = [self.cut("A", 1, 0), self.cut("B", 1, 1, 3), self.cut("C", 2, 5), self.cut("D", 2, 5)]
         got = t.passages(self.TEXT, cuts)
-        self.assertEqual([(k, s) for k, s, _ in got], [("intro", 0), ("1:0", 1), ("1:1-3", 1), ("2:5", 2), ("2:5#2", 2)])
+        self.assertEqual([(k, s) for k, s, _ in got], [("intro", 0), ("1:intro", 1), ("1:1-3", 1), ("2:5", 2), ("2:5#2", 2)])
         self.assertEqual("".join(x for _, _, x in got), self.TEXT)
 
     def test_no_opening_when_the_first_passage_starts_the_text(self):
@@ -185,9 +185,10 @@ class Passages(unittest.TestCase):
             t.passages(self.TEXT, [self.cut("A", 1, 1), self.cut("A", 1, 2)])
 
     def test_surah_of_a_key(self):
-        self.assertEqual([t.surah_of(k) for k in ("intro", "2:0", "2:1-5", "24:62#2")], [0, 2, 2, 24])
-        with self.assertRaises(ValueError):
-            t.surah_of("vol:01")
+        self.assertEqual([t.surah_of(k) for k in ("intro", "2:intro", "2:ending", "2:1-5", "24:62#2")], [0, 2, 2, 2, 24])
+        for bad in ("vol:01", "2:0", "2:end", "2:intro-3"):
+            with self.assertRaises(ValueError):
+                t.surah_of(bad)
 
 
 class ProofOfPassages(unittest.TestCase):
@@ -209,3 +210,38 @@ class ProofOfPassages(unittest.TestCase):
         (_, volume2), = t.read_records(self.files["001.md"])
         files = {"001.md": t.write_records([("1:1", volume2), ("1:2", opening)])}
         self.assertTrue(any("not the pages' text" in x for x in t.prove(self.e, PAGES, files)))
+
+
+class Source(unittest.TestCase):
+    def test_checksums_are_checked_against_the_manifest(self):
+        import hashlib
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            raw = Path(d)
+            (raw / "tafsir" / "shamela4" / "9").mkdir(parents=True)
+            f = raw / "tafsir" / "shamela4" / "9" / "pages.jsonl"
+            f.write_bytes(b"abc")
+            good = hashlib.sha256(b"abc").hexdigest()
+            manifest = raw / "m.json"
+
+            def write(sha):
+                manifest.write_text(json.dumps({"shamela4": {"revision": "r1", "last_modified": "2026-05-19T00:00:00Z",
+                                                             "copies": {"shamela4-9": {"files": [
+                                                                 {"path": "shamela4/9/pages.jsonl", "sha256": sha}]}}}}))
+            old = t.RAW_DIR
+            t.RAW_DIR = raw
+            try:
+                write(good)
+                got = t.check_source("9", manifest)
+                self.assertEqual((got["dataset_revision"], got["revision_date"]), ("r1", "2026-05-19"))
+                self.assertTrue(got["files"][0]["matches_published_checksum"])
+                write("0" * 64)
+                with self.assertRaises(SystemExit):
+                    t.check_source("9", manifest)
+            finally:
+                t.RAW_DIR = old
+
+    def test_marks_per_letter(self):
+        page = {"body": "\u0628\u064e\u0628"}   # two letters, one mark
+        self.assertEqual(t.marks_per_letter([page]), 0.5)

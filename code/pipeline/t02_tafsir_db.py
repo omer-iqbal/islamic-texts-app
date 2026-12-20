@@ -6,10 +6,13 @@ own tags included: the app hides what should not be seen). Nothing is joined or 
 
 Tables (in output/content/content.sqlite; app_bundle.py decides later which app file holds them):
     tafsir_edition   one row per edition, from editions.csv
-    tafsir_passage   edition_id, place (the file's key: '2:1-5', '2:0', 'intro', '24:62#2'), seq (the
-                     passage's order in the work), surah, first_ayah, last_ayah (0 for a surah's
-                     opening; surah 0 for the work's opening), first_page and last_page ('V:P', the
-                     print's pages the passage is on), text
+    tafsir_edition   ... and about: the edition's record for readers (edition.json: the source and its
+                     checksums, what was left out, how the text was checked, a plain-English summary)
+    tafsir_passage   edition_id, place (the file's key: '2:1-5', '2:intro', 'intro', '24:62#2'), seq
+                     (the passage's order in the work), surah, first_ayah, last_ayah (0 for an opening
+                     or ending; surah 0 for the work's opening), first_page and last_page ('V:P', the
+                     print's pages the passage is on), text, kind (ayahs | surah_intro | surah_ending |
+                     work_intro)
     tafsir_ayah      edition_id, surah, ayah, place, how: which passages explain an ayah.
                          passage  the ayah is in the passage's range
                          nearby   no passage's range has the ayah (a heading the print lacks, or an
@@ -38,7 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf8_console  # noqa: E402
 from t01_tafsir_import import PAGE_MARK, PLACE, read_records  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 SCRIPT = "t02_tafsir_db.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 TABLES = ["tafsir_edition", "tafsir_passage", "tafsir_ayah", "tafsir_margin"]
@@ -49,11 +52,11 @@ SCHEMA = """
 CREATE TABLE tafsir_edition (
     edition_id TEXT PRIMARY KEY, work TEXT NOT NULL, title TEXT NOT NULL, author TEXT NOT NULL,
     print TEXT NOT NULL, source TEXT NOT NULL, shamela_id TEXT NOT NULL, ayahs_by TEXT NOT NULL,
-    left_out TEXT NOT NULL);
+    left_out TEXT NOT NULL, about TEXT NOT NULL);
 CREATE TABLE tafsir_passage (
     edition_id TEXT NOT NULL, place TEXT NOT NULL, seq INTEGER NOT NULL, surah INTEGER NOT NULL,
     first_ayah INTEGER NOT NULL, last_ayah INTEGER NOT NULL, first_page TEXT, last_page TEXT,
-    text TEXT NOT NULL, PRIMARY KEY (edition_id, place));
+    text TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (edition_id, place));
 CREATE INDEX tafsir_passage_seq ON tafsir_passage (edition_id, seq);
 CREATE TABLE tafsir_ayah (
     edition_id TEXT NOT NULL, surah INTEGER NOT NULL, ayah INTEGER NOT NULL, place TEXT NOT NULL,
@@ -67,15 +70,17 @@ CREATE TABLE tafsir_margin (
 
 # ---------------------------------------------------------------- reading (tested)
 
-def parse_place(place: str) -> tuple[int, int, int]:
-    """(surah, first ayah, last ayah) of a passage key; (0, 0, 0) for the work's opening."""
+def parse_place(place: str) -> tuple[int, int, int, str]:
+    """(surah, first ayah, last ayah, kind) of a passage key; ayahs 0 for an opening or ending."""
     m = PLACE.match(place)
     if not m:
         raise ValueError(f"not a passage key: {place}")
     if not m[1]:
-        return 0, 0, 0
-    first = int(m[2])
-    return int(m[1]), first, int(m[3]) if m[3] else first
+        return 0, 0, 0, "work_intro"
+    if m[2]:
+        return int(m[1]), 0, 0, f"surah_{m[2]}"
+    first = int(m[3])
+    return int(m[1]), first, int(m[4]) if m[4] else first, "ayahs"
 
 
 def passage_rows(edition_id: str, files: list[tuple[str, str]]) -> list[tuple]:
@@ -86,21 +91,21 @@ def passage_rows(edition_id: str, files: list[tuple[str, str]]) -> list[tuple]:
     seq = 0
     for _name, content in files:
         for place, text in read_records(content):
-            surah, first, last = parse_place(place)
+            surah, first, last, kind = parse_place(place)
             marks = PAGE_N.findall(text)
             starts_with_mark = PAGE_MARK.match(text) is not None
             first_page = marks[0] if starts_with_mark else page
             if marks:
                 page = marks[-1]
             seq += 1
-            rows.append((edition_id, place, seq, surah, first, last, first_page, page, text))
+            rows.append((edition_id, place, seq, surah, first, last, first_page, page, text, kind))
     return rows
 
 
 def ayah_links(edition_id: str, passages: list[tuple], ayahs: list[tuple[int, int]]) -> list[tuple]:
     """(edition_id, surah, ayah, place, how) for every ayah: the passages whose range has it, or the
     nearest passage of its surah (before it; at a surah's start, after it)."""
-    ranges = [(r[3], r[4], r[5], r[1]) for r in passages if r[4] > 0]
+    ranges = [(r[3], r[4], r[5], r[1]) for r in passages if r[9] == "ayahs"]
     by: dict[tuple[int, int], list[str]] = {}
     for s, a, b, place in ranges:
         for x in range(a, b + 1):
@@ -153,16 +158,19 @@ def main(argv: list[str] | None = None) -> int:
         sources = [TEXT_DIR / "editions.csv"]
         for e in editions:
             eid = e["edition_id"]
-            con.execute("INSERT INTO tafsir_edition VALUES (?,?,?,?,?,?,?,?,?)",
-                        (eid, e["work"], e["title"], e["author"], e["print"], e["source"], e["shamela_id"],
-                         e["ayahs_by"], e["left_out"]))
             folder = TEXT_DIR / eid
+            about = (folder / "edition.json").read_text(encoding="utf-8")
+            if json.loads(about).get("edition_id") != eid:
+                raise SystemExit(f"{eid}: edition.json is not this edition's")
+            con.execute("INSERT INTO tafsir_edition VALUES (?,?,?,?,?,?,?,?,?,?)",
+                        (eid, e["work"], e["title"], e["author"], e["print"], e["source"], e["shamela_id"],
+                         e["ayahs_by"], e["left_out"], about))
             surah_files, margin_files = edition_files(folder)
-            sources += [folder / n for n, _ in surah_files + margin_files]
+            sources += [folder / "edition.json"] + [folder / n for n, _ in surah_files + margin_files]
             passages = passage_rows(eid, surah_files)
             links = ayah_links(eid, passages, ayahs)
             margins = margin_rows(eid, margin_files)
-            con.executemany("INSERT INTO tafsir_passage VALUES (?,?,?,?,?,?,?,?,?)", passages)
+            con.executemany("INSERT INTO tafsir_passage VALUES (?,?,?,?,?,?,?,?,?,?)", passages)
             con.executemany("INSERT INTO tafsir_ayah VALUES (?,?,?,?,?)", links)
             con.executemany("INSERT INTO tafsir_margin VALUES (?,?,?,?,?)", margins)
             # Read back: the database's text is the files' text.
@@ -174,8 +182,9 @@ def main(argv: list[str] | None = None) -> int:
             linked = {(r[1], r[2]) for r in links}
             report.append({
                 "edition": eid, "passages": len(passages),
-                "surah_openings": sum(1 for r in passages if r[3] > 0 and r[4] == 0),
-                "intro": sum(1 for r in passages if r[3] == 0),
+                "surah_openings": sum(1 for r in passages if r[9] == "surah_intro"),
+                "surah_endings": sum(1 for r in passages if r[9] == "surah_ending"),
+                "intro": sum(1 for r in passages if r[9] == "work_intro"),
                 "ayahs_linked": len(linked), "ayahs_not_linked": len(ayahs) - len(linked),
                 "links_in_range": how["passage"], "links_nearby": how["nearby"],
                 "ayahs_in_two_passages": sum(1 for v in Counter((r[1], r[2]) for r in links).values() if v > 1),

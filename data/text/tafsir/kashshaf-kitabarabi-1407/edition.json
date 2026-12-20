@@ -1,0 +1,126 @@
+{
+ "edition_id": "kashshaf-kitabarabi-1407",
+ "work": {
+  "title": "al-Kashshaf 'an Haqa'iq Ghawamid al-Tanzil",
+  "author": "al-Zamakhshari",
+  "author_died": "538 AH (1144 CE)"
+ },
+ "print": "corrected by Mustafa Husayn Ahmad, Dar al-Kitab al-'Arabi, Beirut, 3rd printing 1407/1987, 4 vols; margins: Ibn al-Munayyir's al-Intisaf, Ibn Hajar's al-Kafi al-Shaf, al-Marzuqi's notes and Mashahid al-Insaf",
+ "public_domain": "Al-Zamakhshari died in 538 AH (1144 CE). The notes in the margins are by Ibn al-Munayyir (d. 683 AH / 1284 CE), Ibn Hajar (d. 852 AH / 1449 CE) and Muhammad 'Ilyan al-Marzuqi (d. 1355 AH / 1936 CE). All are in the public domain.",
+ "source": {
+  "name": "Shamela (al-Maktaba al-Shamila), Shamela 4 database",
+  "distributor": "the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB",
+  "dataset_revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+  "revision_date": "2026-05-19",
+  "book": "6111",
+  "files": [
+   {
+    "path": "data/raw/tafsir/shamela4/6111/book_metadata.json",
+    "sha256": "14bdf6f8077e060c3c48936ec2b48ed3eaf22e7685520306021c4538ee5c767c",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/6111/manifest.json",
+    "sha256": "d405c4d53abadd70e2e4485d1380c7718d9a2d7b8b8cd17da017e33d529072c9",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/6111/pages.jsonl",
+    "sha256": "e0390e1b4af03dc3c4d238290e93c43a352f41fd25dd78aef2c49f07916a33bc",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/6111/toc.jsonl",
+    "sha256": "d0febe1f19272550fbe32c6ae6f26541ed7b3539fd7a3b82f5f09424a7ea4d1c",
+    "matches_published_checksum": true
+   }
+  ]
+ },
+ "left_out": [
+  "133 margin notes signed by the print's corrector, whose dates are not known"
+ ],
+ "import": {
+  "script": "t01_tafsir_import.py",
+  "version": "0.3",
+  "unchanged": "the copy's text, character for character",
+  "added": [
+   "page markers <page n=\"V:P\"/>",
+   "a heading per passage (its key)"
+  ],
+  "line_breaks": "Shamela's CR written as LF",
+  "proof": "passed: the stored files give back every kept page and note of the download",
+  "pages_kept": 2890,
+  "pages_left_out": 0,
+  "margin_notes_left_out": 133
+ },
+ "ayah_links": {
+  "method": "heading",
+  "explained": "The print heads each passage with its surah and ayahs; the app follows those headings.",
+  "passages": 2982,
+  "ayahs_in_no_passage": 10,
+  "ayahs_in_two_passages": 25
+ },
+ "vowel_marks": {
+  "per_letter": 0.145,
+  "note": "may have been added by Shamela, not the print"
+ },
+ "other_copies": {
+  "compared": "2026-12-19",
+  "method": "share of 5-word phrases (letters only), 1-in-16 sample",
+  "copies": [
+   {
+    "copy": "openiti-JK001496",
+    "from": "al-Jami' al-Kabir, as kept by OpenITI (JK001496)",
+    "ours_found_in_it": 0.879,
+    "its_found_in_ours": 0.877,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-ShamAY0034052",
+    "from": "an older Shamela release, as kept by OpenITI (ShamAY0034052)",
+    "ours_found_in_it": 0.869,
+    "its_found_in_ours": 0.858,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-Shamela0023627",
+    "from": "an older Shamela release, as kept by OpenITI (Shamela0023627)",
+    "ours_found_in_it": 0.983,
+    "its_found_in_ours": 0.979,
+    "same_typing": true
+   },
+   {
+    "copy": "openiti-Shia002352Vols",
+    "from": "a Shi'i online library, as kept by OpenITI (Shia002352Vols)",
+    "ours_found_in_it": 0.853,
+    "its_found_in_ours": 0.88,
+    "same_typing": false
+   },
+   {
+    "copy": "openiti-Tafsir01002",
+    "from": "altafsir.com, as kept by OpenITI (Tafsir01002)",
+    "ours_found_in_it": 0.821,
+    "its_found_in_ours": 0.912,
+    "same_typing": false
+   },
+   {
+    "copy": "quranpedia-346",
+    "from": "Quranpedia (book 346)",
+    "ours_found_in_it": 0.974,
+    "its_found_in_ours": 0.679,
+    "same_typing": false
+   }
+  ]
+ },
+ "checked_by_a_person": null,
+ "about": [
+  "al-Kashshaf 'an Haqa'iq Ghawamid al-Tanzil, by al-Zamakhshari. The text is that of the printed edition: corrected by Mustafa Husayn Ahmad, Dar al-Kitab al-'Arabi, Beirut, 3rd printing 1407/1987, 4 vols; margins: Ibn al-Munayyir's al-Intisaf, Ibn Hajar's al-Kafi al-Shaf, al-Marzuqi's notes and Mashahid al-Insaf. It was typed by the Shamela library (al-Maktaba al-Shamila, book 23627).",
+  "Copied unchanged. The text here is Shamela's, exactly as downloaded from the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB (version of 2026-05-19). The downloaded file matched the checksum its publisher gives. Only two things were added: page markers, so that every passage can be cited by the print's volume and page, and a heading for each passage. Line breaks were written in the standard form. On every import a check proves that the stored text gives back the downloaded text, character for character, apart from what is listed below as left out.",
+  "Al-Zamakhshari died in 538 AH (1144 CE). The notes in the margins are by Ibn al-Munayyir (d. 683 AH / 1284 CE), Ibn Hajar (d. 852 AH / 1449 CE) and Muhammad 'Ilyan al-Marzuqi (d. 1355 AH / 1936 CE). All are in the public domain.",
+  "Left out: 133 margin notes signed by the print's corrector, whose dates are not known.",
+  "The print heads each passage with its surah and ayahs; the app follows those headings. 10 ayahs fall in no passage's range; each is shown with the passage nearest to it.",
+  "Vowel marks: lightly vowelled (0.15 marks per letter). They may have been added by Shamela rather than taken from the print.",
+  "Compared with 6 other digital copies of this work: 1 share this typing (at least 90% of sampled phrases in common both ways, vowel marks and punctuation set aside); the others are different typings or editions, so differences there are expected.",
+  "Not yet checked against the printed book by a person."
+ ]
+}

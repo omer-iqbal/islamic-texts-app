@@ -20,7 +20,8 @@ Files, per edition (data/text/tafsir/<edition>/):
                         page's text as Shamela gives it (CR as LF). Keys:
                             2:5       the passage on ayah 2:5
                             2:1-5     one passage on ayahs 2:1 to 2:5
-                            2:0       what precedes a surah's first passage, from the surah's title
+                            2:intro   a surah's opening: from its title to its first passage
+                            2:ending  a surah's closing section after its last ayah (none so far)
                             intro     the work's opening, before its first passage
                             24:62#2   a key the copy gives twice (the Kashshaf's headings)
                         Where each passage starts is read from the copy (tafsir_places.py): Shamela's
@@ -42,6 +43,9 @@ Usage (from the project root)
 
 Writes
     data/text/tafsir/...                          (above)
+    data/text/tafsir/<edition>/edition.json       what the app tells readers: the edition, the source
+                                                  and its checksums, what was left out, how the text was
+                                                  checked (tafsir_editions.py)
     output/reports/t01_tafsir_import.md, .json    counts and keys only, never text
 """
 
@@ -58,10 +62,11 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tafsir_editions  # noqa: E402
 import tafsir_places as tp  # noqa: E402
 from common import CONTENT_DB, PROJECT_ROOT, RAW_DIR, REPORTS_DIR, sha256_of, utf8_console  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.3"
 SCRIPT = "t01_tafsir_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 SHAMELA = RAW_DIR / "tafsir" / "shamela4"
@@ -112,7 +117,9 @@ EXCLUDED_FIELDS = ["volume", "page", "note", "chars", "reason"]
 
 PAGE_MARK = re.compile(r'<page n="[^"<>]*"/>')
 HEAD = re.compile(r"^## (\S+)\n\n", re.M)
-PLACE = re.compile(r"^(?:intro|(\d+):(\d+)(?:-(\d+))?)(?:#(\d+))?$")
+# A passage key: intro (the work's opening), S:intro (a surah's opening, before its first ayah),
+# S:ending (a surah's closing section, after its last ayah), S:A or S:A-B; #N when given N times.
+PLACE = re.compile(r"^(?:intro|([1-9]\d*):(?:(intro|ending)|([1-9]\d*)(?:-([1-9]\d*))?))(?:#(\d+))?$")
 # A note's number opens a line: (N), in Arabic-Indic or ASCII digits.
 NOTE_START = re.compile("(?:^|(?<=\r))\\(([0-9\u0660-\u0669]+)\\)")
 
@@ -151,6 +158,33 @@ def marker(p: dict) -> str:
 
 def body_text(p: dict) -> str:
     return (p.get("body") or "").replace(SOURCE_BREAK, WRITTEN_BREAK)
+
+
+MANIFEST = RAW_DIR / "tafsir" / "manifest.json"
+MARK = re.compile("[\u064b-\u0652\u0670]")
+LETTER = re.compile("[\u0621-\u064a\u0671]")
+
+
+def check_source(copy: str, manifest_path: Path = MANIFEST) -> dict:
+    """The dataset's revision and each file of the copy, with whether it still matches the checksum
+    recorded when it was downloaded (the publisher's own). Stops if pages.jsonl does not."""
+    m = json.loads(manifest_path.read_text(encoding="utf-8"))["shamela4"]
+    entry = m["copies"][f"shamela4-{copy}"]
+    files = []
+    for f in entry["files"]:
+        path = RAW_DIR / "tafsir" / f["path"]
+        files.append({"path": f"data/raw/tafsir/{f['path']}", "sha256": f["sha256"],
+                      "matches_published_checksum": path.exists() and sha256_of(path) == f["sha256"]})
+    pages = [f for f in files if f["path"].endswith("/pages.jsonl")]
+    if not pages or not pages[0]["matches_published_checksum"]:
+        raise SystemExit(f"shamela4-{copy}: pages.jsonl does not match the checksum in {manifest_path}")
+    return {"dataset_revision": m["revision"], "revision_date": m["last_modified"][:10],
+            "book": copy, "files": files}
+
+
+def marks_per_letter(pages: list[dict]) -> float:
+    letters = sum(len(LETTER.findall(p.get("body") or "")) for p in pages)
+    return sum(len(MARK.findall(p.get("body") or "")) for p in pages) / letters if letters else 0.0
 
 
 def kept_text(pages: list[dict], skip_parts: list[str]) -> tuple[list[dict], str]:
@@ -194,6 +228,8 @@ def passage_cuts(by: str, text: str, ayahs, ayah_words) -> tuple[list[tp.Cut], d
 
 
 def place(c: tp.Cut) -> str:
+    if c.first == 0:
+        return f"{c.surah}:intro"
     return f"{c.surah}:{c.first}" if c.first == c.last else f"{c.surah}:{c.first}-{c.last}"
 
 
@@ -385,6 +421,7 @@ def prove(ed: dict, pages: list[dict], files: dict[str, str]) -> list[str]:
 
 def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words) -> dict:
     src = SHAMELA / ed["copy"] / "pages.jsonl"
+    source = check_source(ed["copy"])
     pages = read_pages(src)
     _, text = kept_text(pages, ed["skip_parts"])
     cuts, cut_stats = passage_cuts(ed["ayahs_by"], text, ayahs, ayah_words)
@@ -399,8 +436,16 @@ def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words) -> dict:
     for name, content in files.items():
         (folder / name).write_bytes(content.encode("utf-8"))
     # Read back from disk: the proof again, on the bytes written.
-    back = {p.name: p.read_bytes().decode("utf-8") for p in folder.iterdir()}
+    back = {p.name: p.read_bytes().decode("utf-8") for p in folder.iterdir() if p.name != "edition.json"}
     errors = prove(ed, pages, back)
+    kept_pages = [p for p in pages if str(p["part"]) not in ed["skip_parts"]]
+    cov = coverage(cuts, ayahs)
+    checks = {"script": SCRIPT, "version": VERSION, "marks_per_letter": marks_per_letter(kept_pages),
+              "pages_kept": len(kept_pages), "pages_left_out": len(pages) - len(kept_pages),
+              "margin_notes_left_out": len(excluded), "passages": cov["passages"],
+              "ayahs_nearby": cov["ayahs_in_no_passage"], "ayahs_twice": cov["ayahs_in_two_passages"]}
+    about = tafsir_editions.record(dict(ed, author_name=ed["author"].split(" (")[0]), source, checks)
+    (folder / "edition.json").write_bytes((json.dumps(about, indent=1, ensure_ascii=True) + "\n").encode("utf-8"))
     if errors:
         raise SystemExit(f"{ed['id']}: the files on disk fail the proof:\n  " + "\n  ".join(errors[:20]))
     skipped = [p for p in pages if str(p["part"]) in ed["skip_parts"]]
