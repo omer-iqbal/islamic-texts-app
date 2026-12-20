@@ -1,8 +1,9 @@
 # Classical Arabic dictionaries: sources (2026-12-19)
 
-**Status:** research and raw downloads only. Nothing is imported, linked or built. Import,
-linking by root from the Word screen (as Lane and Salmone), and the schema are decided later
-with the user. Public-domain notes are research facts, not advice. Sent for comments as the
+**Status (2026-12-20):** Lisan step 1 done: the Dar Sadir text cut into root entries, as files
+(`d01_lisan_import.py`; see "Lisan import" at the end). Nothing is in the database or the app yet.
+The user's decisions of 2026-12-20 are recorded there. Public-domain notes are research facts, not
+advice. Sent for comments as the
 Claude Doc https://claude.ai/artifact/9QwE1QSMJ3NF77pYez315L; if the two differ, the Doc and
 the user's comments win.
 
@@ -401,3 +402,59 @@ These help decide doubtful words, as the hadith commentaries' copies do.
   folder (`arabic-dictionaries-scripts/`), for the import to borrow from.
 - The largest single file is Taj's `pages.jsonl` (64 MB); 645 MB in all, so no download needed
   the user's yes.
+
+## Lisan import
+
+### The user's decisions (2026-12-20)
+
+- **Edition: Dar Sadir** (Beirut, 3rd printing 1414 AH, 15 vols), edition id `sadir-1414`, from
+  Shamela 4's copy (book 1462). Bulaq (1300-1308 AH) may come later as a second edition the reader
+  can switch to. Not now.
+- **Pages are fields of the edition.** Each entry records its first and last volume and page in
+  `sadir-1414`, and `<page n="V:P"/>` markers sit where the print turns the page, so a scholar can
+  cite "Lisan al-'Arab (Beirut: Dar Sadir, 1414), 1:23". A second edition gets its own pages.
+- **Keys:** `lisan:<root>:sadir-1414` (book:place:edition). The place is the root as printed;
+  editions share it, so switching editions keeps the reader's place. Its spelling (Buckwalter now)
+  becomes permanent at step 2.
+- **No reverse lookup from dictionaries.** "Where else is this word used" is a learning aid, not
+  exhaustive, and comes from word matching on the Quran and hadith texts
+  (`word-matching.md`), not from any dictionary.
+- **Quotations become links.** A Quran or hadith quotation inside an entry is marked
+  `<q ref="quran:2:54">` and shown as a link: the reader taps it, studies the verse or hadith,
+  and closes it to come back to the entry. This is step 4; adding `<q>` is markup, so counts and
+  samples go to the user first, kind by kind.
+
+### Steps
+
+1. **Split into root entries** (done 2026-12-20, `code/pipeline/d01_lisan_import.py`).
+2. **Link roots** to QAC and h02 roots (Salmone's rules), and put the entries in the database;
+   the Word screen gets Lisan beside Lane and Salmone.
+3. **Link words** to their passage inside the root's article (as `07` for Lane).
+4. **Mark quotations** as tap-through links (above).
+
+### Step 1 results (count-only report: `output/reports/d01_lisan_import.md`)
+
+- **Proof passed:** the records, page markers removed, give back all 8,101 pages character for
+  character; 3,731 editor-footnote records give back the footnotes.
+- **9,335 entries, 9,323 distinct roots** (the usual count is about 9,273). Where an entry starts:
+  - 9,066 where both copies agree and the root keeps the book's order (chapter = last letter,
+    section = first letter);
+  - 262 only in Shamela, written bare and in order (loan words and quadriliterals OpenITI did not
+    tag, and two headings after a stray full stop: `gDb` 1:648, `nHr` 5:195);
+  - 7 more in the particles chapter and out of order, listed in the report.
+  - Not cut: 11,130 vowelled one-copy openings (*qala*, *yuqalu*, speakers' names), 72 vowelled
+    names OpenITI tags out of order (`Emr`, `Ely`, `xAld`), 98 bare one-copy openings out of order.
+  - 47 cut entries break the order inside their section and are marked `order=breaks` for review
+    (39 bare, mostly quadriliterals placed by Lisan beside their triliteral; 8 vowelled).
+  - 12 headings repeat (`*br`, `Hlq`, `sHr` ...), keyed `-2`.
+- **Coverage:** Quran roots 1,625 of 1,642 (99.0%, 99.82% of words); hadith 3,328 of 3,438
+  (96.8%). Still missing: `wSy` (on a page the copy lacks, below), reduplicated roots filed under
+  the doubled root (`zlzl`, `wsws`), hadith names and loan words.
+- **The copy lacks text on 17 printed pages.** Its page numbers skip in 11 places; JK's typing of
+  the same edition has those pages. At 6:57 only the page marker is lost; at the other 10 places
+  the copy holds about half of JK's letters, so the text of 10:218, 11:173-174, 11:380-381,
+  11:699, 12:194, 12:255-256, 13:97-98, 15:162, 15:316-317 and 15:394-395 is missing. OpenITI's
+  Shamela version lacks the same pages. Nothing is filled in: whether to take those pages from JK
+  (unvowelled) or leave them out is the user's decision.
+- Four pages are unnumbered in the source (two front pages of vol. 1, the first of vol. 14, the one
+  after 15:426); their markers are `n="V:"` and no number is guessed.
