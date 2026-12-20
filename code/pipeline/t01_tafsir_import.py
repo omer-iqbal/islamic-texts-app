@@ -31,6 +31,9 @@ Files, per edition (data/text/tafsir/<edition>/):
                         them, without the notes left out
     excluded.csv        the Kashshaf only: each margin note left out (volume, page, its number,
                         length, why); never text
+    links.csv           surah, ayah, place, how: the passages that explain each ayah (ayah_links:
+                        "passage" when the ayah is in the passage's range, "nearby" when no range
+                        has it). Decided here once; the database only copies it.
 data/text/tafsir/editions.csv   one row per edition: the print, the copy, its checksum, what is left out
 
 Added, and nothing else: the page markers and the passage headings; Shamela's CR is written as LF. The script proves, by reading
@@ -38,8 +41,12 @@ its files back, that they give every kept page's text in order character for cha
 margin records are the page's notes without the ones listed in excluded.csv and nothing more, and
 that writing them again gives the same bytes. It stops if not.
 
+The text and the links are decided once (CLAUDE.md, the user, 2026-12-21): a run that would change
+or remove a file already there stops, unless --replace is given with the user's yes. edition.json
+is a description of the edition and is rewritten on every run.
+
 Usage (from the project root)
-    python code/pipeline/t01_tafsir_import.py
+    python code/pipeline/t01_tafsir_import.py [--replace]
 
 Writes
     data/text/tafsir/...                          (above)
@@ -51,11 +58,11 @@ Writes
 
 from __future__ import annotations
 
+import argparse
 import csv
 import io
 import json
 import re
-import shutil
 import sqlite3
 import sys
 from collections import Counter
@@ -66,7 +73,7 @@ import tafsir_editions  # noqa: E402
 import tafsir_places as tp  # noqa: E402
 from common import CONTENT_DB, PROJECT_ROOT, RAW_DIR, REPORTS_DIR, sha256_of, utf8_console  # noqa: E402
 
-VERSION = "0.3"
+VERSION = "0.4"
 SCRIPT = "t01_tafsir_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 SHAMELA = RAW_DIR / "tafsir" / "shamela4"
@@ -257,6 +264,50 @@ def passages(text: str, cuts: list[tp.Cut]) -> list[tuple[str, int, str]]:
     return out
 
 
+def parse_place(place: str) -> tuple[int, int, int, str]:
+    """(surah, first ayah, last ayah, kind) of a passage key; ayahs 0 for an opening or ending."""
+    m = PLACE.match(place)
+    if not m:
+        raise ValueError(f"not a passage key: {place}")
+    if not m[1]:
+        return 0, 0, 0, "work_intro"
+    if m[2]:
+        return int(m[1]), 0, 0, f"surah_{m[2]}"
+    first = int(m[3])
+    return int(m[1]), first, int(m[4]) if m[4] else first, "ayahs"
+
+
+LINK_FIELDS = ["surah", "ayah", "place", "how"]
+
+
+def ayah_links(places: list[str], ayahs: list[tuple[int, int]]) -> list[dict]:
+    """Which passages explain each ayah, decided once here and written to links.csv (the database
+    only copies it). places: the passage keys in book order.
+        passage  the ayah is in the passage's range
+        nearby   no passage's range has the ayah (a heading the print lacks, or an ayah too short to
+                 find): the passage before it in its surah, or, at a surah's start, the one after"""
+    ranges = []
+    for p in places:
+        s, a, b, kind = parse_place(p)
+        if kind == "ayahs":
+            ranges.append((s, a, b, p))
+    by: dict[tuple[int, int], list[str]] = {}
+    for s, a, b, p in ranges:
+        for x in range(a, b + 1):
+            by.setdefault((s, x), []).append(p)
+    out = []
+    for s, a in ayahs:
+        if (s, a) in by:
+            out += [{"surah": s, "ayah": a, "place": p, "how": "passage"} for p in by[(s, a)]]
+            continue
+        before = [r for r in ranges if r[0] == s and r[2] < a]
+        after = [r for r in ranges if r[0] == s and r[1] > a]
+        near = before[-1] if before else (after[0] if after else None)
+        if near:
+            out.append({"surah": s, "ayah": a, "place": near[3], "how": "nearby"})
+    return out
+
+
 def surah_of(key: str) -> int:
     m = PLACE.match(key)
     if not m:
@@ -368,8 +419,9 @@ def prove(ed: dict, pages: list[dict], files: dict[str, str]) -> list[str]:
     names = set(surah_files)
     if ed["margins"]:
         names |= {f"vol-{label}-margin.md" for _, label, _ in vols} & set(files) | {"excluded.csv"}
+    names |= {"links.csv"} & set(files)
     if set(files) != names:
-        errors.append("there are files that are neither a surah's nor a volume's margins")
+        errors.append("there are files that are neither a surah's nor a volume's margins nor the links")
     recs = []
     for name in surah_files:
         for k, t in read_records(files[name]):
@@ -419,25 +471,49 @@ def prove(ed: dict, pages: list[dict], files: dict[str, str]) -> list[str]:
 
 # ---------------------------------------------------------------- run
 
-def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words) -> dict:
+KEPT_AS_IS = {"edition.json"}   # a description, rewritten on every import; everything else is guarded
+
+
+def write_folder(folder: Path, files: dict[str, str], replace: bool) -> list[str]:
+    """Write the edition's files. The text and the links are decided once: a file already there with
+    different content, or one no longer made, is only replaced with --replace (the user's yes).
+    Returns the names that changed."""
+    old = {p.name: p.read_bytes() for p in folder.iterdir() if p.name not in KEPT_AS_IS} if folder.exists() else {}
+    new = {n: c.encode("utf-8") for n, c in files.items()}
+    changed = sorted(n for n in old if old[n] != new.get(n))
+    if changed and not replace:
+        raise SystemExit(f"{folder.name}: {len(changed)} files would change ({', '.join(changed[:5])}"
+                         f"{', ...' if len(changed) > 5 else ''}); run with --replace only with the user's yes")
+    folder.mkdir(parents=True, exist_ok=True)
+    for n in changed:
+        if n not in new:
+            (folder / n).unlink()
+    for n, b in new.items():
+        if old.get(n) != b:
+            (folder / n).write_bytes(b)
+    return changed
+
+
+def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words, replace: bool = False) -> dict:
     src = SHAMELA / ed["copy"] / "pages.jsonl"
     source = check_source(ed["copy"])
     pages = read_pages(src)
     _, text = kept_text(pages, ed["skip_parts"])
     cuts, cut_stats = passage_cuts(ed["ayahs_by"], text, ayahs, ayah_words)
     files, excluded = edition_files(ed, pages, cuts)
+    places = [k for n in sorted(files) if re.fullmatch(r"\d{3}\.md", n) for k, _ in read_records(files[n])]
+    links = ayah_links(places, ayahs)
+    files["links.csv"] = csv_text(LINK_FIELDS, links)
     errors = prove(ed, pages, files)
     if errors:
         raise SystemExit(f"{ed['id']}: the proof failed:\n  " + "\n  ".join(errors[:20]))
     folder = out_dir / ed["id"]
-    if folder.exists():
-        shutil.rmtree(folder)
-    folder.mkdir(parents=True)
-    for name, content in files.items():
-        (folder / name).write_bytes(content.encode("utf-8"))
+    changed = write_folder(folder, files, replace)
     # Read back from disk: the proof again, on the bytes written.
-    back = {p.name: p.read_bytes().decode("utf-8") for p in folder.iterdir() if p.name != "edition.json"}
+    back = {p.name: p.read_bytes().decode("utf-8") for p in folder.iterdir() if p.name not in KEPT_AS_IS}
     errors = prove(ed, pages, back)
+    if errors:
+        raise SystemExit(f"{ed['id']}: the files on disk fail the proof:\n  " + "\n  ".join(errors[:20]))
     kept_pages = [p for p in pages if str(p["part"]) not in ed["skip_parts"]]
     cov = coverage(cuts, ayahs)
     checks = {"script": SCRIPT, "version": VERSION, "marks_per_letter": marks_per_letter(kept_pages),
@@ -446,8 +522,6 @@ def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words) -> dict:
               "ayahs_nearby": cov["ayahs_in_no_passage"], "ayahs_twice": cov["ayahs_in_two_passages"]}
     about = tafsir_editions.record(dict(ed, author_name=ed["author"].split(" (")[0]), source, checks)
     (folder / "edition.json").write_bytes((json.dumps(about, indent=1, ensure_ascii=True) + "\n").encode("utf-8"))
-    if errors:
-        raise SystemExit(f"{ed['id']}: the files on disk fail the proof:\n  " + "\n  ".join(errors[:20]))
     skipped = [p for p in pages if str(p["part"]) in ed["skip_parts"]]
     kept = [p for p in pages if str(p["part"]) not in ed["skip_parts"]]
     foot = sum(len(p.get("footnotes") or "") for p in kept)
@@ -464,6 +538,7 @@ def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words) -> dict:
         "margin_notes": sum(len(split_notes(p.get("footnotes") or "")) for p in kept if (p.get("footnotes") or "").strip()) if ed["margins"] else 0,
         "margin_notes_left_out": len(excluded),
         "margin_chars_left_out": sum(int(r["chars"]) for r in excluded),
+        "files_replaced": len(changed),
         "files": len(files), "bytes": sum(len(c.encode("utf-8")) for c in files.values()),
         **cut_stats, **coverage(cuts, ayahs),
     }
@@ -513,11 +588,15 @@ def write_report(results: list[dict], path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     utf8_console()
+    ap = argparse.ArgumentParser(description="Import the tafsir editions into data/text/tafsir.")
+    ap.add_argument("--replace", action="store_true",
+                    help="replace text or link files that differ from what is there (only with the user's yes)")
+    args = ap.parse_args(argv)
     TEXT_DIR.mkdir(parents=True, exist_ok=True)
     ayahs, ayah_words = quran(CONTENT_DB)
     results = []
     for ed in EDITIONS:
-        r = import_edition(ed, TEXT_DIR, ayahs, ayah_words)
+        r = import_edition(ed, TEXT_DIR, ayahs, ayah_words, args.replace)
         results.append(r)
         print(f"{ed['id']}: {r['pages_kept']} pages, {r['passages']} passages, {r['files']} files, "
               f"{r['bytes']:,} bytes; margin notes left out {r['margin_notes_left_out']}")

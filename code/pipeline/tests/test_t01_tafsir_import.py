@@ -245,3 +245,39 @@ class Source(unittest.TestCase):
     def test_marks_per_letter(self):
         page = {"body": "\u0628\u064e\u0628"}   # two letters, one mark
         self.assertEqual(t.marks_per_letter([page]), 0.5)
+
+
+class Links(unittest.TestCase):
+    def test_in_range_and_nearby(self):
+        places = ["intro", "1:1-2", "1:4", "2:intro"]   # ayah 1:3 has no passage; surah 2 none at all
+        links = t.ayah_links(places, [(1, 1), (1, 2), (1, 3), (1, 4), (2, 1)])
+        self.assertEqual([(r["surah"], r["ayah"], r["place"], r["how"]) for r in links], [
+            (1, 1, "1:1-2", "passage"), (1, 2, "1:1-2", "passage"), (1, 3, "1:1-2", "nearby"),
+            (1, 4, "1:4", "passage")])
+
+    def test_at_a_surahs_start_the_passage_after(self):
+        links = t.ayah_links(["1:intro", "1:2-3"], [(1, 1), (1, 2), (1, 3)])
+        self.assertEqual((links[0]["place"], links[0]["how"]), ("1:2-3", "nearby"))
+
+    def test_an_ayah_in_two_passages_links_both(self):
+        links = t.ayah_links(["1:1-2", "1:2-3", "1:2#2"], [(1, 2)])
+        self.assertEqual([r["place"] for r in links], ["1:1-2", "1:2-3", "1:2#2"])
+
+
+class Guard(unittest.TestCase):
+    def test_a_different_file_is_replaced_only_with_replace(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / "ed"
+            self.assertEqual(t.write_folder(folder, {"001.md": "a", "links.csv": "l"}, False), [])
+            (folder / "edition.json").write_text("{}")
+            # the same files again, and a new one: nothing replaced, edition.json left alone
+            self.assertEqual(t.write_folder(folder, {"001.md": "a", "links.csv": "l", "002.md": "b"}, False), [])
+            for files in ({"001.md": "A", "links.csv": "l", "002.md": "b"},    # a file changes
+                          {"001.md": "a", "002.md": "b"}):                    # a file is no longer made
+                with self.assertRaises(SystemExit):
+                    t.write_folder(folder, files, False)
+            self.assertEqual((folder / "001.md").read_text(), "a")
+            self.assertEqual(t.write_folder(folder, {"001.md": "A", "002.md": "b"}, True), ["001.md", "links.csv"])
+            self.assertEqual(sorted(x.name for x in folder.iterdir()), ["001.md", "002.md", "edition.json"])
+            self.assertEqual((folder / "001.md").read_text(), "A")

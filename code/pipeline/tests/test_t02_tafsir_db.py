@@ -1,4 +1,4 @@
-"""Tests for t02_tafsir_db.py: passage keys, pages, ayah links and margins.
+"""Tests for t02_tafsir_db.py: passage keys, pages, the checks of links.csv, and margins.
 
 Run from the project root:
     .venv\\Scripts\\python.exe -m unittest discover -s code/pipeline/tests -p "test_t02_tafsir*"
@@ -47,25 +47,37 @@ class Passages(unittest.TestCase):
         ])
         self.assertEqual(rows[1][8], 'a<page n="1:2"/>b<page n="1:3"/>c')
 
-    def test_ayah_links_in_range_and_nearby(self):
-        rows = t2.passage_rows("x", self.FILES)
-        rows = [r for r in rows if r[1] != "1:3"]   # ayah 3 has no passage now
-        ayahs = [(1, 1), (1, 2), (1, 3), (1, 4), (2, 1)]
-        links = t2.ayah_links("x", rows, ayahs)
-        self.assertEqual([(r[1], r[2], r[3], r[4]) for r in links], [
-            (1, 1, "1:1-2", "passage"), (1, 2, "1:1-2", "passage"), (1, 3, "1:1-2", "nearby"),
-            (1, 4, "1:4", "passage")])   # surah 2 has no passage: not linked
 
-    def test_at_a_surahs_start_the_passage_after(self):
-        rows = [("x", "1:intro", 1, 1, 0, 0, None, None, "t", "surah_intro"),
-                ("x", "1:2-3", 2, 1, 2, 3, None, None, "t", "ayahs")]
-        links = t2.ayah_links("x", rows, [(1, 1), (1, 2), (1, 3)])
-        self.assertEqual(links[0][3:], ("1:2-3", "nearby"))
 
-    def test_an_ayah_in_two_passages_links_both(self):
-        rows = [("x", "1:1-2", 1, 1, 1, 2, None, None, "t", "ayahs"), ("x", "1:2-3", 2, 1, 2, 3, None, None, "t", "ayahs")]
-        links = t2.ayah_links("x", rows, [(1, 2)])
-        self.assertEqual([r[3] for r in links], ["1:1-2", "1:2-3"])
+class Links(unittest.TestCase):
+    PASSAGES = [("x", "1:intro", 1, 1, 0, 0, None, None, "t", "surah_intro"),
+                ("x", "1:1-2", 2, 1, 1, 2, None, None, "t", "ayahs"),
+                ("x", "1:4", 3, 1, 4, 4, None, None, "t", "ayahs")]
+    AYAHS = [(1, 1), (1, 2), (1, 3), (1, 4)]
+    GOOD = "surah,ayah,place,how\r\n1,1,1:1-2,passage\r\n1,2,1:1-2,passage\r\n1,3,1:1-2,nearby\r\n1,4,1:4,passage\r\n"
+
+    def check(self, content):
+        return t2.check_links(self.PASSAGES, t2.link_rows("x", content), self.AYAHS)
+
+    def test_the_file_is_copied_as_it_is(self):
+        self.assertEqual(t2.link_rows("x", self.GOOD)[2], ("x", 1, 3, "1:1-2", "nearby"))
+        self.assertEqual(self.check(self.GOOD), [])
+
+    def test_each_wrong_link_is_caught(self):
+        bad = {
+            "1,4,1:4,passage": ["1,4,1:9,passage", "1,4,1:intro,passage", "1,4,1:1-2,passage", "1,4,1:4,near"],
+            "1,3,1:1-2,nearby": ["", "1,3,1:4,passage"],
+            "1,2,1:1-2,passage": ["1,2,1:1-2,nearby", ""],
+        }
+        for line, wrongs in bad.items():
+            for wrong in wrongs:
+                content = self.GOOD.replace(line + "\r\n", wrong + ("\r\n" if wrong else ""))
+                self.assertNotEqual(self.check(content), [], wrong or f"without {line}")
+        self.assertNotEqual(self.check(self.GOOD + "1,4,1:4,passage\r\n"), [])   # listed twice
+
+    def test_the_columns_are_checked(self):
+        with self.assertRaises(ValueError):
+            t2.link_rows("x", "surah,ayah,passage\r\n")
 
 
 class Margins(unittest.TestCase):

@@ -1,8 +1,9 @@
-"""t02 - The tafsir of data/text/tafsir/ copied into the database, each ayah linked to its passages.
+"""t02 - The tafsir of data/text/tafsir/ copied into the database, with its ayah links.
 
-data/text/tafsir/ is the text (written by t01_tafsir_import.py, tracked by Git); this script copies
-it as it is. Each passage is one row, its text exactly as in its file (page markers and the copy's
-own tags included: the app hides what should not be seen). Nothing is joined or cut.
+data/text/tafsir/ is the text and the links (written by t01_tafsir_import.py, tracked by Git); this
+script only copies and checks them, and decides nothing (CLAUDE.md: the database is rebuilt from
+data/text alone). Each passage is one row, its text exactly as in its file (page markers and the
+copy's own tags included: the app hides what should not be seen). Nothing is joined or cut.
 
 Tables (in output/content/content.sqlite; app_bundle.py decides later which app file holds them):
     tafsir_edition   one row per edition, from editions.csv
@@ -13,11 +14,11 @@ Tables (in output/content/content.sqlite; app_bundle.py decides later which app 
                      or ending; surah 0 for the work's opening), first_page and last_page ('V:P', the
                      print's pages the passage is on), text, kind (ayahs | surah_intro | surah_ending |
                      work_intro)
-    tafsir_ayah      edition_id, surah, ayah, place, how: which passages explain an ayah.
-                         passage  the ayah is in the passage's range
-                         nearby   no passage's range has the ayah (a heading the print lacks, or an
-                                  ayah too short to find): it is linked to the passage before it in
-                                  its surah, or, at a surah's start, to the one after
+    tafsir_ayah      edition_id, surah, ayah, place, how: links.csv as it is (passage: the ayah is in
+                     the passage's range; nearby: no range has it, so the import chose a passage
+                     beside it). Checked: every place is a passage of the edition, every ayah of
+                     the Quran has a link, each passage link is in its range, every ayah of every
+                     range is listed, and a nearby link only where no range has the ayah.
     tafsir_margin    edition_id, place ('margin:V:P'), volume, page, text: the Kashshaf's margins
 
 Usage (from the project root)
@@ -30,6 +31,7 @@ Writes
 from __future__ import annotations
 
 import csv
+import io
 import json
 import re
 import sqlite3
@@ -39,9 +41,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf8_console  # noqa: E402
-from t01_tafsir_import import PAGE_MARK, PLACE, read_records  # noqa: E402
+from t01_tafsir_import import LINK_FIELDS, PAGE_MARK, parse_place, read_records  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.3"
 SCRIPT = "t02_tafsir_db.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 TABLES = ["tafsir_edition", "tafsir_passage", "tafsir_ayah", "tafsir_margin"]
@@ -70,19 +72,6 @@ CREATE TABLE tafsir_margin (
 
 # ---------------------------------------------------------------- reading (tested)
 
-def parse_place(place: str) -> tuple[int, int, int, str]:
-    """(surah, first ayah, last ayah, kind) of a passage key; ayahs 0 for an opening or ending."""
-    m = PLACE.match(place)
-    if not m:
-        raise ValueError(f"not a passage key: {place}")
-    if not m[1]:
-        return 0, 0, 0, "work_intro"
-    if m[2]:
-        return int(m[1]), 0, 0, f"surah_{m[2]}"
-    first = int(m[3])
-    return int(m[1]), first, int(m[4]) if m[4] else first, "ayahs"
-
-
 def passage_rows(edition_id: str, files: list[tuple[str, str]]) -> list[tuple]:
     """One row per passage of the surah files (in order): the page it starts on is the last marker
     before it or its own first marker."""
@@ -102,25 +91,47 @@ def passage_rows(edition_id: str, files: list[tuple[str, str]]) -> list[tuple]:
     return rows
 
 
-def ayah_links(edition_id: str, passages: list[tuple], ayahs: list[tuple[int, int]]) -> list[tuple]:
-    """(edition_id, surah, ayah, place, how) for every ayah: the passages whose range has it, or the
-    nearest passage of its surah (before it; at a surah's start, after it)."""
-    ranges = [(r[3], r[4], r[5], r[1]) for r in passages if r[9] == "ayahs"]
-    by: dict[tuple[int, int], list[str]] = {}
-    for s, a, b, place in ranges:
+def link_rows(edition_id: str, content: str) -> list[tuple]:
+    """links.csv as rows (edition_id, surah, ayah, place, how), as it is."""
+    reader = csv.DictReader(io.StringIO(content))
+    if reader.fieldnames != LINK_FIELDS:
+        raise ValueError(f"links.csv: the columns are not {LINK_FIELDS}")
+    return [(edition_id, int(r["surah"]), int(r["ayah"]), r["place"], r["how"]) for r in reader]
+
+
+def check_links(passages: list[tuple], links: list[tuple], ayahs: list[tuple[int, int]]) -> list[str]:
+    """Problems with the links: checks only, nothing is chosen."""
+    errors = []
+    kinds = {r[1]: r[9] for r in passages}
+    ranges = {r[1]: (r[3], r[4], r[5]) for r in passages if r[9] == "ayahs"}
+    in_range = {(s, x) for s, a, b in ranges.values() for x in range(a, b + 1)}
+    seen = Counter((r[1], r[2], r[3]) for r in links)
+    if any(n > 1 for n in seen.values()):
+        errors.append("a link is listed twice")
+    listed = {(r[1], r[2]) for r in links}
+    for _, s, a, place, how in links:
+        if place not in kinds:
+            errors.append(f"{s}:{a} -> {place}: no such passage")
+        elif kinds[place] != "ayahs":
+            errors.append(f"{s}:{a} -> {place}: not a passage on ayahs")
+        elif how == "passage":
+            ps, pa, pb = ranges[place]
+            if not (ps == s and pa <= a <= pb):
+                errors.append(f"{s}:{a} -> {place}: not in the passage's range")
+        elif how == "nearby":
+            if (s, a) in in_range:
+                errors.append(f"{s}:{a} -> {place}: nearby, but a passage's range has the ayah")
+            elif ranges[place][0] != s:
+                errors.append(f"{s}:{a} -> {place}: nearby, but in another surah")
+        else:
+            errors.append(f"{s}:{a} -> {place}: how is {how!r}")
+    for place, (s, a, b) in ranges.items():
         for x in range(a, b + 1):
-            by.setdefault((s, x), []).append(place)
-    out = []
-    for s, a in ayahs:
-        if (s, a) in by:
-            out += [(edition_id, s, a, p, "passage") for p in by[(s, a)]]
-            continue
-        before = [r for r in ranges if r[0] == s and r[2] < a]
-        after = [r for r in ranges if r[0] == s and r[1] > a]
-        near = before[-1] if before else (after[0] if after else None)
-        if near:
-            out.append((edition_id, s, a, near[3], "nearby"))
-    return out
+            if (s, x, place) not in seen:
+                errors.append(f"{s}:{x} is in {place} but not listed with it")
+    if listed != set(ayahs):
+        errors.append(f"{len(set(ayahs) - listed)} ayahs have no link; {len(listed - set(ayahs))} links are to no ayah")
+    return errors
 
 
 def margin_rows(edition_id: str, files: list[tuple[str, str]]) -> list[tuple]:
@@ -166,9 +177,12 @@ def main(argv: list[str] | None = None) -> int:
                         (eid, e["work"], e["title"], e["author"], e["print"], e["source"], e["shamela_id"],
                          e["ayahs_by"], e["left_out"], about))
             surah_files, margin_files = edition_files(folder)
-            sources += [folder / "edition.json"] + [folder / n for n, _ in surah_files + margin_files]
+            sources += [folder / "edition.json", folder / "links.csv"] + [folder / n for n, _ in surah_files + margin_files]
             passages = passage_rows(eid, surah_files)
-            links = ayah_links(eid, passages, ayahs)
+            links = link_rows(eid, (folder / "links.csv").read_bytes().decode("utf-8"))
+            errors = check_links(passages, links, ayahs)
+            if errors:
+                raise SystemExit(f"{eid}: links.csv fails the checks:\n  " + "\n  ".join(errors[:20]))
             margins = margin_rows(eid, margin_files)
             con.executemany("INSERT INTO tafsir_passage VALUES (?,?,?,?,?,?,?,?,?,?)", passages)
             con.executemany("INSERT INTO tafsir_ayah VALUES (?,?,?,?,?)", links)
@@ -207,7 +221,8 @@ def write_report(report: list[dict], path: Path) -> None:
     lines = [f"# {SCRIPT} v{VERSION}", "", "| edition | " + " | ".join(c.replace("_", " ") for c in cols) + " |",
              "|---|" + "---:|" * len(cols)]
     lines += [f"| {r['edition']} | " + " | ".join(str(r[c]) for c in cols) + " |" for r in report]
-    lines += ["", "The database's passages were read back and equal the files' text."]
+    lines += ["", "The database's passages were read back and equal the files' text. The links are links.csv as it is, "
+              "checked: every ayah linked, every place a passage, every passage link in its range."]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     path.with_suffix(".json").write_text(json.dumps(report, indent=1), encoding="utf-8")

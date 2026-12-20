@@ -60,9 +60,11 @@ The user asked for the next step on 2026-12-20: the passages in the database, li
 - **The database** (`t02_tafsir_db.py`, in `content.sqlite`; the app does not read it yet):
   - `tafsir_edition`.
   - `tafsir_passage`: key, order, surah, first and last ayah, first and last page of the print, and the text as in the file.
-  - `tafsir_ayah`: each ayah's passages.
+  - `tafsir_ayah`: each ayah's passages, copied from `links.csv`.
   - `tafsir_margin`.
   - **Every ayah is linked in all four works.** An ayah in no passage's range (Ibn Kathir 115, the Kashshaf 10, al-Razi 6) is linked to the passage before it in its surah, or after it at a surah's start, marked `nearby`.
+- **The links are in `data/text`, not decided by the database (2026-12-21).** The user's rule (CLAUDE.md): the database is rebuilt from `data/text/` alone and never matches or links. So `t01_tafsir_import.py` writes `data/text/tafsir/<edition>/links.csv` (`surah, ayah, place, how`): every ayah with each passage that explains it, `passage` or `nearby`, all listed rather than left for the database to read from the keys. `t02_tafsir_db.py` only copies it and checks it: every place is a passage of the edition, every ayah of the Quran has a link, each `passage` link is inside its key's range and every ayah of every range is listed, and `nearby` only where no range has the ayah. It stops on any failure. Rows: al-Tabari 6,236; Ibn Kathir 6,236 (115 nearby); the Kashshaf 6,261 (10 nearby, 25 ayahs in two passages); al-Razi 6,236 (6 nearby).
+- **Decided once.** A run of `t01` that would change or remove a text or links file already in `data/text/tafsir/` stops; `--replace` overrides it, and only with the user's yes. A link can be corrected by hand in `links.csv` (Git shows it), and `t02` checks the correction. `edition.json` is a description and is rewritten on every run.
 
 ### What the app tells readers: `edition.json` (2026-12-21)
 
