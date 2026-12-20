@@ -617,6 +617,12 @@ The links (our hadith, how linked, the print's volume and page) are in `links.cs
 
 ### Tables
 
+> **Built 2026-12-21** by `hc_db.py`, with the key the user chose (`fath-al-bari:salafiyya-1380:52`),
+> each record's first and last printed page (for citations), a link table that puts a conflict under
+> both hadith, and the editor's notes in a table of their own. The tables as built, and what the app
+> needs to show them, are in `hadith-commentary-import-log.md`. The proposal below is kept as it was
+> approved.
+
 ```
 hadith_commentary (
   edition_id      TEXT  -- 'fathalbari-salafiyya-1380' (an edition of kind commentary)
@@ -681,16 +687,21 @@ Compression is decided on the phone's measurements in phase 2.
 
 ## Phase 2 (after the user's go-ahead to import)
 
-1. Cut each shortlisted copy into records at the linked places; write
+1. (Done for the Fath, 2026-12-21: `data/text/hadith-commentary/fath-al-bari/salafiyya-1380/`.)
+   Cut each shortlisted copy into records at the linked places; write
    `data/text/hadith/<edition>/`; prove that each record, its markup removed, equals the copy's text
    (pages in `page_id` order). Samples of the cuts to the user first.
 2. ~~Markup of the printed hadith and the quoted phrases~~: none, the sources do not mark them
    (the user, 2026-12-19). The app can still find the quoted phrases on screen, as `hc_place.py` does.
-3. `14_text.py`: read the hadith files, write `hadith_commentary` and `hadith_verification`.
-   `app_bundle.py`: the commentaries in their own database file (size decided on the phone).
+3. ~~`14_text.py`~~ `hc_db.py` (done for the Fath, 2026-12-21): read the hadith files, write
+   `hadith_commentary` and `hadith_verification`. `app_bundle.py`: the commentaries in their own
+   database file (size decided on the phone), when the screens are built.
 4. The Hadith screen and the Word screen, tests, the gate, the phone.
 
 ## Trial import: *Fath al-Bari* (2026-12-19)
+
+> **Imported 2026-12-21** into `data/text/hadith-commentary/fath-al-bari/salafiyya-1380/` (byte for
+> byte this trial) and the database. Every step since is in `hadith-commentary-import-log.md`.
 
 `hc_import.py --copy shamela4-1455` writes `output/hadith_commentaries/text/fathalbari-salafiyya-1380/`
 (not `data/text/` until the user's yes) and `output/reports/hc_import-fathalbari-salafiyya-1380.md`.

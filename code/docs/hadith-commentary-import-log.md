@@ -1,0 +1,308 @@
+# Hadith commentaries: import log
+
+What was done to bring the classical hadith commentaries (shuruh) in, step by step, and what the
+app needs in order to show them. Read this before importing the next work or building the screens.
+The research and the decisions behind it are in `hadith-commentaries.md`. Add new steps at the
+end of "Log" as they happen.
+
+## Where things stand (2026-12-21)
+
+| Work | Key (book:edition) | `data/text/` | Database | App |
+|---|---|---|---|---|
+| Ibn Hajar, *Fath al-Bari* (Bukhari) | `fath-al-bari:salafiyya-1380` | yes | yes (`hc_db.py`) | not yet: the screens come later, together with the other sources |
+| The other 23 shortlisted works | decided when each is imported | no | no | no |
+
+The shortlist is `data/overrides/hadith_commentary_shortlist.csv`. Its `key` column holds a work's
+book:edition once the user has said yes to importing it, and `hc_import.py` refuses a copy that
+has no key yet.
+
+## The user's rules for this import
+
+- **Keys** (2026-12-21): `book:edition:place`, e.g. `fath-al-bari:salafiyya-1380:52`. Keys are
+  permanent.
+- **One complete record per hadith** (2026-12-19), never pieces joined back. No `parent_seq`, no
+  `kind`. Markup goes inside the record.
+- **Only what the source holds** (2026-12-19): "If it's not in the source, we don't have it." The
+  Shamela copies mark no isnad, matn or printed hadith, so none of these is marked.
+- **The editors' footnotes are imported** and recorded as the editor's (2026-12-19).
+- **Page numbers come in** because the source has them (2026-12-19). They are stored for every
+  record, so the app can cite the print for scholars (2026-12-21).
+- **Both hadith texts are shown for now:** ours, and the one printed in the commentary, so the
+  user can check them against the print. **Conflicts are shown under both hadith, labelled,** so
+  the user can decide on them while studying (2026-12-19).
+- **The database first, the screens later** (2026-12-21): the screens will be built for all the
+  sources being imported now, together.
+- **The original text is never changed** (CLAUDE.md). The user corrects `data/text/` to match the
+  print, and a re-import never overwrites it unasked.
+
+## The pipeline, in order
+
+All scripts are in `code/pipeline/` and run from the project root with
+`.venv\Scripts\python.exe -I`. Steps 1 to 4 were done once for all the works, and steps 5 to 7
+are run for each work.
+
+| Step | Script | What it does | Writes |
+|---|---|---|---|
+| 1 | `hc_download.py` | Downloads every copy listed in `data/overrides/hadith_commentary_copies.csv` (Shamela 4 pages from Hugging Face, OpenITI texts), each pinned to a revision and checksummed | `data/raw/hadith/commentaries/`, `manifest.json` |
+| 2 | `hc_check.py` | Checks each copy: pages, vowels, numbers, how much of our hadith it prints | `output/reports/hadith-commentaries-check.{md,json}` |
+| 3 | `hc_place.py` | Finds the phrases a commentary quotes in our hadith | reports |
+| 4 | `hc_link.py` | Links each record of a copy to our hadith: by number and text, number only, text only, and so on | `output/hadith_commentaries/links/`, reports |
+| 5 | `hc_import.py --copy <copy>` | Cuts the copy into records and writes them as text files, then proves that the files give back the source | `data/text/hadith-commentary/<book>/<edition>/`, `editions.csv`, `output/reports/hc_import-<book>-<edition>.md` |
+| 6 | `hc_db.py` | Copies `data/text/hadith-commentary/` into the database as it is, then reads it back to prove it | tables in `output/content/content.sqlite`, `output/reports/hc_db.md` |
+| 7 | `app_bundle.py` | Builds the app's databases. It leaves the commentary tables out until the app reads them | `code/app/assets/` |
+
+- **`hc_import.py` and `data/text/`:**
+  - A run that would write the same bytes changes nothing.
+  - A run that would write a different text stops, because the folder may hold the user's
+    corrections.
+  - `--replace` overwrites the folder, and is run only after the user's yes.
+- **Re-linking:** `hc_link.py` depends on our hadith text (`content.sqlite`). Once a work is in
+  `data/text/`, its links are frozen in `links.csv`; re-linking means re-importing with the user's
+  yes.
+
+## The text files
+
+They are in `data/text/hadith-commentary/`, tracked by Git. Sessions never print or diff them.
+
+```
+editions.csv                         one row per edition (columns below)
+verified.csv                         key, print, verifier, verified_at, seal (header only so far)
+fath-al-bari/salafiyya-1380/
+    vol-01.md ... vol-13.md          the records, one file per printed volume, in the book's order
+    vol-01-editor.md ...             the editor's footnotes, one record per page that has any
+    links.csv                        one row per record: its hadith and how it was linked
+```
+
+- **A file is a list of records,** each written as `## <place>`, then a blank line, then the
+  record's text, then a newline. Records are separated by a blank line. Reading a file and writing
+  it again gives the same bytes, and `hc_import.py` checks this.
+- **Record places:**
+
+| Place | The record |
+|---|---|
+| `52` | A hadith record: from the line of the copy's number 52 (or from where the print sets the hadith's text, just before its number) to the next record |
+| `1541-1542` | Two consecutive hadith numbers that start on the same line of the print, so they are one record |
+| `text:5` | A hadith the copy prints without one of our numbers, found by its text |
+| `head:6:12` | One of the copy's own headings (a kitab, a bab), on vol. 6, p. 12, up to the next record. `-2`, `-3` are added when a page has several |
+| `vol:7` | A volume's opening lines, before its first record |
+| `intro` | Text before the first record of the work (none in the Fath) |
+| `editor:6:629` | The editor's footnotes of vol. 6, p. 629, in the `-editor.md` files |
+
+- **Added to the source's text:**
+  - a page marker `<page n="V:P"/>` where each printed page starts;
+  - the `## place` headings;
+  - Shamela's line breaks (CR) written as LF.
+
+  Nothing else was added. Without the markers, the records give back the source pages
+  character for character.
+- **From the source, kept as is:**
+  - the copy's heading tags, `<span data-type='title' id=toc-N>...</span>`, with a few written
+    `data-type="title"` and no id;
+  - pictures, as `<img src='data:image/jpg;base64,...'>`: 2 in the Fath;
+  - footnote markers in the text: `(` + U+00AC + a number + `)`;
+  - HTML entities (`&lt;`, `&gt;`);
+  - Shamela's vowels;
+  - the number as the copy prints it. The Fath prints Arabic-Indic digits.
+- **`links.csv` columns:** `place, hadith_key, last_hadith_key, number, linked_by,
+  other_hadith_key, vol, page, file, merged_into`.
+  - A row with `merged_into` is a record that starts on the same line as another record. Its text
+    is in that record: for example, hadith 1542 is in `1541-1542`, and 78 heading tags wrap a
+    hadith's number line.
+
+## The database
+
+`hc_db.py` writes these tables to `output/content/content.sqlite`. They are rebuilt on every run,
+and `app_bundle.py` does not copy them into the app yet.
+
+```
+hadith_commentary_edition (edition_id PK 'fath-al-bari:salafiyya-1380', work 'fath-al-bari',
+    edition 'salafiyya-1380', collection 'bukhari', title, author, print, source 'shamela4-1455',
+    shamela_id, pages_sha256 (of the source's pages.jsonl), left_out)
+
+hadith_commentary (
+    key PK            'fath-al-bari:salafiyya-1380:52'    = edition_id || ':' || place
+    edition_id, collection, place
+    seq               reading order in the work (1, 2, ...): read a whole work ORDER BY seq
+    hadith_key        'bukhari:52' (NULL for headings and volume openings)
+    last_hadith_key   'bukhari:1542' for a range, else NULL
+    other_hadith_key  a conflict: the hadith whose text the record carries, else NULL
+    number            the number as printed (Arabic-Indic digits in the Fath); NULL if none
+    linked_by         number_text | number_neighbours | number | text | weak | conflict
+                      | heading | volume
+    first_page        'V:P': the print's page where the record starts
+    last_page         'V:P': the page where it ends
+    text              the record, exactly as in its file
+    UNIQUE (edition_id, place); INDEX (edition_id, seq); INDEX (hadith_key, edition_id))
+
+hadith_commentary_link (hadith_key, edition_id, place, how)  PK (hadith_key, edition_id, place)
+    how = record   the record is about this hadith (each hadith of a range; a record merged into
+                   another points to the one that holds its text)
+          other    a conflicting record whose text is this hadith's
+
+hadith_commentary_editor (key PK 'fath-al-bari:salafiyya-1380:editor:6:629', edition_id,
+    place 'editor:6:629', page '6:629', text)
+
+hadith_verification (key, edition_id, place, print, verifier, verified_at)   INDEX (key)
+```
+
+- **Checks:** `hc_db.py` stops, and writes nothing, if:
+  - a record has no row in `links.csv`, or a row has no record;
+  - a hadith key is not one of ours, or a key repeats;
+  - a verification's seal is not the SHA-256 of the record's text;
+  - a verifier is not in `data/text/people.csv`;
+  - the text read back from the database is not the files' text.
+- **`hadith_verification`** is separate from `verification`, which is keyed by surah, ayah and
+  note (the user's answer, 2026-12-19). It is filled from `data/text/hadith-commentary/verified.csv`,
+  one row per check.
+
+## For the app (the screens, built later)
+
+**Records under a hadith** (the Hadith screen's Commentary section):
+
+```sql
+SELECT c.*, l.how, e.title, e.author, e.print
+FROM hadith_commentary_link l
+JOIN hadith_commentary c ON c.edition_id = l.edition_id AND c.place = l.place
+JOIN hadith_commentary_edition e ON e.edition_id = c.edition_id
+WHERE l.hadith_key = ?
+ORDER BY e.edition_id, c.seq;
+```
+
+**The label for each record**, worded from `hadith-commentaries.md` and `number`:
+
+| `linked_by` | Label |
+|---|---|
+| `number_text` | "No. 52 in the print: number and text agree" |
+| `number_neighbours` | "No. 52 in the print: the records before and after agree" |
+| `number` | "No. 52 in the print: number only" |
+| `text` | "Found by its text: the print gives no number of ours" |
+| `weak` | "Found by its text, but the record holds little of it: check" |
+| `conflict` | Under the hadith the number names (`how` = record): "Conflict: numbered 3634; its text is 3633's". Under the other (`how` = other): the same words. The user decides while studying |
+
+A range, such as `1541-1542`, is shown under each of its hadith, with a note that it covers them
+all.
+
+**Showing the text** (the stored text stays complete; only the display changes):
+
+- **`<page n="V:P"/>`:** hide it, or show it as a small page break ("6:630").
+- **`<span data-type='title' ...>...</span>`:** show its content as a heading.
+- **`<img src='data:image/jpg;base64,...'>`:** show the picture.
+- **Footnote markers** `(` + U+00AC + N + `)`: show them as a raised N. Tapping one opens the
+  editor's note of the same page: the record `edition_id:editor:V:P`, where V:P is the last page
+  marker before it.
+- **Editor's notes** are labelled as the modern editor's, not the author's.
+- **Vowels:** a setting, "Turn on diacritics (provided by Shamela)", hides them on display.
+- **The hadith as printed in the commentary:** a setting, "Show the hadith from the commentary as
+  well". For now it is shown, folded, beside ours, so the user can check it against the print.
+  The commentary text is not cut: the app shows the record's opening, where the print sets the
+  hadith.
+
+**Citing the print** (for scholars), from `hadith_commentary_edition` and the record's pages:
+
+> Ibn Hajar al-'Asqalani, *Fath al-Bari bi-Sharh Sahih al-Bukhari* (al-Maktaba al-Salafiyya, Cairo,
+> 1380-1390 AH), vol. 6, pp. 629-631.
+
+`first_page` and `last_page` give the range: one page is "p. 629". A record never runs across
+two volumes (`hc_db.py` counts this: 0 in the Fath). To cite a passage inside a record, use the
+last page marker before it.
+
+**Reading a whole work:** `WHERE edition_id = ? ORDER BY seq`. Heading records (`head:`) and
+volume openings (`vol:`) are part of the book and have no hadith.
+
+**Size and storage:** the Fath is 62 MB of text. The plan in `hadith-commentaries.md` ("Size") is
+a database file of its own, `commentary.sqlite`, added to `app_bundle.py` when the screens are
+built, after measuring on the phone.
+
+## Log
+
+### 2026-12-17 to 2026-12-19: research, download, linking
+
+- **Research:** 76 classical commentaries were researched, with authors who died in 1353 AH or
+  earlier. Every copy was downloaded (78 Shamela 4 books and 81 OpenITI versions) and checked.
+  Commits `c8467a0`, `89de29d`, `0b65e53`.
+- **Shortlist:** quoted phrases were placed in our hadith, and 24 works were shortlisted, one copy
+  each. Commits `80a3025`, `74e695c`.
+- **Linking:** `hc_link.py` was written (commit `65d828a`). In the Fath, 7,167 records agree by
+  number and text.
+- **Schema:** the user cancelled pieces joined back into notes. `quran_commentary.parent_seq` and
+  `kind` were dropped (commit `1c80fc8`).
+
+### 2026-12-19: trial import of the Fath (output/ only)
+
+- `hc_import.py` v0.1 wrote the trial to `output/` (commit `ee2182c`), and the user reviewed it.
+
+### 2026-12-21: the Fath into data/text and the database
+
+**The user's go-ahead**, with the key `fath-al-bari:salafiyya-1380:<no>`, page numbers for every
+record (for citations), and the screens left for later.
+
+**Changes:**
+
+- **Shortlist:** new columns `key`, `title` and `author`, filled for the Fath.
+- **`hc_import.py` v0.2:**
+  - writes `data/text/hadith-commentary/fath-al-bari/salafiyya-1380/` and `editions.csv`;
+  - never overwrites a different text without `--replace`.
+- **`data/text/hadith-commentary/verified.csv`:** created, with its header only.
+- **`hc_db.py` v0.1:** new, with the tables above.
+
+**Ran:**
+
+```
+python code/pipeline/hc_import.py --copy shamela4-1455
+python code/pipeline/hc_db.py
+python code/pipeline/app_bundle.py
+```
+
+**Results:**
+
+- **The source:**
+  - 7,996 pages: 7,508 with text, and 488 empty. The introduction volume (*Hady al-Sari*) has no
+    text in this copy, so it is not in the import.
+  - 13 volumes with text.
+  - 4,137 heading tags; 505 pages of editor's footnotes, with 575 markers in the text; 2
+    pictures.
+  - 2 literal `<ToRem>` (as `&lt;ToRem&gt;`), probably left over from Shamela. They are listed
+    for the user and kept.
+- **Added:**
+  - 7,508 page markers;
+  - the record headings;
+  - 73,470 CRs written as LF.
+- **Records:** 11,423.
+  - 7,355 hadith records: number_text 7,167, number_neighbours 9, text 160, weak 15, conflict 4.
+  - 4,057 headings and 11 volume openings.
+  - 505 editor records.
+  - 86 merges: 80 heading tags on a hadith's line, and 6 ranges (`1541-1542`, `2278-2279`,
+    `5855-5856`, `6014-6015`, `6575-6576`, `7015-7016`).
+- **Proof:**
+  - `hc_import`: the files give back every page and every footnote, character for character.
+    The files are byte for byte the trial's.
+  - `hc_db`: the database's text, read back, equals the files' text.
+- **Links:**
+  - 7,361 of our 7,380 Bukhari hadith have a record.
+  - 19 have none: `bukhari:1298, 2153, 2497, 2574, 3391, 3429, 3955, 4187, 4239, 4253, 4258,
+    4259, 5525, 5617, 5815, 6332, 6888, 7193, 7368`. Most are probably inside a neighbouring
+    record, to be looked at when verifying.
+- **Conflicts** (each shown under both hadith):
+
+| Record | Its number names | Its text is | Page |
+|---|---|---|---|
+| 3633 | 3633 | 3634 | 6:629 |
+| 3634 | 3634 | 3633 | 6:629 |
+| 4291 | 4291 | 4290 | 8:18 |
+| 7558 | 7558 | 7557 | 13:528 |
+
+- **Pages:**
+  - every record has a first page;
+  - 3,737 records run over several pages, the longest over 31;
+  - none crosses a volume.
+- **`app_bundle.py`:** the app's databases are unchanged. `content.sqlite` grew by 28 KB: the
+  provenance rows of the new tables.
+
+**Open, for the user:**
+
+- The spelling of the edition in the key: written `salafiyya-1380`, as in the shortlist and the
+  print's name (al-Salafiyya). The user's message had `salaffiya`.
+- The keys table in `reviewed-edits.md` still shows the commentary key as `bukhari:276:fathalbari-...`.
+  It is updated to `fath-al-bari:salafiyya-1380:<place>` once that table is free; the Lisan
+  session holds it on 2026-12-21.
+- *Hady al-Sari* (the introduction volume) needs another source if it is wanted.

@@ -8,6 +8,7 @@ Run from the project root:
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -129,6 +130,42 @@ class ImportEndToEnd(unittest.TestCase):
         no_marker = [(files[0][0], files[0][1].replace('<page n="1:2"/>', "", 1))]
         self.assertIn("the page markers are not the pages in order", hi.prove(pages, no_marker, ed))
         self.assertIn("the editor records are not the pages' footnotes", hi.prove(pages, files, []))
+
+
+class DataText(unittest.TestCase):
+    """data/text/ is the text once written: a run never overwrites a different text unasked."""
+
+    def test_the_key_is_book_colon_edition(self):
+        self.assertEqual(hi.edition_dir("fath-al-bari:salafiyya-1380"),
+                         hi.TEXT_DIR / "fath-al-bari" / "salafiyya-1380")
+        for bad in ("fathalbari-salafiyya-1380", "Fath:x", "a:b:c", "a:1x"):
+            with self.assertRaises(SystemExit, msg=bad):
+                hi.edition_dir(bad)
+
+    def test_write_folder_unchanged_stops_or_replaces(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "book" / "ed"
+            a = {"vol-01.md": b"## 1\n\na\n", "links.csv": b"place\n1\n"}
+            self.assertEqual(hi.write_folder(out, a, False), "written")
+            self.assertEqual(hi.write_folder(out, a, False), "unchanged")
+            (out / "vol-01.md").write_bytes(b"## 1\n\ncorrected\n")       # the user's correction
+            with self.assertRaises(SystemExit):
+                hi.write_folder(out, a, False)
+            self.assertEqual((out / "vol-01.md").read_bytes(), b"## 1\n\ncorrected\n")
+            b = {"vol-02.md": b"## 2\n\nb\n"}
+            self.assertEqual(hi.write_folder(out, b, True), "written")
+            self.assertEqual(sorted(p.name for p in out.iterdir()), ["vol-02.md"])
+
+    def test_editions_csv_keeps_other_rows_and_is_sorted(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "editions.csv"
+            row = {f: "" for f in hi.EDITION_FIELDS}
+            hi.update_editions(path, {**row, "edition_id": "b:x", "title": "one"})
+            hi.update_editions(path, {**row, "edition_id": "a:y"})
+            hi.update_editions(path, {**row, "edition_id": "b:x", "title": "two"})
+            import csv
+            rows = list(csv.DictReader(path.read_text(encoding="utf-8").splitlines()))
+            self.assertEqual([(r["edition_id"], r["title"]) for r in rows], [("a:y", ""), ("b:x", "two")])
 
 
 if __name__ == "__main__":

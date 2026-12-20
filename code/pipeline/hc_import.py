@@ -1,4 +1,4 @@
-"""hc_import - Trial: one hadith commentary copy cut into complete records, as files (no database).
+"""hc_import - One hadith commentary copy cut into complete records, written to data/text/.
 
 The user's decisions (2026-12-19, code/docs/hadith-commentaries.md):
   - one complete record per hadith, never pieces joined back;
@@ -31,12 +31,22 @@ the editor records give the footnotes; it stops if not.
 File format: blocks "## <place>" + blank line + the record's text + newline, separated by a blank
 line; reading a file and writing it again gives the same bytes (checked).
 
-Usage (from the project root, after hc_link.py's inputs exist)
-    python code/pipeline/hc_import.py --copy shamela4-1455
+Keys (the user, 2026-12-21): book:edition:place, e.g. fath-al-bari:salafiyya-1380:52. The
+shortlist's "key" column gives book:edition (set once, when the user says yes to importing the
+work; permanent). The folder is data/text/hadith-commentary/<book>/<edition>/.
 
-Writes (generated, not committed; data/text/ only after the user's yes)
-    output/hadith_commentaries/text/<edition_id>/vol-NN.md, vol-NN-editor.md, links.csv
-    output/reports/hc_import-<edition_id>.md     counts and places only, never text
+data/text/ is the text once written: the user may correct it to match the print. So a run that
+would write anything different from what the folder holds stops, unless --replace is given (only
+after the user's yes). A run that would write the same bytes changes nothing.
+
+Usage (from the project root, after hc_link.py's inputs exist)
+    python code/pipeline/hc_import.py --copy shamela4-1455 [--replace]
+
+Writes (tracked by Git: data/text/ is the text)
+    data/text/hadith-commentary/<book>/<edition>/vol-NN.md, vol-NN-editor.md, links.csv
+    data/text/hadith-commentary/editions.csv      one row per edition (hc_db.py reads it)
+    output/reports/hc_import-<book>-<edition>.md, .json   counts and places only, never text
+Then hc_db.py copies the folder into the database.
 """
 
 from __future__ import annotations
@@ -44,6 +54,8 @@ from __future__ import annotations
 import argparse
 import bisect
 import csv
+import hashlib
+import io
 import json
 import re
 import sys
@@ -58,8 +70,11 @@ from hc_link import RANK as RANK_LINK  # noqa: E402
 from hc_link import SHORTLIST, link_against  # noqa: E402
 from hc_place import Placing, copy_tokens, tokens_of, trusted_scheme  # noqa: E402
 
-VERSION = "0.1"
-TEXT_DIR = PROJECT_ROOT / "output" / "hadith_commentaries" / "text"
+VERSION = "0.2"
+TEXT_DIR = PROJECT_ROOT / "data" / "text" / "hadith-commentary"
+KEY = re.compile(r"^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$")      # book:edition
+EDITION_FIELDS = ["edition_id", "work", "edition", "collection", "title", "author", "print", "source", "shamela_id",
+                  "pages_sha256", "left_out"]
 TITLE = re.compile(r"<span data-type=['\"]title['\"]")
 PAGE_MARK = re.compile(r'<page n="[^"<>]*"/>')
 HEAD = re.compile(r"^## (\S+)\n\n", re.M)
@@ -223,6 +238,56 @@ def prove(pages: list[dict], files: list[tuple[str, str]], editor_files: list[tu
     return errors
 
 
+def edition_dir(key: str) -> Path:
+    if not KEY.match(key):
+        raise SystemExit(f"{key!r}: the shortlist's key must be book:edition (lower case, digits, hyphens)")
+    book, edition = key.split(":")
+    return TEXT_DIR / book / edition
+
+
+def rel(path: Path) -> str:
+    return path.relative_to(PROJECT_ROOT).as_posix() if path.is_relative_to(PROJECT_ROOT) else path.as_posix()
+
+
+def write_folder(out_dir: Path, contents: dict[str, bytes], replace: bool) -> str:
+    """Write the edition's files: 'unchanged' if the folder already holds exactly these bytes,
+    'written' otherwise. Stops if the folder holds anything else and replace is False: it is the
+    text, and may hold the user's corrections."""
+    old = {p.name: p.read_bytes() for p in out_dir.glob("*")} if out_dir.exists() else {}
+    if old == contents:
+        return "unchanged"
+    if old and not replace:
+        raise SystemExit(f"{rel(out_dir)} holds a different text (it may have the "
+                         "user's corrections): nothing written. Run with --replace only after the user's yes.")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name in sorted(old.keys() - contents.keys()):
+        (out_dir / name).unlink()
+    for name, b in contents.items():
+        (out_dir / name).write_bytes(b)
+    return "written"
+
+
+def update_editions(path: Path, row: dict) -> None:
+    """Put the edition's row in editions.csv (rows sorted by edition_id); others are kept."""
+    rows = list(csv.DictReader(io.StringIO(path.read_bytes().decode("utf-8")))) if path.exists() else []
+    rows = sorted([r for r in rows if r["edition_id"] != row["edition_id"]] + [row], key=lambda r: r["edition_id"])
+    out = io.StringIO()
+    w = csv.DictWriter(out, EDITION_FIELDS, lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists() or path.read_bytes() != out.getvalue().encode("utf-8"):
+        path.write_bytes(out.getvalue().encode("utf-8"))
+
+
+def csv_bytes(fields: list[str], rows: list[dict]) -> bytes:
+    out = io.StringIO()
+    w = csv.DictWriter(out, fields, lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    return out.getvalue().encode("utf-8")
+
+
 # ---------------------------------------------------------------- one copy
 
 def hadith_cuts(pages, lines, records, starts):
@@ -262,7 +327,7 @@ def hadith_cuts(pages, lines, records, starts):
     return cuts, links, n
 
 
-def import_copy(row: dict, short: dict, ours: Placing, checks: dict) -> dict:
+def import_copy(row: dict, short: dict, ours: Placing, checks: dict, replace: bool = False) -> dict:
     if row["source"] != "shamela4":
         raise SystemExit(f"{row['copy']}: only Shamela 4 copies for now")
     cols = WORK_COLLECTIONS.get(row["collection"], (row["collection"],))
@@ -270,7 +335,8 @@ def import_copy(row: dict, short: dict, ours: Placing, checks: dict) -> dict:
         raise SystemExit(f"{row['copy']}: a work over several collections is not in the trial")
     c = cols[0]
     base = OUT_DIR / f"shamela4/{int(row['ref'])}"
-    raw = [json.loads(x) for x in open(base / "pages.jsonl", encoding="utf-8") if x.strip()]
+    pages_bytes = (base / "pages.jsonl").read_bytes()
+    raw = [json.loads(x) for x in pages_bytes.decode("utf-8").splitlines() if x.strip()]
     pages, empty = text_pages(raw)
     lines = page_lines(pages)
     copy_lines, _ = load_copy(row, {"files": []})
@@ -286,11 +352,8 @@ def import_copy(row: dict, short: dict, ours: Placing, checks: dict) -> dict:
     cuts, merged = ranges(cuts, merged, links)
     segs = segments(pages, cuts)
 
-    eid = short["edition_id"]
-    out_dir = TEXT_DIR / eid
-    out_dir.mkdir(parents=True, exist_ok=True)
-    for f in out_dir.glob("*"):
-        f.unlink()
+    eid = short["key"]
+    out_dir = edition_dir(eid)
     order = {}
     for p in pages:
         order.setdefault(p["part"], len(order))
@@ -311,12 +374,19 @@ def import_copy(row: dict, short: dict, ours: Placing, checks: dict) -> dict:
             name = vol_label(p["part"], order[p["part"]]) + "-editor.md"
             ed_files.setdefault(name, []).append((f"editor:{p['part']}:{p['page_num']}",
                                                   p["footnotes"].replace("\r", "\n")))
-    for name, recs in {**by_file, **ed_files}.items():
-        (out_dir / name).write_bytes(write_records(recs).encode("utf-8"))
-    with open(out_dir / "links.csv", "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, LINK_FIELDS, lineterminator="\n")
-        w.writeheader()
-        w.writerows(link_rows)
+    contents = {name: write_records(recs).encode("utf-8") for name, recs in {**by_file, **ed_files}.items()}
+    contents["links.csv"] = csv_bytes(LINK_FIELDS, link_rows)
+    written = write_folder(out_dir, contents, replace)
+    parts_with_text = set(order)
+    empty_parts = {p["part"] for p in raw} - parts_with_text
+    update_editions(TEXT_DIR / "editions.csv", {
+        "edition_id": eid, "work": eid.split(":")[0], "edition": eid.split(":")[1], "collection": c,
+        "title": short["title"], "author": short["author"], "print": short["print"], "source": row["copy"],
+        "shamela_id": short["shamela_id"], "pages_sha256": hashlib.sha256(pages_bytes).hexdigest(),
+        "left_out": f"{empty} pages with no text in the source"
+                    + (f", among them every page of {len(empty_parts)} volume(s): "
+                       + ", ".join(v if v.isdigit() else "an unnumbered part" for v in sorted(empty_parts))
+                       if empty_parts else "")})
 
     def back(names):
         return [(nm, (out_dir / nm).read_bytes().decode("utf-8")) for nm in names]
@@ -331,7 +401,8 @@ def import_copy(row: dict, short: dict, ours: Placing, checks: dict) -> dict:
                    if any(not m.startswith(f'<page n="{pages[i]["part"]}:') for m in PAGE_MARK.findall(t)))
     bodies = [p["body"] for p in pages]
     return {
-        "copy": row["copy"], "edition_id": eid, "collection": c, "version": VERSION,
+        "copy": row["copy"], "edition_id": eid, "collection": c, "version": VERSION, "written": written,
+        "folder": rel(out_dir),
         "pages": len(raw), "pages_empty": empty, "pages_with_text": len(pages),
         "volumes": list(order), "files": sorted(by_file), "editor_files": sorted(ed_files),
         "bytes": {nm: (out_dir / nm).stat().st_size for nm in sorted(by_file) + sorted(ed_files)},
@@ -354,9 +425,9 @@ def import_copy(row: dict, short: dict, ours: Placing, checks: dict) -> dict:
 
 
 def write_report(r: dict, path: Path) -> None:
-    L = [f"# Hadith commentary import, trial: {r['edition_id']} ({r['copy']})", "",
+    L = [f"# Hadith commentary import: {r['edition_id']} ({r['copy']})", "",
          f"Script `hc_import.py` v{r['version']}. Counts and places only, never text. "
-         f"Files: `output/hadith_commentaries/text/{r['edition_id']}/`.", "",
+         f"Files: `{r['folder']}/` ({r['written']}). Key of a record: `{r['edition_id']}:<place>`.", "",
          "**Proof:** " + ("passed. The records, page markers removed, give back every page's text in order, "
                           "character for character; the editor records give back every page's footnotes; "
                           "every file reads and writes back to the same bytes." if not r["errors"]
@@ -394,6 +465,7 @@ def main(argv: list[str] | None = None) -> int:
     utf8_console()
     ap = argparse.ArgumentParser()
     ap.add_argument("--copy", required=True)
+    ap.add_argument("--replace", action="store_true", help="overwrite a different text in data/text (user's yes)")
     args = ap.parse_args(argv)
     shortlist = {r["copy"]: r for r in csv.DictReader(open(SHORTLIST, encoding="utf-8"))}
     if args.copy not in shortlist:
@@ -402,13 +474,17 @@ def main(argv: list[str] | None = None) -> int:
     json.loads(MANIFEST.read_text(encoding="utf-8"))  # the download is recorded
     checks = {c["copy"]: c.get("collections", {}) for c in
               json.loads((REPORTS_DIR / "hadith-commentaries-check.json").read_text(encoding="utf-8"))["copies"]}
-    r = import_copy(row, shortlist[args.copy], Placing(CONTENT_DB), checks)
-    path = REPORTS_DIR / f"hc_import-{r['edition_id']}.md"
+    if not shortlist[args.copy].get("key"):
+        raise SystemExit(f"{args.copy}: the shortlist gives no key (book:edition) yet: the user decides it")
+    r = import_copy(row, shortlist[args.copy], Placing(CONTENT_DB), checks, args.replace)
+    stem = "hc_import-" + r["edition_id"].replace(":", "-")
+    path = REPORTS_DIR / f"{stem}.md"
     write_report(r, path)
-    (REPORTS_DIR / f"hc_import-{r['edition_id']}.json").write_text(json.dumps(r, indent=1, ensure_ascii=True),
+    (REPORTS_DIR / f"{stem}.json").write_text(json.dumps(r, indent=1, ensure_ascii=True),
                                                                    encoding="utf-8")
     print(f"{r['copy']}: {r['records']:,} records, {r['editor_records']:,} editor records, "
-          f"merged {r['merged']}, errors {len(r['errors'])}; wrote {path.relative_to(PROJECT_ROOT).as_posix()}")
+          f"merged {r['merged']}, errors {len(r['errors'])}; {r['folder']} {r['written']}; "
+          f"report {path.relative_to(PROJECT_ROOT).as_posix()}")
     return 1 if r["errors"] else 0
 
 
