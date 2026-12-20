@@ -52,6 +52,17 @@ translations, notes, commentaries and dictionaries.
 - **Prove it:** an import script checks that its stored text equals the source's,
   apart from approved changes, and stops if it does not.
 
+**Rebuilt from `data/text/` alone** (the user, 2026-12-21). This covers Quran commentaries (tafsir),
+hadith commentaries and dictionaries. It does not cover the Quran, the hadith or their
+translations: the user deals with those separately. For any new type of text, ask the user first.
+
+- Links and markup are added in files in `data/text/`, version-controlled, never by changing the
+  text.
+- The database can be dropped and rebuilt from `data/text/` with no other processing: the
+  database script only copies and checks, and it never matches or links.
+- A script that decides links writes its answer into `data/text/` once. It never overwrites a
+  different file without the user's yes.
+
 ## Working alongside other sessions
 
 1. **Claim before you edit.**
