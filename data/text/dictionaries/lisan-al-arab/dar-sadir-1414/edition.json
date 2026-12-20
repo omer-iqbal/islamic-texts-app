@@ -13,7 +13,7 @@
   "notes": "footnotes by al-Yaziji and a group of linguists",
   "citation": "Ibn Manzur, Lisan al-'Arab, 3rd printing (Beirut: Dar Sadir, 1414 AH), <vol>:<page>"
  },
- "text": "Each page as its copy has it, character for character; Shamela's line break (CR) as LF. Added: page markers and record headings. Which copy each page comes from: pages.csv; each entry: entries.csv.",
+ "text": "Each page as its copy has it, character for character; Shamela's line break (CR) as LF. Added: page markers and record headings. Where Shamela's copy lacks text, JK's text is inserted between two words as JK has it, OpenITI's markup included, its page markers written as ours (missing_text). Which copy each page comes from: pages.csv; each entry: entries.csv.",
  "copies": {
   "shamela4": {
    "name": "al-Maktaba al-Shamela 4, book 1462 (Shamela 1687)",
@@ -43,7 +43,7 @@
   },
   "jk": {
    "name": "OpenITI 0711IbnManzurIfriqi.LisanCarab.JK000880-ara1",
-   "use": "the text Shamela's copy lacks (a later commit)",
+   "use": "the text Shamela's copy lacks, in 10 places (d02_lisan_fill.py)",
    "typing": "a separate typing of the Dar Sadir edition, from al-Jami' al-Kabir",
    "from": "OpenITI, repository 0725AH",
    "vowels": "none: OpenITI's copy has no vowel marks, so text taken from it lacks the print's",
@@ -59,12 +59,12 @@
      "checked": true
     }
    ],
-   "pages_used": 0,
+   "pages_used": 23,
    "vowel_marks_per_100_letters": 0.0
   },
   "shia": {
    "name": "OpenITI 0711IbnManzurIfriqi.LisanCarab.Shia003936Vols-ara1",
-   "use": "a check on the text taken from JK and on its page turns (a later commit)",
+   "use": "a check on the text taken from JK: its page turns and its letters",
    "typing": "a separate typing of the Dar Sadir edition, from the Shia online library",
    "from": "OpenITI, repository 0725AH",
    "vowels": "none",
@@ -114,7 +114,47 @@
    "shamela_letters_either_side": 2001,
    "shia_letters": 4489,
    "jk_letters_skipped_pages": 1330,
-   "filled": false
+   "filled": true,
+   "filled_from": "jk",
+   "join_at_page_end": false,
+   "shamela_letters_before_join": 162,
+   "shamela_letters_page_before": 491,
+   "letters_matching_both_sides": 0,
+   "letters_stepped_over": 0,
+   "letters_inserted": 2507,
+   "characters_inserted": 3532,
+   "joins_read_on": {
+    "jk": [
+     true,
+     true
+    ],
+    "shia": [
+     true,
+     true
+    ]
+   },
+   "page_markers_before_block": [],
+   "page_turns": [
+    {
+     "page": 218,
+     "from": "jk",
+     "letters_before_in_block": 1372,
+     "jk_marker_taken_out": false,
+     "jk": 1372,
+     "shia": 1372,
+     "space_taken_out": false
+    }
+   ],
+   "shia_shared": 0.986,
+   "markup_kept": {
+    "paragraphs": 0,
+    "wrapped lines": 48,
+    "milestones": 2,
+    "other OpenITI tags": 2
+   },
+   "shamela_lines_moved_letters": 329,
+   "editor_note_marks_moved": 0,
+   "entries": []
   },
   {
    "vol": "11",
@@ -125,7 +165,56 @@
    "shamela_letters_either_side": 4297,
    "shia_letters": 6575,
    "jk_letters_skipped_pages": 2418,
-   "filled": false
+   "filled": true,
+   "filled_from": "jk",
+   "join_at_page_end": false,
+   "shamela_letters_before_join": 1516,
+   "shamela_letters_page_before": 2241,
+   "letters_matching_both_sides": 2,
+   "letters_stepped_over": 0,
+   "letters_inserted": 2170,
+   "characters_inserted": 3094,
+   "joins_read_on": {
+    "jk": [
+     true,
+     true
+    ],
+    "shia": [
+     true,
+     true
+    ]
+   },
+   "page_markers_before_block": [],
+   "page_turns": [
+    {
+     "page": 173,
+     "from": "jk",
+     "letters_before_in_block": 94,
+     "jk_marker_taken_out": false,
+     "jk": 94,
+     "shia": 97,
+     "space_taken_out": false
+    },
+    {
+     "page": 174,
+     "from": "jk",
+     "letters_before_in_block": 1515,
+     "jk_marker_taken_out": false,
+     "jk": 1515,
+     "shia": 1515,
+     "space_taken_out": false
+    }
+   ],
+   "shia_shared": 0.991,
+   "markup_kept": {
+    "paragraphs": 0,
+    "wrapped lines": 43,
+    "milestones": 2,
+    "other OpenITI tags": 2
+   },
+   "shamela_lines_moved_letters": 725,
+   "editor_note_marks_moved": 0,
+   "entries": []
   },
   {
    "vol": "11",
@@ -136,7 +225,83 @@
    "shamela_letters_either_side": 2960,
    "shia_letters": 6013,
    "jk_letters_skipped_pages": 2737,
-   "filled": false
+   "filled": true,
+   "filled_from": "jk",
+   "join_at_page_end": true,
+   "shamela_letters_before_join": 1462,
+   "shamela_letters_page_before": 1462,
+   "letters_matching_both_sides": 1,
+   "letters_stepped_over": 0,
+   "letters_inserted": 2719,
+   "characters_inserted": 3893,
+   "joins_read_on": {
+    "jk": [
+     true,
+     true
+    ],
+    "shia": [
+     true,
+     true
+    ]
+   },
+   "page_markers_before_block": [
+    380
+   ],
+   "page_turns": [
+    {
+     "page": 380,
+     "from": "jk",
+     "letters_before_in_block": 0,
+     "jk_marker_taken_out": false,
+     "jk": -3,
+     "shia": 0,
+     "space_taken_out": false
+    },
+    {
+     "page": 381,
+     "from": "jk",
+     "letters_before_in_block": 1438,
+     "jk_marker_taken_out": false,
+     "jk": 1438,
+     "shia": 1438,
+     "space_taken_out": false
+    }
+   ],
+   "shia_shared": 0.958,
+   "markup_kept": {
+    "paragraphs": 12,
+    "wrapped lines": 49,
+    "milestones": 3,
+    "other OpenITI tags": 6
+   },
+   "shamela_lines_moved_letters": 0,
+   "editor_note_marks_moved": 0,
+   "entries": [
+    [
+     "Sgbl",
+     "jk"
+    ],
+    [
+     "Sfl",
+     "jk"
+    ],
+    [
+     "SfSl",
+     "jk"
+    ],
+    [
+     "Sql",
+     "jk"
+    ],
+    [
+     "SqEl",
+     "jk"
+    ],
+    [
+     "Sll",
+     "jk"
+    ]
+   ]
   },
   {
    "vol": "11",
@@ -146,7 +311,52 @@
    "shamela_letters_either_side": 1734,
    "shia_letters": 4509,
    "jk_letters_skipped_pages": 1318,
-   "filled": false
+   "filled": true,
+   "filled_from": "jk",
+   "join_at_page_end": false,
+   "shamela_letters_before_join": 393,
+   "shamela_letters_page_before": 505,
+   "letters_matching_both_sides": 0,
+   "letters_stepped_over": 0,
+   "letters_inserted": 2024,
+   "characters_inserted": 2865,
+   "joins_read_on": {
+    "jk": [
+     true,
+     true
+    ],
+    "shia": [
+     true,
+     true
+    ]
+   },
+   "page_markers_before_block": [],
+   "page_turns": [
+    {
+     "page": 699,
+     "from": "jk",
+     "letters_before_in_block": 831,
+     "jk_marker_taken_out": false,
+     "jk": 831,
+     "shia": 831,
+     "space_taken_out": false
+    }
+   ],
+   "shia_shared": 0.989,
+   "markup_kept": {
+    "paragraphs": 2,
+    "wrapped lines": 39,
+    "milestones": 2,
+    "other OpenITI tags": 1
+   },
+   "shamela_lines_moved_letters": 112,
+   "editor_note_marks_moved": 0,
+   "entries": [
+    [
+     "hTl",
+     "jk"
+    ]
+   ]
   },
   {
    "vol": "12",
@@ -156,7 +366,47 @@
    "shamela_letters_either_side": 1916,
    "shia_letters": 4558,
    "jk_letters_skipped_pages": 1534,
-   "filled": false
+   "filled": true,
+   "filled_from": "jk",
+   "join_at_page_end": false,
+   "shamela_letters_before_join": 74,
+   "shamela_letters_page_before": 417,
+   "letters_matching_both_sides": 0,
+   "letters_stepped_over": 0,
+   "letters_inserted": 2554,
+   "characters_inserted": 3579,
+   "joins_read_on": {
+    "jk": [
+     true,
+     true
+    ],
+    "shia": [
+     false,
+     true
+    ]
+   },
+   "page_markers_before_block": [],
+   "page_turns": [
+    {
+     "page": 194,
+     "from": "jk",
+     "letters_before_in_block": 1369,
+     "jk_marker_taken_out": false,
+     "jk": 1369,
+     "shia": 1369,
+     "space_taken_out": false
+    }
+   ],
+   "shia_shared": 0.99,
+   "markup_kept": {
+    "paragraphs": 0,
+    "wrapped lines": 49,
+    "milestones": 2,
+    "other OpenITI tags": 0
+   },
+   "shamela_lines_moved_letters": 343,
+   "editor_note_marks_moved": 0,
+   "entries": []
   },
   {
    "vol": "12",
@@ -167,7 +417,58 @@
    "shamela_letters_either_side": 3625,
    "shia_letters": 6581,
    "jk_letters_skipped_pages": 3020,
-   "filled": false
+   "filled": true,
+   "filled_from": "jk",
+   "join_at_page_end": false,
+   "shamela_letters_before_join": 1814,
+   "shamela_letters_page_before": 2109,
+   "letters_matching_both_sides": 0,
+   "letters_stepped_over": 0,
+   "letters_inserted": 2711,
+   "characters_inserted": 3845,
+   "joins_read_on": {
+    "jk": [
+     true,
+     true
+    ],
+    "shia": [
+     true,
+     true
+    ]
+   },
+   "page_markers_before_block": [
+    255
+   ],
+   "page_turns": [
+    {
+     "page": 255,
+     "from": "jk",
+     "letters_before_in_block": 0,
+     "jk_marker_taken_out": false,
+     "jk": 0,
+     "shia": 0,
+     "space_taken_out": false
+    },
+    {
+     "page": 256,
+     "from": "jk",
+     "letters_before_in_block": 1382,
+     "jk_marker_taken_out": false,
+     "jk": 1382,
+     "shia": 1382,
+     "space_taken_out": false
+    }
+   ],
+   "shia_shared": 0.982,
+   "markup_kept": {
+    "paragraphs": 0,
+    "wrapped lines": 52,
+    "milestones": 3,
+    "other OpenITI tags": 0
+   },
+   "shamela_lines_moved_letters": 295,
+   "editor_note_marks_moved": 0,
+   "entries": []
   },
   {
    "vol": "13",
@@ -178,7 +479,58 @@
    "shamela_letters_either_side": 2921,
    "shia_letters": 6299,
    "jk_letters_skipped_pages": 3266,
-   "filled": false
+   "filled": true,
+   "filled_from": "jk",
+   "join_at_page_end": true,
+   "shamela_letters_before_join": 1467,
+   "shamela_letters_page_before": 1467,
+   "letters_matching_both_sides": 0,
+   "letters_stepped_over": 0,
+   "letters_inserted": 3256,
+   "characters_inserted": 4635,
+   "joins_read_on": {
+    "jk": [
+     true,
+     true
+    ],
+    "shia": [
+     true,
+     true
+    ]
+   },
+   "page_markers_before_block": [
+    97
+   ],
+   "page_turns": [
+    {
+     "page": 97,
+     "from": "jk",
+     "letters_before_in_block": 0,
+     "jk_marker_taken_out": false,
+     "jk": 0,
+     "shia": 0,
+     "space_taken_out": false
+    },
+    {
+     "page": 98,
+     "from": "shia",
+     "letters_before_in_block": 1657,
+     "jk_marker_taken_out": true,
+     "jk": 468,
+     "shia": 1657,
+     "space_taken_out": true
+    }
+   ],
+   "shia_shared": 0.973,
+   "markup_kept": {
+    "paragraphs": 0,
+    "wrapped lines": 64,
+    "milestones": 3,
+    "other OpenITI tags": 18
+   },
+   "shamela_lines_moved_letters": 0,
+   "editor_note_marks_moved": 0,
+   "entries": []
   },
   {
    "vol": "15",
@@ -188,7 +540,52 @@
    "shamela_letters_either_side": 2203,
    "shia_letters": 4287,
    "jk_letters_skipped_pages": 1387,
-   "filled": false
+   "filled": true,
+   "filled_from": "jk",
+   "join_at_page_end": true,
+   "shamela_letters_before_join": 761,
+   "shamela_letters_page_before": 761,
+   "letters_matching_both_sides": 0,
+   "letters_stepped_over": 0,
+   "letters_inserted": 1786,
+   "characters_inserted": 2514,
+   "joins_read_on": {
+    "jk": [
+     true,
+     true
+    ],
+    "shia": [
+     true,
+     true
+    ]
+   },
+   "page_markers_before_block": [],
+   "page_turns": [
+    {
+     "page": 162,
+     "from": "jk",
+     "letters_before_in_block": 406,
+     "jk_marker_taken_out": false,
+     "jk": 406,
+     "shia": 406,
+     "space_taken_out": false
+    }
+   ],
+   "shia_shared": 0.968,
+   "markup_kept": {
+    "paragraphs": 2,
+    "wrapped lines": 33,
+    "milestones": 1,
+    "other OpenITI tags": 1
+   },
+   "shamela_lines_moved_letters": 0,
+   "editor_note_marks_moved": 0,
+   "entries": [
+    [
+     "flA",
+     "jk"
+    ]
+   ]
   },
   {
    "vol": "15",
@@ -199,7 +596,56 @@
    "shamela_letters_either_side": 4105,
    "shia_letters": 6617,
    "jk_letters_skipped_pages": 3009,
-   "filled": false
+   "filled": true,
+   "filled_from": "jk",
+   "join_at_page_end": false,
+   "shamela_letters_before_join": 1049,
+   "shamela_letters_page_before": 2520,
+   "letters_matching_both_sides": 2,
+   "letters_stepped_over": 0,
+   "letters_inserted": 2094,
+   "characters_inserted": 3008,
+   "joins_read_on": {
+    "jk": [
+     true,
+     true
+    ],
+    "shia": [
+     true,
+     true
+    ]
+   },
+   "page_markers_before_block": [],
+   "page_turns": [
+    {
+     "page": 316,
+     "from": "jk",
+     "letters_before_in_block": 578,
+     "jk_marker_taken_out": false,
+     "jk": 578,
+     "shia": 578,
+     "space_taken_out": false
+    },
+    {
+     "page": 317,
+     "from": "jk",
+     "letters_before_in_block": 1890,
+     "jk_marker_taken_out": false,
+     "jk": 1890,
+     "shia": 1890,
+     "space_taken_out": false
+    }
+   ],
+   "shia_shared": 0.975,
+   "markup_kept": {
+    "paragraphs": 0,
+    "wrapped lines": 41,
+    "milestones": 2,
+    "other OpenITI tags": 4
+   },
+   "shamela_lines_moved_letters": 1471,
+   "editor_note_marks_moved": 2,
+   "entries": []
   },
   {
    "vol": "15",
@@ -210,7 +656,61 @@
    "shamela_letters_either_side": 3732,
    "shia_letters": 6385,
    "jk_letters_skipped_pages": 3275,
-   "filled": false
+   "filled": true,
+   "filled_from": "jk",
+   "join_at_page_end": false,
+   "shamela_letters_before_join": 1606,
+   "shamela_letters_page_before": 2173,
+   "letters_matching_both_sides": 0,
+   "letters_stepped_over": 3,
+   "letters_inserted": 2435,
+   "characters_inserted": 3439,
+   "joins_read_on": {
+    "jk": [
+     true,
+     true
+    ],
+    "shia": [
+     false,
+     true
+    ]
+   },
+   "page_markers_before_block": [],
+   "page_turns": [
+    {
+     "page": 394,
+     "from": "shia",
+     "letters_before_in_block": 21,
+     "jk_marker_taken_out": false,
+     "jk": -256,
+     "shia": 21,
+     "space_taken_out": false
+    },
+    {
+     "page": 395,
+     "from": "jk",
+     "letters_before_in_block": 1557,
+     "jk_marker_taken_out": false,
+     "jk": 1557,
+     "shia": 1557,
+     "space_taken_out": false
+    }
+   ],
+   "shia_shared": 0.98,
+   "markup_kept": {
+    "paragraphs": 2,
+    "wrapped lines": 47,
+    "milestones": 2,
+    "other OpenITI tags": 7
+   },
+   "shamela_lines_moved_letters": 567,
+   "editor_note_marks_moved": 1,
+   "entries": [
+    [
+     "wSy",
+     "jk"
+    ]
+   ]
   }
  ],
  "skips_only_a_marker_lost": [

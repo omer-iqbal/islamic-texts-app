@@ -2,8 +2,9 @@
 
 **Status (2026-12-21):** Lisan step 1 done: Shamela's copy of the Dar Sadir text, cut into root
 entries, is the text in `data/text/dictionaries/lisan-al-arab/dar-sadir-1414/`
-(`d01_lisan_import.py`; see "Lisan import" at the end). Next: a separate commit fills the 10 places
-the copy lacks text, from JK. Nothing is in the database or the app yet. The user's decisions of
+(`d01_lisan_import.py`; see "Lisan import" at the end), and the 10 places it lacks text are filled
+from JK's typing in a commit of their own (`d02_lisan_fill.py`). Nothing is in the database or the
+app yet. The user's decisions of
 2026-12-20 and 2026-12-21 are recorded there. Public-domain notes are research facts, not
 advice. Sent for comments as the
 Claude Doc https://claude.ai/artifact/9QwE1QSMJ3NF77pYez315L; if the two differ, the Doc and
@@ -447,7 +448,8 @@ These help decide doubtful words, as the hadith commentaries' copies do.
 
 1. **Split into root entries** (done 2026-12-20; written to data/text 2026-12-21,
    `code/pipeline/d01_lisan_import.py`). Then, as its own commit: **fill the 10 places** the copy
-   lacks text, from JK (Shia as the check), page markers at the print's page turns.
+   lacks text, from JK (Shia as the check), page markers at the print's page turns (done
+   2026-12-21, `code/pipeline/d02_lisan_fill.py`; results below).
 2. **Link roots** to QAC and h02 roots (Salmone's rules), and put the entries in the database;
    the Word screen gets Lisan beside Lane and Salmone.
 3. **Link words** to their passage inside the root's article (as `07` for Lane).
@@ -469,7 +471,7 @@ These help decide doubtful words, as the hadith commentaries' copies do.
     (39 bare, mostly quadriliterals placed by Lisan beside their triliteral; 8 vowelled).
   - 12 headings repeat (`*br`, `Hlq`, `sHr` ...), keyed `-2`.
 - **Coverage:** Quran roots 1,625 of 1,642 (99.0%, 99.82% of words); hadith 3,328 of 3,438
-  (96.8%). Still missing: `wSy` (on a page the copy lacks, below), reduplicated roots filed under
+  (96.8%). Still missing: `wSy` (on a page the copy lacks, below; filled from JK since), reduplicated roots filed under
   the doubled root (`zlzl`, `wsws`), hadith names and loan words.
 - **The copy lacks text on 17 printed pages.** Its page numbers skip in 11 places; JK's typing of
   the same edition has those pages. At 6:57 only the page marker is lost; at the other 10 places
@@ -480,10 +482,44 @@ These help decide doubtful words, as the hadith commentaries' copies do.
 - **The loss starts inside the page before** (mapped 2026-12-21 against the Shia typing). In 9 of
   the 10 places Shamela's page before the skip holds the start of its own page and then the last
   lines of the last skipped page: e.g. its "10:217" is the first 162 letters of 217 and the last
-  ~330 of 218, with ~2,400 letters lost between. Only 11:380-381 falls on page boundaries. So whole
-  pages from another copy would repeat text: the filling inserts only the lost block, at the jump.
+  ~330 of 218, with ~2,400 letters lost between. At 11:380-381, 13:97-98 and 15:162 the loss starts
+  at the end of Shamela's page. So whole pages from another copy would repeat text: the filling
+  inserts only the lost block, at the jump.
 - Four pages are unnumbered in the source (two front pages of vol. 1, the first of vol. 14, the one
   after 15:426); their markers are `n="V:"` and no number is guessed.
+
+### The filled places (count-only report: `output/reports/d02_lisan_fill.md`)
+
+`d02_lisan_fill.py`, 2026-12-21, a commit of its own after Shamela's copy.
+
+- **What was inserted:** 24,256 letters in 10 blocks, each JK's text as JK has it: no vowel marks,
+  no editors' notes, OpenITI's markup kept (paragraphs `# `, wrapped lines `~~`, milestones `msN`,
+  the app hides it). Nothing of Shamela's text, records or page markers changed.
+- **Where:** in the gap between two words. Shamela keeps its last word before the loss and what
+  belongs to it on its line (punctuation, a note mark); the block is JK's from after that same word
+  to the end of its last lost word. So no punctuation is doubled, no letter is lost where JK runs
+  two words together (11:173, 13:98), and a note mark stays with its word (12:194). Every join
+  reads on: Shamela's 12 letters and the block's 12, either side, are one run in JK's text; and in
+  Shia's, except at two starts where Shia has an editors' note in the text (12:194, 15:394).
+- **Shia as the check:** 96-99% of each block's 8-letter runs are in Shia's pages.
+- **Page turns (option 1):** each skipped page's marker is where JK turns the page, if Shia turns
+  it within 12 letters (14 of 16 pages, 12 at the same letter). At two JK's turn is wrong and
+  Shia's is used: 13:98 (JK's page 97 has 469 letters, its 98 2,797; Shia's 1,668 and 1,618, as
+  the print's pages here) and 15:394 (JK turns 256 letters before the join, Shia 21 after it).
+  The lines of Shamela's page before the jump that the print has on the last skipped page now
+  follow the block, so count on that page: 7 places, 3,842 letters; 3 editors' note marks are
+  among them, and their notes stay in the editor records under the page Shamela gives.
+- **New entries:** 9 roots headed in JK's block: `Sgbl`, `Sfl`, `SfSl`, `Sql`, `SqEl`, `Sll`
+  (11:380-381), `hTl` (11:699), `flA` (15:162) and `wSy` (15:394), with `found_by=jk`. So `wSy`, a
+  Quran root, now has its entry. 12 entries around the joins changed pages or copies.
+- **What data/text says:** `pages.csv` has the 16 pages (`copy=jk` or `jk;shamela4`, and a note),
+  `entries.csv` a `copies` column, and `edition.json` each place with its joins and turns.
+- **The proof:** with the blocks taken out, the volumes are Shamela's text as before, character for
+  character; each block, page markers out, is JK's text cut as one piece (but for the one space
+  after JK's moved marker at 13:98); every page away from the fills counts as before. Running the
+  script on the step-1 files gives the same bytes; a second run does nothing.
+- **Rerunning `d01`** on the filled folder stops: the folder holds a different text. With
+  `--replace` (only on the user's yes) it writes Shamela's copy again, and `d02` fills it again.
 
 ### The copies compared (2026-12-21)
 
