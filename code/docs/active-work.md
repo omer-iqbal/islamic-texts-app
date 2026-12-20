@@ -10,3 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
+| 2026-12-20 | Tafsir step 2: passages linked to ayahs, the tafsir table | `code/pipeline/t01_tafsir_import.py`, `code/pipeline/t02_*`, their tests, `data/text/tafsir/`, `code/docs/tafsir-sources.md` |
