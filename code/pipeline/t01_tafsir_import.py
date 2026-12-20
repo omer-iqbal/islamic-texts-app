@@ -8,21 +8,21 @@ The user's decisions (2026-12-20, code/docs/tafsir-sources.md):
     domain (the Kashshaf's margins: Ibn al-Munayyir d. 683, Ibn Hajar d. 852, al-Marzuqi
     d. 1355 AH / 1936). Left out: the editors' introductions and footnotes, and notes signed by an
     unnamed corrector (al-Razi's notes, 133 of the Kashshaf's);
-  - an import is always unmodified; every later change is a Git commit of its own. This first
-    import keeps Shamela's line breaks (CR) as they are; the next commit writes them as LF.
+  - an import is always unmodified; every later change is a Git commit of its own. The first
+    import kept Shamela's line breaks (CR) as they are; the second writes them as LF.
 
 The text is Shamela 4's copy (the Hugging Face export, data/raw/tafsir/shamela4/<book>/pages.jsonl).
 
 Files, per edition (data/text/tafsir/<edition>/):
     vol-NN.md           one per volume: a record "## vol:N", then each page of the volume as its
-                        marker <page n="V:P"/> and the page's text as Shamela gives it
+                        marker <page n="V:P"/> and the page's text as Shamela gives it (CR as LF)
     vol-NN-margin.md    the Kashshaf only: "## margin:V:P", the page's margin notes as Shamela gives
                         them, without the notes left out
     excluded.csv        the Kashshaf only: each margin note left out (volume, page, its number,
                         length, why); never text
 data/text/tafsir/editions.csv   one row per edition: the print, the copy, its checksum, what is left out
 
-Added, and nothing else: the page markers and the volume headings. The script proves, by reading
+Added, and nothing else: the page markers and the volume headings; Shamela's CR is written as LF. The script proves, by reading
 its files back, that they give every kept page's text in order character for character, that the
 margin records are the page's notes without the ones listed in excluded.csv and nothing more, and
 that writing them again gives the same bytes. It stops if not.
@@ -54,9 +54,10 @@ SCRIPT = "t01_tafsir_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 SHAMELA = RAW_DIR / "tafsir" / "shamela4"
 
-# Shamela's line break, and what this import writes for it. "\r": as the source has it.
+# Shamela's line break, and what this import writes for it. The first import (2026-12-20) wrote CR as
+# the source has it; the next commit, as the user decided, writes LF and changes nothing else.
 SOURCE_BREAK = "\r"
-WRITTEN_BREAK = "\r"
+WRITTEN_BREAK = "\n"
 
 INTRO_PART = "المقدمة"  # Shamela's part name for an introduction
 CORRECTOR = "مصحح"                    # the word "corrector", as the notes sign
@@ -229,9 +230,12 @@ def edition_files(ed: dict, pages: list[dict]) -> tuple[dict[str, str], list[dic
 
 def prove(ed: dict, pages: list[dict], files: dict[str, str]) -> list[str]:
     """Problems, if the files do not give back the source: each volume file without its markers is
-    the kept pages' text in order, and its markers are those pages; each margin record is the page's
+    the kept pages' text in order (the source's line break written as WRITTEN_BREAK, which the source
+    must not already hold, so that the change can be undone), and its markers are those pages; each margin record is the page's
     notes less the listed ones; the files read and write back to the same text."""
     errors = []
+    if WRITTEN_BREAK != SOURCE_BREAK and any(WRITTEN_BREAK in (p.get(k) or "") for p in pages for k in ("body", "footnotes")):
+        errors.append("the source already has the line break written for its own, so it could not be told back")
     vols = volumes(pages, ed["skip_parts"])
     names = {f"vol-{label}.md" for _, label, _ in vols}
     if ed["margins"]:
@@ -245,7 +249,7 @@ def prove(ed: dict, pages: list[dict], files: dict[str, str]) -> list[str]:
         text = "".join(t for _, t in recs)
         if [pl for pl, _ in recs] != [f"vol:{label}"]:
             errors.append(f"vol-{label}.md: the heading is not vol:{label}")
-        if PAGE_MARK.sub("", text).replace(WRITTEN_BREAK, SOURCE_BREAK) != "".join(p.get("body") or "" for p in vp):
+        if PAGE_MARK.sub("", text) != "".join(body_text(p) for p in vp):
             errors.append(f"vol-{label}.md: without the page markers it is not the pages' text")
         if PAGE_MARK.findall(text) != [marker(p) for p in vp]:
             errors.append(f"vol-{label}.md: the page markers are not the pages in order")
@@ -263,8 +267,8 @@ def prove(ed: dict, pages: list[dict], files: dict[str, str]) -> list[str]:
                     seen.add(key)
                 else:
                     keep.append(t)
-            want = "".join(keep)
-            have = got.pop(f"margin:{p['part']}:{p['page_num']}", "").replace(WRITTEN_BREAK, SOURCE_BREAK)
+            want = "".join(keep).replace(SOURCE_BREAK, WRITTEN_BREAK)
+            have = got.pop(f"margin:{p['part']}:{p['page_num']}", "")
             if have != (want if want.strip() else ""):
                 errors.append(f"margin {part}:{p['page_num']}: not the page's notes less the listed ones")
         if got:

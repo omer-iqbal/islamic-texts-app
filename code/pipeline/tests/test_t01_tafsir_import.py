@@ -53,7 +53,7 @@ class Volumes(unittest.TestCase):
 
     def test_volume_text_is_markers_and_bodies_unchanged(self):
         _, _, ps = t.volumes(PAGES, [INTRO])[0]
-        self.assertEqual(t.volume_text(ps), '<page n="1:3"/>first\rline (' + chr(0xAC) + '1)<page n="1:4"/>')
+        self.assertEqual(t.volume_text(ps), '<page n="1:3"/>first\nline (' + chr(0xAC) + '1)<page n="1:4"/>')
 
 
 class Margins(unittest.TestCase):
@@ -72,7 +72,7 @@ class Margins(unittest.TestCase):
 
     def test_notes_signed_by_the_corrector_are_left_out_and_listed(self):
         records, excluded = t.margin_pages([page(9, "1", 7, "b", self.FOOT)])
-        self.assertEqual(records, [("margin:1:7", "(" + D[1] + ") . one\rmore\r(3) three")])
+        self.assertEqual(records, [("margin:1:7", "(" + D[1] + ") . one\nmore\n(3) three")])
         self.assertEqual([(r["volume"], r["page"], r["note"]) for r in excluded], [("1", "7", "2")])
 
     def test_a_page_whose_notes_are_all_left_out_has_no_record(self):
@@ -108,7 +108,7 @@ class Proof(unittest.TestCase):
     def test_a_changed_line_break_fails(self):
         e = ed(skip=[INTRO])
         files = self.files(e, PAGES)
-        files["vol-02.md"] = files["vol-02.md"].replace("second\r", "second\n")
+        files["vol-02.md"] = files["vol-02.md"].replace("second\n", "second\r")
         self.assertTrue(t.prove(e, PAGES, files))
 
     def test_a_lost_page_marker_fails(self):
@@ -121,7 +121,7 @@ class Proof(unittest.TestCase):
         e = ed(margins=True)
         pages = [dict(p, footnotes=Margins.FOOT) for p in PAGES]
         files = self.files(e, pages)
-        files["vol-01-margin.md"] = files["vol-01-margin.md"].replace("\r(3) three", "")
+        files["vol-01-margin.md"] = files["vol-01-margin.md"].replace("\n(3) three", "")
         self.assertTrue(t.prove(e, pages, files))
 
     def test_a_note_listed_but_kept_fails(self):
@@ -135,7 +135,20 @@ class Proof(unittest.TestCase):
 
     def test_the_editions_list_the_four_works(self):
         self.assertEqual([e["work"] for e in t.EDITIONS], ["tabari", "ibnkathir", "kashshaf", "razi"])
-        self.assertEqual(t.WRITTEN_BREAK, t.SOURCE_BREAK)  # this import keeps the source's line breaks
+        self.assertEqual((t.SOURCE_BREAK, t.WRITTEN_BREAK), ("\r", "\n"))  # Shamela's CR is written as LF
+
+    def test_a_source_that_already_has_lf_fails(self):
+        e = ed(skip=[INTRO])
+        pages = [dict(p) for p in PAGES]
+        pages[1]["body"] = "first\nline\rmore"
+        self.assertTrue(t.prove(e, pages, self.files(e, pages)))
+
+    def test_files_have_lf_where_the_source_has_cr(self):
+        e = ed(margins=True)
+        pages = [dict(p, footnotes=Margins.FOOT) for p in PAGES]
+        files = self.files(e, pages)
+        self.assertNotIn("\r", "".join(files.values()))
+        self.assertIn("second\nvolume", files["vol-02.md"])
 
 
 if __name__ == "__main__":

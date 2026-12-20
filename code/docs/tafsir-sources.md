@@ -14,7 +14,7 @@ Research for importing the classical Arabic tafsir, done the way `hadith-comment
   - al-Razi (Dar Ihya' 1420), Shamela 23635.
 - **Ibn 'Ashur is not imported** (died 1973; not public domain everywhere).
 - **Only public-domain text:** the authors' text, and the notes of authors who are public domain. The editors' introductions and footnotes are left out (their own writing, under copyright).
-- **An import is always unmodified.** Every later change is a Git commit of its own. Line ends: the first commit keeps Shamela's CR as it is; the next commit writes LF and nothing else.
+- **An import is always unmodified.** Every later change is a Git commit of its own. Line ends: the first commit (`11524c1`) kept Shamela's CR as it is; the second writes LF and nothing else.
 - **Quran quotes and hadith in the text are not looked for now.** Doing it later costs the same: it reads the stored text and adds marks, which need the user's yes anyway.
 
 **What `code/pipeline/t01_tafsir_import.py` writes** to `data/text/tafsir/<edition>/`:
