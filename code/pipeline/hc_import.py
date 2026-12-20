@@ -81,6 +81,7 @@ HEAD = re.compile(r"^## (\S+)\n\n", re.M)
 FOOT_MARK = re.compile("\\(" + chr(0xAC) + "[0-9" + chr(0x660) + "-" + chr(0x669) + "]+\\)")
 LINK_FIELDS = ["place", "hadith_key", "last_hadith_key", "number", "linked_by", "other_hadith_key",
                "vol", "page", "file", "merged_into"]
+OWN_FILES = re.compile(r"^(vol-[a-z0-9]+(-editor)?\.md|links\.csv)$")     # the files this script writes
 RANK = {"hadith": 0, "head": 1, "volume": 2}     # two cuts on one line: the hadith record keeps it
 
 
@@ -252,8 +253,9 @@ def rel(path: Path) -> str:
 def write_folder(out_dir: Path, contents: dict[str, bytes], replace: bool) -> str:
     """Write the edition's files: 'unchanged' if the folder already holds exactly these bytes,
     'written' otherwise. Stops if the folder holds anything else and replace is False: it is the
-    text, and may hold the user's corrections."""
-    old = {p.name: p.read_bytes() for p in out_dir.glob("*")} if out_dir.exists() else {}
+    text, and may hold the user's corrections. Only this script's files count (OWN_FILES): others
+    in the folder, such as hc_chapters.py's chapters.csv, are left as they are."""
+    old = {p.name: p.read_bytes() for p in out_dir.glob("*") if OWN_FILES.match(p.name)} if out_dir.exists() else {}
     if old == contents:
         return "unchanged"
     if old and not replace:

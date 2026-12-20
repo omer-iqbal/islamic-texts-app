@@ -152,9 +152,12 @@ class DataText(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 hi.write_folder(out, a, False)
             self.assertEqual((out / "vol-01.md").read_bytes(), b"## 1\n\ncorrected\n")
+            (out / "chapters.csv").write_bytes(b"place\n")                 # another script's file
+            self.assertEqual(hi.write_folder(out, {"vol-01.md": b"## 1\n\ncorrected\n", "links.csv": a["links.csv"]},
+                                             False), "unchanged")
             b = {"vol-02.md": b"## 2\n\nb\n"}
             self.assertEqual(hi.write_folder(out, b, True), "written")
-            self.assertEqual(sorted(p.name for p in out.iterdir()), ["vol-02.md"])
+            self.assertEqual(sorted(p.name for p in out.iterdir()), ["chapters.csv", "vol-02.md"])
 
     def test_editions_csv_keeps_other_rows_and_is_sorted(self):
         with tempfile.TemporaryDirectory() as d:

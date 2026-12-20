@@ -92,6 +92,22 @@ class Editor(unittest.TestCase):
             hd.editor_rows(E, [("x.md", write_records([("52", "t")]))])
 
 
+class Chapters(unittest.TestCase):
+    def test_rows_and_problems(self):
+        rows = [{"place": "head:1:3", "record": "head:1:3", "collection": "bukhari", "book_no": "1", "chapter_no": "2",
+                 "title_dice": "0.90", "hadith": "agree"},
+                {"place": "head:1:2", "record": "52", "collection": "bukhari", "book_no": "1", "chapter_no": "",
+                 "title_dice": "1.00", "hadith": "agree"}]
+        records = {"head:1:3", "52"}
+        books, chapters = {("bukhari", 1)}, {("bukhari", 1, 2)}
+        out, errors = hd.chapter_rows(E, rows, records, LINKS, books, chapters)
+        self.assertEqual(errors, [])
+        self.assertEqual(out[1], (E, "head:1:2", "52", "bukhari", 1, None, 1.0, "agree"))
+        bad = [{**rows[0], "record": "52"}, {**rows[1], "chapter_no": "9"}, {**rows[0], "place": "52", "record": "52"}]
+        _out, errors = hd.chapter_rows(E, bad, records, LINKS, books, chapters)
+        self.assertEqual(len(errors), 3)
+
+
 class Verification(unittest.TestCase):
     def test_seals(self):
         texts = {E + ":52": (E, "52", "the text")}

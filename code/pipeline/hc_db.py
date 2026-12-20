@@ -23,6 +23,10 @@ Tables (in output/content/content.sqlite; app_bundle.py leaves them out until th
                                    other   a conflicting record's other hadith (its text is this one's)
     hadith_commentary_editor   key, edition_id, place ('editor:6:629'), page ('6:629'), text: the
                                modern editor's footnotes of one page, as the source gives them
+    hadith_commentary_chapter  edition_id, place (a heading: 'head:6:12'), record (the record that holds
+                               it: the place itself, or the hadith record it shares a line with),
+                               collection, book_no, chapter_no (NULL for a book), title_dice, hadith:
+                               our book or chapter each heading is, from chapters.csv (hc_chapters.py)
     hadith_verification        key, edition_id, place, print, verifier, verified_at: from
                                data/text/hadith-commentary/verified.csv (key, print, verifier,
                                verified_at, seal); a seal is the SHA-256 of the record's text, and
@@ -54,10 +58,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf8_console  # noqa: E402
 from hc_import import EDITION_FIELDS, LINK_FIELDS, PAGE_MARK, TEXT_DIR, read_records  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 SCRIPT = "hc_db.py"
 TABLES = ["hadith_commentary_edition", "hadith_commentary", "hadith_commentary_link", "hadith_commentary_editor",
-          "hadith_verification"]
+          "hadith_commentary_chapter", "hadith_verification"]
+CHAPTER_FIELDS = ["place", "record", "collection", "book_no", "chapter_no", "title_dice", "hadith"]
 PAGE_N = re.compile(r'<page n="([^"<>]*)"/>')
 EDITOR = re.compile(r"^editor:([^:]+:\d+)$")
 NUMBERED = re.compile(r"^([a-z]+):(\d+)$")
@@ -81,6 +86,11 @@ CREATE TABLE hadith_commentary_link (
 CREATE TABLE hadith_commentary_editor (
     key TEXT PRIMARY KEY, edition_id TEXT NOT NULL, place TEXT NOT NULL, page TEXT NOT NULL,
     text TEXT NOT NULL);
+CREATE TABLE hadith_commentary_chapter (
+    edition_id TEXT NOT NULL, place TEXT NOT NULL, record TEXT NOT NULL, collection TEXT NOT NULL,
+    book_no INTEGER NOT NULL, chapter_no INTEGER, title_dice REAL NOT NULL, hadith TEXT NOT NULL,
+    PRIMARY KEY (edition_id, place));
+CREATE INDEX hadith_commentary_chapter_ours ON hadith_commentary_chapter (collection, chapter_no);
 CREATE TABLE hadith_verification (
     key TEXT NOT NULL, edition_id TEXT NOT NULL, place TEXT NOT NULL, print TEXT NOT NULL,
     verifier TEXT NOT NULL, verified_at TEXT NOT NULL);
@@ -190,6 +200,24 @@ def verification_rows(rows: list[dict], texts: dict[str, tuple[str, str, str]],
     return out, errors
 
 
+def chapter_rows(edition_id: str, rows: list[dict], records: set[str], links: list[dict],
+                 books: set[tuple[str, int]], chapters: set[tuple[str, int, int]]) -> tuple[list[tuple], list[str]]:
+    """The rows of chapters.csv for the table, and the problems: a place that is not a heading of the
+    edition, a record that does not hold it, a book or chapter that is not ours."""
+    merged = {r["place"]: r["merged_into"] for r in links if r["merged_into"]}
+    out, errors = [], []
+    for r in rows:
+        p, rec = r["place"], r["record"]
+        if not p.startswith("head:") or not (p == rec and p in records or merged.get(p) == rec and rec in records):
+            errors.append(f"chapters.csv: {p}: not a heading held by record {rec}")
+        ch = int(r["chapter_no"]) if r["chapter_no"] else None
+        b = int(r["book_no"])
+        if (r["collection"], b) not in books or ch is not None and (r["collection"], b, ch) not in chapters:
+            errors.append(f"chapters.csv: {p}: book {b} chapter {ch} is not ours")
+        out.append((edition_id, p, rec, r["collection"], b, ch, float(r["title_dice"]), r["hadith"]))
+    return out, errors
+
+
 # ---------------------------------------------------------------- run
 
 def read_csv(path: Path, fields: list[str]) -> list[dict]:
@@ -209,6 +237,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         ours = {k for (k,) in con.execute("SELECT key FROM hadith")}
         sizes = dict(con.execute("SELECT collection, count(*) FROM hadith GROUP BY collection"))
+        our_books = set(con.execute("SELECT collection, book_no FROM hadith_book"))
+        our_chapters = set(con.execute("SELECT collection, book_no, chapter_no FROM hadith_chapter"))
         for t in TABLES:
             con.execute(f"DROP TABLE IF EXISTS {t}")
         con.executescript(SCHEMA)
@@ -231,6 +261,13 @@ def main(argv: list[str] | None = None) -> int:
             con.executemany("INSERT INTO hadith_commentary VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", records)
             con.executemany("INSERT INTO hadith_commentary_link VALUES (?,?,?,?)", hl)
             con.executemany("INSERT INTO hadith_commentary_editor VALUES (?,?,?,?,?)", ed)
+            chapters = []
+            if (folder / "chapters.csv").exists():
+                sources.append(folder / "chapters.csv")
+                chapters, errs2 = chapter_rows(eid, read_csv(folder / "chapters.csv", CHAPTER_FIELDS),
+                                               {r[3] for r in records}, links, our_books, our_chapters)
+                errors += [f"{eid}: {x}" for x in errs2]
+                con.executemany("INSERT INTO hadith_commentary_chapter VALUES (?,?,?,?,?,?,?,?)", chapters)
             # Read back: the database's text is the files' text.
             for table, fs in (("hadith_commentary", files), ("hadith_commentary_editor", editors)):
                 order = "seq" if table == "hadith_commentary" else "rowid"
@@ -254,6 +291,10 @@ def main(argv: list[str] | None = None) -> int:
                 "records_over_several_pages": sum(1 for r in records if r[10] != r[11]),
                 "records_over_two_volumes": sum(1 for r in records if r[10] and r[10].split(":")[0] != r[11].split(":")[0]),
                 "editor_records": len(ed),
+                "headings_linked_to_a_book": sum(1 for r in chapters if r[5] is None),
+                "headings_linked_to_a_chapter": sum(1 for r in chapters if r[5] is not None),
+                "chapters_linked": len({(r[3], r[5]) for r in chapters if r[5] is not None}),
+                "chapters_in_collection": sum(1 for c in our_chapters if c[0] == e["collection"]),
             })
         ver, errs = verification_rows(verified, texts, people)
         errors += errs
@@ -286,7 +327,10 @@ def write_report(report: list[dict], verified: int, path: Path) -> None:
               f"- Links: {r['links']}.",
               f"- Pages: records without a page {r['records_without_page']}; over several pages "
               f"{r['records_over_several_pages']:,}; over two volumes {r['records_over_two_volumes']}.",
-              f"- Editor records: {r['editor_records']:,}.", "",
+              f"- Editor records: {r['editor_records']:,}.",
+              f"- Headings linked (chapters.csv): to a book {r['headings_linked_to_a_book']}, to a chapter "
+              f"{r['headings_linked_to_a_chapter']:,}; our chapters with a heading {r['chapters_linked']:,} of "
+              f"{r['chapters_in_collection']:,}.", "",
               "| Conflict: place | Its number names | Its text is | First page |", "|---|---|---|---|"]
         L += [f"| {a} | {b} | {c} | {d} |" for a, b, c, d in r["conflicts"]]
         L.append("")

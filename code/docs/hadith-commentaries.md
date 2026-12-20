@@ -622,6 +622,10 @@ The links (our hadith, how linked, the print's volume and page) are in `links.cs
 > both hadith, and the editor's notes in a table of their own. The tables as built, and what the app
 > needs to show them, are in `hadith-commentary-import-log.md`. The proposal below is kept as it was
 > approved.
+>
+> **Also 2026-12-21:** each heading is linked to our book or chapter (`hc_chapters.py`, written to
+> `chapters.csv` beside the text). The user's rule: links and markup live in `data/text/`, and the
+> database can be dropped and rebuilt from it with no other processing.
 
 ```
 hadith_commentary (

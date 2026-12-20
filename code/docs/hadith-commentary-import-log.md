@@ -34,6 +34,14 @@ has no key yet.
   sources being imported now, together.
 - **The original text is never changed** (CLAUDE.md). The user corrects `data/text/` to match the
   print, and a re-import never overwrites it unasked.
+- **Everything is in `data/text/`** (2026-12-21): "the text is never modified but we will add
+  links, markup etc." Links and markup are written to files in `data/text/`, kept under version
+  control. "The rule is to be able to drop the DB and recreate from texts without requiring
+  additional processing."
+  - So `hc_db.py` only copies `data/text/hadith-commentary/` into the database. It does no
+    matching and no linking; it only checks that the keys point to our hadith, books and chapters.
+  - The scripts that decide links (`hc_link.py`, `hc_chapters.py`) write their answers into
+    `data/text/`. They are not run again on a rebuild.
 
 ## The pipeline, in order
 
@@ -48,6 +56,7 @@ are run for each work.
 | 3 | `hc_place.py` | Finds the phrases a commentary quotes in our hadith | reports |
 | 4 | `hc_link.py` | Links each record of a copy to our hadith: by number and text, number only, text only, and so on | `output/hadith_commentaries/links/`, reports |
 | 5 | `hc_import.py --copy <copy>` | Cuts the copy into records and writes them as text files, then proves that the files give back the source | `data/text/hadith-commentary/<book>/<edition>/`, `editions.csv`, `output/reports/hc_import-<book>-<edition>.md` |
+| 5b | `hc_chapters.py --edition <book:edition>` | Links each heading to our book or chapter, in the book's order | `.../<book>/<edition>/chapters.csv`, `output/reports/hc_chapters-<book>-<edition>.md` |
 | 6 | `hc_db.py` | Copies `data/text/hadith-commentary/` into the database as it is, then reads it back to prove it | tables in `output/content/content.sqlite`, `output/reports/hc_db.md` |
 | 7 | `app_bundle.py` | Builds the app's databases. It leaves the commentary tables out until the app reads them | `code/app/assets/` |
 
@@ -71,6 +80,7 @@ fath-al-bari/salafiyya-1380/
     vol-01.md ... vol-13.md          the records, one file per printed volume, in the book's order
     vol-01-editor.md ...             the editor's footnotes, one record per page that has any
     links.csv                        one row per record: its hadith and how it was linked
+    chapters.csv                     one row per heading linked to our book or chapter
 ```
 
 - **A file is a list of records,** each written as `## <place>`, then a blank line, then the
@@ -109,6 +119,17 @@ fath-al-bari/salafiyya-1380/
     is in that record: for example, hadith 1542 is in `1541-1542`, and 78 heading tags wrap a
     hadith's number line.
 
+- **`chapters.csv` columns:** `place, record, collection, book_no, chapter_no, title_dice, hadith`.
+  - `place` is a heading (`head:6:12`).
+  - `record` is the record that holds the heading's text: the heading's own record, or (78 times)
+    the hadith record whose first line the heading tag shares.
+  - `chapter_no` is empty when the heading is one of our books (a *kitab*).
+  - `title_dice` (0 to 1) measures how far the heading's title words agree with our title's.
+  - `hadith` tells where the first hadith after the heading is: `agree` (in that chapter or book),
+    `differ` (in another) or `none` (no hadith follows).
+  - `hc_chapters.py` writes it once. A different file stops a re-run unless `--replace` is given
+    (after the user's yes). `hc_import.py` leaves the file alone.
+
 ## The database
 
 `hc_db.py` writes these tables to `output/content/content.sqlite`. They are rebuilt on every run,
@@ -141,6 +162,10 @@ hadith_commentary_link (hadith_key, edition_id, place, how)  PK (hadith_key, edi
 
 hadith_commentary_editor (key PK 'fath-al-bari:salafiyya-1380:editor:6:629', edition_id,
     place 'editor:6:629', page '6:629', text)
+
+hadith_commentary_chapter (edition_id, place 'head:6:12', record, collection, book_no,
+    chapter_no (NULL for a book), title_dice, hadith)   PK (edition_id, place)
+    INDEX (collection, chapter_no)                        copied from chapters.csv
 
 hadith_verification (key, edition_id, place, print, verifier, verified_at)   INDEX (key)
 ```
@@ -205,6 +230,21 @@ all.
 `first_page` and `last_page` give the range: one page is "p. 629". A record never runs across
 two volumes (`hc_db.py` counts this: 0 in the Fath). To cite a passage inside a record, use the
 last page marker before it.
+
+**A chapter's commentary** (Ibn Hajar on Bukhari's chapter title, from the Chapter view or above a
+hadith):
+
+```sql
+SELECT c.* FROM hadith_commentary_chapter h
+JOIN hadith_commentary c ON c.edition_id = h.edition_id AND c.place = h.record
+WHERE h.collection = ? AND h.chapter_no = ?;   -- a book: h.book_no = ? AND h.chapter_no IS NULL
+```
+
+- When `record` is a hadith record (the heading shares its line), show that record: the chapter
+  title is its first line.
+- Label the weaker links: `hadith` = agree with `title_dice` < 0.5 means "found by its hadith; the
+  title differs from ours"; `differ` means "title agrees; the hadith after it are in another
+  chapter".
 
 **Reading a whole work:** `WHERE edition_id = ? ORDER BY seq`. Heading records (`head:`) and
 volume openings (`vol:`) are part of the book and have no hadith.
@@ -300,9 +340,55 @@ python code/pipeline/app_bundle.py
 
 **Open, for the user:**
 
-- The spelling of the edition in the key: written `salafiyya-1380`, as in the shortlist and the
-  print's name (al-Salafiyya). The user's message had `salaffiya`.
+- ~~The spelling of the edition in the key~~: `salafiyya-1380` approved by the user (2026-12-21).
 - The keys table in `reviewed-edits.md` still shows the commentary key as `bukhari:276:fathalbari-...`.
   It is updated to `fath-al-bari:salafiyya-1380:<place>` once that table is free; the Lisan
   session holds it on 2026-12-21.
 - *Hady al-Sari* (the introduction volume) needs another source if it is wanted.
+
+### 2026-12-21: the headings linked to our books and chapters
+
+**The user's go-ahead** for the link. Links and markup go in `data/text/`, and the database can
+always be dropped and rebuilt from it.
+
+**Changes:**
+
+- **`hc_chapters.py` v0.1:** new. It writes `chapters.csv`.
+- **`hc_import.py`:** its overwrite check now looks only at its own files (volume files, editor
+  files, `links.csv`), so it never touches `chapters.csv`.
+- **`hc_db.py` v0.2:** copies `chapters.csv` into `hadith_commentary_chapter` and checks each row.
+
+**Ran:**
+
+```
+python code/pipeline/hc_chapters.py --edition fath-al-bari:salafiyya-1380
+python code/pipeline/hc_db.py
+python code/pipeline/app_bundle.py
+```
+
+**How the matching works:**
+
+- The Fath's heading tags: 4,137, of which 4,057 are heading records and 80 are inside a hadith
+  record.
+  - By their first word: 97 *kitab*, 3,916 *bab*, 124 other (sub-headings, *fasl*).
+- **Books:** the 97 *kitab* headings were aligned with our 97 books in order, and all were
+  linked:
+  - 85 agree by title and by the hadith that follow;
+  - 8 by the hadith only;
+  - 4 by title, with the next hadith in another of our books.
+- **Chapters:** within each book, the other headings were aligned with that book's chapters in
+  order. A pair counts only if the titles agree (Dice >= 0.5) or the hadith after the heading is
+  in that chapter. In all, 3,850 headings were linked, and 3,753 of our 3,811 chapters have one:
+  - 3,557 agree by title and hadith;
+  - 85 by title alone (chapters with no hadith);
+  - 203 by the hadith alone (the titles differ);
+  - 5 by title, with the next hadith in another chapter.
+- **Title agreement:** 3,096 links have Dice 0.9 or more, and 52 have under 0.1. These are
+  labelled in the app (above), for the user to verify.
+- **Not linked:** 287 headings, mostly sub-headings inside a chapter that already has its
+  heading. They still belong to the hadith after them by the book's order. The list is in
+  `output/reports/hc_chapters-fath-al-bari-salafiyya-1380.json`.
+- **Our chapters with no heading:** 58, 25 of them with hadith.
+- **A second run** gives the same file ("unchanged").
+- **`hc_db`:** 97 book links and 3,753 chapter links, all checked against our tables.
+- **`app_bundle.py`:** the app's databases are unchanged except for the provenance rows.
