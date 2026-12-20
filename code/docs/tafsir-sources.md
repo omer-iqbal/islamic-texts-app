@@ -1,7 +1,61 @@
 # Arabic Quran commentaries (tafsir): sources and plan (2026-12-19)
 
-Research for importing the classical Arabic tafsir, done the way `hadith-commentaries.md` did the hadith commentaries. The user's copy for comments is the Claude Doc https://claude.ai/artifact/D38eJyUiqXrRgm59aZ526B ; this file is the same text (as of 2026-12-19) plus the method and measurements at the end. Nothing is imported yet; import, linking and schema are decided with the user.
+Research for importing the classical Arabic tafsir, done the way `hadith-commentaries.md` did the hadith commentaries. The user's copy for comments is the Claude Doc https://claude.ai/artifact/D38eJyUiqXrRgm59aZ526B ; this file is the same text (as of 2026-12-19) plus the method and measurements at the end. **Imported 2026-12-20:** four works, as they are; see "Imported" below. Linking to the ayahs and the schema are decided with the user.
 
+
+## Imported (2026-12-20)
+
+**The user's decisions (2026-12-20):**
+
+- **Four works, one edition each:**
+  - al-Tabari, al-Turki's edition (Hajr 2001), Shamela 7798;
+  - Ibn Kathir, Salama's edition (Tayba 1999), Shamela 8473;
+  - the Kashshaf (Dar al-Kitab al-'Arabi 1407), Shamela 23627;
+  - al-Razi (Dar Ihya' 1420), Shamela 23635.
+- **Ibn 'Ashur is not imported** (died 1973; not public domain everywhere).
+- **Only public-domain text:** the authors' text, and the notes of authors who are public domain. The editors' introductions and footnotes are left out (their own writing, under copyright).
+- **An import is always unmodified.** Every later change is a Git commit of its own. Line ends: the first commit keeps Shamela's CR as it is; the next commit writes LF and nothing else.
+- **Quran quotes and hadith in the text are not looked for now.** Doing it later costs the same: it reads the stored text and adds marks, which need the user's yes anyway.
+
+**What `code/pipeline/t01_tafsir_import.py` writes** to `data/text/tafsir/<edition>/`:
+
+- `vol-NN.md`: one per volume, a heading `## vol:NN`, then each page as `<page n="V:P"/>` and its text exactly as Shamela gives it.
+- `vol-NN-margin.md`: the Kashshaf's margins, `## margin:V:P` per page.
+- `excluded.csv`: the margin notes left out, by volume, page and number; no text.
+- `data/text/tafsir/editions.csv`: each edition's print, source copy, the checksum of its `pages.jsonl`, and what is left out.
+
+The script proves, reading its files back, that they give every kept page's text and the kept notes character for character. `14_text.py` and the app do not read these files yet.
+
+| Edition | Pages kept | Left out | File MB |
+| --- | ---: | --- | ---: |
+| `tabari-hajr-1422` | 16,518 | the editor's introduction (182 pages); all footnotes (4.6 M chars) | 35.1 |
+| `ibnkathir-tayba-1420` | 4,533 | the editor's introduction (55 pages); all footnotes (1.3 M chars) | 17.0 |
+| `kashshaf-kitabarabi-1407` | 2,890 | 133 of 5,729 margin notes | 12.1 |
+| `razi-ihya-1420` | 6,230 | all footnotes (349 pages, 44 K chars) | 48.7 |
+
+**The Kashshaf's margins.** Shamela's print card lists four works in them, all by authors in the public domain:
+
+- *al-Intisaf*, Ibn al-Munayyir (d. 683): notes that quote "qala Mahmud" (al-Zamakhshari), then "qala Ahmad" (himself); about 1,100 notes.
+- *al-Kafi al-Shaf*, Ibn Hajar (d. 852): the sources of the hadith; about 1,500.
+- al-Marzuqi's notes (Muhammad 'Ilyan al-Marzuqi, d. 1355 AH / 1936), which end with "(E)": about 1,900.
+- al-Marzuqi's *Mashahid al-Insaf*, on the verses of poetry, unmarked.
+
+**What is left out of the Kashshaf margins.** 133 notes are signed "the corrector" ("ah musahhihuhu"):
+
+- most are cross-references to earlier pages;
+- 13 are long notes where the signature closes a longer note, 7 of them with Intisaf text.
+
+The 1947 print's corrector, Mustafa Husayn Ahmad, has no known death date, so these notes are left out whole and listed in `excluded.csv`.
+
+**Al-Razi's footnotes** are signed "the corrector" too (an unnamed corrector of the print the Dar Ihya' edition reproduces): left out.
+
+**Kept as body text:** al-Razi's two-page printer's colophon at the end ("khatimat al-tab'", 32:379-380). It names the years 1302 and 1328 AH, so it is the old print's.
+
+**Each copy's own markup is kept as it is:**
+
+- Shamela's `<span>` title tags and ayah anchors;
+- the footnote markers in the text, also where their footnotes are left out;
+- Shamela's "[.....]".
 
 ## In short
 
