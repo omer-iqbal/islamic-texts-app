@@ -16,6 +16,7 @@ PIPELINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE))
 
 import t01_tafsir_import as t  # noqa: E402
+from tafsir_places import Cut  # noqa: E402
 
 INTRO = t.INTRO_PART
 SIGN = t.CORRECTOR
@@ -51,9 +52,10 @@ class Volumes(unittest.TestCase):
         with self.assertRaises(ValueError):
             t.volumes([page(1, "1", 1, "a"), page(2, "2", 1, "b"), page(3, "1", 2, "c")], [])
 
-    def test_volume_text_is_markers_and_bodies_unchanged(self):
-        _, _, ps = t.volumes(PAGES, [INTRO])[0]
-        self.assertEqual(t.volume_text(ps), '<page n="1:3"/>first\nline (' + chr(0xAC) + '1)<page n="1:4"/>')
+    def test_kept_text_is_markers_and_bodies_unchanged(self):
+        kept, text = t.kept_text(PAGES, [INTRO])
+        self.assertEqual([p["page_id"] for p in kept], [2, 3, 4])
+        self.assertEqual(text, '<page n="1:3"/>first\nline (' + chr(0xAC) + '1)<page n="1:4"/><page n="2:5"/>second\nvolume')
 
 
 class Margins(unittest.TestCase):
@@ -92,7 +94,10 @@ class Format(unittest.TestCase):
 
 class Proof(unittest.TestCase):
     def files(self, e, pages):
-        return t.edition_files(e, pages)[0]
+        """The text before volume 2 is the work's opening (000.md); volume 2 is the passage 1:1 (001.md)."""
+        _, text = t.kept_text(pages, e["skip_parts"])
+        cut = Cut(text.index('<page n="2:5"/>'), 1, 1, 1, "heading")
+        return t.edition_files(e, pages, [cut])[0]
 
     def test_passes_on_its_own_files(self):
         for e in (ed(skip=[INTRO]), ed(margins=True)):
@@ -102,19 +107,19 @@ class Proof(unittest.TestCase):
     def test_a_changed_letter_fails(self):
         e = ed(skip=[INTRO])
         files = self.files(e, PAGES)
-        files["vol-01.md"] = files["vol-01.md"].replace("first", "firsT")
+        files["000.md"] = files["000.md"].replace("first", "firsT")
         self.assertTrue(t.prove(e, PAGES, files))
 
     def test_a_changed_line_break_fails(self):
         e = ed(skip=[INTRO])
         files = self.files(e, PAGES)
-        files["vol-02.md"] = files["vol-02.md"].replace("second\n", "second\r")
+        files["001.md"] = files["001.md"].replace("second\n", "second\r")
         self.assertTrue(t.prove(e, PAGES, files))
 
     def test_a_lost_page_marker_fails(self):
         e = ed(skip=[INTRO])
         files = self.files(e, PAGES)
-        files["vol-01.md"] = files["vol-01.md"].replace('<page n="1:4"/>', "")
+        files["000.md"] = files["000.md"].replace('<page n="1:4"/>', "")
         self.assertTrue(t.prove(e, PAGES, files))
 
     def test_a_margin_note_dropped_without_listing_fails(self):
@@ -148,8 +153,59 @@ class Proof(unittest.TestCase):
         pages = [dict(p, footnotes=Margins.FOOT) for p in PAGES]
         files = self.files(e, pages)
         self.assertNotIn("\r", "".join(files.values()))
-        self.assertIn("second\nvolume", files["vol-02.md"])
+        self.assertIn("second\nvolume", files["001.md"])
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Passages(unittest.TestCase):
+    TEXT = "opening\nA\nB\nC\nD\n"
+
+    def cut(self, line, s, a, b=None):
+        return Cut(self.TEXT.index(line + "\n"), s, a, a if b is None else b, "heading")
+
+    def test_keys_and_texts(self):
+        cuts = [self.cut("A", 1, 0), self.cut("B", 1, 1, 3), self.cut("C", 2, 5), self.cut("D", 2, 5)]
+        got = t.passages(self.TEXT, cuts)
+        self.assertEqual([(k, s) for k, s, _ in got], [("intro", 0), ("1:0", 1), ("1:1-3", 1), ("2:5", 2), ("2:5#2", 2)])
+        self.assertEqual("".join(x for _, _, x in got), self.TEXT)
+
+    def test_no_opening_when_the_first_passage_starts_the_text(self):
+        got = t.passages("A\nB\n", [Cut(0, 1, 1, 1, "anchor"), Cut(2, 1, 2, 2, "anchor")])
+        self.assertEqual([k for k, _, _ in got], ["1:1", "1:2"])
+
+    def test_a_surah_going_back_stops(self):
+        with self.assertRaises(ValueError):
+            t.passages(self.TEXT, [self.cut("A", 2, 1), self.cut("B", 1, 1)])
+
+    def test_two_cuts_at_one_place_stop(self):
+        with self.assertRaises(ValueError):
+            t.passages(self.TEXT, [self.cut("A", 1, 1), self.cut("A", 1, 2)])
+
+    def test_surah_of_a_key(self):
+        self.assertEqual([t.surah_of(k) for k in ("intro", "2:0", "2:1-5", "24:62#2")], [0, 2, 2, 24])
+        with self.assertRaises(ValueError):
+            t.surah_of("vol:01")
+
+
+class ProofOfPassages(unittest.TestCase):
+    def setUp(self):
+        self.e = ed(skip=[INTRO])
+        self.files = Proof.files(None, self.e, PAGES)
+
+    def test_a_passage_in_another_surahs_file_fails(self):
+        self.files["000.md"] = self.files["000.md"].replace("## intro", "## 1:9")
+        self.assertTrue(any("not of this surah" in x for x in t.prove(self.e, PAGES, self.files)))
+
+    def test_a_key_used_twice_fails(self):
+        self.files["000.md"] = self.files["000.md"].replace("## intro", "## 1:1")
+        files = {"001.md": self.files["000.md"] + "\n" + self.files["001.md"]}
+        self.assertTrue(any("twice" in x for x in t.prove(self.e, PAGES, files)))
+
+    def test_passages_out_of_order_fail(self):
+        (_, opening), = t.read_records(self.files["000.md"])
+        (_, volume2), = t.read_records(self.files["001.md"])
+        files = {"001.md": t.write_records([("1:1", volume2), ("1:2", opening)])}
+        self.assertTrue(any("not the pages' text" in x for x in t.prove(self.e, PAGES, files)))

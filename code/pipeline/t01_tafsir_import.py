@@ -14,15 +14,25 @@ The user's decisions (2026-12-20, code/docs/tafsir-sources.md):
 The text is Shamela 4's copy (the Hugging Face export, data/raw/tafsir/shamela4/<book>/pages.jsonl).
 
 Files, per edition (data/text/tafsir/<edition>/):
-    vol-NN.md           one per volume: a record "## vol:N", then each page of the volume as its
-                        marker <page n="V:P"/> and the page's text as Shamela gives it (CR as LF)
+    NNN.md              one per surah (000.md: the work's opening): one record per passage, headed by
+                        its key, holding the copy's text from where the passage starts to where the
+                        next one does. A new page starts with its marker <page n="V:P"/>, then the
+                        page's text as Shamela gives it (CR as LF). Keys:
+                            2:5       the passage on ayah 2:5
+                            2:1-5     one passage on ayahs 2:1 to 2:5
+                            2:0       what precedes a surah's first passage, from the surah's title
+                            intro     the work's opening, before its first passage
+                            24:62#2   a key the copy gives twice (the Kashshaf's headings)
+                        Where each passage starts is read from the copy (tafsir_places.py): Shamela's
+                        ayah anchors (al-Tabari), the copy's ayah headings (Kashshaf, al-Razi), or the
+                        ayahs as printed in full (Ibn Kathir). The key is the copy's range as found.
     vol-NN-margin.md    the Kashshaf only: "## margin:V:P", the page's margin notes as Shamela gives
                         them, without the notes left out
     excluded.csv        the Kashshaf only: each margin note left out (volume, page, its number,
                         length, why); never text
 data/text/tafsir/editions.csv   one row per edition: the print, the copy, its checksum, what is left out
 
-Added, and nothing else: the page markers and the volume headings; Shamela's CR is written as LF. The script proves, by reading
+Added, and nothing else: the page markers and the passage headings; Shamela's CR is written as LF. The script proves, by reading
 its files back, that they give every kept page's text in order character for character, that the
 margin records are the page's notes without the ones listed in excluded.csv and nothing more, and
 that writing them again gives the same bytes. It stops if not.
@@ -42,14 +52,16 @@ import io
 import json
 import re
 import shutil
+import sqlite3
 import sys
 from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import PROJECT_ROOT, RAW_DIR, REPORTS_DIR, sha256_of, utf8_console  # noqa: E402
+import tafsir_places as tp  # noqa: E402
+from common import CONTENT_DB, PROJECT_ROOT, RAW_DIR, REPORTS_DIR, sha256_of, utf8_console  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 SCRIPT = "t01_tafsir_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 SHAMELA = RAW_DIR / "tafsir" / "shamela4"
@@ -59,26 +71,26 @@ SHAMELA = RAW_DIR / "tafsir" / "shamela4"
 SOURCE_BREAK = "\r"
 WRITTEN_BREAK = "\n"
 
-INTRO_PART = "المقدمة"  # Shamela's part name for an introduction
-CORRECTOR = "مصحح"                    # the word "corrector", as the notes sign
+INTRO_PART = "\u0627\u0644\u0645\u0642\u062f\u0645\u0629"  # Shamela's part name for an introduction
+CORRECTOR = "\u0645\u0635\u062d\u062d"                    # the word "corrector", as the notes sign
 
 EDITIONS = [
     {
-        "id": "tabari-hajr-1422", "work": "tabari", "copy": "2839", "shamela_id": "7798",
+        "id": "tabari-hajr-1422", "work": "tabari", "ayahs_by": "anchor", "copy": "2839", "shamela_id": "7798",
         "title": "Jami' al-Bayan 'an Ta'wil Ay al-Qur'an", "author": "al-Tabari (d. 310 AH)",
         "print": "ed. 'Abd Allah al-Turki, Dar Hajr, Cairo, 1st printing 1422/2001, 24 vols + indexes",
         "skip_parts": [INTRO_PART], "margins": False,
         "left_out": "the editor's introduction (Shamela's introduction part); every footnote (the editor's)",
     },
     {
-        "id": "ibnkathir-tayba-1420", "work": "ibnkathir", "copy": "2994", "shamela_id": "8473",
+        "id": "ibnkathir-tayba-1420", "work": "ibnkathir", "ayahs_by": "text", "copy": "2994", "shamela_id": "8473",
         "title": "Tafsir al-Qur'an al-'Azim", "author": "Ibn Kathir (d. 774 AH)",
         "print": "ed. Sami b. Muhammad Salama, Dar Tayba, Riyadh, 2nd printing 1420/1999, 8 vols",
         "skip_parts": [INTRO_PART], "margins": False,
         "left_out": "the editor's introduction (Shamela's introduction part); every footnote (the editor's)",
     },
     {
-        "id": "kashshaf-kitabarabi-1407", "work": "kashshaf", "copy": "6111", "shamela_id": "23627",
+        "id": "kashshaf-kitabarabi-1407", "work": "kashshaf", "ayahs_by": "heading", "copy": "6111", "shamela_id": "23627",
         "title": "al-Kashshaf 'an Haqa'iq Ghawamid al-Tanzil", "author": "al-Zamakhshari (d. 538 AH)",
         "print": "corrected by Mustafa Husayn Ahmad, Dar al-Kitab al-'Arabi, Beirut, 3rd printing 1407/1987, "
                  "4 vols; margins: Ibn al-Munayyir's al-Intisaf, Ibn Hajar's al-Kafi al-Shaf, "
@@ -87,7 +99,7 @@ EDITIONS = [
         "left_out": "margin notes signed by the corrector (excluded.csv)",
     },
     {
-        "id": "razi-ihya-1420", "work": "razi", "copy": "6118", "shamela_id": "23635",
+        "id": "razi-ihya-1420", "work": "razi", "ayahs_by": "heading", "copy": "6118", "shamela_id": "23635",
         "title": "Mafatih al-Ghayb (al-Tafsir al-Kabir)", "author": "Fakhr al-Din al-Razi (d. 606 AH)",
         "print": "Dar Ihya' al-Turath al-'Arabi, Beirut, 3rd printing 1420, 32 vols",
         "skip_parts": [], "margins": False,
@@ -95,13 +107,14 @@ EDITIONS = [
     },
 ]
 EDITION_FIELDS = ["edition_id", "work", "title", "author", "print", "source", "shamela_id", "pages_sha256",
-                  "left_out"]
+                  "ayahs_by", "left_out"]
 EXCLUDED_FIELDS = ["volume", "page", "note", "chars", "reason"]
 
 PAGE_MARK = re.compile(r'<page n="[^"<>]*"/>')
 HEAD = re.compile(r"^## (\S+)\n\n", re.M)
+PLACE = re.compile(r"^(?:intro|(\d+):(\d+)(?:-(\d+))?)(?:#(\d+))?$")
 # A note's number opens a line: (N), in Arabic-Indic or ASCII digits.
-NOTE_START = re.compile("(?:^|(?<=\r))\\(([0-9٠-٩]+)\\)")
+NOTE_START = re.compile("(?:^|(?<=\r))\\(([0-9\u0660-\u0669]+)\\)")
 
 
 # ---------------------------------------------------------------- pages (tested)
@@ -140,8 +153,79 @@ def body_text(p: dict) -> str:
     return (p.get("body") or "").replace(SOURCE_BREAK, WRITTEN_BREAK)
 
 
-def volume_text(vol_pages: list[dict]) -> str:
-    return "".join(marker(p) + body_text(p) for p in vol_pages)
+def kept_text(pages: list[dict], skip_parts: list[str]) -> tuple[list[dict], str]:
+    """The kept pages in order, and their text: each page's marker and its text."""
+    kept = [p for _, _, vp in volumes(pages, skip_parts) for p in vp]
+    return kept, "".join(marker(p) + body_text(p) for p in kept)
+
+
+# ---------------------------------------------------------------- passages (tested)
+
+def quran(db: Path) -> tuple[list[tuple[int, int]], list[list[str]]]:
+    """Our ayahs in order, and each ayah's words."""
+    con = sqlite3.connect(db)
+    try:
+        ayahs = [(s, a) for s, a in con.execute("SELECT surah_no, ayah_no FROM ayah ORDER BY surah_no, ayah_no")]
+        words: dict[tuple[int, int], list[str]] = {}
+        for s, a, w in con.execute("SELECT surah_no, ayah_no, text FROM word WHERE kind = 'word' ORDER BY word_id"):
+            words.setdefault((s, a), []).append(w)
+    finally:
+        con.close()
+    return ayahs, [words.get(x, []) for x in ayahs]
+
+
+def passage_cuts(by: str, text: str, ayahs, ayah_words) -> tuple[list[tp.Cut], dict]:
+    """Where each passage starts, in text order, and counts of how they were found."""
+    stats: dict = {}
+    if by == "anchor":
+        cuts = tp.anchor_cuts(text, ayahs)
+    elif by == "heading":
+        cuts = tp.heading_cuts(text)
+    elif by == "text":
+        cuts, found = tp.text_cuts(text, ayahs, ayah_words)
+        stats["ayahs_found_in_text"] = sum(1 for f in found if f)
+    else:
+        raise ValueError(by)
+    sura = tp.sura_cuts(text, cuts)
+    at = {c.offset for c in cuts}
+    out = sorted(cuts + [c for c in sura if c.offset not in at], key=lambda c: c.offset)
+    stats["surah_openings"] = len(out) - len(cuts)
+    return out, stats
+
+
+def place(c: tp.Cut) -> str:
+    return f"{c.surah}:{c.first}" if c.first == c.last else f"{c.surah}:{c.first}-{c.last}"
+
+
+def passages(text: str, cuts: list[tp.Cut]) -> list[tuple[str, int, str]]:
+    """(key, surah, text) for each passage in order; the text before the first cut is the work's
+    opening. A key given twice gets #2, #3. Surahs must not go back."""
+    starts: list[tuple[int, str, int]] = []
+    if not cuts or cuts[0].offset > 0:
+        starts.append((0, "intro", 0))
+    seen: Counter = Counter()
+    last_surah = 0
+    for c in cuts:
+        if c.surah < last_surah:
+            raise ValueError(f"surah {c.surah} comes after surah {last_surah}")
+        last_surah = c.surah
+        k = place(c)
+        seen[k] += 1
+        starts.append((c.offset, k if seen[k] == 1 else f"{k}#{seen[k]}", c.surah))
+    out = []
+    for n, (off, k, surah) in enumerate(starts):
+        end = starts[n + 1][0] if n + 1 < len(starts) else len(text)
+        if end <= off:
+            raise ValueError(f"{k}: an empty passage")
+        out.append((k, surah, text[off:end]))
+    return out
+
+
+def surah_of(key: str) -> int:
+    m = PLACE.match(key)
+    if not m:
+        raise ValueError(f"not a passage key: {key}")
+    return int(m[1]) if m[1] else 0
 
 
 # ---------------------------------------------------------------- margins (tested)
@@ -212,12 +296,17 @@ def csv_text(fields: list[str], rows: list[dict]) -> str:
     return buf.getvalue()
 
 
-def edition_files(ed: dict, pages: list[dict]) -> tuple[dict[str, str], list[dict]]:
+def edition_files(ed: dict, pages: list[dict], cuts: list[tp.Cut]) -> tuple[dict[str, str], list[dict]]:
     """{file name: content} for one edition, and the margin notes left out."""
     files: dict[str, str] = {}
     excluded: list[dict] = []
+    _, text = kept_text(pages, ed["skip_parts"])
+    by_surah: dict[int, list[tuple[str, str]]] = {}
+    for k, surah, t in passages(text, cuts):
+        by_surah.setdefault(surah, []).append((k, t))
+    for surah, recs in by_surah.items():
+        files[f"{surah:03d}.md"] = write_records(recs)
     for _part, label, vp in volumes(pages, ed["skip_parts"]):
-        files[f"vol-{label}.md"] = write_records([(f"vol:{label}", volume_text(vp))])
         if ed["margins"]:
             records, ex = margin_pages(vp)
             excluded += ex
@@ -229,30 +318,41 @@ def edition_files(ed: dict, pages: list[dict]) -> tuple[dict[str, str], list[dic
 
 
 def prove(ed: dict, pages: list[dict], files: dict[str, str]) -> list[str]:
-    """Problems, if the files do not give back the source: each volume file without its markers is
-    the kept pages' text in order (the source's line break written as WRITTEN_BREAK, which the source
-    must not already hold, so that the change can be undone), and its markers are those pages; each margin record is the page's
-    notes less the listed ones; the files read and write back to the same text."""
+    """Problems, if the files do not give back the source: the passages of the surah files, in order,
+    without their page markers are the kept pages' text in order (the source's line break written as
+    WRITTEN_BREAK, which the source must not already hold, so that the change can be undone), and the
+    markers are those pages; each key is a passage key, used once, in its surah's file; each margin
+    record is the page's notes less the listed ones; the files read and write back to the same text."""
     errors = []
     if WRITTEN_BREAK != SOURCE_BREAK and any(WRITTEN_BREAK in (p.get(k) or "") for p in pages for k in ("body", "footnotes")):
         errors.append("the source already has the line break written for its own, so it could not be told back")
     vols = volumes(pages, ed["skip_parts"])
-    names = {f"vol-{label}.md" for _, label, _ in vols}
+    kept, _ = kept_text(pages, ed["skip_parts"])
+    surah_files = sorted(n for n in files if re.fullmatch(r"\d{3}\.md", n))
+    names = set(surah_files)
     if ed["margins"]:
-        names |= {n for n in files if n.endswith("-margin.md")} | {"excluded.csv"}
+        names |= {f"vol-{label}-margin.md" for _, label, _ in vols} & set(files) | {"excluded.csv"}
     if set(files) != names:
-        errors.append("the files are not one per volume")
+        errors.append("there are files that are neither a surah's nor a volume's margins")
+    recs = []
+    for name in surah_files:
+        for k, t in read_records(files[name]):
+            recs.append((k, t))
+            try:
+                if surah_of(k) != int(name[:3]):
+                    errors.append(f"{name}: {k} is not of this surah")
+            except ValueError as e:
+                errors.append(f"{name}: {e}")
+    if len({k for k, _ in recs}) != len(recs):
+        errors.append("a passage key is used twice")
+    text = "".join(t for _, t in recs)
+    if PAGE_MARK.sub("", text) != "".join(body_text(p) for p in kept):
+        errors.append("the passages without the page markers are not the pages' text")
+    if PAGE_MARK.findall(text) != [marker(p) for p in kept]:
+        errors.append("the page markers are not the pages in order")
     listed = {(r["volume"], r["page"], r["note"]) for r in csv.DictReader(io.StringIO(files.get("excluded.csv", "")))}
     seen = set()
     for part, label, vp in vols:
-        recs = read_records(files.get(f"vol-{label}.md", "## x\n\n\n"))
-        text = "".join(t for _, t in recs)
-        if [pl for pl, _ in recs] != [f"vol:{label}"]:
-            errors.append(f"vol-{label}.md: the heading is not vol:{label}")
-        if PAGE_MARK.sub("", text) != "".join(body_text(p) for p in vp):
-            errors.append(f"vol-{label}.md: without the page markers it is not the pages' text")
-        if PAGE_MARK.findall(text) != [marker(p) for p in vp]:
-            errors.append(f"vol-{label}.md: the page markers are not the pages in order")
         if not ed["margins"]:
             continue
         got = dict(read_records(files[f"vol-{label}-margin.md"])) if f"vol-{label}-margin.md" in files else {}
@@ -283,10 +383,12 @@ def prove(ed: dict, pages: list[dict], files: dict[str, str]) -> list[str]:
 
 # ---------------------------------------------------------------- run
 
-def import_edition(ed: dict, out_dir: Path) -> dict:
+def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words) -> dict:
     src = SHAMELA / ed["copy"] / "pages.jsonl"
     pages = read_pages(src)
-    files, excluded = edition_files(ed, pages)
+    _, text = kept_text(pages, ed["skip_parts"])
+    cuts, cut_stats = passage_cuts(ed["ayahs_by"], text, ayahs, ayah_words)
+    files, excluded = edition_files(ed, pages, cuts)
     errors = prove(ed, pages, files)
     if errors:
         raise SystemExit(f"{ed['id']}: the proof failed:\n  " + "\n  ".join(errors[:20]))
@@ -318,6 +420,27 @@ def import_edition(ed: dict, out_dir: Path) -> dict:
         "margin_notes_left_out": len(excluded),
         "margin_chars_left_out": sum(int(r["chars"]) for r in excluded),
         "files": len(files), "bytes": sum(len(c.encode("utf-8")) for c in files.values()),
+        **cut_stats, **coverage(cuts, ayahs),
+    }
+
+
+def coverage(cuts: list[tp.Cut], ayahs: list[tuple[int, int]]) -> dict:
+    """How the passages cover our ayahs: counts only."""
+    ayah_cuts = [c for c in cuts if c.first > 0]
+    n: Counter = Counter()
+    for c in ayah_cuts:
+        for a in range(c.first, c.last + 1):
+            n[(c.surah, a)] += 1
+    known = set(ayahs)
+    return {
+        "passages": len(ayah_cuts),
+        "passages_on_one_ayah": sum(1 for c in ayah_cuts if c.first == c.last),
+        "widest_passage": max((c.last - c.first + 1 for c in ayah_cuts), default=0),
+        "ayahs_in_no_passage": sum(1 for x in ayahs if n[x] == 0),
+        "ayahs_in_two_passages": sum(1 for x in ayahs if n[x] > 1),
+        "keys_out_of_order": sum(1 for x, y in zip(ayah_cuts, ayah_cuts[1:])
+                                 if (y.surah, y.first) <= (x.surah, x.last)),
+        "keys_not_an_ayah": sum(1 for c in ayah_cuts if (c.surah, c.first) not in known or (c.surah, c.last) not in known),
     }
 
 
@@ -331,6 +454,12 @@ def write_report(results: list[dict], path: Path) -> None:
         lines.append(f"| {r['edition']} | {r['pages']} | {r['pages_kept']} | {r['pages_empty']} | "
                      f"{r['pages_left_out']} / {r['chars_left_out']} | {r['body_chars']} | {r['line_breaks']} | "
                      f"{r['footnote_chars']} | {r['margin_notes']} | {r['margin_notes_left_out']} | {r['files']} | {r['bytes']} |")
+    cols = ["passages", "passages_on_one_ayah", "widest_passage", "surah_openings", "ayahs_in_no_passage",
+            "ayahs_in_two_passages", "keys_out_of_order", "keys_not_an_ayah", "ayahs_found_in_text"]
+    lines += ["", "Passages:", "", "| edition | " + " | ".join(c.replace("_", " ") for c in cols) + " |",
+              "|---|" + "---:|" * len(cols)]
+    for r in results:
+        lines.append(f"| {r['edition']} | " + " | ".join(str(r.get(c, "")) for c in cols) + " |")
     lines += ["", "Proof passed for every edition: the files give back every kept page's text and the kept "
               "margin notes, character for character."]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -340,15 +469,16 @@ def write_report(results: list[dict], path: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     utf8_console()
     TEXT_DIR.mkdir(parents=True, exist_ok=True)
+    ayahs, ayah_words = quran(CONTENT_DB)
     results = []
     for ed in EDITIONS:
-        r = import_edition(ed, TEXT_DIR)
+        r = import_edition(ed, TEXT_DIR, ayahs, ayah_words)
         results.append(r)
-        print(f"{ed['id']}: {r['pages_kept']} pages, {r['volumes']} volumes, {r['files']} files, "
+        print(f"{ed['id']}: {r['pages_kept']} pages, {r['passages']} passages, {r['files']} files, "
               f"{r['bytes']:,} bytes; margin notes left out {r['margin_notes_left_out']}")
     rows = [{"edition_id": ed["id"], "work": ed["work"], "title": ed["title"], "author": ed["author"],
              "print": ed["print"], "source": r["copy"], "shamela_id": ed["shamela_id"], "pages_sha256": r["sha256"],
-             "left_out": ed["left_out"]} for ed, r in zip(EDITIONS, results)]
+             "ayahs_by": ed["ayahs_by"], "left_out": ed["left_out"]} for ed, r in zip(EDITIONS, results)]
     (TEXT_DIR / "editions.csv").write_bytes(csv_text(EDITION_FIELDS, rows).encode("utf-8"))
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     write_report(results, REPORTS_DIR / "t01_tafsir_import.md")
