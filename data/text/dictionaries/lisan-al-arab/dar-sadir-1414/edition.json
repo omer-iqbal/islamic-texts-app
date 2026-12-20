@@ -1,0 +1,225 @@
+{
+ "edition": {
+  "id": "dar-sadir-1414",
+  "book": "lisan-al-arab",
+  "key": "lisan-al-arab:dar-sadir-1414",
+  "title": "Lisan al-'Arab",
+  "author": "Ibn Manzur (Muhammad b. Mukarram, d. 711 AH)",
+  "publisher": "Dar Sadir",
+  "place": "Beirut",
+  "printing": "3rd",
+  "year": "1414 AH",
+  "volumes": 15,
+  "notes": "footnotes by al-Yaziji and a group of linguists",
+  "citation": "Ibn Manzur, Lisan al-'Arab, 3rd printing (Beirut: Dar Sadir, 1414 AH), <vol>:<page>"
+ },
+ "text": "Each page as its copy has it, character for character; Shamela's line break (CR) as LF. Added: page markers and record headings. Which copy each page comes from: pages.csv; each entry: entries.csv.",
+ "copies": {
+  "shamela4": {
+   "name": "al-Maktaba al-Shamela 4, book 1462 (Shamela 1687)",
+   "use": "the text: every page it has",
+   "typing": "Shamela's typing of the Dar Sadir edition; typed, not scanned",
+   "from": "Hugging Face dataset AuthenticIlm/Shamela4_Full_DB",
+   "vowels": "as printed",
+   "footnotes": "the editors' footnotes, kept apart, page by page",
+   "checked": "no review stated; its card says the numbering is the print's",
+   "gaps": "text missing in 10 places, about 17 printed pages (see missing_text)",
+   "dataset": "AuthenticIlm/Shamela4_Full_DB",
+   "revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+   "files": [
+    {
+     "path": "data/raw/dictionaries/lisan/shamela4/1462/pages.jsonl",
+     "sha256": "181175b7b0e044e9fd05969ca512d1bcd373304805cf09102fd8aaac28530bba",
+     "checked": true
+    },
+    {
+     "path": "data/raw/dictionaries/lisan/shamela4/1462/toc.jsonl",
+     "sha256": "75335a0d8920788a0919e3f08038807e218d12bec817a324d669544b06d94a29",
+     "checked": true
+    }
+   ],
+   "pages_used": 8101,
+   "vowel_marks_per_100_letters": 65.0
+  },
+  "jk": {
+   "name": "OpenITI 0711IbnManzurIfriqi.LisanCarab.JK000880-ara1",
+   "use": "the text Shamela's copy lacks (a later commit)",
+   "typing": "a separate typing of the Dar Sadir edition, from al-Jami' al-Kabir",
+   "from": "OpenITI, repository 0725AH",
+   "vowels": "none: OpenITI's copy has no vowel marks, so text taken from it lacks the print's",
+   "footnotes": "removed by OpenITI (2023): the text is the author's alone",
+   "checked": "not reviewed by OpenITI",
+   "gaps": "short of text in 27 places, among them 15:427-494; none where Shamela's copy lacks text",
+   "repository": "OpenITI/0725AH",
+   "commit": "1776694f4dc0e984e66c5bb5f91b00833ba23f43",
+   "files": [
+    {
+     "path": "data/raw/dictionaries/lisan/openiti/0711IbnManzurIfriqi.LisanCarab.JK000880-ara1",
+     "sha256": "4d77d42d64e7ae4e95b37b27f514fd93c5710199794d361c933da720fcfd3257",
+     "checked": true
+    }
+   ],
+   "pages_used": 0,
+   "vowel_marks_per_100_letters": 0.0
+  },
+  "shia": {
+   "name": "OpenITI 0711IbnManzurIfriqi.LisanCarab.Shia003936Vols-ara1",
+   "use": "a check on the text taken from JK and on its page turns (a later commit)",
+   "typing": "a separate typing of the Dar Sadir edition, from the Shia online library",
+   "from": "OpenITI, repository 0725AH",
+   "vowels": "none",
+   "footnotes": "the editors' footnotes inside the running text",
+   "checked": "not reviewed by OpenITI (tagging begun and stopped)",
+   "gaps": "none found against the other copies",
+   "repository": "OpenITI/0725AH",
+   "commit": "1776694f4dc0e984e66c5bb5f91b00833ba23f43",
+   "files": [
+    {
+     "path": "data/raw/dictionaries/lisan/openiti/0711IbnManzurIfriqi.LisanCarab.Shia003936Vols-ara1",
+     "sha256": "56151b9d2f8c81690d28f66422afdfbc9e2f26d50c0acbde0e7e6cbb0a8bbb60",
+     "checked": true
+    }
+   ],
+   "pages_used": 0,
+   "vowel_marks_per_100_letters": 0.0
+  },
+  "openiti-shamela": {
+   "name": "OpenITI 0711IbnManzurIfriqi.LisanCarab.Shamela0001687-ara1.mARkdown",
+   "use": "a check on where entries start: its tagged entries",
+   "typing": "the same typing as Shamela 4's",
+   "from": "OpenITI, repository 0725AH",
+   "vowels": "none",
+   "footnotes": "note marks kept, notes not",
+   "checked": "reviewed by OpenITI (2020): collated with the 1st printing, the pagination is the same",
+   "gaps": "the same as Shamela 4's",
+   "repository": "OpenITI/0725AH",
+   "commit": "1776694f4dc0e984e66c5bb5f91b00833ba23f43",
+   "files": [
+    {
+     "path": "data/raw/dictionaries/lisan/openiti/0711IbnManzurIfriqi.LisanCarab.Shamela0001687-ara1.mARkdown",
+     "sha256": "34fa56710a5b701532a34cb70f8fe440b261e80ae3c40d9667d18b65be7ed86d",
+     "checked": true
+    }
+   ],
+   "pages_used": 0,
+   "vowel_marks_per_100_letters": 0.0
+  }
+ },
+ "missing_text": [
+  {
+   "vol": "10",
+   "pages_skipped": [
+    218
+   ],
+   "shamela_letters_either_side": 2001,
+   "shia_letters": 4489,
+   "jk_letters_skipped_pages": 1330,
+   "filled": false
+  },
+  {
+   "vol": "11",
+   "pages_skipped": [
+    173,
+    174
+   ],
+   "shamela_letters_either_side": 4297,
+   "shia_letters": 6575,
+   "jk_letters_skipped_pages": 2418,
+   "filled": false
+  },
+  {
+   "vol": "11",
+   "pages_skipped": [
+    380,
+    381
+   ],
+   "shamela_letters_either_side": 2960,
+   "shia_letters": 6013,
+   "jk_letters_skipped_pages": 2737,
+   "filled": false
+  },
+  {
+   "vol": "11",
+   "pages_skipped": [
+    699
+   ],
+   "shamela_letters_either_side": 1734,
+   "shia_letters": 4509,
+   "jk_letters_skipped_pages": 1318,
+   "filled": false
+  },
+  {
+   "vol": "12",
+   "pages_skipped": [
+    194
+   ],
+   "shamela_letters_either_side": 1916,
+   "shia_letters": 4558,
+   "jk_letters_skipped_pages": 1534,
+   "filled": false
+  },
+  {
+   "vol": "12",
+   "pages_skipped": [
+    255,
+    256
+   ],
+   "shamela_letters_either_side": 3625,
+   "shia_letters": 6581,
+   "jk_letters_skipped_pages": 3020,
+   "filled": false
+  },
+  {
+   "vol": "13",
+   "pages_skipped": [
+    97,
+    98
+   ],
+   "shamela_letters_either_side": 2921,
+   "shia_letters": 6299,
+   "jk_letters_skipped_pages": 3266,
+   "filled": false
+  },
+  {
+   "vol": "15",
+   "pages_skipped": [
+    162
+   ],
+   "shamela_letters_either_side": 2203,
+   "shia_letters": 4287,
+   "jk_letters_skipped_pages": 1387,
+   "filled": false
+  },
+  {
+   "vol": "15",
+   "pages_skipped": [
+    316,
+    317
+   ],
+   "shamela_letters_either_side": 4105,
+   "shia_letters": 6617,
+   "jk_letters_skipped_pages": 3009,
+   "filled": false
+  },
+  {
+   "vol": "15",
+   "pages_skipped": [
+    394,
+    395
+   ],
+   "shamela_letters_either_side": 3732,
+   "shia_letters": 6385,
+   "jk_letters_skipped_pages": 3275,
+   "filled": false
+  }
+ ],
+ "skips_only_a_marker_lost": [
+  "6:57"
+ ],
+ "pages_unnumbered": [
+  "1: (after -)",
+  "1: (after 1:)",
+  "14: (after 13:565)",
+  "15: (after 15:426)"
+ ]
+}

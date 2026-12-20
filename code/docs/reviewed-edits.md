@@ -270,6 +270,7 @@ book:place[:edition[:part]]
 | A book or chapter of a collection | `bukhari:kitab1`, `bukhari:bab1` (numbering decided in the hadith phase) |
 | A note inside a commentary | `bukhari:276:fathalbari-...:3` |
 | A dictionary entry | `lane:` and its headword (rule decided when imported) |
+| A dictionary entry, by root (user, 2026-12-21): book:edition:place | `lisan-al-arab:dar-sadir-1414:ktb` (root in Buckwalter, as printed) |
 
 - **A place is numbers** (surah, ayah, word; a hadith's number in the collection's one
   numbering), or `kitabN` / `babN` for a collection's books and chapters. **An edition id starts

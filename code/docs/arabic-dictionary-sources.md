@@ -1,8 +1,10 @@
 # Classical Arabic dictionaries: sources (2026-12-19)
 
-**Status (2026-12-20):** Lisan step 1 done: the Dar Sadir text cut into root entries, as files
-(`d01_lisan_import.py`; see "Lisan import" at the end). Nothing is in the database or the app yet.
-The user's decisions of 2026-12-20 are recorded there. Public-domain notes are research facts, not
+**Status (2026-12-21):** Lisan step 1 done: Shamela's copy of the Dar Sadir text, cut into root
+entries, is the text in `data/text/dictionaries/lisan-al-arab/dar-sadir-1414/`
+(`d01_lisan_import.py`; see "Lisan import" at the end). Next: a separate commit fills the 10 places
+the copy lacks text, from JK. Nothing is in the database or the app yet. The user's decisions of
+2026-12-20 and 2026-12-21 are recorded there. Public-domain notes are research facts, not
 advice. Sent for comments as the
 Claude Doc https://claude.ai/artifact/9QwE1QSMJ3NF77pYez315L; if the two differ, the Doc and
 the user's comments win.
@@ -405,17 +407,34 @@ These help decide doubtful words, as the hadith commentaries' copies do.
 
 ## Lisan import
 
-### The user's decisions (2026-12-20)
+### The user's decisions (2026-12-20, 2026-12-21)
 
-- **Edition: Dar Sadir** (Beirut, 3rd printing 1414 AH, 15 vols), edition id `sadir-1414`, from
-  Shamela 4's copy (book 1462). Bulaq (1300-1308 AH) may come later as a second edition the reader
-  can switch to. Not now.
+- **Edition: Dar Sadir** (Beirut, 3rd printing 1414 AH, 15 vols), from Shamela 4's copy (book
+  1462). Book `lisan-al-arab`, edition `lisan-al-arab:dar-sadir-1414`: ids a human can read without
+  knowing the project. Bulaq (1300-1308 AH) may come later as a second edition the reader can
+  switch to (`lisan-al-arab:bulaq-1300`). Not now.
 - **Pages are fields of the edition.** Each entry records its first and last volume and page in
-  `sadir-1414`, and `<page n="V:P"/>` markers sit where the print turns the page, so a scholar can
-  cite "Lisan al-'Arab (Beirut: Dar Sadir, 1414), 1:23". A second edition gets its own pages.
-- **Keys:** `lisan:<root>:sadir-1414` (book:place:edition). The place is the root as printed;
-  editions share it, so switching editions keeps the reader's place. Its spelling (Buckwalter now)
-  becomes permanent at step 2.
+  this edition, and `<page n="V:P"/>` markers sit where the print turns the page, so a scholar can
+  cite "Lisan al-'Arab, 3rd printing (Beirut: Dar Sadir, 1414 AH), 1:23". A second edition gets its
+  own pages.
+- **Keys:** `lisan-al-arab:dar-sadir-1414:<root>`: for a dictionary, book:edition:place (the user,
+  2026-12-21; the Quran and hadith keys put the place before the edition). The place is the root
+  as printed, in **plain Buckwalter**, the transliteration the Quranic Arabic Corpus and other
+  tools use; no third, project-made format. Editions share it, so switching editions keeps the
+  reader's place. It becomes permanent when the entries go into the database.
+- **One base copy, gaps filled from another typing of the same edition, each change in its own
+  commit.** Shamela 4's copy is the base. Where it lacks text, the text comes from JK's typing
+  (its editors' notes removed, so it is the author's text alone), with the Shia typing as the check.
+  The page markers of the filled text go where the print turns the page, even where that moves
+  lines Shamela counts on the page before onto the page the print has them on (option 1, the
+  user, 2026-12-21). Step 1 commits Shamela's copy as it is; the filling is a later commit, so Git
+  shows every change.
+- **data/text/ holds everything.** The records, `entries.csv`, `pages.csv` (which copy each page
+  comes from) and `edition.json` (the edition and every copy used: what it is, where it is pinned,
+  what it is used for, its vowels, footnotes and review, and the places the base lacks text) are
+  in `data/text/dictionaries/lisan-al-arab/dar-sadir-1414/`, so the database can be dropped and
+  built again without the import, and the app can show where each page comes from. Markup changes
+  also go there, as commits.
 - **No reverse lookup from dictionaries.** "Where else is this word used" is a learning aid, not
   exhaustive, and comes from word matching on the Quran and hadith texts
   (`word-matching.md`), not from any dictionary.
@@ -426,7 +445,9 @@ These help decide doubtful words, as the hadith commentaries' copies do.
 
 ### Steps
 
-1. **Split into root entries** (done 2026-12-20, `code/pipeline/d01_lisan_import.py`).
+1. **Split into root entries** (done 2026-12-20; written to data/text 2026-12-21,
+   `code/pipeline/d01_lisan_import.py`). Then, as its own commit: **fill the 10 places** the copy
+   lacks text, from JK (Shia as the check), page markers at the print's page turns.
 2. **Link roots** to QAC and h02 roots (Salmone's rules), and put the entries in the database;
    the Word screen gets Lisan beside Lane and Salmone.
 3. **Link words** to their passage inside the root's article (as `07` for Lane).
@@ -454,7 +475,32 @@ These help decide doubtful words, as the hadith commentaries' copies do.
   the same edition has those pages. At 6:57 only the page marker is lost; at the other 10 places
   the copy holds about half of JK's letters, so the text of 10:218, 11:173-174, 11:380-381,
   11:699, 12:194, 12:255-256, 13:97-98, 15:162, 15:316-317 and 15:394-395 is missing. OpenITI's
-  Shamela version lacks the same pages. Nothing is filled in: whether to take those pages from JK
-  (unvowelled) or leave them out is the user's decision.
+  Shamela version lacks the same pages. The user's decision (2026-12-21): fill them from JK, in a
+  commit of their own (above).
+- **The loss starts inside the page before** (mapped 2026-12-21 against the Shia typing). In 9 of
+  the 10 places Shamela's page before the skip holds the start of its own page and then the last
+  lines of the last skipped page: e.g. its "10:217" is the first 162 letters of 217 and the last
+  ~330 of 218, with ~2,400 letters lost between. Only 11:380-381 falls on page boundaries. So whole
+  pages from another copy would repeat text: the filling inserts only the lost block, at the jump.
 - Four pages are unnumbered in the source (two front pages of vol. 1, the first of vol. 14, the one
   after 15:426); their markers are `n="V:"` and no number is guessed.
+
+### The copies compared (2026-12-21)
+
+All typed, not scanned. Vowel marks per 100 letters: Shamela 4 65.0, every OpenITI copy 0 (OpenITI
+removes them; its older "pre-clean" copies of JK and Shia have none either).
+
+| Copy | Vowels | Gaps | Editors' footnotes | Checked |
+|---|---|---|---|---|
+| **Shamela 4** (base) | as printed | text missing in 10 places (above) | kept apart, page by page | no review stated |
+| shamela.ws, Ketab Online, turath.io, usul.ai | the same copy | the same gaps (checked at 10:218, 11:380-381, 15:394-395) | | |
+| OpenITI Shamela version | none | the same gaps | marks kept, notes not | reviewed by OpenITI (2020): pagination as the 1st printing |
+| **OpenITI JK** (fills the gaps) | none | short of text in 27 places of its own (15:427-494, 1:3-22, text repeated at 5:70-73), none where Shamela lacks text | removed by OpenITI (2023) | not reviewed |
+| **OpenITI Shia** (the check) | none | none found | **inside the running text** (on pages with notes a median 87 more letters than Shamela; matches the notes' length on 3,065 of 3,731 pages) | not reviewed |
+| JK and Shia originals | unknown | | | not reachable online (shiaonlinelibrary.com and k-tb.com do not resolve) |
+| arabiclexicon.hawramani.com | 20-33 (Shamela 64-69 on the same entries): most of the print's vowels gone | has `wSy`; no page numbers | | source not stated |
+| archive.org `LissanaAlArab` scans | the print | volume 12 missing | | images; titled Dar Sadir, described as Bulaq |
+| NYU Arabic Collections Online scans | the print | | | not reachable from here |
+
+Every copy used is pinned in `data/raw/dictionaries/manifest.json` and checked by sha256 on each
+run; `edition.json` repeats the pins.

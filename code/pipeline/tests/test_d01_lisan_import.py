@@ -8,6 +8,7 @@ Run from the project root:
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -18,11 +19,11 @@ import d01_lisan_import as d  # noqa: E402
 from hc_import import write_records  # noqa: E402
 
 # Letters (escapes only: no Arabic in code)
-HAMZA, ALEF, MADDA, MAQSURA, TA_M = "أ", "ا", "آ", "ى", "ة"
-B, T, J, D, R, S, E, Q, K, L, M, N, H, W, Y = ("ب", "ت", "ج", "د", "ر", "س",
-                                               "ع", "ق", "ك", "ل", "م", "ن",
-                                               "ه", "و", "ي")
-FATHA = "َ"
+HAMZA, ALEF, MADDA, MAQSURA, TA_M = "\u0623", "\u0627", "\u0622", "\u0649", "\u0629"
+B, T, J, D, R, S, E, Q, K, L, M, N, H, W, Y = ("\u0628", "\u062A", "\u062C", "\u062F", "\u0631", "\u0633",
+                                               "\u0639", "\u0642", "\u0643", "\u0644", "\u0645", "\u0646",
+                                               "\u0647", "\u0648", "\u064A")
+FATHA = "\u064E"
 QALA = Q + FATHA + ALEF + L + FATHA       # "qala", vowelled as Lisan writes it before a quotation
 
 
@@ -36,7 +37,7 @@ def title(n: int) -> str:
 
 class Letters(unittest.TestCase):
     def test_letters_drop_marks_and_tatweel(self):
-        self.assertEqual(d.letters(B + FATHA + "ـ" + R + ":"), B + R)
+        self.assertEqual(d.letters(B + FATHA + "\u0640" + R + ":"), B + R)
 
     def test_buckwalter_keeps_the_hamza_seat_and_writes_madda(self):
         self.assertEqual(d.bw(HAMZA + B + HAMZA), ">b>")
@@ -170,6 +171,46 @@ class Gaps(unittest.TestCase):
     def test_openiti_page_letters(self):
         text = "#META#Header#End#\n" + B + T + " PageV01P001 " + B + " x PageV01P002"
         self.assertEqual(d.openiti_page_letters(text), {("1", 1): 2, ("1", 2): 1})
+
+    def test_openiti_pages_are_the_text_between_markers_exactly(self):
+        text = "#META#Header#End#\n# " + B + T + " PageV01P001\n# " + B + " ~~x PageV01P002"
+        self.assertEqual(d.openiti_pages(text), {("1", 1): "\n# " + B + T + " ", ("1", 2): "\n# " + B + " ~~x "})
+
+
+class Missing(unittest.TestCase):
+    def gap(self, copy, witness, has=True):
+        return {"vol": "11", "skipped": [380, 381], "copy_letters": copy, "witness_letters": witness,
+                "witness_has_pages": has}
+
+    def test_missing_text_against_a_lost_marker(self):
+        gaps = [self.gap(2960, 6013), self.gap(4638, 4655), self.gap(100, 6000, has=False)]
+        self.assertEqual(d.missing_text(gaps), [("11", [380, 381])])
+
+
+class Folder(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name) / "dar-sadir-1414"
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_written_unchanged_and_stops_on_a_changed_text(self):
+        files = {"vol-01.md": b"## a\n\nx\n", "entries.csv": b"seq\n"}
+        self.assertEqual(d.write_folder(self.dir, files, False), "written")
+        self.assertEqual(d.write_folder(self.dir, files, False), "unchanged")
+        (self.dir / "vol-01.md").write_bytes(b"## a\n\ny\n")              # a later commit changed it
+        (self.dir / "notes.txt").write_bytes(b"other")                    # not this script's: ignored
+        with self.assertRaises(SystemExit):
+            d.write_folder(self.dir, files, False)
+        self.assertEqual((self.dir / "vol-01.md").read_bytes(), b"## a\n\ny\n")
+        self.assertEqual(d.write_folder(self.dir, files, True), "written")
+        self.assertEqual((self.dir / "vol-01.md").read_bytes(), files["vol-01.md"])
+        self.assertTrue((self.dir / "notes.txt").exists())
+
+
+class Keys(unittest.TestCase):
+    def test_book_edition_place(self):
+        self.assertEqual(d.EDITION["key"], "lisan-al-arab:dar-sadir-1414")
+        self.assertEqual(d.TEXT_DIR.parts[-4:], ("text", "dictionaries", "lisan-al-arab", "dar-sadir-1414"))
 
 
 if __name__ == "__main__":
