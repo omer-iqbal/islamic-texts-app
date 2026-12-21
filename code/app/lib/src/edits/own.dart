@@ -166,11 +166,16 @@ class _OwnSectionState extends State<OwnSection> {
                 textDirection: TextDirection.ltr,
                 children: [
                   for (final e in missing)
-                    OutlinedButton.icon(
-                      key: ValueKey('own_write_${e.id}'),
-                      icon: const Icon(Icons.edit_outlined, size: 16),
-                      label: Text('My translation: ${e.language}', textDirection: TextDirection.ltr),
-                      onPressed: () => _edit(context, e, base[e.id]!, OwnText.none),
+                    // The button lays its icon out in the surrounding direction: left to right here, so
+                    // the pencil comes before the words on the Verse screen (right to left) as well.
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: OutlinedButton.icon(
+                        key: ValueKey('own_write_${e.id}'),
+                        icon: const Icon(Icons.edit_outlined, size: 16),
+                        label: Text('My translation: ${e.language}', textDirection: TextDirection.ltr),
+                        onPressed: () => _edit(context, e, base[e.id]!, OwnText.none),
+                      ),
                     ),
                 ],
               ),

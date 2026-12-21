@@ -115,6 +115,14 @@ Future<Database> makeHadithDb(String path, Database content) async {
   return h;
 }
 
+/// The pencil comes before the words of a "My translation" button, whatever the screen's direction.
+void expectPencilFirst(WidgetTester tester, String key) {
+  final button = find.byKey(ValueKey(key));
+  final icon = find.descendant(of: button, matching: find.byIcon(Icons.edit_outlined));
+  final label = find.descendant(of: button, matching: find.textContaining('My translation'));
+  expect(tester.getCenter(icon).dx, lessThan(tester.getCenter(label).dx));
+}
+
 void main() {
   late Directory dir;
   late Database db;
@@ -241,6 +249,12 @@ void main() {
     testWidgets('without an edits store there is nothing to write', (tester) async {
       await pumpVerse(tester, 1, 2);
       expect(find.byKey(const ValueKey('own_write_en.own')), findsNothing);
+    });
+
+    testWidgets('the pencil comes before the words on the Verse screen too', (tester) async {
+      Edits.current = await Edits.open(db, store);
+      await pumpVerse(tester, 1, 2);
+      expectPencilFirst(tester, 'own_write_ur.own');
     });
 
     testWidgets('a new translation with two notes and a state, shown at once under the others', (tester) async {
@@ -392,6 +406,12 @@ void main() {
       await tapKey(tester, 'note_en.own_0:0_1');
       expect(find.text('hadith note'), findsOneWidget);
       expect(find.text('Note 1  ·  al-Bukhari 1'), findsOneWidget);
+    });
+
+    testWidgets('the pencil comes before the words on the Hadith screen', (tester) async {
+      Edits.current = await Edits.open(db, store);
+      await pumpHadith(tester);
+      expectPencilFirst(tester, 'own_write_ur.own');
     });
 
     testWidgets('an Urdu translation of a hadith is saved under its key', (tester) async {
