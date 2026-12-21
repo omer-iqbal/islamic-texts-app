@@ -450,8 +450,9 @@ These help decide doubtful words, as the hadith commentaries' copies do.
    `code/pipeline/d01_lisan_import.py`). Then, as its own commit: **fill the 10 places** the copy
    lacks text, from JK (Shia as the check), page markers at the print's page turns (done
    2026-12-21, `code/pipeline/d02_lisan_fill.py`; results below).
-2. **Link roots** to QAC and h02 roots (Salmone's rules), and put the entries in the database;
-   the Word screen gets Lisan beside Lane and Salmone.
+2. **Link roots** to QAC and h02 roots, written to data/text as `roots.csv` (done 2026-12-21,
+   `code/pipeline/d03_lisan_roots.py`; results below), and put the entries in the database; the
+   Word screen gets Lisan beside Lane and Salmone.
 3. **Link words** to their passage inside the root's article (as `07` for Lane).
 4. **Mark quotations** as tap-through links (above).
 
@@ -520,6 +521,31 @@ These help decide doubtful words, as the hadith commentaries' copies do.
   script on the step-1 files gives the same bytes; a second run does nothing.
 - **Rerunning `d01`** on the filled folder stops: the folder holds a different text. With
   `--replace` (only on the user's yes) it writes Shamela's copy again, and `d02` fills it again.
+
+### The root links (count-only report: `output/reports/d03_lisan_roots.md`)
+
+`d03_lisan_roots.py`, 2026-12-21. It reads only `entries.csv` and the roots the texts use (QAC's,
+h02's), and writes `roots.csv` beside the text: `root_bw` (QAC's key), `rank`, `place`, `rule`.
+The database only copies it. A different `roots.csv` stops the script unless `--replace` (the
+user's yes).
+
+- **An entry's keys.** Hamza seats are written `A` and a final alif maqsura `y` (`exact`). Lisan
+  heads a root ending in w or y with one heading written with alif (`dEA` for `dEw`, `HyA` for
+  `Hyy`), so a final bare alif gives both keys (`alif`), except in the hamza chapter, where it is
+  a hamza written without its seat (`ftA`, `hamza_chapter`). Per key, the first of these rules
+  that finds an entry links it: `Hmy` gets the entry `Hmy`, not `HmA` (whose key is `Hmw`).
+- **Roots only the texts use:** the final w and y swapped (`weak_variant`, as Salmone), then a
+  doubled four-letter root to the three-letter root Lisan files it in (`zlzl` to `zll`,
+  `reduplicated`).
+- **Every entry is linked under its own keys**, used by a text or not: 9,783 links, 9,769 keys,
+  9,316 of the 9,344 entries. 28 entries have no key: a bare alif inside the root or at its
+  start marks a word, not a root (`HAl`, `ASTbl`).
+- **The Quran:** every root but `hAt` (4 words) is linked: 1,492 exact, 129 by the alif, 13
+  doubled, 6 weak variants, 1 in the hamza chapter.
+- **The hadith:** 54 of 3,438 roots are not linked, 1,143 of 1,770,166 words. Most are
+  loanwords and words Lisan files under a shorter root (`$yTn`, `slTn`, `jwhr`); the report lists
+  them for the user's review, none is linked by guess. Two have a heading in the text that the
+  import did not cut: `jzr` (4:133) and `jndb`.
 
 ### The copies compared (2026-12-21)
 
