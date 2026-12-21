@@ -9,8 +9,9 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
                        forms of morphology) are left out. VACUUMed.
     lane.sqlite        Lane's tables (dictionary, dict_entry, dict_entry_root,
                        dict_segment) and the 07 link tables, and Salmone's
-                       tables with their root links (06) and word links (09): a
-                       separate file the app
+                       tables with their root links (06) and word links (09), and
+                       Lisan al-'Arab's records, editors' notes and root links
+                       (d04, copied from data/text): a separate file the app
                        opens at runtime (plan 3.3), so the first launch only has
                        to copy the core file before showing the surah list
     hadith.sqlite      the hadith collections (h01) with their word analysis (h02),
@@ -25,7 +26,7 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
                        database when its hash changes), row counts, build time
 
 Reads
-    output/content/content.sqlite                (01, 03, 05, 06, 08-12 done)
+    output/content/content.sqlite                (01, 03, 05, 06, 08-12, d04 done)
     data/raw/fonts/QPC V1 Font.ttf               a zip of p1.ttf..p604.ttf
     data/raw/fonts/UthmanicHafs_V22.ttf
     data/raw/fonts/Indopak Nastaleeq font.ttf
@@ -39,7 +40,7 @@ Checks (any failure: exit code 1, assets left as they were)
 
 Usage (from the project root)
     python code/pipeline/app_bundle.py
-    python code/pipeline/app_bundle.py --no-lane     # leave the dictionaries (Lane, Salmone) out
+    python code/pipeline/app_bundle.py --no-lane     # leave the dictionaries (Lane, Salmone, Lisan) out
 """
 
 from __future__ import annotations
@@ -122,6 +123,10 @@ LANE_TABLES: dict[str, list[str] | None] = {
     "salmone_segment": ["id", "entry_id", "seq", "headword_ar", "page", "body_html"],
     "salmone_root_link": None,  # root of any text -> Salmone entry or passage, by 06_salmone_import.py
     "salmone_word_link": None,  # word of any text -> its own Salmone entries, by 09_salmone_word_links.py
+    # Lisan al-'Arab, by d04_lisan_db.py from data/text: each record's text as it is (the app hides markup)
+    "lisan_record": ["place", "seq", "kind", "root_bw", "vol", "page", "last_vol", "last_page", "copies", "text"],
+    "lisan_note": None,  # the editors' footnotes of a page, keyed editor:V:P
+    "lisan_root_link": None,  # root of any text -> Lisan entry (d03_lisan_roots.py, roots.csv)
 }
 
 def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, int]:

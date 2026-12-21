@@ -23,6 +23,9 @@ sys.path.insert(0, str(PIPELINE))
 
 import common  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_d04_lisan_db as lisan_sample  # noqa: E402  (a made-up Lisan folder)
+
 bundle = common.load_script("app_bundle.py")
 FAKE_FONT = b"\x00\x01\x00\x00" + b"\x00" * 60
 
@@ -46,6 +49,9 @@ def build_content(out: Path) -> Path:
     h02 = subprocess.run([sys.executable, "-I", str(PIPELINE / "h02_hadith_lane.py"), "--db", str(db),
                           "--reports", str(out / "r"), "--workers", "1"], capture_output=True)
     assert h02.returncode == 0, "h02_hadith_lane.py"
+    lisan = out / "lisan"
+    lisan.mkdir()
+    common.load_script("d04_lisan_db.py").run(lisan_sample.folder(lisan), db)
     return db
 
 
@@ -192,6 +198,11 @@ class Bundle(unittest.TestCase):
                 "SELECT s.headword_ar FROM salmone_word_link l JOIN salmone_segment s ON s.id = l.segment_id "
                 "WHERE l.root_bw = 'ktb' AND l.kind = 'W' AND l.rule = 'headword'")}
             self.assertIn(kitab, found)
+            # Lisan (lisan.dart): an entry by its root key, its text and its pages' notes, each by a key
+            self.assertEqual(lane.execute("SELECT count(*) FROM lisan_record").fetchone(), (4,))
+            self.assertIndexed(lane, "SELECT r.text FROM lisan_root_link l JOIN lisan_record r ON r.place = l.place "
+                                     "WHERE l.root_bw = 'ktb' ORDER BY l.rank")
+            self.assertIndexed(lane, "SELECT text FROM lisan_note WHERE place = 'editor:1:3'")
         finally:
             lane.close()
         manifest = json.loads((self.assets / "bundle.json").read_text(encoding="utf-8"))
