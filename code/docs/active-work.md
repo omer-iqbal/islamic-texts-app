@@ -10,3 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
+| 2026-12-21 | Research: local AI translation of the classical texts (doc only) | `code/docs/local-translation-research.md` |
