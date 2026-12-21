@@ -3,14 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'content.dart';
 import 'lane_html.dart';
+import 'lisan.dart';
 import 'salmone.dart';
 import 'settings.dart';
 
-enum DictionaryTab { lane, salmone }
+enum DictionaryTab { lane, salmone, lisan }
 
 /// Dictionary entry screen for a root, one tab per dictionary: Lane's whole
 /// entry and Salmone's, every passage in order, with the passages that explain
-/// the word it was opened from marked.
+/// the word it was opened from marked; and Lisan al-'Arab's entries, in Arabic.
 class DictionaryScreen extends StatefulWidget {
   const DictionaryScreen({
     super.key,
@@ -34,6 +35,7 @@ class DictionaryScreen extends StatefulWidget {
 class _DictionaryScreenState extends State<DictionaryScreen> {
   List<LaneEntry>? _entries;
   List<SalmoneEntry>? _salmone;
+  List<LisanEntry>? _lisan;
 
   @override
   void initState() {
@@ -44,13 +46,16 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     widget.content.lane().then((db) => salmoneEntries(db, widget.rootBw)).then((e) {
       if (mounted) setState(() => _salmone = e);
     });
+    widget.content.lane().then((db) => lisanEntries(db, widget.rootBw)).then((e) {
+      if (mounted) setState(() => _lisan = e);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final direction = Directionality.of(context);
-    // Lane on the left, Salmone on the right, in the tab row and when swiping; the
-    // entries themselves keep the app's direction.
+    // Lane on the left, then Salmone, then Lisan, in the tab row and when swiping; the
+    // entries themselves keep the app's direction (Lisan's text is right to left).
     Widget ltr(Widget child) => Directionality(textDirection: TextDirection.ltr, child: child);
     Widget page(Widget child) => _KeepAlive(
       child: Directionality(textDirection: direction, child: child),
@@ -76,6 +81,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 tabs: [
                   Tab(key: ValueKey('tab_lane'), text: 'Lane'),
                   Tab(key: ValueKey('tab_salmone'), text: 'Salmone'),
+                  Tab(key: ValueKey('tab_lisan'), text: 'Lis\u0101n'),
                 ],
               ),
             ),
@@ -86,6 +92,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
             children: [
               page(_lane(context)),
               page(SalmoneView(entries: _salmone, marked: widget.markedSalmone)),
+              page(LisanView(entries: _lisan)),
             ],
           ),
         ),

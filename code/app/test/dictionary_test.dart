@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/dictionary.dart';
+import 'package:mushaf_study/src/lisan.dart';
 import 'package:mushaf_study/src/salmone.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/word.dart';
@@ -69,7 +70,54 @@ Future<Database> dictionaryDb() async {
   for (final (root, entry, segment) in [('ktb', 1, null), ('gdr', 2, null), ('jEfr', 3, 33), ('jEfr', 3, 32)]) {
     await db.insert('salmone_root_link', {'root_bw': root, 'entry_id': entry, 'segment_id': segment, 'rule': 'x'});
   }
+  await lisanTables(db);
   return db;
+}
+
+/// Lisan (d04): ktb on pages 1:3-4 with a note mark on each page, and ktb-2 on 2:9; dEw and dEy both
+/// linked to dEA. Made-up text.
+Future<void> lisanTables(Database db) async {
+  await db.execute(
+    'CREATE TABLE lisan_record (place TEXT PRIMARY KEY, seq INT, kind TEXT, root_bw TEXT, vol INT, page INT, '
+    'last_vol INT, last_page INT, copies TEXT, text TEXT)',
+  );
+  await db.execute('CREATE TABLE lisan_note (place TEXT PRIMARY KEY, vol INT, page INT, text TEXT)');
+  await db.execute('CREATE TABLE lisan_root_link (root_bw TEXT, rank INT, place TEXT, rule TEXT)');
+  for (final (place, seq, vol, page, last, copies, text) in [
+    (
+      'ktb',
+      1,
+      1,
+      3,
+      4,
+      'shamela4',
+      '\u0643\u062A\u0628: ONE \u00AB\u0661\u00BB\n<page n="1:4"/>TWO \u00AB\u0661\u00BB\n',
+    ),
+    ('ktb-2', 2, 2, 9, 9, 'jk;shamela4', 'THREE\n~~FOUR ms12\n# FIVE\n'),
+    ('dEA', 3, 14, 20, 20, 'shamela4', 'SIX\n'),
+  ]) {
+    await db.insert('lisan_record', {
+      'place': place,
+      'seq': seq,
+      'kind': 'entry',
+      'root_bw': place,
+      'vol': vol,
+      'page': page,
+      'last_vol': vol,
+      'last_page': last,
+      'copies': copies,
+      'text': text,
+    });
+  }
+  for (final (place, text) in [
+    ('editor:1:3', '(\u0661). NOTE-A\n(\u0662). NOTE-B\n'),
+    ('editor:1:4', '(\u0661). NOTE-C\ngoes on\n'),
+  ]) {
+    await db.insert('lisan_note', {'place': place, 'vol': 1, 'page': 3, 'text': text});
+  }
+  for (final (root, rank, place) in [('ktb', 1, 'ktb'), ('ktb', 2, 'ktb-2'), ('dEw', 1, 'dEA'), ('dEy', 1, 'dEA')]) {
+    await db.insert('lisan_root_link', {'root_bw': root, 'rank': rank, 'place': place, 'rule': 'exact'});
+  }
 }
 
 /// Only what the word and dictionary screens ask of Content.
@@ -255,4 +303,72 @@ void main() {
       expect(find.textContaining('Lane on ktb', findRichText: true), findsOneWidget);
     });
   }
+  test("Lisan: a root's entries in the book's order, each with the notes its marks refer to", () async {
+    final e = await lisanEntries(db, 'ktb');
+    expect([for (final x in e) (x.place, x.pages, x.fromOtherCopy)], [('ktb', '1:3-4', false), ('ktb-2', '2:9', true)]);
+    // the mark on 1:3 is its note 1, not note 2; the mark on 1:4 is that page's note 1, with its second line
+    expect(e[0].notes, [('1:3', '(\u0661). NOTE-A'), ('1:4', '(\u0661). NOTE-C goes on')]);
+    expect([for (final x in await lisanEntries(db, 'dEy')) x.place], ['dEA']);
+    expect(await lisanEntries(db, 'xyz'), isEmpty);
+    expect(await lisanEntries(null, 'ktb'), isEmpty);
+  });
+
+  test("Lisan: only the copies' markup is hidden", () {
+    expect(lisanParagraphs('three\n~~four ms12\n# five\n\n'), ['three four', 'five']);
+    expect(lisanNoteMarks('a \u00AB1\u00BB <page n="1:4"/> b \u00AB\u0662\u00BB', '1:3'), {
+      '1:3': {1},
+      '1:4': {2},
+    });
+    expect(forHafs(String.fromCharCodes(const [0x0628, 0x0622])), String.fromCharCodes(const [0x0628, 0x0627, 0x0653]));
+    expect(digits('\u0661\u0662'), 12);
+    expect(lisanNotes('(1). a\nb\n(\u0662). c'), [(1, '(1). a b'), (2, '(\u0662). c')]);
+    final span = lisanSpan('x <page n="1:4"/>y \u00AB\u0661\u00BB<b>', const TextStyle(), const Color(0xFF000000));
+    expect(span.toPlainText(), 'x  \u20391:4\u203A y (\u0661)');
+  });
+
+  testWidgets('Lisan is the third tab: the entries of the root, then their notes', (tester) async {
+    await pump(
+      tester,
+      DictionaryScreen(content: FakeContent(db, 'QAC'), rootBw: 'ktb', rootAr: 'R', tab: DictionaryTab.lisan),
+    );
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('tab_salmone'))).dx,
+      lessThan(tester.getCenter(find.byKey(const ValueKey('tab_lisan'))).dx),
+    );
+    expect(find.byKey(const ValueKey('lisan_entry_ktb')), findsOneWidget);
+    expect(find.textContaining('ONE', findRichText: true), findsOneWidget);
+    expect(find.textContaining('NOTE-A', findRichText: true), findsOneWidget);
+    expect(find.textContaining('NOTE-B', findRichText: true), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('lisan_entry_ktb-2')),
+      200,
+      scrollable: find.descendant(of: find.byKey(const ValueKey('lisan')), matching: find.byType(Scrollable)).first,
+    );
+    expect(find.textContaining('another typing', findRichText: true), findsOneWidget);
+    expect(find.textContaining('ms12', findRichText: true), findsNothing);
+  });
+
+  testWidgets('a root Lisan does not have', (tester) async {
+    await pump(
+      tester,
+      DictionaryScreen(content: FakeContent(db, 'QAC'), rootBw: 'xyz', rootAr: 'R', tab: DictionaryTab.lisan),
+    );
+    expect(find.textContaining('No Lis\u0101n entry'), findsOneWidget);
+  });
+
+  testWidgets("the word screen lists the root's Lisan entries and opens them", (tester) async {
+    await pumpWord(tester, stem('L1'));
+    final button = find.byKey(const ValueKey('lisan_ktb'));
+    await tester.scrollUntilVisible(
+      button,
+      200,
+      scrollable: find.descendant(of: find.byKey(const ValueKey('word')), matching: find.byType(Scrollable)).first,
+    );
+    expect(find.textContaining('entries on 1:3-4, 2:9'), findsOneWidget);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('lisan_entry_ktb')), findsOneWidget);
+  });
 }

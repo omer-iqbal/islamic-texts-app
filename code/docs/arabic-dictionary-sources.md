@@ -3,8 +3,9 @@
 **Status (2026-12-21):** Lisan step 1 done: Shamela's copy of the Dar Sadir text, cut into root
 entries, is the text in `data/text/dictionaries/lisan-al-arab/dar-sadir-1414/`
 (`d01_lisan_import.py`; see "Lisan import" at the end), and the 10 places it lacks text are filled
-from JK's typing in a commit of their own (`d02_lisan_fill.py`). Nothing is in the database or the
-app yet. The user's decisions of
+from JK's typing in a commit of their own (`d02_lisan_fill.py`). Its roots are linked to the Quran's
+and hadith's (`d03_lisan_roots.py`, `roots.csv`), the database copies it (`d04_lisan_db.py`) and the
+app shows it as a dictionary tab. The user's decisions of
 2026-12-20 and 2026-12-21 are recorded there. Public-domain notes are research facts, not
 advice. Sent for comments as the
 Claude Doc https://claude.ai/artifact/9QwE1QSMJ3NF77pYez315L; if the two differ, the Doc and
@@ -451,8 +452,9 @@ These help decide doubtful words, as the hadith commentaries' copies do.
    lacks text, from JK (Shia as the check), page markers at the print's page turns (done
    2026-12-21, `code/pipeline/d02_lisan_fill.py`; results below).
 2. **Link roots** to QAC and h02 roots, written to data/text as `roots.csv` (done 2026-12-21,
-   `code/pipeline/d03_lisan_roots.py`; results below), and put the entries in the database; the
-   Word screen gets Lisan beside Lane and Salmone.
+   `code/pipeline/d03_lisan_roots.py`; results below), and put the entries in the database
+   (`d04_lisan_db.py`, copies data/text only); the dictionary screen gets a Lisan tab and the Word
+   screen a Lisan line beside Lane and Salmone (2026-12-21, below).
 3. **Link words** to their passage inside the root's article (as `07` for Lane).
 4. **Mark quotations** as tap-through links (above).
 
@@ -546,6 +548,26 @@ user's yes).
   loanwords and words Lisan files under a shorter root (`$yTn`, `slTn`, `jwhr`); the report lists
   them for the user's review, none is linked by guess. Two have a heading in the text that the
   import did not cut: `jzr` (4:133) and `jndb`.
+
+### The database and the app (2026-12-21)
+
+- **`d04_lisan_db.py`** copies data/text into `content.sqlite` and decides nothing: `lisan_record`
+  (each record with its `entries.csv` row), `lisan_note` (the editors' footnotes, `editor:V:P`),
+  `lisan_page` (`pages.csv`), `lisan_root_link` (`roots.csv`), `lisan_edition` (`edition.json`).
+  It stops if the files and `entries.csv` disagree or a link names no entry, and reads the text
+  back. `app_bundle.py` copies records, notes and links to `lane.sqlite` (+53 MB).
+- **The dictionary screen** has a third tab, Lisan: every entry linked to the root, in the book's
+  order, its pages ("4:697-702"), its text right to left, and the editors' notes its note marks
+  refer to (notes are numbered page by page, so a mark is matched with its page's note). An entry
+  with text from JK says so: no vowel marks there.
+- **What the app hides or draws differently, the stored text unchanged:** page markers become
+  small page labels; JK's OpenITI markup goes (`~~` joins the line before, `# `, `msN`); note marks
+  are drawn small. Hafs has no alif madda (U+0622, 11,963 times in Lisan), so it is drawn as alif
+  and the madda mark (U+0627 U+0653), Unicode's decomposition of the same letter. Hafs also lacks
+  the honorific ligatures (U+FDFA, U+FD40-U+FD4F, about 7,000 in all) and the guillemets: the
+  phone's own font draws them.
+- **The Word screen** lists each root's Lisan entries by page, with a button to the tab. A
+  passage for the word itself is step 3.
 
 ### The copies compared (2026-12-21)
 

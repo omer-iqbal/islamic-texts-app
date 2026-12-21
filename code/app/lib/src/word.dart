@@ -5,14 +5,15 @@ import 'content.dart';
 import 'dictionary.dart';
 import 'lane_html.dart';
 import 'perf.dart';
+import 'lisan.dart';
 import 'salmone.dart';
 import 'settings.dart';
 import 'study/entry.dart';
 
 /// Word screen (plan section 2): the word, its segments with root, lemma and
 /// part of speech (QAC; for a hadith word, h02's analysis), then its own entry in
-/// Salmone (script 09) and the Lane passage that explains it (scripts 07 and h02),
-/// each with the root's whole entry one tap away. Swipe for the next or previous
+/// Salmone (script 09), the Lane passage that explains it (scripts 07 and h02) and
+/// the Lisan entries of its roots (d03), each with the root's whole entry one tap away. Swipe for the next or previous
 /// word of the verse or hadith. X returns to the screen it was opened from.
 class WordScreen extends StatefulWidget {
   const WordScreen({super.key, required this.content, required this.wordKeys, required this.index, this.tapped});
@@ -85,6 +86,7 @@ class _WordBodyState extends State<_WordBody> {
   WordData? _data;
   List<LanePassage>? _lane;
   List<SalmonePassage>? _salmone;
+  Map<String, List<(String, String)>>? _lisan;
 
   @override
   void initState() {
@@ -95,6 +97,9 @@ class _WordBodyState extends State<_WordBody> {
       if (widget.tapped != null) Perf.afterFrame('word_open', widget.tapped!);
       widget.content.lane().then((db) => salmonePassages(db, d.segments)).then((p) {
         if (mounted) setState(() => _salmone = p);
+      });
+      widget.content.lane().then((db) => lisanHeads(db, [for (final r in _roots(d)) r.$1])).then((e) {
+        if (mounted) setState(() => _lisan = e);
       });
       final sw = Stopwatch()..start();
       widget.content.wordPassages(widget.wordKey).then((p) {
@@ -152,7 +157,8 @@ class _WordBodyState extends State<_WordBody> {
                                       Text(_segmentTitle(s), style: theme.titleSmall),
                                       if (s.rootAr != null) _pair('Root', s.rootAr!, ar),
                                       if (s.lemmaAr != null) _pair('Lemma', s.lemmaAr!, ar),
-                                      if (s.features.isNotEmpty) Text(s.features.join(' · '), style: theme.bodySmall),
+                                      if (s.features.isNotEmpty)
+                                        Text(s.features.join(' \u00B7 '), style: theme.bodySmall),
                                     ],
                                   ),
                                 ),
@@ -225,6 +231,12 @@ class _WordBodyState extends State<_WordBody> {
                             onPressed: () => _openDictionary(r.$1, r.$2, DictionaryTab.lane),
                           ),
                         ),
+                    const SizedBox(height: 12),
+                    LisanWordSection(
+                      entries: _lisan,
+                      roots: [for (final r in _roots(d)) (r.$1, r.$2)],
+                      onFullEntry: (bw, ar) => _openDictionary(bw, ar, DictionaryTab.lisan),
+                    ),
                   ],
                 ),
               ),
