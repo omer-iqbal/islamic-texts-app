@@ -10,7 +10,8 @@ A copy marks its ayahs in one of three ways, and each is read as the copy gives 
              commenting on it, so each ayah is found by its own words, in the Quran's order, after
              the one before; a run of ayahs printed one after another starts one passage.
 A surah's title (a title tag that opens with "sura" or "tafsir sura") between the last passage of
-one surah and the first of the next starts a passage of its own, keyed sura:ayah 0.
+one surah and the first of the next starts a passage of its own, keyed S:intro by t01
+(the cut's first ayah is 0).
 
 Every cut is at the start of a line. Nothing here changes text: the cuts are offsets.
 """

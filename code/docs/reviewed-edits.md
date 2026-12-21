@@ -262,7 +262,8 @@ book:place[:edition[:part]]
 | An Arabic word | `quran:2:255:3` |
 | A translation of it | `quran:2:255:yusufali-1938` |
 | A note in that translation | `quran:2:255:yusufali-1938:45` |
-| A surah's introduction (ayah 0: before ayah 1) | `quran:2:0:maududi-...` |
+| A surah's introduction (before ayah 1; user, 2026-12-21: `intro`, not ayah 0) | `quran:2:intro:maududi-...` |
+| A surah's closing section (after its last ayah), if a work has one | `quran:2:ending:...` |
 | A section's heading and introduction | `quran:2:21:yusufali-1938:intro` |
 | A commentary on several ayahs | `quran:2:1-5:ibnkathir-...` |
 | A hadith (word table; an address only) | `bukhari:276` |
@@ -273,7 +274,8 @@ book:place[:edition[:part]]
 | A dictionary entry, by root (user, 2026-12-21): book:edition:place | `lisan-al-arab:dar-sadir-1414:ktb` (root in Buckwalter, as printed) |
 
 - **A place is numbers** (surah, ayah, word; a hadith's number in the collection's one
-  numbering), or `kitabN` / `babN` for a collection's books and chapters. **An edition id starts
+  numbering), or `kitabN` / `babN` for a collection's books and chapters, or a surah's `intro` /
+  `ending` (`quran:2:intro`; in a file keyed by surah and ayah alone, `2:intro`; never `2:0`). **An edition id starts
   with a letter.** The part is a note number as printed (`45`, `25a`, `2122-A`) or `intro`.
 - A translation, note or commentary sits under the place it belongs to, so "everything on 2:255"
   is every key starting `quran:2:255:`.
