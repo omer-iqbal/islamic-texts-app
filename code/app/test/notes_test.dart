@@ -166,9 +166,38 @@ void main() {
       expect(find.byKey(const ValueKey('verse_tr_en.a3')), findsNothing, reason: 'a copy is not offered');
       await tester.tap(find.byKey(const ValueKey('verse_tr_en.a2')));
       await tester.pumpAndSettle();
-      expect(settings.verseTranslations, ['en.a2', 'en.b']);
+      expect(settings.verseTranslations, ['en.b', 'en.a2'], reason: 'a new one goes last');
       expect(find.text('uno'), findsOneWidget);
-      expect((await Settings.load()).verseTranslations, ['en.a2', 'en.b']);
+      expect((await Settings.load()).verseTranslations, ['en.b', 'en.a2']);
+    });
+
+    testWidgets("the translations are shown in the reader's order, which a handle changes", (tester) async {
+      settings.verseTranslations = ['en.b', 'en.a2'];
+      await pumpVerse(tester, 1, 1);
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(top('bee 1:1'), lessThan(top('uno')));
+      await tester.tap(find.byKey(const ValueKey('verse_translations')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('verse_tr_en.b'))).dy,
+        lessThan(tester.getTopLeft(find.byKey(const ValueKey('verse_tr_en.a2'))).dy),
+        reason: 'the chosen ones first, in their order',
+      );
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('verse_tr_en.a2'))).dy,
+        lessThan(tester.getTopLeft(find.byKey(const ValueKey('verse_tr_en.a1'))).dy),
+        reason: 'then the others',
+      );
+      await tester.timedDrag(
+        find.byKey(const ValueKey('verse_tr_drag_en.a2')),
+        const Offset(0, -120),
+        const Duration(milliseconds: 400),
+      );
+      await tester.pumpAndSettle();
+      expect(settings.verseTranslations, ['en.a2', 'en.b']);
+      Navigator.of(tester.element(find.byKey(const ValueKey('verse_tr_sheet')))).pop();
+      await tester.pumpAndSettle();
+      expect(top('uno'), lessThan(top('bee 1:1')));
     });
 
     test('by default, the translations shown before the corpus editions came', () {

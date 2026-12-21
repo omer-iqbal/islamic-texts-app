@@ -492,12 +492,12 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('division_other')));
       await tester.pumpAndSettle();
       expect(settings.divisionId, 'other');
-      // Translations: open the list, add one, then clear all; kept in list order.
+      // Translations: open the list, add one (it goes last: the reader orders them), then clear all.
       await tester.tap(find.byKey(const ValueKey('context_tr_list')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('context_tr_en.pickthall')));
       await tester.pumpAndSettle();
-      expect(settings.contextTranslations, ['en.pickthall', 'en.sahih']);
+      expect(settings.contextTranslations, ['en.sahih', 'en.pickthall']);
       await tester.tap(find.byKey(const ValueKey('context_tr_en.pickthall')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('context_tr_en.sahih')));

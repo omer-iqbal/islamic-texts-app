@@ -188,7 +188,8 @@ class _VerseBodyState extends State<_VerseBody> {
     final pal = Palette.of(context);
     final size = Settings.of(context);
     final indopak = d.edition == MushafEdition.indopak;
-    final shown = d.translations.where((t) => size.verseTranslations.contains(t.id)).toList();
+    // In the reader's order (Settings), not the database's.
+    final shown = [for (final id in size.verseTranslations) ...d.translations.where((t) => t.id == id)];
     // The Arabic words matched in a translation shown here, coloured when the reader asks for it.
     final matched = size.colourWords ? {for (final t in shown) ...TaggedText.parse(t.text).matched} : const <int>{};
     final brightness = Theme.of(context).brightness;
