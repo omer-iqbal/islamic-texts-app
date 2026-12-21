@@ -184,36 +184,40 @@ class _TafsirSectionState extends State<TafsirSection> {
     if (editions == null || db == null || editions.isEmpty) return const SizedBox.shrink();
     final pal = Palette.of(context);
     final small = Theme.of(context).textTheme.bodySmall;
-    return Column(
-      key: const ValueKey('tafsir'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Tafsir',
-          textDirection: TextDirection.ltr,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent),
-        ),
-        for (final e in editions)
-          for (final p in _passages[e.id] ?? const <TafsirPassage>[])
-            ListTile(
-              key: ValueKey('tafsir_${e.id}_${p.place}'),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: Text('${e.author} \u00B7 ${e.title}', textDirection: TextDirection.ltr),
-              subtitle: Text(
-                [p.ayahs, p.pages, if (p.nearby) 'the nearest passage'].where((s) => s.isNotEmpty).join(' \u00B7 '),
-                textDirection: TextDirection.ltr,
-                style: small,
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => TafsirScreen(db: db, edition: e, passage: p),
+    // Left to right like the English around it, so the arrow points the way the row opens.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        key: const ValueKey('tafsir'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Tafsir',
+            textDirection: TextDirection.ltr,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent),
+          ),
+          for (final e in editions)
+            for (final p in _passages[e.id] ?? const <TafsirPassage>[])
+              ListTile(
+                key: ValueKey('tafsir_${e.id}_${p.place}'),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text('${e.author} \u00B7 ${e.title}', textDirection: TextDirection.ltr),
+                subtitle: Text(
+                  [p.ayahs, p.pages, if (p.nearby) 'the nearest passage'].where((s) => s.isNotEmpty).join(' \u00B7 '),
+                  textDirection: TextDirection.ltr,
+                  style: small,
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TafsirScreen(db: db, edition: e, passage: p),
+                  ),
                 ),
               ),
-            ),
-        const SizedBox(height: 12),
-      ],
+          const SizedBox(height: 12),
+        ],
+      ),
     );
   }
 }
@@ -309,7 +313,8 @@ class _TafsirScreenState extends State<TafsirScreen> {
                 ],
               ),
             ),
-            ShamelaParagraphs(paragraphs: shamelaParagraphs(p.text), style: text, accent: pal.accent),
+            // The editors' footnotes were not imported (edition.json, left_out): their markers lead nowhere.
+            ShamelaParagraphs(paragraphs: shamelaParagraphs(p.text), style: text, accent: pal.accent, markers: false),
             if (_margins.isNotEmpty) ...[
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
@@ -334,43 +339,45 @@ class _TafsirScreenState extends State<TafsirScreen> {
                     ),
                   ),
                 ),
-                ShamelaParagraphs(paragraphs: shamelaParagraphs(m), style: note, accent: pal.accent),
+                ShamelaParagraphs(paragraphs: shamelaParagraphs(m), style: note, accent: pal.accent, markers: false),
               ],
             ],
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               sliver: SliverToBoxAdapter(
-                child: Row(
+                child: Directionality(
                   textDirection: TextDirection.ltr,
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: _before == null
-                            ? null
-                            : TextButton.icon(
-                                key: const ValueKey('tafsir_before'),
-                                onPressed: () => _go(_before!),
-                                icon: const Icon(Icons.chevron_left),
-                                label: Text(_before!.ayahs, textDirection: TextDirection.ltr, maxLines: 2),
-                              ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _before == null
+                              ? null
+                              : TextButton.icon(
+                                  key: const ValueKey('tafsir_before'),
+                                  onPressed: () => _go(_before!),
+                                  icon: const Icon(Icons.chevron_left),
+                                  label: Text(_before!.ayahs, textDirection: TextDirection.ltr, maxLines: 2),
+                                ),
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: _after == null
-                            ? null
-                            : TextButton.icon(
-                                key: const ValueKey('tafsir_after'),
-                                onPressed: () => _go(_after!),
-                                iconAlignment: IconAlignment.end,
-                                icon: const Icon(Icons.chevron_right),
-                                label: Text(_after!.ayahs, textDirection: TextDirection.ltr, maxLines: 2),
-                              ),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _after == null
+                              ? null
+                              : TextButton.icon(
+                                  key: const ValueKey('tafsir_after'),
+                                  onPressed: () => _go(_after!),
+                                  iconAlignment: IconAlignment.end,
+                                  icon: const Icon(Icons.chevron_right),
+                                  label: Text(_after!.ayahs, textDirection: TextDirection.ltr, maxLines: 2),
+                                ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

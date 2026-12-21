@@ -194,8 +194,11 @@ hadith_verification (key, edition_id, place, print, verifier, verified_at)   IND
 - **The record's screen:**
   - the citation, then the label, then the text;
   - page markers are drawn as small labels;
-  - a footnote marker opens the editor's notes of its page in a sheet, headed as the modern
-    editor's and not Ibn Hajar's;
+  - Arabic-Indic digits are drawn in the system font, because Hafs draws them as ayah-end
+    ornaments (the hadith numbers at the start of a record looked like ayah numbers);
+  - a footnote marker is a small number in a tinted box with a finger-sized target. It opens
+    the editor's notes of its page in a sheet, headed as the modern editor's and not Ibn
+    Hajar's;
   - buttons for the record before and after;
   - pinch to change the text size.
 - **Not built yet:**

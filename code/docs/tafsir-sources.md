@@ -66,6 +66,9 @@ The user asked for the next step on 2026-12-20: the passages in the database, li
   - **The passage's screen:**
     - the text, drawn by `shamela_text.dart`: page markers as small labels, titles as headings,
       Shamela's anchors left out;
+    - Arabic-Indic digits in the system font, because Hafs draws them as ayah-end ornaments;
+    - the editors' footnote markers are not drawn: their notes were not imported, so the markers
+      would lead nowhere. They stay in the stored text;
     - the Kashshaf's margin notes on the passage's pages, under the names of the margin works;
     - buttons for the passage before and after;
     - "About this text": the edition's `about` paragraphs;

@@ -88,7 +88,7 @@ Future<Database> commentaryDb() async {
     'number_text',
     '1:9',
     '1:10',
-    'F ONE (\u00AC1)\n<page n="1:10"/>F TWO (\u00AC2)',
+    'F ONE (\u00AC1)\n<page n="1:10"/>F TWO (\u00AC\u0662)',
   );
   await record('2', 3, 'bukhari:2', '\u0662', 'conflict', '1:11', '1:11', 'F THREE', other: 'bukhari:3');
   await record('4', 4, 'bukhari:4', '\u0664, \u0665', 'text', '1:12', '1:12', 'F FOUR', lastHadith: 'bukhari:5');
@@ -229,13 +229,21 @@ void main() {
       expect(find.text("The modern editor's notes, vol. 1, p. 9 (note 1); not Author F's"), findsOneWidget);
       Navigator.of(tester.element(find.byKey(const ValueKey('editor_note')))).pop();
       await settle(tester);
-      await tester.tap(find.byKey(const ValueKey('footnote_1:10_2')));
+      await tester.tap(find.byKey(const ValueKey('footnote_1:10_\u0662')));
       await settle(tester);
       expect(find.textContaining('NOTE TEN', findRichText: true), findsOneWidget);
+      expect(find.text("The modern editor's notes, vol. 1, p. 10 (note 2); not Author F's"), findsOneWidget);
       Navigator.of(tester.element(find.byKey(const ValueKey('editor_note')))).pop();
       await settle(tester);
 
-      await tester.tap(find.byKey(const ValueKey('commentary_before')));
+      // Left to right, the arrows not mirrored; a record with no number is named by its pages.
+      final before = find.byKey(const ValueKey('commentary_before')),
+          after = find.byKey(const ValueKey('commentary_after'));
+      expect(tester.getCenter(before).dx, lessThan(tester.getCenter(after).dx));
+      expect(Directionality.of(tester.element(find.byIcon(Icons.chevron_left))), TextDirection.ltr);
+      expect(find.descendant(of: before, matching: find.text('vol. 1, p. 8')), findsOneWidget);
+      expect(find.descendant(of: after, matching: find.text('No. 2')), findsOneWidget);
+      await tester.tap(before);
       await settle(tester);
       expect(find.textContaining('CHAPTER WORDS', findRichText: true), findsOneWidget);
       expect(find.byKey(const ValueKey('commentary_before')), findsNothing, reason: 'the first record');

@@ -320,7 +320,7 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              "The modern editor's notes, vol. $v, p. $p (note $number); not ${_r.author.split(' (').first}'s",
+              "The modern editor's notes, vol. $v, p. $p (note ${westernDigits(number)}); not ${_r.author.split(' (').first}'s",
               textDirection: TextDirection.ltr,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent),
             ),
@@ -351,8 +351,8 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
     final text = TextStyle(fontSize: size.arabicSize * 0.7, height: 1.9, color: pal.ink);
     final small = Theme.of(context).textTheme.bodySmall;
     final label = Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent);
-    String name(CommentaryRecord x) =>
-        x.printNumber == null ? 'vol. ${volPage(x.firstPage ?? '').$1}' : 'No. ${x.printNumber}';
+    // A record with no number of the print (a heading, a chapter) is named by its pages.
+    String name(CommentaryRecord x) => x.printNumber == null ? x.pages : 'No. ${x.printNumber}';
     return PinchTextSize(
       child: Scaffold(
         appBar: AppBar(title: Text(r.title, textDirection: TextDirection.ltr)),
@@ -388,37 +388,39 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               sliver: SliverToBoxAdapter(
-                child: Row(
+                child: Directionality(
                   textDirection: TextDirection.ltr,
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: _before == null
-                            ? null
-                            : TextButton.icon(
-                                key: const ValueKey('commentary_before'),
-                                onPressed: () => _go(_before!),
-                                icon: const Icon(Icons.chevron_left),
-                                label: Text(name(_before!), textDirection: TextDirection.ltr),
-                              ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _before == null
+                              ? null
+                              : TextButton.icon(
+                                  key: const ValueKey('commentary_before'),
+                                  onPressed: () => _go(_before!),
+                                  icon: const Icon(Icons.chevron_left),
+                                  label: Text(name(_before!), textDirection: TextDirection.ltr),
+                                ),
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: _after == null
-                            ? null
-                            : TextButton.icon(
-                                key: const ValueKey('commentary_after'),
-                                onPressed: () => _go(_after!),
-                                iconAlignment: IconAlignment.end,
-                                icon: const Icon(Icons.chevron_right),
-                                label: Text(name(_after!), textDirection: TextDirection.ltr),
-                              ),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _after == null
+                              ? null
+                              : TextButton.icon(
+                                  key: const ValueKey('commentary_after'),
+                                  onPressed: () => _go(_after!),
+                                  iconAlignment: IconAlignment.end,
+                                  icon: const Icon(Icons.chevron_right),
+                                  label: Text(name(_after!), textDirection: TextDirection.ltr),
+                                ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

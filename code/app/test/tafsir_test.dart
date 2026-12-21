@@ -169,12 +169,28 @@ void main() {
       expect(head.style?.fontWeight, FontWeight.w600);
     });
 
-    test("an editor's footnote marker is drawn small; the paragraphs are the lines", () {
+    test("an editor's footnote marker is drawn small, or left out; the paragraphs are the lines", () {
       final s = shamelaSpan('TEXT (\u00AC12) END', style, Colors.red);
       expect(plain(s), 'TEXT  END');
-      final marker = s.children!.whereType<WidgetSpan>().single.child as Text;
-      expect((marker.data, marker.style!.fontSize), ('12', 11));
+      final marker = (s.children!.whereType<WidgetSpan>().single.child as Container).child as Text;
+      expect((marker.data, marker.style!.fontSize, marker.style!.color), ('12', 12, Colors.red));
+      final none = shamelaSpan('TEXT (\u00AC12) END', style, Colors.red, markers: false);
+      expect(plain(none), 'TEXT  END');
+      expect(none.children!.whereType<WidgetSpan>(), isEmpty);
       expect(shamelaParagraphs('ONE\n\n  TWO \n'), ['ONE', 'TWO']);
+    });
+
+    test('Arabic-Indic digits are drawn in the system font, not as Hafs ayah ornaments', () {
+      final s = shamelaSpan('A \u0668 - B \u06F1\u06F2', style, Colors.red);
+      expect(plain(s), 'A \u0668 - B \u06F1\u06F2', reason: 'the text as stored');
+      final fonts = <String, String?>{};
+      s.visitChildren((c) {
+        if (c is TextSpan && c.text != null) fonts[c.text!] = c.style?.fontFamily;
+        return true;
+      });
+      expect(fonts['\u0668'], isNull);
+      expect(fonts['\u06F1\u06F2'], isNull);
+      expect(fonts['A '], 'Hafs');
     });
   });
 
@@ -244,6 +260,22 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('tafsir_b_1:2')));
       await settle(tester);
       expect(find.textContaining('no passage for this ayah'), findsOneWidget);
+    });
+
+    testWidgets("the rows and the passage's buttons read left to right; its footnote markers are left out", (
+      tester,
+    ) async {
+      await pumpVerse(tester, 1, 2);
+      final row = find.byKey(const ValueKey('tafsir_a_1:1-2'));
+      final arrow = find.descendant(of: row, matching: find.byIcon(Icons.chevron_right));
+      expect(tester.getCenter(arrow).dx, greaterThan(tester.getCenter(find.text('Author A \u00B7 Work A')).dx));
+      await tester.tap(row);
+      await settle(tester);
+      expect(find.text('1'), findsNothing, reason: 'the marker of A SECOND');
+      expect(find.textContaining('A SECOND', findRichText: true), findsOneWidget);
+      final before = find.byKey(const ValueKey('tafsir_before')), after = find.byKey(const ValueKey('tafsir_after'));
+      expect(tester.getCenter(before).dx, lessThan(tester.getCenter(after).dx));
+      expect(Directionality.of(tester.element(find.byIcon(Icons.chevron_left))), TextDirection.ltr);
     });
 
     testWidgets('no section in a build without tafsir', (tester) async {
