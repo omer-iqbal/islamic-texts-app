@@ -57,7 +57,21 @@ The user asked for the next step on 2026-12-20: the passages in the database, li
 - **The Kashshaf's headings, as printed:**
   - **Overlaps.** 12 headings overlap the next one (14:11-12 then 14:12-14). They are kept as the copy has them, and the ayah is linked to both passages.
   - **A key printed twice.** 24:62 is printed twice and becomes `24:62#2`.
-- **The database** (`t02_tafsir_db.py`, in `content.sqlite`; the app does not read it yet):
+- **In the app (2026-12-21):**
+  - **Bundling:** `app_bundle.py` copies the four tables into `tafsir.sqlite`, a file of its own
+    (128.8 MB).
+  - **The Verse screen's Tafsir section** (`code/app/lib/src/tafsir.dart`): a row for each work's
+    passages on the ayah, the oldest author first, with the passage's ayahs and pages. A
+    `nearby` link says "the nearest passage".
+  - **The passage's screen:**
+    - the text, drawn by `shamela_text.dart`: page markers as small labels, titles as headings,
+      Shamela's anchors left out;
+    - the Kashshaf's margin notes on the passage's pages, under the names of the margin works;
+    - buttons for the passage before and after;
+    - "About this text": the edition's `about` paragraphs;
+    - pinch to change the text size.
+  - **Tests:** `test/tafsir_test.dart`.
+- **The database** (`t02_tafsir_db.py`, in `content.sqlite`):
   - `tafsir_edition`.
   - `tafsir_passage`: key, order, surah, first and last ayah, first and last page of the print, and the text as in the file.
   - `tafsir_ayah`: each ayah's passages, copied from `links.csv`.

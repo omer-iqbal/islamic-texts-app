@@ -1,10 +1,9 @@
-import '../pinch.dart';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../edits/label.dart';
 import '../edits/overlay.dart';
+import '../pinch.dart';
 import '../settings.dart';
 import '../words/word_tags.dart';
 import 'editions.dart';

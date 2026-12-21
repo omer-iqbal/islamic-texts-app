@@ -1,5 +1,3 @@
-import 'pinch.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -8,6 +6,7 @@ import 'dictionary.dart';
 import 'lane_html.dart';
 import 'perf.dart';
 import 'lisan.dart';
+import 'pinch.dart';
 import 'salmone.dart';
 import 'settings.dart';
 import 'study/entry.dart';

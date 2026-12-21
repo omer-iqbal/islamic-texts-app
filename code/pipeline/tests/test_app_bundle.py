@@ -296,6 +296,54 @@ class Bundle(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertFalse((self.assets / "lane.sqlite").exists())
 
+    def test_tafsir_and_commentary_files(self):
+        """Without their tables (the sample database) the two files are not built; with them, each is a
+        file of its own, its lookups by a key."""
+        make_raw(self.raw, ALL_PAGES)
+        code, out = run(self.raw, self.db, self.assets)
+        self.assertEqual(code, 0, out)
+        self.assertIn("tafsir.sqlite: not built", out)
+        self.assertFalse((self.assets / "tafsir.sqlite").exists())
+        db = Path(self.case.name) / "content.sqlite"
+        shutil.copyfile(self.db, db)
+        con = sqlite3.connect(db)
+        try:
+            con.executescript(common.load_script("t02_tafsir_db.py").SCHEMA)
+            con.executescript(common.load_script("hc_db.py").SCHEMA)
+            # enough rows that SQLite's statistics prefer the keys, as with the real works
+            for n in range(1, 301):
+                con.execute("INSERT INTO tafsir_passage VALUES ('t', ?, ?, 2, ?, ?, '1:2', '1:2', 'x', 'ayahs')",
+                            (f"2:{n}", n, n, n))
+                con.execute("INSERT INTO tafsir_ayah VALUES ('t', 2, ?, ?, 'passage')", (n, f"2:{n}"))
+                con.execute("INSERT INTO hadith_commentary VALUES (?, 'c', 'bukhari', ?, ?, ?, NULL, NULL, ?, "
+                            "'number_text', '1:2', '1:2', 'x')", (f"c:{n}", str(n), n, f"bukhari:{n}", str(n)))
+                con.execute("INSERT INTO hadith_commentary_link VALUES (?, 'c', ?, 'record')", (f"bukhari:{n}", str(n)))
+            con.commit()
+        finally:
+            con.close()
+        assets = Path(self.case.name) / "assets2"
+        code, out = run(self.raw, db, assets)
+        self.assertEqual(code, 0, out)
+        manifest = json.loads((assets / "bundle.json").read_text(encoding="utf-8"))
+        self.assertIn("tafsir.sqlite", manifest["outputs"])
+        self.assertIn("commentary.sqlite", manifest["outputs"])
+        tafsir = sqlite3.connect(assets / "tafsir.sqlite")
+        try:
+            self.assertEqual(tafsir.execute("SELECT count(*) FROM tafsir_ayah").fetchone(), (300,))
+            self.assertIndexed(tafsir, "SELECT p.text FROM tafsir_ayah a JOIN tafsir_passage p ON "
+                                       "p.edition_id = a.edition_id AND p.place = a.place "
+                                       "WHERE a.edition_id = 't' AND a.surah = 2 AND a.ayah = 5")
+            self.assertIndexed(tafsir, "SELECT text FROM tafsir_margin WHERE edition_id = 'k' AND place = 'margin:1:2'")
+        finally:
+            tafsir.close()
+        hc = sqlite3.connect(assets / "commentary.sqlite")
+        try:
+            self.assertIndexed(hc, "SELECT c.text FROM hadith_commentary_link l JOIN hadith_commentary c ON "
+                                   "c.edition_id = l.edition_id AND c.place = l.place WHERE l.hadith_key = 'bukhari:1'")
+            self.assertIndexed(hc, "SELECT text FROM hadith_commentary_editor WHERE key = 'c:editor:1:2'")
+        finally:
+            hc.close()
+
     def test_missing_page_font_fails(self):
         make_raw(self.raw, ALL_PAGES[:-1])
         code, out = run(self.raw, self.db, self.assets)

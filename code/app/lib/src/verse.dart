@@ -1,5 +1,3 @@
-import 'pinch.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -12,7 +10,9 @@ import 'mushaf_choice/edition.dart';
 import 'notes/note_text.dart';
 import 'notes/translation_choice.dart';
 import 'perf.dart';
+import 'pinch.dart';
 import 'settings.dart';
+import 'tafsir.dart';
 import 'urdu.dart';
 import 'word.dart';
 import 'words/word_tags.dart';
@@ -272,6 +272,12 @@ class _VerseBodyState extends State<_VerseBody> {
             ),
           const SizedBox(height: 18),
         ],
+        TafsirSection(
+          key: ValueKey('tafsir_${d.surah}:${d.ayah}'),
+          db: widget.content.tafsir(),
+          surah: d.surah,
+          ayah: d.ayah,
+        ),
         OwnSection(
           key: ValueKey('own_${d.surah}:${d.ayah}'),
           at: OwnPlace.quran(d.surah, d.ayah),

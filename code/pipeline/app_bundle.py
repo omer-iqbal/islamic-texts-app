@@ -14,6 +14,12 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
                        (d04, copied from data/text): a separate file the app
                        opens at runtime (plan 3.3), so the first launch only has
                        to copy the core file before showing the surah list
+    tafsir.sqlite      the tafsir works (t02, copied from data/text/tafsir): passages,
+                       ayah links, margins, each edition's record; when built
+    commentary.sqlite  the hadith commentaries (hc_db.py, from data/text): records,
+                       hadith links, editors' notes, chapter links; when built.
+                       Files of their own, so that a new work does not make the
+                       phone copy the other databases again
     hadith.sqlite      the hadith collections (h01) with their word analysis (h02),
                        another file copied in the background; the Lane links of
                        hadith words (h02) go into lane.sqlite
@@ -128,6 +134,16 @@ LANE_TABLES: dict[str, list[str] | None] = {
     "lisan_note": None,  # the editors' footnotes of a page, keyed editor:V:P
     "lisan_root_link": None,  # root of any text -> Lisan entry (d03_lisan_roots.py, roots.csv)
 }
+# tafsir.sqlite and commentary.sqlite: built when the database has all their tables (t02, hc_db.py)
+TAFSIR_TABLES: dict[str, list[str] | None] = {
+    "tafsir_edition": None, "tafsir_passage": None, "tafsir_ayah": None, "tafsir_margin": None,
+}
+COMMENTARY_TABLES: dict[str, list[str] | None] = {
+    "hadith_commentary_edition": None, "hadith_commentary": None, "hadith_commentary_link": None,
+    "hadith_commentary_editor": None, "hadith_commentary_chapter": None,
+}
+OPTIONAL_DBS = {"tafsir.sqlite": TAFSIR_TABLES, "commentary.sqlite": COMMENTARY_TABLES}
+DB_FILES = ("content.sqlite", "lane.sqlite", "hadith.sqlite", *OPTIONAL_DBS)
 
 def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, int]:
     """The hadith words, their analyses and Lane links in the app's compact form
@@ -367,6 +383,11 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
             if lane:
                 counts.update(build_db(db, out / "lane.sqlite", LANE_TABLES))
             counts.update(pack_hadith(db, out / "hadith.sqlite", out / "lane.sqlite" if lane else None))
+            for name, group in OPTIONAL_DBS.items():
+                if set(group) <= present:
+                    counts.update(build_db(db, out / name, group))
+                else:
+                    print(f"  {name}: not built: the database lacks {', '.join(sorted(set(group) - present))}")
         except RuntimeError as e:
             print(f"  FAIL {e}")
             print("Nothing written.")
@@ -387,7 +408,7 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
                        for p in (db, zip_path, hafs_path, indopak_path, *surah_fonts)},
             "tables": counts,
             "outputs": {name: common.sha256_of(out / name)
-                        for name in ("content.sqlite", "lane.sqlite", "hadith.sqlite") if (out / name).exists()},
+                        for name in DB_FILES if (out / name).exists()},
         }
         (out / "bundle.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
         if assets.exists():
@@ -403,6 +424,9 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
     print(f"  content.sqlite {size / 1e6:6.1f} MB; lane.sqlite {lane_size / 1e6:6.1f} MB; "
           f"hadith.sqlite {hadith_size / 1e6:6.1f} MB; "
           f"V1 page fonts {PAGES} files, {font_size / 1e6:6.1f} MB")
+    for name in OPTIONAL_DBS:
+        if (assets / name).exists():
+            print(f"  {name} {(assets / name).stat().st_size / 1e6:6.1f} MB")
     print(f"Written: {assets}")
     return 0
 

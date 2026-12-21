@@ -1,11 +1,10 @@
-import 'pinch.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'content.dart';
 import 'lane_html.dart';
 import 'lisan.dart';
+import 'pinch.dart';
 import 'salmone.dart';
 import 'settings.dart';
 

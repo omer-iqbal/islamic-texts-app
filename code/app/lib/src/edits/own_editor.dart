@@ -4,10 +4,9 @@
 /// numbered 1, 2, 3 in order; a note whose marker was deleted goes.
 library;
 
-import '../pinch.dart';
-
 import 'package:material_ui/material_ui.dart';
 
+import '../pinch.dart';
 import '../settings.dart';
 import '../urdu.dart';
 import 'editor.dart';

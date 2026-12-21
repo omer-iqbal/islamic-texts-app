@@ -1,5 +1,3 @@
-import '../pinch.dart';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -8,6 +6,7 @@ import '../content.dart';
 import '../mushaf_choice/edition.dart';
 import '../notes/note_text.dart';
 import '../perf.dart';
+import '../pinch.dart';
 import '../settings.dart';
 import '../surah_art.dart';
 import '../urdu.dart';

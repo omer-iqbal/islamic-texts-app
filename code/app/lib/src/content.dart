@@ -195,13 +195,22 @@ class LanePassage {
 /// (sqlite cannot read inside the APK). Lane is a separate file, copied in
 /// the background after the surah list is on screen.
 class Content {
-  Content._(this.db, this.prefs, this._dir, this._laneHash, this._hadithHash);
+  Content._(this.db, this.prefs, this._dir, this._laneHash, this._hadithHash, [this._tafsirHash, this._commentaryHash]);
 
   /// A content database for widget tests: no Lane file, and no hadith file unless [hadith] is given.
   @visibleForTesting
-  static Future<Content> forTest(Database db, SharedPreferences prefs, List<Surah> surahs, {Database? hadith}) async {
+  static Future<Content> forTest(
+    Database db,
+    SharedPreferences prefs,
+    List<Surah> surahs, {
+    Database? hadith,
+    Database? tafsir,
+    Database? commentary,
+  }) async {
     final c = Content._(db, prefs, '', null, null);
     if (hadith != null) c._hadith = Future.value(hadith);
+    c._tafsir = Future.value(tafsir);
+    c._commentary = Future.value(commentary);
     c.surahs = surahs;
     c.collections = const [];
     await c._loadBasmala();
@@ -211,9 +220,11 @@ class Content {
   final Database db;
   final SharedPreferences prefs;
   final String _dir;
-  final String? _laneHash, _hadithHash;
+  final String? _laneHash, _hadithHash, _tafsirHash, _commentaryHash;
   Future<Database?>? _lane;
   Future<Database?>? _hadith;
+  Future<Database?>? _tafsir;
+  Future<Database?>? _commentary;
   final Map<String, List<HadithWord>> _hadithWords = {};
   Map<String, String>? _labels;
   late final List<HadithCollection> collections;
@@ -231,7 +242,15 @@ class Content {
     final dir = await getDatabasesPath();
     final path = await _ensureCopied('content.sqlite', outputs['content.sqlite'], dir, prefs);
     final db = await openDatabase(path, readOnly: true, singleInstance: true);
-    final c = Content._(db, prefs, dir, outputs['lane.sqlite'], outputs['hadith.sqlite']);
+    final c = Content._(
+      db,
+      prefs,
+      dir,
+      outputs['lane.sqlite'],
+      outputs['hadith.sqlite'],
+      outputs['tafsir.sqlite'],
+      outputs['commentary.sqlite'],
+    );
     await c._loadCommon();
     Perf.log('content_open', sw.elapsedMilliseconds);
     return c;
@@ -648,6 +667,22 @@ class Content {
   Future<Database?> lane() => _lane ??= () async {
     if (_laneHash == null) return null;
     final path = await _ensureCopied('lane.sqlite', _laneHash, _dir, prefs);
+    return openDatabase(path, readOnly: true, singleInstance: true);
+  }();
+
+  /// The tafsir works (tafsir.dart), copied out of the APK the first time a Verse screen asks; null
+  /// when this build has none.
+  Future<Database?> tafsir() => _tafsir ??= () async {
+    if (_tafsirHash == null) return null;
+    final path = await _ensureCopied('tafsir.sqlite', _tafsirHash, _dir, prefs);
+    return openDatabase(path, readOnly: true, singleInstance: true);
+  }();
+
+  /// The hadith commentaries (commentary.dart), copied out of the APK the first time a Hadith screen
+  /// asks; null when this build has none.
+  Future<Database?> commentary() => _commentary ??= () async {
+    if (_commentaryHash == null) return null;
+    final path = await _ensureCopied('commentary.sqlite', _commentaryHash, _dir, prefs);
     return openDatabase(path, readOnly: true, singleInstance: true);
   }();
 
