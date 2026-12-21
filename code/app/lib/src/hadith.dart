@@ -1,11 +1,11 @@
-import 'pinch.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'commentary.dart';
 import 'content.dart';
 import 'edits/own.dart';
 import 'hadith_index.dart';
+import 'pinch.dart';
 import 'settings.dart';
 import 'word.dart';
 
@@ -297,6 +297,13 @@ class _HadithBodyState extends State<_HadithBody> {
               ],
               if (d.english.isEmpty) Text('No English translation is matched to this hadith.', style: theme.bodySmall),
               if (d.english.isEmpty) const SizedBox(height: 18),
+              CommentarySection(
+                key: ValueKey('commentary_${d.key}'),
+                db: widget.content.commentary(),
+                hadith: widget.content.hadith(),
+                hadithKey: d.key,
+                firstInChapter: d.firstInChapter,
+              ),
               OwnSection(
                 key: ValueKey('own_${d.key}'),
                 at: OwnPlace.hadith(d.key),

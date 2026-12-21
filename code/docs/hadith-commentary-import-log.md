@@ -9,7 +9,7 @@ end of "Log" as they happen.
 
 | Work | Key (book:edition) | `data/text/` | Database | App |
 |---|---|---|---|---|
-| Ibn Hajar, *Fath al-Bari* (Bukhari) | `fath-al-bari:salafiyya-1380` | yes | yes (`hc_db.py`) | not yet: the screens come later, together with the other sources |
+| Ibn Hajar, *Fath al-Bari* (Bukhari) | `fath-al-bari:salafiyya-1380` | yes | yes (`hc_db.py`) | yes (2026-12-21): the Hadith screen's Commentary section, `commentary.sqlite` |
 | The other 23 shortlisted works | decided when each is imported | no | no | no |
 
 The shortlist is `data/overrides/hadith_commentary_shortlist.csv`. Its `key` column holds a work's
@@ -58,7 +58,7 @@ are run for each work.
 | 5 | `hc_import.py --copy <copy>` | Cuts the copy into records and writes them as text files, then proves that the files give back the source | `data/text/hadith-commentary/<book>/<edition>/`, `editions.csv`, `output/reports/hc_import-<book>-<edition>.md` |
 | 5b | `hc_chapters.py --edition <book:edition>` | Links each heading to our book or chapter, in the book's order | `.../<book>/<edition>/chapters.csv`, `output/reports/hc_chapters-<book>-<edition>.md` |
 | 6 | `hc_db.py` | Copies `data/text/hadith-commentary/` into the database as it is, then reads it back to prove it | tables in `output/content/content.sqlite`, `output/reports/hc_db.md` |
-| 7 | `app_bundle.py` | Builds the app's databases. It leaves the commentary tables out until the app reads them | `code/app/assets/` |
+| 7 | `app_bundle.py` | Builds the app's databases; the commentary tables go into `commentary.sqlite`, a file of their own | `code/app/assets/` |
 
 - **`hc_import.py` and `data/text/`:**
   - A run that would write the same bytes changes nothing.
@@ -181,6 +181,30 @@ hadith_verification (key, edition_id, place, print, verifier, verified_at)   IND
   one row per check.
 
 ## For the app (the screens, built later)
+
+**Built (2026-12-21)** in `code/app/lib/src/commentary.dart`, drawn by `shamela_text.dart`
+(shared with the tafsir), tests in `test/commentary_test.dart`:
+
+- **The Hadith screen's Commentary section**, under the translations: a row for each linked
+  record, with the label below and its pages. Conflicts and weak links have their label in the
+  accent colour. A hadith with no record says so.
+- **A chapter's commentary** is a row "On the chapter", shown above the first hadith of the
+  chapter, with the weaker chapter links labelled as below. It is left out when it is the
+  hadith's own record.
+- **The record's screen:**
+  - the citation, then the label, then the text;
+  - page markers are drawn as small labels;
+  - a footnote marker opens the editor's notes of its page in a sheet, headed as the modern
+    editor's and not Ibn Hajar's;
+  - buttons for the record before and after;
+  - pinch to change the text size.
+- **Not built yet:**
+  - the settings "Turn on diacritics" and "Show the hadith from the commentary as well";
+  - the hadith printed in the commentary is shown as part of the record, as the print has it;
+  - reading a whole work from its start.
+- **Size:** `commentary.sqlite` is 70.4 MB. Fath al-Bari's text is 62 MB, the rest indexes and
+  links.
+
 
 **Records under a hadith** (the Hadith screen's Commentary section):
 

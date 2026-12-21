@@ -1,0 +1,257 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/commentary.dart';
+import 'package:mushaf_study/src/content.dart';
+import 'package:mushaf_study/src/hadith.dart';
+import 'package:mushaf_study/src/settings.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'edits_own_test.dart' as own;
+import 'mushaf_choice_test.dart' as base;
+import 'notes_test.dart' as notes;
+
+const ed = 'f:x';
+
+/// hc_db.py's tables with one made-up work: a heading that is chapter 1's commentary, the record of
+/// bukhari:1 over two pages with a footnote marker on each, and a conflict.
+Future<Database> commentaryDb() async {
+  final db = await databaseFactoryFfiNoIsolate.openDatabase(inMemoryDatabasePath);
+  await db.execute(
+    'CREATE TABLE hadith_commentary_edition (edition_id TEXT PRIMARY KEY, work TEXT, edition TEXT, collection TEXT, '
+    'title TEXT, author TEXT, print TEXT, source TEXT, shamela_id TEXT, pages_sha256 TEXT, left_out TEXT)',
+  );
+  await db.execute(
+    'CREATE TABLE hadith_commentary (key TEXT PRIMARY KEY, edition_id TEXT, collection TEXT, place TEXT, seq INTEGER, '
+    'hadith_key TEXT, last_hadith_key TEXT, other_hadith_key TEXT, number TEXT, linked_by TEXT, first_page TEXT, '
+    'last_page TEXT, text TEXT)',
+  );
+  await db.execute(
+    'CREATE TABLE hadith_commentary_link (hadith_key TEXT, edition_id TEXT, place TEXT, how TEXT, '
+    'PRIMARY KEY (hadith_key, edition_id, place))',
+  );
+  await db.execute(
+    'CREATE TABLE hadith_commentary_editor (key TEXT PRIMARY KEY, edition_id TEXT, place TEXT, page TEXT, text TEXT)',
+  );
+  await db.execute(
+    'CREATE TABLE hadith_commentary_chapter (edition_id TEXT, place TEXT, record TEXT, collection TEXT, '
+    'book_no INTEGER, chapter_no INTEGER, title_dice REAL, hadith TEXT, PRIMARY KEY (edition_id, place))',
+  );
+  await db.insert('hadith_commentary_edition', {
+    'edition_id': ed,
+    'work': 'f',
+    'edition': 'x',
+    'collection': 'bukhari',
+    'title': 'Work F',
+    'author': 'Author F (d. 852 AH)',
+    'print': 'Print F',
+    'source': 's',
+    'shamela_id': '1',
+    'pages_sha256': '',
+    'left_out': '',
+  });
+  Future<void> record(
+    String place,
+    int seq,
+    String? hadith,
+    String? number,
+    String by,
+    String first,
+    String last,
+    String text, {
+    String? other,
+    String? lastHadith,
+  }) => db.insert('hadith_commentary', {
+    'key': '$ed:$place',
+    'edition_id': ed,
+    'collection': 'bukhari',
+    'place': place,
+    'seq': seq,
+    'hadith_key': hadith,
+    'last_hadith_key': lastHadith,
+    'other_hadith_key': other,
+    'number': number,
+    'linked_by': by,
+    'first_page': first,
+    'last_page': last,
+    'text': text,
+  });
+  await record('head:1', 1, null, null, 'heading', '1:8', '1:8', 'CHAPTER WORDS');
+  await record(
+    '1',
+    2,
+    'bukhari:1',
+    '\u0661',
+    'number_text',
+    '1:9',
+    '1:10',
+    'F ONE (\u00AC1)\n<page n="1:10"/>F TWO (\u00AC2)',
+  );
+  await record('2', 3, 'bukhari:2', '\u0662', 'conflict', '1:11', '1:11', 'F THREE', other: 'bukhari:3');
+  await record('4', 4, 'bukhari:4', '\u0664, \u0665', 'text', '1:12', '1:12', 'F FOUR', lastHadith: 'bukhari:5');
+  await db.insert('hadith_commentary_link', {
+    'hadith_key': 'bukhari:1',
+    'edition_id': ed,
+    'place': '1',
+    'how': 'record',
+  });
+  for (final (page, text) in [('1:9', '(1) NOTE NINE'), ('1:10', '(2) NOTE TEN')]) {
+    await db.insert('hadith_commentary_editor', {
+      'key': '$ed:editor:$page',
+      'edition_id': ed,
+      'place': 'editor:$page',
+      'page': page,
+      'text': text,
+    });
+  }
+  await db.insert('hadith_commentary_chapter', {
+    'edition_id': ed,
+    'place': 'head:1',
+    'record': 'head:1',
+    'collection': 'bukhari',
+    'book_no': 1,
+    'chapter_no': 1,
+    'title_dice': 0.3,
+    'hadith': 'agree',
+  });
+  return db;
+}
+
+void main() {
+  late Directory dir;
+  late Database db, hadith, commentary;
+  late Settings settings;
+  late Content content;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    settings = await Settings.load();
+    dir = await Directory.systemTemp.createTemp('commentary_test');
+    db = await notes.makeDb();
+    hadith = await own.makeHadithDb(p.join(dir.path, 'hadith.sqlite'), db);
+    commentary = await commentaryDb();
+    content = await Content.forTest(
+      db,
+      await SharedPreferences.getInstance(),
+      base.surahs,
+      hadith: hadith,
+      commentary: commentary,
+    );
+  });
+  tearDown(() async {
+    await commentary.close();
+    await hadith.close();
+    await db.close();
+    await dir.delete(recursive: true);
+  });
+
+  group('data', () {
+    test("each record's label, pages and citation, in the import log's words", () async {
+      final r = (await commentaryFor(commentary, 'bukhari:1')).single;
+      expect(r.label, 'No. 1 in the print: number and text agree');
+      expect(r.pages, 'vol. 1, pp. 9\u201310');
+      expect(r.citation, 'Author F (d. 852 AH), Work F (Print F), vol. 1, pp. 9\u201310.');
+      final conflict = (await commentaryStep(commentary, r, 1))!;
+      expect(conflict.label, "Conflict: numbered 2; its text is 3's");
+      final range = (await commentaryStep(commentary, conflict, 1))!;
+      expect(range.label, 'Found by its text: the print gives no number of ours (it covers 4\u20135)');
+      expect(range.printNumber, '4, 5');
+      expect(await commentaryStep(commentary, range, 1), isNull);
+      expect(westernDigits('\u0661\u0665\u0664\u0660-x'), '1540-x');
+    });
+
+    test("a chapter's commentary and its weaker links; the editor's notes of a page", () async {
+      final (c, dice) = (await chapterCommentary(commentary, 'bukhari', 1)).single;
+      expect((c.place, chapterLabel(c.chapter, dice)), ('head:1', 'Found by its hadith; the title differs from ours'));
+      expect(chapterLabel('agree', 0.9), '');
+      expect(chapterLabel('differ', 0.9), 'The title agrees; the hadith after it are in another chapter');
+      expect(await editorNotes(commentary, ed, '1:10'), '(2) NOTE TEN');
+      expect(await editorNotes(commentary, ed, '1:11'), isNull);
+    });
+  });
+
+  group('Hadith screen', () {
+    // The databases are read for real (sqflite_ffi): let them answer, then draw.
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    Future<void> pumpHadith(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(500, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        SettingsScope(
+          settings: settings,
+          child: MaterialApp(
+            theme: themeFor(Palette.light, Brightness.light),
+            builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+            home: HadithScreen(
+              content: content,
+              collection: const HadithCollection('bukhari', '', 'Sahih al-Bukhari'),
+              book: const HadithBook(1, '1', '', 'Revelation', 1, '1', '1'),
+              keys: const ['bukhari:1'],
+              index: 0,
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+    }
+
+    testWidgets("the chapter's commentary, then the hadith's record, each opening its text", (tester) async {
+      await pumpHadith(tester);
+      final rows = find.descendant(of: find.byKey(const ValueKey('commentary')), matching: find.byType(ListTile));
+      expect(
+        [for (final r in tester.widgetList<ListTile>(rows)) (r.key as ValueKey).value],
+        ['commentary_chapter_head:1', 'commentary_1'],
+      );
+      expect(find.text('On the chapter \u00B7 Work F'), findsOneWidget);
+      expect(find.text('Author F \u00B7 Work F'), findsOneWidget);
+      expect(find.text('No. 1 in the print: number and text agree \u00B7 vol. 1, pp. 9\u201310'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('commentary_1')));
+      await settle(tester);
+      expect(find.byType(CommentaryScreen), findsOneWidget);
+      expect(find.text('Author F (d. 852 AH), Work F (Print F), vol. 1, pp. 9\u201310.'), findsOneWidget);
+      expect(find.textContaining('F ONE', findRichText: true), findsOneWidget);
+
+      // A marker opens the editor's notes of its own page: the record's first, then the marked one.
+      await tester.tap(find.byKey(const ValueKey('footnote_1:9_1')));
+      await settle(tester);
+      expect(find.textContaining('NOTE NINE', findRichText: true), findsOneWidget);
+      expect(find.text("The modern editor's notes, vol. 1, p. 9 (note 1); not Author F's"), findsOneWidget);
+      Navigator.of(tester.element(find.byKey(const ValueKey('editor_note')))).pop();
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('footnote_1:10_2')));
+      await settle(tester);
+      expect(find.textContaining('NOTE TEN', findRichText: true), findsOneWidget);
+      Navigator.of(tester.element(find.byKey(const ValueKey('editor_note')))).pop();
+      await settle(tester);
+
+      await tester.tap(find.byKey(const ValueKey('commentary_before')));
+      await settle(tester);
+      expect(find.textContaining('CHAPTER WORDS', findRichText: true), findsOneWidget);
+      expect(find.byKey(const ValueKey('commentary_before')), findsNothing, reason: 'the first record');
+      await tester.tap(find.byKey(const ValueKey('commentary_after')));
+      await settle(tester);
+      expect(find.textContaining('F ONE', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('a hadith with no record says so; a build without commentary has no section', (tester) async {
+      await commentary.delete('hadith_commentary_link');
+      await pumpHadith(tester);
+      expect(find.byKey(const ValueKey('commentary_none')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox()); // a new screen, not the old one's state
+      content = await Content.forTest(db, await SharedPreferences.getInstance(), base.surahs, hadith: hadith);
+      await pumpHadith(tester);
+      expect(find.byKey(const ValueKey('commentary')), findsNothing);
+    });
+  });
+}
