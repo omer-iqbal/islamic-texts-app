@@ -10,3 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
+| 2026-12-21 | Lisan step 3: root links (d03, roots.csv in data/text), database (d04), Lisan tab in the app | `code/pipeline/d03_lisan_roots.py`, `d04_lisan_db.py` and their tests; `data/text/dictionaries/lisan-al-arab/`; `code/app/lib/src/lisan.dart` (new), `dictionary.dart`, `word.dart`, `code/app/test/lisan_test.dart`; `code/docs/arabic-dictionary-sources.md`; later briefly `app_bundle.py` and the phone |
