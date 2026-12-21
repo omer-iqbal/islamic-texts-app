@@ -1,3 +1,5 @@
+import 'pinch.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -39,33 +41,35 @@ class _WordScreenState extends State<WordScreen> {
   @override
   Widget build(BuildContext context) {
     final keys = widget.wordKeys;
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(
-          // a hadith word's key (bukhari:1#48) means little to a reader: the hadith is one
-          // screen back, so the title gives the word's place in it
-          isHadithWord(keys[_current])
-              ? 'Word ${_current + 1} / ${keys.length}'
-              : '${keys[_current]}   ${_current + 1} / ${keys.length}',
-          textDirection: TextDirection.ltr,
+    return PinchTextSize(
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: Text(
+            // a hadith word's key (bukhari:1#48) means little to a reader: the hadith is one
+            // screen back, so the title gives the word's place in it
+            isHadithWord(keys[_current])
+                ? 'Word ${_current + 1} / ${keys.length}'
+                : '${keys[_current]}   ${_current + 1} / ${keys.length}',
+            textDirection: TextDirection.ltr,
+          ),
+          actions: [
+            UnfamiliarButton(key: ValueKey('unfamiliar_${keys[_current]}'), wordKey: keys[_current]),
+            textSizeAction(context),
+            ...closeAction(context),
+          ],
         ),
-        actions: [
-          UnfamiliarButton(key: ValueKey('unfamiliar_${keys[_current]}'), wordKey: keys[_current]),
-          textSizeAction(context),
-          ...closeAction(context),
-        ],
-      ),
-      body: PageView.builder(
-        key: const ValueKey('words'),
-        controller: _controller,
-        itemCount: keys.length,
-        onPageChanged: (i) => setState(() => _current = i),
-        itemBuilder: (context, i) => _WordBody(
-          key: ValueKey('word_${keys[i]}'),
-          content: widget.content,
-          wordKey: keys[i],
-          tapped: i == widget.index ? widget.tapped : null,
+        body: PageView.builder(
+          key: const ValueKey('words'),
+          controller: _controller,
+          itemCount: keys.length,
+          onPageChanged: (i) => setState(() => _current = i),
+          itemBuilder: (context, i) => _WordBody(
+            key: ValueKey('word_${keys[i]}'),
+            content: widget.content,
+            wordKey: keys[i],
+            tapped: i == widget.index ? widget.tapped : null,
+          ),
         ),
       ),
     );

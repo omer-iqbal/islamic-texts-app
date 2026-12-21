@@ -1,3 +1,5 @@
+import 'pinch.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -127,28 +129,30 @@ class _HadithScreenState extends State<HadithScreen> {
   Widget build(BuildContext context) {
     final keys = widget.keys;
     final number = _numbers[keys[_current]] ?? '';
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(
-          '${widget.collection.nameEn.replaceFirst('Sahih ', '')} $number  \u00B7  ${_current + 1} / ${keys.length}',
-          textDirection: TextDirection.ltr,
+    return PinchTextSize(
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: Text(
+            '${widget.collection.nameEn.replaceFirst('Sahih ', '')} $number  \u00B7  ${_current + 1} / ${keys.length}',
+            textDirection: TextDirection.ltr,
+          ),
+          actions: [textSizeAction(context), ...closeAction(context)],
         ),
-        actions: [textSizeAction(context), ...closeAction(context)],
-      ),
-      body: PageView.builder(
-        key: const ValueKey('hadiths'),
-        controller: _controller,
-        itemCount: keys.length,
-        onPageChanged: (i) => setState(() => _current = i),
-        itemBuilder: (context, i) => _HadithBody(
-          key: ValueKey('hadith_${keys[i]}'),
-          content: widget.content,
-          name: widget.collection.nameEn.replaceFirst('Sahih ', ''),
-          hadithKey: keys[i],
-          onLoaded: (d) {
-            if (_numbers[d.key] != d.number && mounted) setState(() => _numbers[d.key] = d.number);
-          },
+        body: PageView.builder(
+          key: const ValueKey('hadiths'),
+          controller: _controller,
+          itemCount: keys.length,
+          onPageChanged: (i) => setState(() => _current = i),
+          itemBuilder: (context, i) => _HadithBody(
+            key: ValueKey('hadith_${keys[i]}'),
+            content: widget.content,
+            name: widget.collection.nameEn.replaceFirst('Sahih ', ''),
+            hadithKey: keys[i],
+            onLoaded: (d) {
+              if (_numbers[d.key] != d.number && mounted) setState(() => _numbers[d.key] = d.number);
+            },
+          ),
         ),
       ),
     );

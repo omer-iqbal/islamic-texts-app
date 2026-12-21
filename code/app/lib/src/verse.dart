@@ -1,3 +1,5 @@
+import 'pinch.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -85,17 +87,19 @@ class _VerseScreenState extends State<VerseScreen> {
   Widget build(BuildContext context) {
     final (surah, ayah) = _current;
     final s = widget.content.surahs[surah - 1];
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text('${s.nameLatin} $surah:$ayah', textDirection: TextDirection.ltr),
-        actions: [verseTranslationsAction(context, widget.content), textSizeAction(context), ...closeAction(context)],
-      ),
-      body: Column(
-        children: [
-          if (widget.band != null) widget.band!(context, surah, ayah),
-          Expanded(child: _pages()),
-        ],
+    return PinchTextSize(
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: Text('${s.nameLatin} $surah:$ayah', textDirection: TextDirection.ltr),
+          actions: [verseTranslationsAction(context, widget.content), textSizeAction(context), ...closeAction(context)],
+        ),
+        body: Column(
+          children: [
+            if (widget.band != null) widget.band!(context, surah, ayah),
+            Expanded(child: _pages()),
+          ],
+        ),
       ),
     );
   }

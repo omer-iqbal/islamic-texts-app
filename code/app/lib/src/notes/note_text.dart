@@ -1,3 +1,5 @@
+import '../pinch.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -151,7 +153,9 @@ Future<void> showNote(
       expand: false,
       initialChildSize: 0.5,
       maxChildSize: 0.92,
-      builder: (context, scroll) => _NoteSheet(number: number, note: note, at: '$surah:$ayah', scroll: scroll),
+      builder: (context, scroll) => PinchTextSize(
+        child: _NoteSheet(number: number, note: note, at: '$surah:$ayah', scroll: scroll),
+      ),
     ),
   );
 }

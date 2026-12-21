@@ -1,3 +1,5 @@
+import 'pinch.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -63,37 +65,39 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     return DefaultTabController(
       length: DictionaryTab.values.length,
       initialIndex: widget.tab.index,
-      child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          title: Row(
-            children: [
-              const Text('Dictionary', textDirection: TextDirection.ltr),
-              const Spacer(),
-              Text(widget.rootAr, style: const TextStyle(fontFamily: 'Hafs', fontSize: 22)),
-            ],
-          ),
-          actions: closeAction(context),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(kTextTabBarHeight),
-            child: ltr(
-              const TabBar(
-                tabs: [
-                  Tab(key: ValueKey('tab_lane'), text: 'Lane'),
-                  Tab(key: ValueKey('tab_salmone'), text: 'Salmone'),
-                  Tab(key: ValueKey('tab_lisan'), text: 'Lis\u0101n'),
-                ],
+      child: PinchTextSize(
+        child: Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            title: Row(
+              children: [
+                const Text('Dictionary', textDirection: TextDirection.ltr),
+                const Spacer(),
+                Text(widget.rootAr, style: const TextStyle(fontFamily: 'Hafs', fontSize: 22)),
+              ],
+            ),
+            actions: closeAction(context),
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(kTextTabBarHeight),
+              child: ltr(
+                const TabBar(
+                  tabs: [
+                    Tab(key: ValueKey('tab_lane'), text: 'Lane'),
+                    Tab(key: ValueKey('tab_salmone'), text: 'Salmone'),
+                    Tab(key: ValueKey('tab_lisan'), text: 'Lis\u0101n'),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        body: ltr(
-          TabBarView(
-            children: [
-              page(_lane(context)),
-              page(SalmoneView(entries: _salmone, marked: widget.markedSalmone)),
-              page(LisanView(entries: _lisan)),
-            ],
+          body: ltr(
+            TabBarView(
+              children: [
+                page(_lane(context)),
+                page(SalmoneView(entries: _salmone, marked: widget.markedSalmone)),
+                page(LisanView(entries: _lisan)),
+              ],
+            ),
           ),
         ),
       ),

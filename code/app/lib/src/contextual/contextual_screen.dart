@@ -1,3 +1,5 @@
+import '../pinch.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -191,55 +193,57 @@ class _ContextualScreenState extends State<ContextualScreen> {
   @override
   Widget build(BuildContext context) {
     final units = widget.division.units;
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        titleSpacing: 16,
-        title: ValueListenableBuilder<DivisionUnit>(
-          valueListenable: _unit,
-          builder: (context, u, _) => Text(
-            unitTitle(u, widget.source.surahs),
-            key: const ValueKey('cx_title'),
-            textDirection: TextDirection.ltr,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium,
+    return PinchTextSize(
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          titleSpacing: 16,
+          title: ValueListenableBuilder<DivisionUnit>(
+            valueListenable: _unit,
+            builder: (context, u, _) => Text(
+              unitTitle(u, widget.source.surahs),
+              key: const ValueKey('cx_title'),
+              textDirection: TextDirection.ltr,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
+          actions: [
+            if (widget.settings != null)
+              IconButton(
+                key: const ValueKey('cx_settings'),
+                icon: const Icon(Icons.settings_outlined),
+                tooltip: 'Settings',
+                onPressed: widget.settings,
+              ),
+            ...closeAction(context),
+          ],
         ),
-        actions: [
-          if (widget.settings != null)
-            IconButton(
-              key: const ValueKey('cx_settings'),
-              icon: const Icon(Icons.settings_outlined),
-              tooltip: 'Settings',
-              onPressed: widget.settings,
-            ),
-          ...closeAction(context),
-        ],
-      ),
-      bottomNavigationBar: widget.bar == null
-          ? null
-          : ValueListenableBuilder<DivisionUnit>(
-              valueListenable: _unit,
-              builder: (context, u, _) => widget.bar!(context, u),
-            ),
-      body: PageView.builder(
-        key: const ValueKey('cx_units'),
-        controller: _controller,
-        itemCount: units.length,
-        onPageChanged: (i) {
-          _unit.value = units[i];
-          widget.onUnit?.call(units[i]);
-        },
-        itemBuilder: (context, i) => _UnitPage(
-          key: ValueKey('cx_unit_${units[i].key}'),
-          source: widget.source,
-          unit: units[i],
-          marked: _marked,
-          translations: _translations,
-          ids: widget.translations,
-          edition: widget.edition ?? Settings.of(context).mushaf,
-          onTap: _openVerse,
-          onGo: _go,
+        bottomNavigationBar: widget.bar == null
+            ? null
+            : ValueListenableBuilder<DivisionUnit>(
+                valueListenable: _unit,
+                builder: (context, u, _) => widget.bar!(context, u),
+              ),
+        body: PageView.builder(
+          key: const ValueKey('cx_units'),
+          controller: _controller,
+          itemCount: units.length,
+          onPageChanged: (i) {
+            _unit.value = units[i];
+            widget.onUnit?.call(units[i]);
+          },
+          itemBuilder: (context, i) => _UnitPage(
+            key: ValueKey('cx_unit_${units[i].key}'),
+            source: widget.source,
+            unit: units[i],
+            marked: _marked,
+            translations: _translations,
+            ids: widget.translations,
+            edition: widget.edition ?? Settings.of(context).mushaf,
+            onTap: _openVerse,
+            onGo: _go,
+          ),
         ),
       ),
     );

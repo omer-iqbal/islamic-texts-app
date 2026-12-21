@@ -4,6 +4,8 @@
 /// numbered 1, 2, 3 in order; a note whose marker was deleted goes.
 library;
 
+import '../pinch.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../settings.dart';
@@ -155,80 +157,82 @@ class _OwnEditorScreenState extends State<OwnEditorScreen> {
       },
       child: Directionality(
         textDirection: TextDirection.ltr,
-        child: Scaffold(
-          appBar: AppBar(title: Text(widget.title, overflow: TextOverflow.ellipsis)),
-          body: ListView(
-            key: const ValueKey('own_editor'),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [
-              TextField(
-                key: const ValueKey('own_editor_text'),
-                controller: _text,
-                maxLines: null,
-                minLines: 3,
-                keyboardType: TextInputType.multiline,
-                textDirection: direction,
-                style: style,
-                decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Your translation'),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  key: const ValueKey('own_add_note'),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add a note at the cursor'),
-                  onPressed: _addNote,
-                ),
-              ),
-              for (final (i, l) in labels.indexed) ...[
-                Text('Note ${i + 1}', style: Theme.of(context).textTheme.labelMedium),
-                const SizedBox(height: 4),
+        child: PinchTextSize(
+          child: Scaffold(
+            appBar: AppBar(title: Text(widget.title, overflow: TextOverflow.ellipsis)),
+            body: ListView(
+              key: const ValueKey('own_editor'),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              children: [
                 TextField(
-                  key: ValueKey('own_editor_note_${i + 1}'),
-                  controller: _notes[l],
+                  key: const ValueKey('own_editor_text'),
+                  controller: _text,
                   maxLines: null,
+                  minLines: 3,
                   keyboardType: TextInputType.multiline,
                   textDirection: direction,
                   style: style,
-                  decoration: const InputDecoration(border: OutlineInputBorder()),
-                  onChanged: (_) => _changed(),
+                  decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Your translation'),
                 ),
-                const SizedBox(height: 12),
-              ],
-              const SizedBox(height: 8),
-              SegmentedButton<String>(
-                key: const ValueKey('own_status'),
-                showSelectedIcon: false,
-                segments: [
-                  for (final MapEntry(key: k, value: name) in ownStatuses.entries)
-                    ButtonSegment(
-                      value: k,
-                      label: Text(name, key: ValueKey('own_status_$k')),
-                    ),
-                ],
-                selected: {_status},
-                onSelectionChanged: (s) {
-                  _status = s.first;
-                  _changed();
-                },
-              ),
-              if (_problem != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    _problem!,
-                    key: const ValueKey('own_editor_problem'),
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const ValueKey('own_add_note'),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Add a note at the cursor'),
+                    onPressed: _addNote,
                   ),
                 ),
-              const SizedBox(height: 16),
-              FilledButton(key: const ValueKey('own_editor_save'), onPressed: _save, child: const Text('Save')),
-              const SizedBox(height: 8),
-              Text(
-                'Empty, saved, it deletes your translation. A note goes with its marker.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
+                for (final (i, l) in labels.indexed) ...[
+                  Text('Note ${i + 1}', style: Theme.of(context).textTheme.labelMedium),
+                  const SizedBox(height: 4),
+                  TextField(
+                    key: ValueKey('own_editor_note_${i + 1}'),
+                    controller: _notes[l],
+                    maxLines: null,
+                    keyboardType: TextInputType.multiline,
+                    textDirection: direction,
+                    style: style,
+                    decoration: const InputDecoration(border: OutlineInputBorder()),
+                    onChanged: (_) => _changed(),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                const SizedBox(height: 8),
+                SegmentedButton<String>(
+                  key: const ValueKey('own_status'),
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final MapEntry(key: k, value: name) in ownStatuses.entries)
+                      ButtonSegment(
+                        value: k,
+                        label: Text(name, key: ValueKey('own_status_$k')),
+                      ),
+                  ],
+                  selected: {_status},
+                  onSelectionChanged: (s) {
+                    _status = s.first;
+                    _changed();
+                  },
+                ),
+                if (_problem != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      _problem!,
+                      key: const ValueKey('own_editor_problem'),
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                FilledButton(key: const ValueKey('own_editor_save'), onPressed: _save, child: const Text('Save')),
+                const SizedBox(height: 8),
+                Text(
+                  'Empty, saved, it deletes your translation. A note goes with its marker.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
           ),
         ),
       ),
