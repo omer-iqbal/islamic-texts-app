@@ -10,4 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-21 | Lisan step 3: root links (d03, roots.csv in data/text), database (d04), Lisan tab in the app | `code/pipeline/d03_lisan_roots.py`, `d04_lisan_db.py` and their tests; `data/text/dictionaries/lisan-al-arab/`; `code/app/lib/src/lisan.dart` (new), `dictionary.dart`, `word.dart`, `code/app/test/dictionary_test.dart`; phone; `code/docs/arabic-dictionary-sources.md`; later briefly `app_bundle.py` and the phone |
+| 2026-12-21 | App UI run: Lisan tab, tafsir on the Verse screen, commentary on the Hadith screen, ui-list items (pencil, pinch), translation order in Settings | `code/app/lib/src/` (lisan, dictionary, word, verse, hadith, edits/own, settings, new tafsir/commentary files), `code/app/test/`, `code/docs/ui-list.md`, `code/docs/arabic-dictionary-sources.md`; phone; shared files (`content.dart`, `settings.dart`, `pubspec.yaml`, `app_bundle.py`) only while editing them |
