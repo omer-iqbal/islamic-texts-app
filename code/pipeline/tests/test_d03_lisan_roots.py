@@ -18,7 +18,7 @@ sys.path.insert(0, str(PIPELINE))
 import d03_lisan_roots as d  # noqa: E402
 
 # Letters (escapes only: no Arabic in code): jim, zay, ra, dal, ayn, alif
-J, Z, R, D, E, A = "ج", "ز", "ر", "د", "ع", "ا"
+J, Z, R, D, E, A = "\u062C", "\u0632", "\u0631", "\u062F", "\u0639", "\u0627"
 
 
 class Keys(unittest.TestCase):
