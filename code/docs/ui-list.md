@@ -21,7 +21,13 @@ what "done" looks like. Rough notes are fine.
 
 ## To do
 
+(Nothing yet.)
+
+## Done
+
 ### Pencil icon on the "My translation" buttons
+
+**Done 2026-12-21** (52e9177): the button is laid out left to right on both screens.
 
 - **Where:** the "My translation: English" and "My translation: Urdu"
   buttons at the bottom of the Verse screen and the Hadith screen
@@ -33,6 +39,12 @@ what "done" looks like. Rough notes are fine.
   screens.
 
 ### Pinch to change the text size
+
+**Done 2026-12-21** (ae9adc8): `PinchTextSize` (`pinch.dart`) on the Verse, Word, Hadith,
+dictionary, Contextual, tafsir and commentary screens, the note sheet and the "My translation"
+editor. While two fingers are down, scrolling and swiping stop.
+The phone runs on 2026-12-21 passed (on-phone tests, install), but `adb` cannot pinch with
+two fingers: **the user checks** the pinch on the Verse and Hadith screens and the "Aa" sliders.
 
 - **Where:** every screen with text except the Mushaf page: Verse, Word,
   Hadith, notes and the "My translation" editor's preview, and any later
@@ -51,7 +63,3 @@ what "done" looks like. Rough notes are fine.
 - **Done when:** on the phone, pinching out and in on the Verse and Hadith
   screens makes the text bigger and smaller, the "Aa" sliders show the new
   sizes, and the Mushaf page still zooms.
-
-## Done
-
-(Nothing yet.)
