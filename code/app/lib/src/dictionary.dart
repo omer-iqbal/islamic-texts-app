@@ -23,12 +23,14 @@ class DictionaryScreen extends StatefulWidget {
     this.marked = const {},
     this.markedSalmone = const {},
     this.tab = DictionaryTab.lane,
+    this.lisanFocus,
   });
   final Content content;
   final String rootBw, rootAr;
   final Set<int> marked; // dict_segment ids
   final Set<int> markedSalmone; // salmone_segment ids
   final DictionaryTab tab; // shown first
+  final LisanFocus? lisanFocus; // the word the Lisan tab opens at or marks
 
   @override
   State<DictionaryScreen> createState() => _DictionaryScreenState();
@@ -95,7 +97,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               children: [
                 page(_lane(context)),
                 page(SalmoneView(entries: _salmone, marked: widget.markedSalmone)),
-                page(LisanView(entries: _lisan, onWord: lookupIn(widget.content))),
+                page(LisanView(entries: _lisan, onWord: lookupIn(widget.content), focus: widget.lisanFocus)),
               ],
             ),
           ),

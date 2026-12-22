@@ -95,6 +95,7 @@ class _WordBodyState extends State<_WordBody> {
   List<LanePassage>? _lane;
   List<SalmonePassage>? _salmone;
   Map<String, List<(String, String)>>? _lisan;
+  Map<String, LisanPlace> _lisanPlaces = const {};
 
   @override
   void initState() {
@@ -108,6 +109,9 @@ class _WordBodyState extends State<_WordBody> {
       });
       widget.content.lane().then((db) => lisanHeads(db, [for (final r in _roots(d)) r.$1])).then((e) {
         if (mounted) setState(() => _lisan = e);
+      });
+      widget.content.lane().then((db) => lisanPlaces(db, _lemmas(d).entries.map((e) => (e.key, e.value)))).then((p) {
+        if (mounted) setState(() => _lisanPlaces = p);
       });
       final sw = Stopwatch()..start();
       widget.content.wordPassages(widget.wordKey).then((p) {
@@ -242,6 +246,7 @@ class _WordBodyState extends State<_WordBody> {
                     const SizedBox(height: 12),
                     LisanWordSection(
                       entries: _lisan,
+                      places: _lisanPlaces,
                       roots: [for (final r in _roots(d)) (r.$1, r.$2)],
                       onFullEntry: (bw, ar) => _openDictionary(bw, ar, DictionaryTab.lisan),
                     ),
@@ -256,6 +261,14 @@ class _WordBodyState extends State<_WordBody> {
   static Iterable<(String, String, String, bool)> _roots(WordData d) =>
       d.roots.where((r) => r.$3 == 'QAC' || r.$3 == 'analyser');
 
+  /// The lemma of the word's stem for each root key.
+  static Map<String, String> _lemmas(WordData d) => {
+    for (final s in d.segments)
+      if (s.type == 'STEM' && s.rootBw != null && (s.lemmaAr ?? '').isNotEmpty) s.rootBw!: s.lemmaAr!,
+  };
+
+  /// The dictionary screen for a root, at [tab]; its Lisan tab opens where Lisan explains the word, or
+  /// marks where the word occurs.
   void _openDictionary(String rootBw, String rootAr, DictionaryTab tab) => Navigator.of(context).push(
     SlideFromRight(
       (_) => DictionaryScreen(
@@ -268,6 +281,7 @@ class _WordBodyState extends State<_WordBody> {
         },
         markedSalmone: {for (final p in _salmone ?? const <SalmonePassage>[]) p.id},
         tab: tab,
+        lisanFocus: LisanFocus(place: _lisanPlaces[rootBw], lemma: _data == null ? null : _lemmas(_data!)[rootBw]),
       ),
     ),
   );

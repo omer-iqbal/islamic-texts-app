@@ -75,7 +75,8 @@ Future<Database> dictionaryDb() async {
 }
 
 /// Lisan (d04): ktb on pages 1:3-4 with a note mark on each page, and ktb-2 on 2:9; dEw and dEy both
-/// linked to dEA. Made-up text.
+/// linked to dEA; Elm, whose word ('ilm) occurs three times after its heading, the last after many
+/// paragraphs. d05: Lisan explains the lemma L2 of ktb at FIVE in ktb-2. Made-up text.
 Future<void> lisanTables(Database db) async {
   await db.execute(
     'CREATE TABLE lisan_record (place TEXT PRIMARY KEY, seq INT, kind TEXT, root_bw TEXT, vol INT, page INT, '
@@ -83,6 +84,17 @@ Future<void> lisanTables(Database db) async {
   );
   await db.execute('CREATE TABLE lisan_note (place TEXT PRIMARY KEY, vol INT, page INT, text TEXT)');
   await db.execute('CREATE TABLE lisan_root_link (root_bw TEXT, rank INT, place TEXT, rule TEXT)');
+  await db.execute(
+    'CREATE TABLE lisan_word (root_bw TEXT, lemma_ar TEXT, place TEXT, occurrence INT, word TEXT, rule TEXT)',
+  );
+  await db.insert('lisan_word', {
+    'root_bw': 'ktb',
+    'lemma_ar': 'L2',
+    'place': 'ktb-2',
+    'occurrence': 1,
+    'word': 'FIVE',
+    'rule': 'head',
+  });
   for (final (place, seq, vol, page, last, copies, text) in [
     (
       'ktb',
@@ -95,6 +107,7 @@ Future<void> lisanTables(Database db) async {
     ),
     ('ktb-2', 2, 2, 9, 9, 'jk;shamela4', 'THREE\n~~FOUR ms12\n# FIVE\n'),
     ('dEA', 3, 14, 20, 20, 'shamela4', 'SIX\n'),
+    ('Elm', 4, 3, 1, 2, 'shamela4', elmText),
   ]) {
     await db.insert('lisan_record', {
       'place': place,
@@ -115,10 +128,22 @@ Future<void> lisanTables(Database db) async {
   ]) {
     await db.insert('lisan_note', {'place': place, 'vol': 1, 'page': 3, 'text': text});
   }
-  for (final (root, rank, place) in [('ktb', 1, 'ktb'), ('ktb', 2, 'ktb-2'), ('dEw', 1, 'dEA'), ('dEy', 1, 'dEA')]) {
+  for (final (root, rank, place) in [
+    ('ktb', 1, 'ktb'),
+    ('ktb', 2, 'ktb-2'),
+    ('dEw', 1, 'dEA'),
+    ('dEy', 1, 'dEA'),
+    ('Elm', 1, 'Elm'),
+  ]) {
     await db.insert('lisan_root_link', {'root_bw': root, 'rank': rank, 'place': place, 'rule': 'exact'});
   }
 }
+
+const ilm = '\u0639\u0644\u0645'; // 'ilm, bare
+// The heading, then wa-l-'ilm, 'ilm, sixty other paragraphs, and bi-l-'ilm.
+final elmText =
+    '$ilm: A\n\u0648\u0627\u0644$ilm: B $ilm C\n${[for (var i = 0; i < 60; i++) 'FILLER $i\n'].join()}'
+    'END \u0628\u0627\u0644$ilm\n';
 
 /// Only what the word and dictionary screens ask of Content.
 class FakeContent implements Content {
@@ -348,6 +373,69 @@ void main() {
     expect(find.textContaining('ms12', findRichText: true), findsNothing);
   });
 
+  test('Lisan: the place where it explains a word, or every occurrence of the word', () async {
+    final e = await lisanEntries(db, 'Elm');
+    final all = lisanMarks(e, const LisanFocus(lemma: '\u0639\u0650\u0644\u0652\u0645'));
+    expect([for (final m in all) (m.paragraph, m.end - m.start)], [(1, 6), (1, 3), (62, 6)]);
+    final k = await lisanEntries(db, 'ktb');
+    final place = (await lisanPlaces(db, [('ktb', 'L2'), ('ktb', 'L1')]))['ktb']!;
+    expect((place.place, place.occurrence, place.word), ('ktb-2', 1, 'FIVE'));
+    expect([for (final m in lisanMarks(k, LisanFocus(place: place))) (m.entry, m.paragraph, m.start)], [(1, 1, 0)]);
+    expect(lisanMarks(k, const LisanFocus(place: LisanPlace('ktb-2', 2, 'FIVE'))), isEmpty);
+    expect(await lisanPlaces(db, [('ktb', 'L1')]), isEmpty);
+    // the Quran's spellings of hamza, as the dictionaries write them
+    expect(usualSpelling('\u0642\u0631\u0621\u0627\u0646'), '\u0642\u0631\u0622\u0646');
+    expect(lisanTokenIs('\u0641\u0628\u0627\u0644$ilm', {ilm}), isTrue);
+    expect(lisanTokenIs('\u0645$ilm', {ilm}), isFalse);
+    final span = lisanSpan('ab <page n="1:4"/>cd', const TextStyle(), const Color(0xFF000000), marks: [(18, 20)]);
+    expect(span.toPlainText(), 'ab  \u20391:4\u203A cd');
+  });
+
+  Future<void> pumpLisan(WidgetTester tester, String root, LisanFocus focus) => pump(
+    tester,
+    DictionaryScreen(
+      content: FakeContent(db, 'QAC'),
+      rootBw: root,
+      rootAr: 'R',
+      tab: DictionaryTab.lisan,
+      lisanFocus: focus,
+    ),
+  );
+  bool onScreen(WidgetTester tester, Finder f) {
+    final r = tester.getRect(f);
+    return r.top >= 0 && r.bottom <= tester.view.physicalSize.height / tester.view.devicePixelRatio;
+  }
+
+  testWidgets("Lisan marks each occurrence of the word, and goes from one to the next", (tester) async {
+    await pumpLisan(tester, 'Elm', const LisanFocus(lemma: ilm));
+    final label = find.byKey(const ValueKey('lisan_bar_label'));
+    expect(tester.widget<Text>(label).data, 'The word 1 of 3 in Lis\u0101n');
+    final last = find.textContaining('END', findRichText: true);
+    expect(onScreen(tester, last), isFalse); // sixty paragraphs further down
+    await tester.tap(find.byKey(const ValueKey('lisan_previous')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(label).data, 'The word 3 of 3 in Lis\u0101n');
+    expect(onScreen(tester, last), isTrue);
+    await tester.tap(find.byKey(const ValueKey('lisan_next')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(label).data, 'The word 1 of 3 in Lis\u0101n');
+  });
+
+  testWidgets('Lisan opens at the place where it explains the word', (tester) async {
+    await pumpLisan(tester, 'ktb', const LisanFocus(place: LisanPlace('ktb-2', 1, 'FIVE'), lemma: 'L2'));
+    expect(find.text('Lis\u0101n explains the word here'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lisan_next')), findsNothing);
+    expect(onScreen(tester, find.textContaining('FIVE', findRichText: true)), isTrue);
+  });
+
+  testWidgets('without a focus, no bar', (tester) async {
+    await pump(
+      tester,
+      DictionaryScreen(content: FakeContent(db, 'QAC'), rootBw: 'Elm', rootAr: 'R', tab: DictionaryTab.lisan),
+    );
+    expect(find.byKey(const ValueKey('lisan_bar')), findsNothing);
+  });
+
   testWidgets('a root Lisan does not have', (tester) async {
     await pump(
       tester,
@@ -370,5 +458,22 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('lisan_entry_ktb')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lisan_bar')), findsNothing); // the word L1 does not occur
+  });
+
+  testWidgets('the word screen says where Lisan explains the word, and opens there', (tester) async {
+    await pumpWord(tester, stem('L2'));
+    final button = find.byKey(const ValueKey('lisan_ktb'));
+    await tester.scrollUntilVisible(
+      button,
+      200,
+      scrollable: find.descendant(of: find.byKey(const ValueKey('word')), matching: find.byType(Scrollable)).first,
+    );
+    expect(find.textContaining('explains this word in the entry on 2:9'), findsOneWidget);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Lis\u0101n explains the word here'), findsOneWidget);
   });
 }
