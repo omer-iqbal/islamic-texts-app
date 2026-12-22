@@ -1,5 +1,9 @@
 # The reviewed text, and the user's own hadith translations: plan (2026-12-16)
 
+**Extended 2026-12-23:** every text is corrected in the app and kept in `data/text/` with its own
+corrections list, so that corrections can be sent back to the source projects: see
+`text-corrections.md`.
+
 **Built (phase 1, 2026-12-17/18):**
 
 - `data/text/` for the 21 Quran translations and their notes (plain format, 2,394 surah files,

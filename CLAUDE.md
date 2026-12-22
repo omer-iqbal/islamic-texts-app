@@ -60,14 +60,19 @@ translations, notes, commentaries and dictionaries.
 - **Clean up only when showing it.** If something should not be seen, the app
   hides it. The stored text stays complete.
 - **A likely misprint is listed for the user,** never fixed.
-- **Corrections are listed** in `data/text/corrections.csv`; any other
-  difference from the import stops `14_text.py`.
+- **Corrections are made in the app,** for every text, as for the Quran
+  translations (the user, 2026-12-23). No session corrects a text by hand.
+  `apply_edits.py` lists each correction in its text's corrections list (the
+  translations' list is `data/text/corrections.csv`). Any other difference from
+  the import stops that text's check. The lists let corrections be sent back to
+  the source projects: see `code/docs/text-corrections.md`.
 - **Prove it:** an import script checks that its stored text equals the source's,
   apart from approved changes, and stops if it does not.
 
 **Rebuilt from `data/text/` alone** (the user, 2026-12-21). This covers Quran commentaries (tafsir),
-hadith commentaries and dictionaries. It does not cover the Quran, the hadith or their
-translations: the user deals with those separately. For any new type of text, ask the user first.
+hadith commentaries and dictionaries, and since 2026-12-23 the hadith and their translations. It
+does not cover the Quran's Arabic text or the Quran translations: the user deals with those
+separately. For any new type of text, ask the user first.
 
 - Links and markup are added in files in `data/text/`, version-controlled, never by changing the
   text.
