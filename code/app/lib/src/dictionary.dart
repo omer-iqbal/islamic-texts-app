@@ -4,6 +4,7 @@ import 'app.dart';
 import 'content.dart';
 import 'lane_html.dart';
 import 'lisan.dart';
+import 'lookup.dart';
 import 'pinch.dart';
 import 'salmone.dart';
 import 'settings.dart';
@@ -94,7 +95,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               children: [
                 page(_lane(context)),
                 page(SalmoneView(entries: _salmone, marked: widget.markedSalmone)),
-                page(LisanView(entries: _lisan)),
+                page(LisanView(entries: _lisan, onWord: lookupIn(widget.content))),
               ],
             ),
           ),

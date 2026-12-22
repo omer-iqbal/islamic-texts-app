@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'lookup.dart';
 import 'pinch.dart';
 import 'settings.dart';
 import 'shamela_text.dart';
@@ -146,9 +147,10 @@ Future<List<(String, String)>> tafsirMargins(Database db, TafsirPassage p) async
 
 /// The Tafsir section of the Verse screen: one row per work.
 class TafsirSection extends StatefulWidget {
-  const TafsirSection({super.key, required this.db, required this.surah, required this.ayah});
+  const TafsirSection({super.key, required this.db, required this.surah, required this.ayah, this.onWord});
   final Future<Database?> db;
   final int surah, ayah;
+  final WordLookup? onWord; // a word tapped or selected in a passage
 
   @override
   State<TafsirSection> createState() => _TafsirSectionState();
@@ -211,7 +213,7 @@ class _TafsirSectionState extends State<TafsirSection> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => TafsirScreen(db: db, edition: e, passage: p),
+                    builder: (_) => TafsirScreen(db: db, edition: e, passage: p, onWord: widget.onWord),
                   ),
                 ),
               ),
@@ -224,10 +226,11 @@ class _TafsirSectionState extends State<TafsirSection> {
 
 /// One passage of one work, with the previous and next passage a tap away.
 class TafsirScreen extends StatefulWidget {
-  const TafsirScreen({super.key, required this.db, required this.edition, required this.passage});
+  const TafsirScreen({super.key, required this.db, required this.edition, required this.passage, this.onWord});
   final Database db;
   final TafsirEdition edition;
   final TafsirPassage passage;
+  final WordLookup? onWord;
 
   @override
   State<TafsirScreen> createState() => _TafsirScreenState();
@@ -286,121 +289,136 @@ class _TafsirScreenState extends State<TafsirScreen> {
     return PinchTextSize(
       child: Scaffold(
         appBar: AppBar(title: Text(e.author, textDirection: TextDirection.ltr)),
-        body: CustomScrollView(
-          key: const ValueKey('tafsir_text'),
-          controller: _scroll,
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              sliver: SliverList.list(
-                children: [
-                  Text(e.title, textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.titleSmall),
-                  Text(
-                    [p.ayahs, p.pages].where((s) => s.isNotEmpty).join(' \u00B7 '),
-                    key: const ValueKey('tafsir_place'),
-                    textDirection: TextDirection.ltr,
-                    style: small,
-                  ),
-                  if (p.nearby)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        'This work has no passage for this ayah; this is the nearest one in its surah.',
-                        textDirection: TextDirection.ltr,
-                        style: small?.copyWith(fontStyle: FontStyle.italic),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            // The editors' footnotes were not imported (edition.json, left_out): their markers lead nowhere.
-            ShamelaParagraphs(paragraphs: shamelaParagraphs(p.text), style: text, accent: pal.accent, markers: false),
-            if (_margins.isNotEmpty) ...[
+        body: LookupArea(
+          onWord: widget.onWord,
+          child: CustomScrollView(
+            key: const ValueKey('tafsir_text'),
+            controller: _scroll,
+            slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                sliver: SliverToBoxAdapter(
-                  child: Text(
-                    'In the margin of these pages: al-Intisaf (Ibn al-Munayyir), al-Kafi al-Shaf (Ibn Hajar) '
-                    "and al-Marzuqi's notes",
-                    key: const ValueKey('tafsir_margins'),
-                    textDirection: TextDirection.ltr,
-                    style: label,
-                  ),
-                ),
-              ),
-              for (final (page, m) in _margins) ...[
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
-                  sliver: SliverToBoxAdapter(
-                    child: Text(
-                      'vol. ${_volPage(page).$1}, p. ${_volPage(page).$2}',
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                sliver: SliverList.list(
+                  children: [
+                    Text(e.title, textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.titleSmall),
+                    Text(
+                      [p.ayahs, p.pages].where((s) => s.isNotEmpty).join(' \u00B7 '),
+                      key: const ValueKey('tafsir_place'),
                       textDirection: TextDirection.ltr,
                       style: small,
                     ),
-                  ),
-                ),
-                ShamelaParagraphs(paragraphs: shamelaParagraphs(m), style: note, accent: pal.accent, markers: false),
-              ],
-            ],
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              sliver: SliverToBoxAdapter(
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: _before == null
-                              ? null
-                              : TextButton.icon(
-                                  key: const ValueKey('tafsir_before'),
-                                  onPressed: () => _go(_before!),
-                                  icon: const Icon(Icons.chevron_left),
-                                  label: Text(_before!.ayahs, textDirection: TextDirection.ltr, maxLines: 2),
-                                ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: _after == null
-                              ? null
-                              : TextButton.icon(
-                                  key: const ValueKey('tafsir_after'),
-                                  onPressed: () => _go(_after!),
-                                  iconAlignment: IconAlignment.end,
-                                  icon: const Icon(Icons.chevron_right),
-                                  label: Text(_after!.ayahs, textDirection: TextDirection.ltr, maxLines: 2),
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-              sliver: SliverToBoxAdapter(
-                child: ExpansionTile(
-                  key: const ValueKey('tafsir_about'),
-                  tilePadding: EdgeInsets.zero,
-                  title: Text('About this text', textDirection: TextDirection.ltr, style: label),
-                  children: [
-                    Text('${e.author} (d. ${e.died})', textDirection: TextDirection.ltr, style: small),
-                    Text(e.print, textDirection: TextDirection.ltr, style: small),
-                    for (final a in e.about)
+                    if (p.nearby)
                       Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(a, textDirection: TextDirection.ltr, style: small),
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          'This work has no passage for this ayah; this is the nearest one in its surah.',
+                          textDirection: TextDirection.ltr,
+                          style: small?.copyWith(fontStyle: FontStyle.italic),
+                        ),
                       ),
                   ],
                 ),
               ),
-            ),
-          ],
+              // The editors' footnotes were not imported (edition.json, left_out): their markers lead nowhere.
+              ShamelaParagraphs(
+                paragraphs: shamelaParagraphs(p.text),
+                style: text,
+                accent: pal.accent,
+                markers: false,
+                onWord: widget.onWord,
+              ),
+              if (_margins.isNotEmpty) ...[
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  sliver: SliverToBoxAdapter(
+                    child: Text(
+                      'In the margin of these pages: al-Intisaf (Ibn al-Munayyir), al-Kafi al-Shaf (Ibn Hajar) '
+                      "and al-Marzuqi's notes",
+                      key: const ValueKey('tafsir_margins'),
+                      textDirection: TextDirection.ltr,
+                      style: label,
+                    ),
+                  ),
+                ),
+                for (final (page, m) in _margins) ...[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+                    sliver: SliverToBoxAdapter(
+                      child: Text(
+                        'vol. ${_volPage(page).$1}, p. ${_volPage(page).$2}',
+                        textDirection: TextDirection.ltr,
+                        style: small,
+                      ),
+                    ),
+                  ),
+                  ShamelaParagraphs(
+                    paragraphs: shamelaParagraphs(m),
+                    style: note,
+                    accent: pal.accent,
+                    markers: false,
+                    onWord: widget.onWord,
+                  ),
+                ],
+              ],
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                sliver: SliverToBoxAdapter(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _before == null
+                                ? null
+                                : TextButton.icon(
+                                    key: const ValueKey('tafsir_before'),
+                                    onPressed: () => _go(_before!),
+                                    icon: const Icon(Icons.chevron_left),
+                                    label: Text(_before!.ayahs, textDirection: TextDirection.ltr, maxLines: 2),
+                                  ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: _after == null
+                                ? null
+                                : TextButton.icon(
+                                    key: const ValueKey('tafsir_after'),
+                                    onPressed: () => _go(_after!),
+                                    iconAlignment: IconAlignment.end,
+                                    icon: const Icon(Icons.chevron_right),
+                                    label: Text(_after!.ayahs, textDirection: TextDirection.ltr, maxLines: 2),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                sliver: SliverToBoxAdapter(
+                  child: ExpansionTile(
+                    key: const ValueKey('tafsir_about'),
+                    tilePadding: EdgeInsets.zero,
+                    title: Text('About this text', textDirection: TextDirection.ltr, style: label),
+                    children: [
+                      Text('${e.author} (d. ${e.died})', textDirection: TextDirection.ltr, style: small),
+                      Text(e.print, textDirection: TextDirection.ltr, style: small),
+                      for (final a in e.about)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(a, textDirection: TextDirection.ltr, style: small),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

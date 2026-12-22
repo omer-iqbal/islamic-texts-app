@@ -5,6 +5,7 @@ import 'commentary.dart';
 import 'content.dart';
 import 'edits/own.dart';
 import 'hadith_index.dart';
+import 'lookup.dart';
 import 'pinch.dart';
 import 'settings.dart';
 import 'word.dart';
@@ -303,6 +304,7 @@ class _HadithBodyState extends State<_HadithBody> {
                 hadith: widget.content.hadith(),
                 hadithKey: d.key,
                 firstInChapter: d.firstInChapter,
+                onWord: lookupIn(widget.content),
               ),
               OwnSection(
                 key: ValueKey('own_${d.key}'),

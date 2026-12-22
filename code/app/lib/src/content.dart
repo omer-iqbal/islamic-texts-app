@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'lookup.dart';
 import 'mushaf_choice/edition.dart';
 import 'notes/editions.dart';
 import 'perf.dart';
@@ -472,6 +473,10 @@ class Content {
 
   /// A Quran word in the Madinah (KFGQPC Hafs) text, with its analysis; or a hadith token.
   Future<WordData> word(String key) async {
+    if (isLookupWord(key)) {
+      final (analysis, text) = splitLookupKey(key);
+      return _analysisWord(key, text, analysis);
+    }
     if (isHadithWord(key)) return _hadithWord(key);
     final id = await wordId(key);
     final w = (await db.rawQuery("SELECT text FROM mushaf_word WHERE mushaf_id = 'madinah' AND word_id = ?", [
@@ -525,11 +530,16 @@ class Content {
   /// when the same vowelled form is in the Quran, else machine analysed.
   Future<WordData> _hadithWord(String key) async {
     final w = await _hadithToken(key);
+    return _analysisWord(key, w?.text ?? '', w?.analysis);
+  }
+
+  /// A word read by one of hadith.sqlite's analyses: a hadith token's, or a looked-up word's (lookup.dart).
+  Future<WordData> _analysisWord(String key, String text, int? analysis) async {
     final h = (await hadith())!;
     final labels = await _qacLabels();
-    final a = w?.analysis == null
+    final a = analysis == null
         ? const <Map<String, Object?>>[]
-        : await h.rawQuery('SELECT source, segments FROM hadith_analysis WHERE id = ?', [w!.analysis]);
+        : await h.rawQuery('SELECT source, segments FROM hadith_analysis WHERE id = ?', [analysis]);
     final source = a.isEmpty ? null : a.first['source'] as String;
     final rows = [
       if (a.isNotEmpty)
@@ -564,8 +574,8 @@ class Content {
             true,
           ),
     ];
-    final note = hadithSourceNote(source);
-    return WordData(key, w?.text ?? '', segments, roots, note: note);
+    final note = isLookupWord(key) ? '$lookupNote ${hadithSourceNote(source)}' : hadithSourceNote(source);
+    return WordData(key, text, segments, roots, note: note);
   }
 
   /// What the word page says about where a hadith token's analysis comes from (h02's sources).
@@ -819,19 +829,23 @@ class Content {
     final lane = await this.lane();
     if (lane == null) return [];
     const cols = 's.id, e.root_ar, s.page, s.body_html FROM dict_segment s JOIN dict_entry e ON e.id = s.entry_id';
-    final hadithWord = isHadithWord(wordKey) ? await _hadithToken(wordKey) : null;
-    final main = !isHadithWord(wordKey)
+    final analysis = isLookupWord(wordKey)
+        ? splitLookupKey(wordKey).$1
+        : isHadithWord(wordKey)
+        ? (await _hadithToken(wordKey))?.analysis
+        : null;
+    final main = !isHadithWord(wordKey) && !isLookupWord(wordKey)
         ? await lane.rawQuery(
             'SELECT w.rule, $cols JOIN lane_word_link w ON w.segment_id = s.id '
             'WHERE w.word_id = ? ORDER BY w.segment_no, w.rank',
             [await wordId(wordKey)],
           )
-        : hadithWord?.analysis == null
+        : analysis == null
         ? const <Map<String, Object?>>[]
         : await lane.rawQuery(
             'SELECT w.rule, $cols JOIN hadith_analysis_link w ON w.segment_id = s.id '
             'WHERE w.analysis_id = ? ORDER BY w.segment_no, w.rank',
-            [hadithWord!.analysis],
+            [analysis],
           );
     final seen = {for (final r in main) r['id'] as int};
     final out = <LanePassage>[];

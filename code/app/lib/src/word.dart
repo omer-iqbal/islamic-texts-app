@@ -4,6 +4,7 @@ import 'app.dart';
 import 'content.dart';
 import 'dictionary.dart';
 import 'lane_html.dart';
+import 'lookup.dart';
 import 'perf.dart';
 import 'lisan.dart';
 import 'pinch.dart';
@@ -47,13 +48,17 @@ class _WordScreenState extends State<WordScreen> {
           title: Text(
             // a hadith word's key (bukhari:1#48) means little to a reader: the hadith is one
             // screen back, so the title gives the word's place in it
-            isHadithWord(keys[_current])
+            isLookupWord(keys[_current])
+                ? (keys.length == 1 ? 'Looked up' : 'Reading ${_current + 1} / ${keys.length}')
+                : isHadithWord(keys[_current])
                 ? 'Word ${_current + 1} / ${keys.length}'
                 : '${keys[_current]}   ${_current + 1} / ${keys.length}',
             textDirection: TextDirection.ltr,
           ),
           actions: [
-            UnfamiliarButton(key: ValueKey('unfamiliar_${keys[_current]}'), wordKey: keys[_current]),
+            // a looked-up word has no place in a text to list it by
+            if (!isLookupWord(keys[_current]))
+              UnfamiliarButton(key: ValueKey('unfamiliar_${keys[_current]}'), wordKey: keys[_current]),
             textSizeAction(context),
             ...closeAction(context),
           ],

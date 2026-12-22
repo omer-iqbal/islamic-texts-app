@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'hadith.dart' show hafsSpan;
+import 'lookup.dart';
 import 'salmone.dart' show FullEntryButton;
 import 'settings.dart';
 
@@ -172,10 +173,11 @@ TextSpan lisanSpan(String paragraph, TextStyle style, Color accent, {bool first 
 }
 
 /// Lisan's entries for one root, a tab of the dictionary screen: each entry's text, right to left,
-/// then the editors' notes it refers to.
+/// then the editors' notes it refers to. A word tapped or selected goes to [onWord].
 class LisanView extends StatelessWidget {
-  const LisanView({super.key, required this.entries});
+  const LisanView({super.key, required this.entries, this.onWord});
   final List<LisanEntry>? entries; // null: loading
+  final WordLookup? onWord;
 
   @override
   Widget build(BuildContext context) {
@@ -189,72 +191,75 @@ class LisanView extends StatelessWidget {
     final small = Theme.of(context).textTheme.bodySmall;
     final text = TextStyle(fontSize: size.arabicSize * 0.7, height: 1.9, color: pal.ink);
     final note = text.copyWith(fontSize: size.arabicSize * 0.55);
-    return CustomScrollView(
-      key: const ValueKey('lisan'),
-      slivers: [
-        for (final e in entries) ...[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$lisanTitle  ${e.pages}',
-                      key: ValueKey('lisan_entry_${e.place}'),
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: pal.accent),
-                    ),
-                    if (e.fromOtherCopy)
+    return LookupArea(
+      onWord: onWord,
+      child: CustomScrollView(
+        key: const ValueKey('lisan'),
+        slivers: [
+          for (final e in entries) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        'Part of this entry is missing from Sh\u0101mila\u2019s copy and comes from another typing '
-                        'of the same print (al-J\u0101mi\u02BF al-Kab\u012Br), which has no vowel marks.',
-                        style: small,
+                        '$lisanTitle  ${e.pages}',
+                        key: ValueKey('lisan_entry_${e.place}'),
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: pal.accent),
+                      ),
+                      if (e.fromOtherCopy)
+                        Text(
+                          'Part of this entry is missing from Sh\u0101mila\u2019s copy and comes from another typing '
+                          'of the same print (al-J\u0101mi\u02BF al-Kab\u012Br), which has no vowel marks.',
+                          style: small,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            _paragraphs(e, text, pal.accent),
+            if (e.notes.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                sliver: SliverList.list(
+                  children: [
+                    Text("Editors' notes", textDirection: TextDirection.ltr, style: small),
+                    for (final (p, n) in e.notes)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '\u2039$p\u203A ',
+                                style: TextStyle(fontSize: note.fontSize! * 0.6, color: pal.accent),
+                              ),
+                              hafsSpan(forHafs(n), note),
+                            ],
+                          ),
+                          textDirection: TextDirection.rtl,
+                        ),
                       ),
                   ],
                 ),
               ),
-            ),
-          ),
-          _paragraphs(e, text, pal.accent),
-          if (e.notes.isNotEmpty)
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              sliver: SliverList.list(
-                children: [
-                  Text("Editors' notes", textDirection: TextDirection.ltr, style: small),
-                  for (final (p, n) in e.notes)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: '\u2039$p\u203A ',
-                              style: TextStyle(fontSize: note.fontSize! * 0.6, color: pal.accent),
-                            ),
-                            hafsSpan(forHafs(n), note),
-                          ],
-                        ),
-                        textDirection: TextDirection.rtl,
-                      ),
-                    ),
-                ],
+          ],
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              child: Text(
+                '$lisanCitation Page numbers in \u2039 \u203A are the print\u2019s.',
+                textDirection: TextDirection.ltr,
+                style: small,
               ),
             ),
-        ],
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-            child: Text(
-              '$lisanCitation Page numbers in \u2039 \u203A are the print\u2019s.',
-              textDirection: TextDirection.ltr,
-              style: small,
-            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -266,9 +271,9 @@ class LisanView extends StatelessWidget {
         itemCount: paragraphs.length,
         itemBuilder: (context, i) => Padding(
           padding: const EdgeInsets.only(bottom: 6),
-          child: Text.rich(
+          child: LookupText(
             lisanSpan(paragraphs[i], text, accent, first: i == 0),
-            textDirection: TextDirection.rtl,
+            onWord: onWord,
             textAlign: TextAlign.justify,
           ),
         ),

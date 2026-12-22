@@ -6,6 +6,7 @@ import 'content.dart';
 import 'edits/label.dart';
 import 'edits/overlay.dart';
 import 'edits/own.dart';
+import 'lookup.dart';
 import 'mushaf_choice/edition.dart';
 import 'notes/note_text.dart';
 import 'notes/translation_choice.dart';
@@ -277,6 +278,7 @@ class _VerseBodyState extends State<_VerseBody> {
           db: widget.content.tafsir(),
           surah: d.surah,
           ayah: d.ayah,
+          onWord: lookupIn(widget.content),
         ),
         OwnSection(
           key: ValueKey('own_${d.surah}:${d.ayah}'),

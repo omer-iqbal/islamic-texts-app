@@ -7,6 +7,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'lookup.dart';
 import 'pinch.dart';
 import 'settings.dart';
 import 'shamela_text.dart';
@@ -159,9 +160,11 @@ class CommentarySection extends StatefulWidget {
     required this.hadithKey,
     required this.hadith,
     this.firstInChapter = false,
+    this.onWord,
   });
   final Future<Database?> db;
   final String hadithKey;
+  final WordLookup? onWord; // a word tapped or selected in a record
 
   /// The hadith database, for the hadith's chapter.
   final Future<Database?> hadith;
@@ -224,7 +227,7 @@ class _CommentarySectionState extends State<CommentarySection> {
       trailing: const Icon(Icons.chevron_right),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => CommentaryScreen(db: db, record: r),
+          builder: (_) => CommentaryScreen(db: db, record: r, onWord: widget.onWord),
         ),
       ),
     );
@@ -256,9 +259,10 @@ class _CommentarySectionState extends State<CommentarySection> {
 
 /// One record of a commentary, with the record before and after a tap away.
 class CommentaryScreen extends StatefulWidget {
-  const CommentaryScreen({super.key, required this.db, required this.record});
+  const CommentaryScreen({super.key, required this.db, required this.record, this.onWord});
   final Database db;
   final CommentaryRecord record;
+  final WordLookup? onWord; // a word tapped or selected in the text
 
   @override
   State<CommentaryScreen> createState() => _CommentaryScreenState();
@@ -356,75 +360,79 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
     return PinchTextSize(
       child: Scaffold(
         appBar: AppBar(title: Text(r.title, textDirection: TextDirection.ltr)),
-        body: CustomScrollView(
-          key: const ValueKey('commentary_text'),
-          controller: _scroll,
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              sliver: SliverList.list(
-                children: [
-                  Text(
-                    r.citation,
-                    key: const ValueKey('commentary_citation'),
-                    textDirection: TextDirection.ltr,
-                    style: small,
-                  ),
-                  if (r.label.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(r.label, textDirection: TextDirection.ltr, style: label),
+        body: LookupArea(
+          onWord: widget.onWord,
+          child: CustomScrollView(
+            key: const ValueKey('commentary_text'),
+            controller: _scroll,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                sliver: SliverList.list(
+                  children: [
+                    Text(
+                      r.citation,
+                      key: const ValueKey('commentary_citation'),
+                      textDirection: TextDirection.ltr,
+                      style: small,
                     ),
-                ],
+                    if (r.label.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(r.label, textDirection: TextDirection.ltr, style: label),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            ShamelaParagraphs(
-              paragraphs: shamelaParagraphs(r.text),
-              style: text,
-              accent: pal.accent,
-              firstPage: r.firstPage,
-              onNote: _note,
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-              sliver: SliverToBoxAdapter(
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: _before == null
-                              ? null
-                              : TextButton.icon(
-                                  key: const ValueKey('commentary_before'),
-                                  onPressed: () => _go(_before!),
-                                  icon: const Icon(Icons.chevron_left),
-                                  label: Text(name(_before!), textDirection: TextDirection.ltr),
-                                ),
+              ShamelaParagraphs(
+                paragraphs: shamelaParagraphs(r.text),
+                style: text,
+                accent: pal.accent,
+                firstPage: r.firstPage,
+                onNote: _note,
+                onWord: widget.onWord,
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                sliver: SliverToBoxAdapter(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _before == null
+                                ? null
+                                : TextButton.icon(
+                                    key: const ValueKey('commentary_before'),
+                                    onPressed: () => _go(_before!),
+                                    icon: const Icon(Icons.chevron_left),
+                                    label: Text(name(_before!), textDirection: TextDirection.ltr),
+                                  ),
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: _after == null
-                              ? null
-                              : TextButton.icon(
-                                  key: const ValueKey('commentary_after'),
-                                  onPressed: () => _go(_after!),
-                                  iconAlignment: IconAlignment.end,
-                                  icon: const Icon(Icons.chevron_right),
-                                  label: Text(name(_after!), textDirection: TextDirection.ltr),
-                                ),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: _after == null
+                                ? null
+                                : TextButton.icon(
+                                    key: const ValueKey('commentary_after'),
+                                    onPressed: () => _go(_after!),
+                                    iconAlignment: IconAlignment.end,
+                                    icon: const Icon(Icons.chevron_right),
+                                    label: Text(name(_after!), textDirection: TextDirection.ltr),
+                                  ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

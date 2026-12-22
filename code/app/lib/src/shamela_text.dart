@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'hadith.dart' show hafsSpan;
 import 'lisan.dart' show forHafs;
+import 'lookup.dart';
 
 /// The text of a Shamela copy as stored in data/text (tafsir, hadith commentaries), for the screen.
 /// The stored text is complete; only the drawing changes:
@@ -134,7 +135,8 @@ Uint8List? _image(String b64) {
   }
 }
 
-/// A long text as lazy paragraphs, right to left: only the paragraphs on screen are laid out.
+/// A long text as lazy paragraphs, right to left: only the paragraphs on screen are laid out. A tap
+/// on a word gives it to [onWord].
 class ShamelaParagraphs extends StatelessWidget {
   ShamelaParagraphs({
     super.key,
@@ -144,12 +146,14 @@ class ShamelaParagraphs extends StatelessWidget {
     String? firstPage,
     this.onNote,
     this.markers = true,
+    this.onWord,
   }) : _pages = shamelaStartPages(paragraphs, firstPage);
   final List<String> paragraphs;
   final TextStyle style;
   final Color accent;
   final void Function(String page, String number)? onNote;
   final bool markers;
+  final WordLookup? onWord;
   final List<String?> _pages;
 
   @override
@@ -159,9 +163,9 @@ class ShamelaParagraphs extends StatelessWidget {
       itemCount: paragraphs.length,
       itemBuilder: (context, i) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text.rich(
+        child: LookupText(
           shamelaSpan(paragraphs[i], style, accent, page: _pages[i], onNote: onNote, markers: markers),
-          textDirection: TextDirection.rtl,
+          onWord: onWord,
           textAlign: TextAlign.justify,
         ),
       ),
