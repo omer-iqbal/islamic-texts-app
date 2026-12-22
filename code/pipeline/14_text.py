@@ -47,7 +47,7 @@ Seals: verified.csv has the SHA-256 of each verified passage's text (UTF-8, with
 its word-matching tags). A seal that no longer matches stops the script.
 
 Word matching (code/docs/word-matching.md): an ayah's translation may carry <w n="2">...</w>,
-<w n="5"/>, <added>...</added> and <hadhf>...</hadhf> tags (word_tags.py). They are checked
+<w n="5"/>, <grammar>...</grammar>, <hadhf>...</hadhf> and <added>...</added> tags (word_tags.py). They are checked
 (each n a word of that ayah), the text without them is what is compared with the import, and
 the table word_match lists every tagged stretch. Notes carry no tags.
 
@@ -80,7 +80,7 @@ import common  # noqa: E402
 import word_tags  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.6"
+VERSION = "1.7"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format"]
@@ -126,8 +126,8 @@ WORD_MATCH_TABLE = """CREATE TABLE word_match (
     surah_no      INTEGER NOT NULL,
     ayah_no       INTEGER NOT NULL,
     seq           INTEGER NOT NULL,    -- the stretch's order in the ayah (one row per Arabic word range)
-    kind          TEXT NOT NULL CHECK (kind IN ('match', 'untranslated', 'added', 'hadhf')),
-    first_word_id INTEGER,             -- word.word_id; NULL for added and hadhf
+    kind          TEXT NOT NULL CHECK (kind IN ('match', 'untranslated', 'added', 'grammar', 'hadhf')),
+    first_word_id INTEGER,             -- word.word_id; NULL for added, grammar and hadhf
     last_word_id  INTEGER,
     start         INTEGER NOT NULL,    -- UTF-16 offsets into the text without its tags
     end           INTEGER NOT NULL,

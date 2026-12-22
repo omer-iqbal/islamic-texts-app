@@ -145,9 +145,12 @@ class Passage {
 
 /// The header line of a passage: its label, its badge, and its menu.
 class PassageHeader extends StatelessWidget {
-  const PassageHeader({super.key, required this.passage, required this.label});
+  const PassageHeader({super.key, required this.passage, required this.label, this.others = const []});
   final Passage passage;
   final Widget label;
+
+  /// The other translations of the same ayah on the screen, to match words in all at once.
+  final List<Passage> others;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +178,7 @@ class PassageHeader extends StatelessWidget {
                 ],
               ),
             ),
-            if (edits.canEdit) PassageMenu(passage: p, state: state),
+            if (edits.canEdit) PassageMenu(passage: p, state: state, others: others),
           ],
         );
       },
@@ -184,9 +187,12 @@ class PassageHeader extends StatelessWidget {
 }
 
 class PassageMenu extends StatelessWidget {
-  const PassageMenu({super.key, required this.passage, required this.state});
+  const PassageMenu({super.key, required this.passage, required this.state, this.others = const []});
   final Passage passage;
   final PassageState state;
+
+  /// See [PassageHeader.others].
+  final List<Passage> others;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +212,9 @@ class PassageMenu extends StatelessWidget {
             case 'edit':
               await Navigator.of(context).push(SlideFromRight((_) => EditorScreen(passage: p)));
             case 'match':
-              await Navigator.of(context).push(SlideFromRight((_) => MatchScreen(passage: p)));
+              await Navigator.of(context).push(SlideFromRight((_) => MatchScreen(passages: [p])));
+            case 'match_all':
+              await Navigator.of(context).push(SlideFromRight((_) => MatchScreen(passages: [p, ...others])));
             case 'verify':
               await verifyPassage(context, p);
             case 'unverify':
@@ -219,6 +227,8 @@ class PassageMenu extends StatelessWidget {
           PopupMenuItem(value: 'edit', child: menuItem('Edit the text')),
           if (p.kind == translationKind && p.arabic != null)
             PopupMenuItem(value: 'match', child: menuItem('Match words')),
+          if (p.kind == translationKind && p.arabic != null && others.isNotEmpty)
+            PopupMenuItem(value: 'match_all', child: menuItem('Match words in all translations')),
           if (!(waiting?.verified ?? false))
             PopupMenuItem(value: 'verify', child: menuItem('Verified against the print')),
           if (waiting != null && waiting.verified) PopupMenuItem(value: 'unverify', child: menuItem('Not verified')),

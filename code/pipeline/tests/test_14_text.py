@@ -230,6 +230,18 @@ class Run(unittest.TestCase):
         self.assertEqual(code, 1)               # corrected after it was verified, seal not renewed
         self.assertIn("the seal does not match", out)
 
+    def test_a_grammar_stretch_is_listed_with_no_arabic_word(self):
+        self.init()
+        self.edit("en.a", 1, "One[^1] line.", '<w n="1">One</w>[^1] <grammar>line</grammar>.')
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 0, out)
+        con = sqlite3.connect(self.db)
+        try:
+            self.assertEqual(con.execute("SELECT kind, first_word_id, start, \"end\" FROM word_match").fetchall(),
+                             [("match", 1, 0, 3), ("grammar", None, 8, 12)])
+        finally:
+            con.close()
+
     def test_word_matches(self):
         self.init()
         self.add_row("people.csv", t14.PEOPLE_FIELDS, {"person_id": "tester", "name": "A Tester"})

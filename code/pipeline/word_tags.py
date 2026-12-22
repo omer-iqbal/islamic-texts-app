@@ -5,8 +5,10 @@
     <w n="2">...</w>       the English words for Arabic word 2 of the ayah (word.word_position)
     n="2-3", n="2,5"       several Arabic words, together or apart
     <w n="5"/>             Arabic word 5 is left untranslated
-    <added>...</added>     English words that match no Arabic word
+    <grammar>...</grammar> English words that English grammar needs, for no Arabic word
     <hadhf>...</hadhf>     an understood Arabic word, brought out in English
+    <added>...</added>     English words that match no Arabic word, no reason given: read, no
+                           longer offered by the app (the reader, 2026-12-23: always a reason)
 
 Tags wrap printed words only and never nest. With the tags removed (plain()), the text is the
 printed translation, its note markers included. Offsets are in UTF-16 code units of the plain
@@ -18,14 +20,14 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-TAG = re.compile(r'<(/?)(w|added|hadhf)((?: n="[^"]*")?)(/?)>')
+TAG = re.compile(r'<(/?)(w|added|grammar|hadhf)((?: n="[^"]*")?)(/?)>')
 SPEC = re.compile(r"\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*")
 
 
 @dataclass(frozen=True)
 class Span:
-    kind: str                        # match | untranslated | added | hadhf
-    words: tuple[tuple[int, int], ...]   # (first, last) word positions; () for added and hadhf
+    kind: str                        # match | untranslated | added | grammar | hadhf
+    words: tuple[tuple[int, int], ...]   # (first, last) word positions; () for added, grammar, hadhf
     start: int                       # UTF-16 offsets into plain()
     end: int
 

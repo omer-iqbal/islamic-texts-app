@@ -17,10 +17,10 @@ from word_tags import Span  # noqa: E402
 class Parse(unittest.TestCase):
     def test_every_kind_and_the_plain_text(self):
         text = ('<w n="1">Thee</w> <w n="2">do we worship</w>,[^21] <w n="3,5">and Thine</w> '
-                '<added>is</added> <hadhf>I begin</hadhf><w n="4"/> <w n="6-7">aid</w>.')
+                '<added>is</added> <hadhf>I begin</hadhf><w n="4"/> <w n="6-7">aid</w> <grammar>so</grammar>.')
         plain, spans, errors = wt.parse(text)
         self.assertEqual(errors, [])
-        self.assertEqual(plain, "Thee do we worship,[^21] and Thine is I begin aid.")
+        self.assertEqual(plain, "Thee do we worship,[^21] and Thine is I begin aid so.")
         self.assertEqual(plain, wt.plain(text))
         self.assertEqual(spans, [
             Span("match", ((1, 1),), 0, 4),
@@ -30,6 +30,7 @@ class Parse(unittest.TestCase):
             Span("hadhf", (), 38, 45),
             Span("untranslated", ((4, 4),), 45, 45),
             Span("match", ((6, 7),), 46, 49),
+            Span("grammar", (), 50, 52),
         ])
         self.assertEqual(wt.matched_words(spans), {1, 2, 3, 4, 5, 6, 7})
 
@@ -50,6 +51,7 @@ class Parse(unittest.TestCase):
             '<w n="3-2">a</w>': 'needs n="2"',
             '<w n="3.1">a</w>': 'needs n="2"',        # parts of a word: not used yet
             '<added n="1">a</added>': "takes no n",
+            '<grammar n="1">a</grammar>': "takes no n",
             '<w n="1"></w>': "wraps no words",
             "a <b>c</b>": "starts no known tag",
             "1 < 2": "starts no known tag",

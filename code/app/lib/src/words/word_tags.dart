@@ -10,10 +10,12 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-final RegExp _tag = RegExp(r'<(/?)(w|added|hadhf)((?: n="[^"]*")?)(/?)>');
+final RegExp _tag = RegExp(r'<(/?)(w|added|grammar|hadhf)((?: n="[^"]*")?)(/?)>');
 final RegExp _spec = RegExp(r'^\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$');
 
-enum WordKind { match, untranslated, added, hadhf }
+/// [grammar]: English words that English grammar needs, for no Arabic word. [added]: the same with
+/// no reason given, read but no longer offered (the reader, 2026-12-23: always give a reason).
+enum WordKind { match, untranslated, added, grammar, hadhf }
 
 /// One tagged stretch of the text without tags: [start]..[end] (empty for an untranslated word).
 @immutable
@@ -21,7 +23,7 @@ class WordSpan {
   const WordSpan(this.kind, this.words, this.start, this.end);
   final WordKind kind;
 
-  /// The Arabic word positions it stands for, as (first, last) ranges; empty for added and hadhf.
+  /// The Arabic word positions it stands for, as (first, last) ranges; empty for added, grammar, hadhf.
   final List<(int, int)> words;
   final int start, end;
 
@@ -130,7 +132,7 @@ String writeTags(String plain, List<WordSpan> spans) {
         events
           ..add((s.start, 2, '<w n="${s.spec}">'))
           ..add((s.end, 0, '</w>'));
-      case WordKind.added || WordKind.hadhf:
+      case WordKind.added || WordKind.grammar || WordKind.hadhf:
         events
           ..add((s.start, 2, '<${s.kind.name}>'))
           ..add((s.end, 0, '</${s.kind.name}>'));
@@ -305,48 +307,78 @@ Color slotColour(int slot, Brightness brightness) {
 /// that repeat, so that neighbouring words always differ.
 Color wordColour(int n, Brightness brightness) => slotColour((n - 1) % wordColourCount, brightness);
 
-/// The colour slot of each Arabic word matched in [texts], the translations of one ayah. Two words
-/// that are next to each other never share a colour: not in the Arabic, and not in any translation,
-/// where two coloured stretches that follow each other are neighbours whatever is between them.
-/// A word keeps its own colour ([wordColour]) where that is free, so most keep the colour they have
-/// on the Match words screen; else it takes the first free one of the six, then a spare.
+/// The colour slot of each Arabic word matched in [texts], the translations of one ayah. Words that
+/// one stretch renders together (`n="1-2"`, a phrase such as al-masjid al-haram) are one group, with
+/// one colour, in the Arabic and in every translation. Two groups that are next to each other never
+/// share a colour: not in the Arabic, and not in any translation, where two coloured stretches that
+/// follow each other are neighbours whatever is between them. A group keeps the colour of its first
+/// word ([wordColour]) where that is free, so most keep the colour they have on the Match words
+/// screen; else it takes the first free one of the six, then a spare.
 ///
 /// Every translation of the ayah is passed, not just those on screen, so that a word's colour does
 /// not change when the reader shows or hides a translation.
 Map<int, int> wordSlots(Iterable<TaggedText> texts) {
-  final near = <int, Set<int>>{};
-  void link(int a, int b) {
-    if (a == b) return;
-    near.putIfAbsent(a, () => {}).add(b);
-    near.putIfAbsent(b, () => {}).add(a);
+  // The groups: each word points towards the first word of its group.
+  final lead = <int, int>{};
+  int find(int n) {
+    var r = n;
+    while (lead[r] != null && lead[r] != r) {
+      r = lead[r]!;
+    }
+    return r;
+  }
+
+  void join(int a, int b) {
+    final (x, y) = (find(a), find(b));
+    if (x != y) lead[x < y ? y : x] = x < y ? x : y;
   }
 
   final words = <int>{};
+  final coloured = <List<WordSpan>>[];
   for (final t in texts) {
     words.addAll(t.matched);
-    int? before;
-    for (final s in [
+    final spans = [
       for (final s in t.spans)
         if (s.kind == WordKind.match) s,
-    ]..sort((a, b) => a.start.compareTo(b.start))) {
-      if (before != null) link(before, s.first!);
-      before = s.first;
+    ]..sort((a, b) => a.start.compareTo(b.start));
+    for (final s in spans) {
+      final ps = s.positions.toList();
+      for (final n in ps.skip(1)) {
+        join(ps.first, n);
+      }
+    }
+    coloured.add(spans);
+  }
+  for (final n in words) {
+    lead.putIfAbsent(n, () => n);
+  }
+  final near = <int, Set<int>>{};
+  void link(int a, int b) {
+    final (x, y) = (find(a), find(b));
+    if (x == y) return;
+    near.putIfAbsent(x, () => {}).add(y);
+    near.putIfAbsent(y, () => {}).add(x);
+  }
+
+  for (final spans in coloured) {
+    for (var i = 1; i < spans.length; i++) {
+      link(spans[i - 1].first!, spans[i].first!);
     }
   }
   for (final n in words) {
     if (words.contains(n + 1)) link(n, n + 1);
   }
-  final slots = <int, int>{};
-  for (final n in words.toList()..sort()) {
-    final taken = {for (final m in near[n] ?? const <int>{}) ?slots[m]};
-    var slot = (n - 1) % wordColourCount;
+  final groupSlot = <int, int>{};
+  for (final g in {for (final n in words) find(n)}.toList()..sort()) {
+    final taken = {for (final m in near[g] ?? const <int>{}) ?groupSlot[m]};
+    var slot = (g - 1) % wordColourCount;
     if (taken.contains(slot)) {
       slot = 0;
       while (taken.contains(slot) && slot < wordSlotCount - 1) {
         slot++;
       }
     }
-    slots[n] = slot;
+    groupSlot[g] = slot;
   }
-  return slots;
+  return {for (final n in words) n: groupSlot[find(n)]!};
 }

@@ -1,10 +1,12 @@
-/// Matching a translation to the Arabic words, word by word (code/docs/word-matching.md). The text
+/// Matching translations to the Arabic words, word by word (code/docs/word-matching.md). The text
 /// cannot change here: tap an Arabic word (a long press adds more), then the translation's words
-/// that render it. Saved as the same text with its tags, through the edits store.
+/// that render it, in one translation or several at once. Saved as the same text with its tags,
+/// through the edits store.
 library;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../edits/label.dart';
 import '../edits/overlay.dart';
@@ -13,14 +15,17 @@ import '../settings.dart';
 import '../urdu.dart';
 import 'word_tags.dart';
 
-/// What a translation word is matched to: Arabic words, or words added or brought out in English.
+/// What a translation word is matched to: Arabic words, or words English grammar needs or that
+/// bring out an understood word (hadhf).
 @immutable
 class MatchTarget {
   const MatchTarget(this.kind, [this.words = const []]);
   final WordKind kind;
-  final List<int> words; // sorted Arabic word positions; empty for added and hadhf
+  final List<int> words; // sorted Arabic word positions; empty for added, grammar and hadhf
 
-  static const added = MatchTarget(WordKind.added), hadhf = MatchTarget(WordKind.hadhf);
+  static const added = MatchTarget(WordKind.added),
+      grammar = MatchTarget(WordKind.grammar),
+      hadhf = MatchTarget(WordKind.hadhf);
 
   /// The (first, last) ranges of [words].
   List<(int, int)> get ranges {
@@ -135,18 +140,57 @@ class Matching {
   }
 }
 
+/// Matching translations to the Arabic words of their ayah: one, or several at once ([passages],
+/// the same ayah). With several, an Arabic word is chosen once and its words tapped in each
+/// translation; the reader picks which translations to show (remembered on this phone).
 class MatchScreen extends StatefulWidget {
-  const MatchScreen({super.key, required this.passage});
-  final Passage passage;
+  MatchScreen({super.key, required this.passages}) : assert(passages.isNotEmpty);
+  final List<Passage> passages;
 
   @override
   State<MatchScreen> createState() => _MatchScreenState();
 }
 
+/// The translations last chosen for matching together.
+const matchTogetherKey = 'match_together';
+
 class _MatchScreenState extends State<MatchScreen> {
-  Passage get p => widget.passage;
-  late final Matching _m = Matching(p.text, p.arabic!.where((w) => w.$1 > 0).length);
+  List<Passage> get _all => widget.passages;
+  bool get _several => _all.length > 1;
+  Passage get _first => _all.first;
+  late final int _arabicCount = _first.arabic!.where((w) => w.$1 > 0).length;
+  late final List<Matching> _ms = [for (final p in _all) Matching(p.text, _arabicCount)];
   MatchTarget? _selected;
+
+  /// The editions shown (with several): all, until the reader leaves some out.
+  Set<String>? _on;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_several) {
+      SharedPreferences.getInstance().then((prefs) {
+        final saved = prefs.getStringList(matchTogetherKey);
+        if (!mounted || saved == null) return;
+        final ids = {for (final p in _all) p.editionId};
+        final on = saved.toSet().intersection(ids);
+        if (on.isNotEmpty) setState(() => _on = on);
+      });
+    }
+  }
+
+  bool _shown(int k) => _on == null || _on!.contains(_all[k].editionId);
+
+  Future<void> _toggleShown(String id) async {
+    final on = {
+      ...(_on ?? {for (final p in _all) p.editionId}),
+    };
+    if (!on.remove(id)) on.add(id);
+    if (on.isEmpty) return;
+    setState(() => _on = on);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(matchTogetherKey, on.toList());
+  }
 
   void _tapArabic(int n, {bool add = false}) => setState(() {
     final s = _selected;
@@ -160,10 +204,12 @@ class _MatchScreenState extends State<MatchScreen> {
   });
 
   Future<void> _save() async {
-    final text = _m.tagged;
     final edits = Edits.current;
-    final waiting = edits.waiting(p.kind, p.editionId, p.surah, p.ayah, p.part);
-    if (text != p.text) {
+    var saved = 0;
+    for (final (k, p) in _all.indexed) {
+      final text = _ms[k].tagged;
+      if (text == p.text) continue;
+      final waiting = edits.waiting(p.kind, p.editionId, p.surah, p.ayah, p.part);
       // Matching changes no word, so a verification waiting to be sent still holds.
       await edits.save(
         p.kind,
@@ -176,13 +222,17 @@ class _MatchScreenState extends State<MatchScreen> {
         verified: waiting?.verified ?? false,
         print: waiting?.verified ?? false ? waiting!.print : null,
       );
+      saved++;
     }
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
-    messenger.showSnackBar(
-      SnackBar(content: Text(text == p.text ? 'Nothing changed' : 'Matches saved', textDirection: TextDirection.ltr)),
-    );
+    final said = saved == 0
+        ? 'Nothing changed'
+        : _several
+        ? 'Matches saved in $saved translation${saved == 1 ? '' : 's'}'
+        : 'Matches saved';
+    messenger.showSnackBar(SnackBar(content: Text(said, textDirection: TextDirection.ltr)));
   }
 
   @override
@@ -190,9 +240,18 @@ class _MatchScreenState extends State<MatchScreen> {
     final pal = Palette.of(context);
     final size = Settings.of(context);
     final brightness = Theme.of(context).brightness;
-    final matched = _m.matched;
+    final shown = [
+      for (var k = 0; k < _all.length; k++)
+        if (_shown(k)) k,
+    ];
+    // Each Arabic word's colour, as the Verse screen gives it: one per phrase matched together.
+    final slots = wordSlots([for (final k in shown) TaggedText.parse(_ms[k].tagged)]);
+    Color colourOf(int n) => slotColour(slots[n] ?? (n - 1) % wordColourCount, brightness);
+    final matched = {for (final k in shown) ..._ms[k].matched};
+    final untranslated = shown.isEmpty
+        ? const <int>{}
+        : shown.map((k) => _ms[k].untranslated).reduce((a, b) => a.intersection(b));
     final sel = _selected;
-    Color colourOf(int n) => wordColour(n, brightness);
     Widget chip(String label, String key, VoidCallback? onTap, {bool on = false}) => Padding(
       padding: const EdgeInsets.only(right: 8, bottom: 8),
       child: FilterChip(
@@ -202,131 +261,210 @@ class _MatchScreenState extends State<MatchScreen> {
         onSelected: onTap == null ? null : (_) => onTap(),
       ),
     );
-    final base = p.urdu
-        ? urduStyle(scale: size.englishScale, color: pal.ink)
-        : TextStyle(fontSize: (p.rtl ? 18 : 16) * size.englishScale, height: 1.9, color: pal.ink);
-    final spans = <InlineSpan>[];
-    var at = 0;
-    for (final (i, (a, b)) in _m.words.indexed) {
-      if (a > at) spans.add(TextSpan(text: _m.plain.substring(at, a)));
-      final t = _m.targets[i];
-      final style = switch (t?.kind) {
-        WordKind.match => TextStyle(color: colourOf(t!.words.first), fontWeight: FontWeight.w600),
-        WordKind.added => TextStyle(color: pal.ink.withValues(alpha: 0.55), fontStyle: FontStyle.italic),
-        WordKind.hadhf => TextStyle(fontStyle: FontStyle.italic, decoration: TextDecoration.underline),
-        _ => const TextStyle(),
-      };
-      spans.add(
-        WidgetSpan(
-          alignment: PlaceholderAlignment.baseline,
-          baseline: TextBaseline.alphabetic,
-          child: GestureDetector(
-            key: ValueKey('match_en_$i'),
-            behavior: HitTestBehavior.opaque,
-            onTap: sel == null ? null : () => setState(() => _m.toggle(i, sel)),
-            child: Container(
-              decoration: t != null && t == sel
-                  ? BoxDecoration(color: pal.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4))
-                  : null,
-              child: Text(_m.plain.substring(a, b), style: base.merge(style)),
+    Widget notTranslated(int k, String key) {
+      final m = _ms[k];
+      return chip(
+        'Not translated',
+        key,
+        sel == null || sel.kind != WordKind.match ? null : () => setState(() => m.toggleUntranslated(sel.words)),
+        on: sel != null && sel.kind == WordKind.match && sel.words.every(m.untranslated.contains),
+      );
+    }
+
+    // One translation's words, each a button that matches it to the chosen Arabic word.
+    Widget text(int k) {
+      final p = _all[k], m = _ms[k];
+      final base = p.urdu
+          ? urduStyle(scale: size.englishScale, color: pal.ink)
+          : TextStyle(fontSize: (p.rtl ? 18 : 16) * size.englishScale, height: 1.9, color: pal.ink);
+      final spans = <InlineSpan>[];
+      var at = 0;
+      for (final (i, (a, b)) in m.words.indexed) {
+        if (a > at) spans.add(TextSpan(text: m.plain.substring(at, a)));
+        final t = m.targets[i];
+        final style = switch (t?.kind) {
+          WordKind.match => TextStyle(color: colourOf(t!.words.first), fontWeight: FontWeight.w600),
+          WordKind.grammar => TextStyle(color: pal.ink.withValues(alpha: 0.55), fontStyle: FontStyle.italic),
+          // Added with no reason, from before: shown struck through, to be given one.
+          WordKind.added => TextStyle(
+            color: pal.ink.withValues(alpha: 0.55),
+            fontStyle: FontStyle.italic,
+            decoration: TextDecoration.lineThrough,
+          ),
+          WordKind.hadhf => const TextStyle(fontStyle: FontStyle.italic, decoration: TextDecoration.underline),
+          _ => const TextStyle(),
+        };
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: GestureDetector(
+              key: ValueKey(_several ? 'match_en_${p.editionId}_$i' : 'match_en_$i'),
+              behavior: HitTestBehavior.opaque,
+              onTap: sel == null ? null : () => setState(() => m.toggle(i, sel)),
+              child: Container(
+                decoration: t != null && t == sel
+                    ? BoxDecoration(color: pal.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4))
+                    : null,
+                child: Text(m.plain.substring(a, b), style: base.merge(style)),
+              ),
             ),
           ),
-        ),
+        );
+        at = b;
+      }
+      if (at < m.plain.length) spans.add(TextSpan(text: m.plain.substring(at)));
+      return Text.rich(
+        TextSpan(children: spans),
+        key: ValueKey(_several ? 'match_text_${p.editionId}' : 'match_text'),
+        textDirection: p.rtl ? TextDirection.rtl : TextDirection.ltr,
+        style: base,
       );
-      at = b;
     }
-    if (at < _m.plain.length) spans.add(TextSpan(text: _m.plain.substring(at)));
+
+    String count(int k) => '${_ms[k].matched.length} of $_arabicCount Arabic words matched';
+    final top = [
+      Text(
+        _several
+            ? 'Tap an Arabic word, then its words in each translation. A long press adds another Arabic word.'
+            : 'Tap an Arabic word, then its words in the translation. A long press adds another Arabic word.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      const SizedBox(height: 12),
+      Wrap(
+        textDirection: TextDirection.rtl,
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final (n, word) in _first.arabic!)
+            if (n > 0)
+              InkWell(
+                key: ValueKey('match_ar_$n'),
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => _tapArabic(n),
+                onLongPress: () => _tapArabic(n, add: true),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: sel != null && sel.words.contains(n) ? pal.accent : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                  child: Text(
+                    word,
+                    style: TextStyle(
+                      fontFamily: _first.arabicFont,
+                      fontSize: size.arabicSize,
+                      height: 1.7,
+                      color: matched.contains(n) ? colourOf(n) : pal.ink,
+                      decoration: untranslated.contains(n) ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                ),
+              ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        children: [
+          chip(
+            'Grammar rule',
+            'match_grammar',
+            () => setState(() => _selected = sel == MatchTarget.grammar ? null : MatchTarget.grammar),
+            on: sel == MatchTarget.grammar,
+          ),
+          chip(
+            'Understood (hadhf)',
+            'match_hadhf',
+            () => setState(() => _selected = sel == MatchTarget.hadhf ? null : MatchTarget.hadhf),
+            on: sel == MatchTarget.hadhf,
+          ),
+          if (!_several) notTranslated(0, 'match_untranslated'),
+        ],
+      ),
+    ];
+    final body = <Widget>[
+      if (_several) ...[
+        Text('Translations', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent)),
+        const SizedBox(height: 4),
+        Wrap(
+          children: [
+            for (final (k, p) in _all.indexed)
+              chip(_translator(p), 'match_show_${p.editionId}', () => _toggleShown(p.editionId), on: _shown(k)),
+          ],
+        ),
+        for (final k in shown) ...[
+          const Divider(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _translator(_all[k]),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent),
+                ),
+              ),
+              Text(
+                count(k),
+                key: ValueKey('match_count_${_all[k].editionId}'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          text(k),
+          const SizedBox(height: 4),
+          notTranslated(k, 'match_untranslated_${_all[k].editionId}'),
+        ],
+      ] else ...[
+        const Divider(height: 24),
+        text(0),
+        const SizedBox(height: 16),
+        Text(count(0), key: const ValueKey('match_count'), style: Theme.of(context).textTheme.bodySmall),
+      ],
+      const SizedBox(height: 12),
+      FilledButton(key: const ValueKey('match_save'), onPressed: _save, child: const Text('Save')),
+    ];
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(title: Text('${p.title} · Match words', overflow: TextOverflow.ellipsis)),
-        body: ListView(
-          key: const ValueKey('match'),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          children: [
-            Text(
-              'Tap an Arabic word, then its words in the translation. A long press adds another Arabic word.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              textDirection: TextDirection.rtl,
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final (n, text) in p.arabic!)
-                  if (n > 0)
-                    InkWell(
-                      key: ValueKey('match_ar_$n'),
-                      borderRadius: BorderRadius.circular(6),
-                      onTap: () => _tapArabic(n),
-                      onLongPress: () => _tapArabic(n, add: true),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: sel != null && sel.words.contains(n) ? pal.accent : Colors.transparent,
-                            width: 2,
-                          ),
-                        ),
-                        child: Text(
-                          text,
-                          style: TextStyle(
-                            fontFamily: p.arabicFont,
-                            fontSize: size.arabicSize,
-                            height: 1.7,
-                            color: matched.contains(n) ? colourOf(n) : pal.ink,
-                            decoration: _m.untranslated.contains(n) ? TextDecoration.lineThrough : null,
-                          ),
-                        ),
-                      ),
-                    ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              children: [
-                chip(
-                  'Added in English',
-                  'match_added',
-                  () => setState(() => _selected = MatchTarget.added),
-                  on: sel == MatchTarget.added,
-                ),
-                chip(
-                  'Understood (hadhf)',
-                  'match_hadhf',
-                  () => setState(() => _selected = MatchTarget.hadhf),
-                  on: sel == MatchTarget.hadhf,
-                ),
-                chip(
-                  'Not translated',
-                  'match_untranslated',
-                  sel == null || sel.kind != WordKind.match
-                      ? null
-                      : () => setState(() => _m.toggleUntranslated(sel.words)),
-                  on: sel != null && sel.kind == WordKind.match && sel.words.every(_m.untranslated.contains),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            Text.rich(
-              TextSpan(children: spans),
-              key: const ValueKey('match_text'),
-              textDirection: p.rtl ? TextDirection.rtl : TextDirection.ltr,
-              style: base,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              '${matched.length} of ${_m.arabicCount} Arabic words matched',
-              key: const ValueKey('match_count'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            FilledButton(key: const ValueKey('match_save'), onPressed: _save, child: const Text('Save')),
-          ],
+        appBar: AppBar(
+          title: Text(
+            _several ? '${_first.surah}:${_first.ayah} · Match words' : '${_first.title} · Match words',
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
+        body: _several
+            // The Arabic stays in view above the translations.
+            ? Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: top),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: ListView(
+                      key: const ValueKey('match'),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                      children: body,
+                    ),
+                  ),
+                ],
+              )
+            : ListView(
+                key: const ValueKey('match'),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [...top, ...body],
+              ),
       ),
     );
+  }
+
+  /// The translator's name: the passage title after "surah:ayah · ".
+  String _translator(Passage p) {
+    final at = p.title.indexOf(' · ');
+    return at < 0 ? p.title : p.title.substring(at + 3);
   }
 }

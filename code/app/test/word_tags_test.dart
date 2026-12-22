@@ -125,9 +125,9 @@ void main() {
 
     test('neighbours apart in every translation at once, with words in any order', () {
       final texts = [
-        TaggedText.parse('<w n="1">a</w> <w n="7">b</w> <added>x</added> <w n="2-3">c</w> <w n="8">d</w>'),
+        TaggedText.parse('<w n="1">a</w> <w n="7">b</w> <grammar>x</grammar> <w n="2">c</w> <w n="8">d</w>'),
         TaggedText.parse('<w n="8">a</w> <w n="1">b</w> <w n="4">c</w> <w n="7">d</w> <w n="5"/>'),
-        TaggedText.parse('<w n="6">a</w> <w n="2">b</w> <w n="9">c</w> <w n="3,5">d</w>'),
+        TaggedText.parse('<w n="6">a</w> <w n="2">b</w> <w n="9">c</w> <w n="3">d</w>'),
       ];
       final slots = wordSlots(texts);
       expect(slots.keys.toSet(), {1, 2, 3, 4, 5, 6, 7, 8, 9});
@@ -144,6 +144,21 @@ void main() {
         apart(slots, n, n + 1);
       }
       expect(slots.values.every((s) => s < wordColourCount), isTrue, reason: 'six were enough');
+    });
+
+    test('words matched together as one phrase take one colour, in the Arabic and everywhere', () {
+      // A phrase of two words (n="2-3") in one translation; another renders them apart, side by side.
+      final texts = [
+        TaggedText.parse('<w n="1">a</w> <w n="2-3">the sacred mosque</w> <w n="4">b</w>'),
+        TaggedText.parse('<w n="1">a</w> <w n="2">mosque</w> <w n="3">sacred</w> <w n="4">b</w>'),
+        TaggedText.parse('<w n="4">b</w> <w n="2,5">c</w> <grammar>d</grammar>'),
+      ];
+      final slots = wordSlots(texts);
+      expect(slots[2], slots[3], reason: 'one phrase');
+      expect(slots[5], slots[2], reason: 'n="2,5" joins 5 to the phrase too');
+      apart(slots, 1, 2);
+      apart(slots, 3, 4);
+      expect(slots[2], 1, reason: 'the colour of the phrase\'s first word');
     });
 
     test('a translation that one word fills, or none, gives nothing to keep apart', () {
@@ -170,12 +185,15 @@ void matchingTests() {
         ..toggle(1, w2)
         ..toggle(2, w2)
         ..toggle(3, w2)
-        ..toggle(4, MatchTarget.added)
+        ..toggle(4, MatchTarget.grammar)
         ..toggle(5, w34);
-      expect(m.tagged, '<w n="1">Thee</w> <w n="2">do we worship</w>,[^21] <added>and</added> <w n="3-4">Thine</w>.');
+      expect(
+        m.tagged,
+        '<w n="1">Thee</w> <w n="2">do we worship</w>,[^21] <grammar>and</grammar> <w n="3-4">Thine</w>.',
+      );
       expect(m.matched, {1, 2, 3, 4});
       m.toggle(5, w34);
-      expect(m.tagged, '<w n="1">Thee</w> <w n="2">do we worship</w>,[^21] <added>and</added> Thine.');
+      expect(m.tagged, '<w n="1">Thee</w> <w n="2">do we worship</w>,[^21] <grammar>and</grammar> Thine.');
     });
 
     test('an untranslated word follows the stretch of the word before it, and frees its English', () {

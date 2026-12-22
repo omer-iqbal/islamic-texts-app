@@ -342,14 +342,15 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('match_en_0'))); // bee
       await tester.pump();
       expect(find.text('1 of 1 Arabic words matched'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('match_added')));
+      expect(find.byKey(const ValueKey('match_added')), findsNothing, reason: 'always a reason now');
+      await tester.tap(find.byKey(const ValueKey('match_grammar')));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('match_en_1'))); // 1
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('match_save')));
       await tester.pumpAndSettle();
       final e = (await store.waiting()).single;
-      expect((e.baseText, e.text, e.onlyMatches), ('bee 1:1', '<w n="1">bee</w> <added>1</added>:1', true));
+      expect((e.baseText, e.text, e.onlyMatches), ('bee 1:1', '<w n="1">bee</w> <grammar>1</grammar>:1', true));
       expect(find.text('bee 1:1'), findsOneWidget, reason: 'the reader sees no tags');
       expect(find.text('Edited'), findsNothing, reason: 'matching changes no word');
       expect(Edits.current.state(tr, 'en.b', 1, 1).verified!.print, 'Print B');

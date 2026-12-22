@@ -210,6 +210,25 @@ class _VerseBodyState extends State<_VerseBody> {
       setState(() => _lit = _lit.length == words.length && _lit.containsAll(words) ? const {} : words);
     }
 
+    // Each shown translation as a passage, for its menu (and to match words in all of them at once).
+    final passages = [
+      for (final t in shown)
+        Passage(
+          kind: translationKind,
+          editionId: t.id,
+          surah: d.surah,
+          ayah: d.ayah,
+          text: t.text,
+          title: '${d.surah}:${d.ayah} · ${t.translator}',
+          rtl: t.rtl,
+          urdu: t.language == 'ur',
+          arabic: [
+            for (final w in d.words)
+              if (!w.isEnd) (w.position, w.text),
+          ],
+          arabicFont: indopak ? 'IndoPak' : 'Hafs',
+        ),
+    ];
     return ListView(
       key: const ValueKey('verse'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -253,23 +272,13 @@ class _VerseBodyState extends State<_VerseBody> {
           ],
         ),
         const Divider(height: 32),
-        for (final t in shown) ...[
+        for (final (k, t) in shown.indexed) ...[
           PassageHeader(
-            passage: Passage(
-              kind: translationKind,
-              editionId: t.id,
-              surah: d.surah,
-              ayah: d.ayah,
-              text: t.text,
-              title: '${d.surah}:${d.ayah} · ${t.translator}',
-              rtl: t.rtl,
-              urdu: t.language == 'ur',
-              arabic: [
-                for (final w in d.words)
-                  if (!w.isEnd) (w.position, w.text),
-              ],
-              arabicFont: indopak ? 'IndoPak' : 'Hafs',
-            ),
+            passage: passages[k],
+            others: [
+              for (final (j, o) in passages.indexed)
+                if (j != k) o,
+            ],
             label: Text(
               t.translator,
               textDirection: TextDirection.ltr,

@@ -66,7 +66,8 @@ Markup in the ayah's own translation record (the file line and `quran_translatio
 | One Arabic word, one stretch of English | `<w n="2">do we worship</w>` |
 | Several Arabic words | `n="2-3"`, or `n="2,5"` when apart |
 | One Arabic word, English words apart | two tags with the same `n` |
-| English words that match no Arabic word | `<added>is</added>` |
+| English words that English grammar needs, for no Arabic word | `<grammar>is</grammar>` (2026-12-23) |
+| English words that match no Arabic word, no reason given | `<added>is</added>`: still read, no longer offered (the user, 2026-12-23: "there should always be a reason like hadhf") |
 | An understood Arabic word brought out (hadhf) | `<hadhf>I begin</hadhf>` |
 | An Arabic word left untranslated | `<w n="5"/>` (decided: the build then counts the ayah complete) |
 | Part of a word (`n="3.1"`) | only when a case needs it (the user would rather avoid it) |
@@ -101,8 +102,9 @@ Markup in the ayah's own translation record (the file line and `quran_translatio
   the accent colour), so the matching can be seen without telling colours apart. A tap on an
   Arabic word still opens its Word screen.
 - **Matching:** a translation's menu on the Verse screen > "Match words". The text cannot change there.
-  Tap an Arabic word (a long press adds more), then its words in the translation; "Added in English",
-  "Understood (hadhf)" and "Not translated" do the same for the other tags. Neighbouring words matched
+  Tap an Arabic word (a long press adds more), then its words in the translation; "Grammar rule",
+  "Understood (hadhf)" and "Not translated" do the same for the other tags ("Added in English" was
+  removed 2026-12-23: an older `<added>` stretch shows struck through, to be given a reason). Neighbouring words matched
   alike become one stretch. Saved through the edits store like a correction; `apply_edits.py` writes it
   to `data/text/` and, since no word changed, lists no correction and keeps the verifications. On the
   phone a matching-only edit shows no "Edited" badge and keeps the verified badge; its menu offers
@@ -127,3 +129,16 @@ Markup in the ayah's own translation record (the file line and `quran_translatio
 - Both count what the reading screens show: the app's text (`word_match`, `verification`)
   with the reader's waiting edits over it. A waiting correction with no tags takes the build's
   matches away; a correction that is not verified takes the verification away, as the badge does.
+
+### Phrases and several translations at once (added 2026-12-23)
+
+- **A phrase is one colour.** Arabic words that one stretch renders together (`n="1-2"`, such as
+  al-masjid al-haram in 17:1, or `n="2,5"`) are one group: one colour on the Verse screen, in the
+  Arabic and in every translation, and on the Match words screen. A translation that renders the
+  words apart shows both in that colour. Groups next to each other still never share a colour.
+- **Matching several translations at once:** a translation's menu > "Match words in all
+  translations" opens the Match words screen with every translation shown on the Verse screen. The
+  Arabic and the options stay at the top; below, each translation with its count and its own "Not
+  translated". Choose an Arabic word once, then tap its words in each translation. Chips at the top
+  leave translations out; the choice is kept on the phone (`match_together`). One Save saves every
+  translation that changed, each as its own edit.
