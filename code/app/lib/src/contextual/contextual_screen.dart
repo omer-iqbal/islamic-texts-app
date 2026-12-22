@@ -9,6 +9,7 @@ import '../perf.dart';
 import '../pinch.dart';
 import '../settings.dart';
 import '../surah_art.dart';
+import '../surah_intro.dart';
 import '../urdu.dart';
 import '../verse.dart';
 import 'divisions.dart';
@@ -58,6 +59,7 @@ Future<void> openContextual(
         edition: edition,
         bar: bar,
         openVerse: verseOpener(content, edition),
+        openSurah: (context, s) => openSurahIntro(context, content, s, edition: edition),
         onUnit: (u) => saveLastUnit(content, u),
         settings: () => Navigator.of(context).push(SlideFromRight((_) => SettingsScreen(content: content))),
       ),
@@ -131,6 +133,7 @@ class ContextualScreen extends StatefulWidget {
     this.settings,
     this.translations,
     this.edition,
+    this.openSurah,
   });
   final ContextSource source;
   final Division division;
@@ -139,6 +142,10 @@ class ContextualScreen extends StatefulWidget {
   final ContextualBar? bar;
   final OpenVerse openVerse;
   final void Function(DivisionUnit unit)? onUnit;
+
+  /// Opens a surah's page (surah_intro.dart): a tap on the title (the unit's first surah) or on the
+  /// name over a surah's first ayah. Null: neither is a button.
+  final void Function(BuildContext context, int surah)? openSurah;
 
   /// Opens the Settings page (the gear at the top).
   final VoidCallback? settings;
@@ -199,13 +206,23 @@ class _ContextualScreenState extends State<ContextualScreen> {
           titleSpacing: 16,
           title: ValueListenableBuilder<DivisionUnit>(
             valueListenable: _unit,
-            builder: (context, u, _) => Text(
-              unitTitle(u, widget.source.surahs),
-              key: const ValueKey('cx_title'),
-              textDirection: TextDirection.ltr,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            builder: (context, u, _) {
+              final title = Text(
+                unitTitle(u, widget.source.surahs),
+                key: const ValueKey('cx_title'),
+                textDirection: TextDirection.ltr,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium,
+              );
+              final open = widget.openSurah;
+              if (open == null) return title;
+              final surah = widget.source.index.at(u.first).$1;
+              return InkWell(
+                key: ValueKey('cx_title_surah_$surah'),
+                onTap: () => open(context, surah),
+                child: Semantics(button: true, child: title),
+              );
+            },
           ),
           actions: [
             if (widget.settings != null)
@@ -242,6 +259,7 @@ class _ContextualScreenState extends State<ContextualScreen> {
             edition: widget.edition ?? Settings.of(context).mushaf,
             onTap: _openVerse,
             onGo: _go,
+            onSurah: widget.openSurah == null ? null : (s) => widget.openSurah!(context, s),
           ),
         ),
       ),
@@ -262,6 +280,7 @@ class _UnitPage extends StatefulWidget {
     required this.edition,
     required this.onTap,
     required this.onGo,
+    this.onSurah,
   });
   final ContextSource source;
   final DivisionUnit unit;
@@ -271,6 +290,7 @@ class _UnitPage extends StatefulWidget {
   final MushafEdition edition;
   final void Function(ContextAyah) onTap;
   final void Function(int seq) onGo;
+  final void Function(int surah)? onSurah; // a tap on the name over a surah's first ayah
 
   @override
   State<_UnitPage> createState() => _UnitPageState();
@@ -357,7 +377,18 @@ class _UnitPageState extends State<_UnitPage> {
             if (a.ayah == 1)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Center(child: SurahName(a.surah, surahs[a.surah - 1].nameAr, size: 40)),
+                child: Center(
+                  child: widget.onSurah == null
+                      ? SurahName(a.surah, surahs[a.surah - 1].nameAr, size: 40)
+                      : InkWell(
+                          key: ValueKey('cx_surah_${a.surah}'),
+                          onTap: () => widget.onSurah!(a.surah),
+                          child: Semantics(
+                            button: true,
+                            child: SurahName(a.surah, surahs[a.surah - 1].nameAr, size: 40),
+                          ),
+                        ),
+                ),
               ),
             if (a.ayah == 1 && basmalaBefore(a.surah) && _basmala != null)
               _Basmala(

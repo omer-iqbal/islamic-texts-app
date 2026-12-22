@@ -11,6 +11,7 @@ import 'mushaf_choice/edition.dart';
 import 'perf.dart';
 import 'settings.dart';
 import 'surah_art.dart';
+import 'surah_intro.dart';
 import 'verse.dart';
 import 'zoom.dart';
 
@@ -158,7 +159,13 @@ class _MushafScreenState extends State<MushafScreen> {
             final surah = data == null ? null : content.surahs[data.surah - 1];
             return Row(
               children: [
-                if (surah != null) SurahName(surah.id, surah.nameAr, size: 26),
+                // The surah's name opens its page (surah_intro.dart).
+                if (surah != null)
+                  InkWell(
+                    key: ValueKey('surah_title_${surah.id}'),
+                    onTap: () => openSurahIntro(context, content, surah.id, edition: _edition),
+                    child: Semantics(button: true, child: SurahName(surah.id, surah.nameAr, size: 26)),
+                  ),
                 const Spacer(),
                 if (data != null) Text('$juzWord ${arabicDigits(data.juz)}', style: pageNumberStyle),
               ],
@@ -214,6 +221,7 @@ class _MushafScreenState extends State<MushafScreen> {
                   edition: _edition,
                   selected: _selected,
                   onTap: _openVerse,
+                  onSurah: (s) => openSurahIntro(context, content, s, edition: _edition),
                 ),
               ),
             ),
@@ -254,12 +262,16 @@ class MushafPageView extends StatefulWidget {
     required this.selected,
     required this.onTap,
     this.edition,
+    this.onSurah,
   });
   final Content content;
   final int page;
   final MushafEdition? edition; // null: the one chosen in Settings
   final ValueNotifier<String?> selected;
   final void Function(PageWord) onTap;
+
+  /// A tap on the band where a surah starts on this page: that surah. Null: the band is no button.
+  final void Function(int surah)? onSurah;
 
   @override
   State<MushafPageView> createState() => _MushafPageViewState();
@@ -325,6 +337,7 @@ class _MushafPageViewState extends State<MushafPageView> {
                           surahs: widget.content.surahs,
                           selected: selected,
                           taps: _taps,
+                          onSurah: widget.onSurah,
                         ),
                       ),
                     ),
@@ -418,12 +431,14 @@ class _PageBody extends StatelessWidget {
     required this.surahs,
     required this.selected,
     required this.taps,
+    this.onSurah,
   });
   final PageData data;
   final List<String> basmala;
   final List<Surah> surahs;
   final String? selected;
   final Map<String, TapGestureRecognizer> taps;
+  final void Function(int surah)? onSurah;
 
   @override
   Widget build(BuildContext context) {
@@ -464,10 +479,19 @@ class _PageBody extends StatelessWidget {
     switch (line.type) {
       case 'surah_name':
         final s = surahs[line.surah! - 1];
-        return Padding(
+        final band = Padding(
           padding: EdgeInsets.symmetric(vertical: size * 0.06),
           child: SurahHeaderBand(s.id, s.nameAr),
         );
+        final open = onSurah;
+        return open == null
+            ? band
+            : GestureDetector(
+                key: ValueKey('surah_band_${s.id}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => open(s.id),
+                child: Semantics(button: true, child: band),
+              );
       case 'basmallah':
         return Center(
           child: Text(

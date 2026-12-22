@@ -140,6 +140,16 @@ Future<Map<String, List<TafsirPassage>>> tafsirFor(Database db, int surah, int a
   return out;
 }
 
+/// Each work's introduction to [surah] (its passage 'S:intro', what it says before the first ayah), by
+/// work; a work without one is left out.
+Future<Map<String, TafsirPassage>> tafsirSurahIntros(Database db, int surah) async => {
+  for (final r in await db.rawQuery(
+    "SELECT $_passageColumns FROM tafsir_passage p WHERE p.surah = ? AND p.kind = 'surah_intro'",
+    [surah],
+  ))
+    r['edition_id'] as String: _passage(r),
+};
+
 /// The passage before or after [p] in its work ([step] -1 or 1), or null at either end.
 Future<TafsirPassage?> tafsirStep(Database db, TafsirPassage p, int step) async {
   final r = await db.rawQuery('SELECT $_passageColumns FROM tafsir_passage p WHERE p.edition_id = ? AND p.seq = ?', [
