@@ -35,14 +35,17 @@ PAGES = """seq,vol,page,copy,letters,vowel_marks,footnotes,note
 3,1,4,jk;shamela4,20,0.0,0,filled
 """
 ROOTS = "root_bw,rank,place,rule\nktb,1,ktb,exact\nqrw,1,qrA,alif\nqry,1,qrA,alif\n"
+WORDS = f"root_bw,lemma_ar,place,occurrence,word,rule\nktb,{KTB},ktb,1,{KTB},head\n"
 RECORDS = [("vol:1", "title\n"), ("head:1:3", '<page n="1:3"/>head\n'),
            ("ktb", f"{KTB}: one \u00AB1\u00BB\n<page n=\"1:4\"/>two\n"), ("qrA", f"{QRA}: three\n")]
 
 
-def folder(tmp: Path, roots: str = ROOTS, records=RECORDS) -> Path:
+def folder(tmp: Path, roots: str = ROOTS, records=RECORDS, words: str | None = WORDS) -> Path:
     (tmp / "entries.csv").write_bytes(ENTRIES.encode())
     (tmp / "pages.csv").write_bytes(PAGES.encode())
     (tmp / "roots.csv").write_bytes(roots.encode())
+    if words is not None:
+        (tmp / "words.csv").write_bytes(words.encode("utf-8"))
     (tmp / "edition.json").write_bytes(b'{"edition": {}}')
     (tmp / "vol-01.md").write_bytes(write_records(records).encode("utf-8"))
     (tmp / "vol-01-editor.md").write_bytes(write_records([("editor:1:3", "(1) note\n")]).encode("utf-8"))
@@ -68,7 +71,22 @@ class Copy(unittest.TestCase):
                              [("qrA",)])
             self.assertEqual(con.execute("SELECT count(*), sum(page IS NULL) FROM lisan_page").fetchone(), (3, 1))
             self.assertEqual(r["root_links"], 3)
+            self.assertEqual(con.execute("SELECT * FROM lisan_word").fetchall(), [("ktb", KTB, "ktb", 1, KTB, "head")])
             con.close()
+
+    def test_no_words_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            tmp = folder(Path(t), words=None)
+            self.assertEqual(d.run(tmp, tmp / "c.sqlite")["word_places"], 0)
+
+    def test_word_not_there(self):
+        for words in (WORDS.replace(",1,", ",2,"),  # the word occurs once only
+                      WORDS.replace("ktb,1,", "ktb,1,").replace(",ktb,1", ",qrA,1"),  # not ktb's entry
+                      WORDS + WORDS.splitlines()[1] + "\n"):  # twice
+            with self.subTest(words=words.encode("unicode_escape")), tempfile.TemporaryDirectory() as t:
+                tmp = folder(Path(t), words=words)
+                with self.assertRaises(SystemExit):
+                    d.run(tmp, tmp / "c.sqlite")
 
     def test_records_not_entries(self):
         with tempfile.TemporaryDirectory() as t:

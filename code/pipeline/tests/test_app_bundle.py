@@ -203,6 +203,9 @@ class Bundle(unittest.TestCase):
             self.assertIndexed(lane, "SELECT r.text FROM lisan_root_link l JOIN lisan_record r ON r.place = l.place "
                                      "WHERE l.root_bw = 'ktb' ORDER BY l.rank")
             self.assertIndexed(lane, "SELECT text FROM lisan_note WHERE place = 'editor:1:3'")
+            self.assertIndexed(lane, "SELECT place, occurrence, word FROM lisan_word WHERE root_bw = 'ktb' "
+                               "AND lemma_ar = 'x'")
+            self.assertEqual(lane.execute("SELECT count(*) FROM lisan_word").fetchone(), (1,))
         finally:
             lane.close()
         manifest = json.loads((self.assets / "bundle.json").read_text(encoding="utf-8"))

@@ -69,7 +69,7 @@ import common  # noqa: E402
 import word_forms  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "2.5"
+VERSION = "2.6"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
@@ -136,6 +136,7 @@ LANE_TABLES: dict[str, list[str] | None] = {
     "lisan_record": ["place", "seq", "kind", "root_bw", "vol", "page", "last_vol", "last_page", "copies", "text"],
     "lisan_note": None,  # the editors' footnotes of a page, keyed editor:V:P
     "lisan_root_link": None,  # root of any text -> Lisan entry (d03_lisan_roots.py, roots.csv)
+    "lisan_word": None,  # (root, lemma) -> where Lisan explains the word (d05_lisan_words.py, words.csv)
 }
 # tafsir.sqlite and commentary.sqlite: built when the database has all their tables (t02, hc_db.py)
 TAFSIR_TABLES: dict[str, list[str] | None] = {
