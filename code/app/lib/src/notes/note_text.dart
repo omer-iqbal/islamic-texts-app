@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -12,9 +13,11 @@ import 'editions.dart';
 final noteMarker = RegExp(r'\[\^(\d+(?:-?[A-Za-z])?)\]');
 
 /// A translation of one ayah. Its note markers are small raised numbers; a
-/// tap on one opens the note in a sheet. Its word-matching tags are never shown; with
-/// [colourWords], each stretch matched to an Arabic word takes that word's colour.
-class TranslationText extends StatelessWidget {
+/// tap on one opens the note in a sheet. Its word-matching tags are never shown. With
+/// [colourOf], each stretch matched to an Arabic word takes that word's colour; a stretch
+/// matched to a word in [lit] is lit up, a band of its colour behind it; with [onWord], a tap on
+/// a matched stretch tells which one it is.
+class TranslationText extends StatefulWidget {
   const TranslationText(
     this.text, {
     super.key,
@@ -27,10 +30,20 @@ class TranslationText extends StatelessWidget {
     this.rtl = false,
     this.align,
     this.onNote,
-    this.colourWords = false,
+    this.colourOf,
+    this.lit = const {},
+    this.onWord,
   });
   final String text, editionId, prefix;
-  final bool colourWords;
+
+  /// The colour of an Arabic word (null: matched words are not coloured).
+  final Color Function(int word)? colourOf;
+
+  /// The Arabic words lit up (word positions).
+  final Set<int> lit;
+
+  /// Told of a tap on a matched stretch.
+  final void Function(WordSpan span)? onWord;
 
   /// Opens a note (default: the note in the database, in a sheet).
   final void Function(String number)? onNote;
@@ -41,35 +54,72 @@ class TranslationText extends StatelessWidget {
   final TextAlign? align;
 
   @override
+  State<TranslationText> createState() => _TranslationTextState();
+}
+
+/// How strongly a lit-up word's colour shows behind it.
+const litAlpha = 0.22;
+
+class _TranslationTextState extends State<TranslationText> {
+  /// The tap handlers of the matched stretches, made again at each build.
+  final _taps = <TapGestureRecognizer>[];
+
+  void _dropTaps() {
+    for (final r in _taps) {
+      r.dispose();
+    }
+    _taps.clear();
+  }
+
+  @override
+  void dispose() {
+    _dropTaps();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final direction = rtl ? TextDirection.rtl : TextDirection.ltr;
-    final tagged = TaggedText.parse(this.text);
+    _dropTaps();
+    final w = widget;
+    final direction = w.rtl ? TextDirection.rtl : TextDirection.ltr;
+    final tagged = TaggedText.parse(w.text);
     final text = tagged.plain;
-    final coloured = colourWords
+    final shown = w.colourOf != null || w.onWord != null || w.lit.isNotEmpty;
+    final matched = shown
         ? [
             for (final s in tagged.spans)
-              if (s.kind == WordKind.match) s,
+              if (s.kind == WordKind.match && s.end > s.start) s,
           ]
         : const <WordSpan>[];
     final markers = noteMarker.allMatches(text).toList();
-    if (markers.isEmpty && coloured.isEmpty) {
-      return Text('$prefix$text', textDirection: direction, textAlign: align, style: style);
+    if (markers.isEmpty && matched.isEmpty) {
+      return Text('${w.prefix}$text', textDirection: direction, textAlign: w.align, style: w.style);
     }
-    final spans = <InlineSpan>[if (prefix.isNotEmpty) TextSpan(text: prefix)];
-    final brightness = Theme.of(context).brightness;
-    // Plain text from [from] to [to], cut where a coloured stretch starts or ends.
+    final spans = <InlineSpan>[if (w.prefix.isNotEmpty) TextSpan(text: w.prefix)];
+    final accent = Palette.of(context).accent;
+    // Plain text from [from] to [to], cut where a matched stretch starts or ends.
     void plain(int from, int to) {
       var at = from;
-      for (final s in coloured) {
+      for (final s in matched) {
         if (s.end <= at || s.start >= to) continue;
         if (s.start > at) spans.add(TextSpan(text: text.substring(at, s.start)));
         final end = s.end < to ? s.end : to;
+        final colour = w.colourOf?.call(s.first!);
+        final lit = s.positions.any(w.lit.contains);
+        final onWord = w.onWord;
         spans.add(
           TextSpan(
             text: text.substring(s.start > at ? s.start : at, end),
-            style: TextStyle(color: wordColour(s.first!, brightness)),
+            style: colour == null && !lit
+                ? null
+                : TextStyle(
+                    color: colour,
+                    backgroundColor: lit ? (colour ?? accent).withValues(alpha: litAlpha) : null,
+                  ),
+            recognizer: onWord == null ? null : (TapGestureRecognizer()..onTap = () => onWord(s)),
           ),
         );
+        if (spans.last case TextSpan(:final TapGestureRecognizer recognizer)) _taps.add(recognizer);
         at = end;
       }
       if (at < to) spans.add(TextSpan(text: text.substring(at, to)));
@@ -85,28 +135,30 @@ class TranslationText extends StatelessWidget {
     return Text.rich(
       TextSpan(children: spans),
       textDirection: direction,
-      textAlign: align,
-      style: style,
+      textAlign: w.align,
+      style: w.style,
     );
   }
 
   /// The number, raised, in a box as tall as the line so that it is easy to
   /// tap without making the line taller.
   InlineSpan _marker(BuildContext context, String number) {
-    final size = style.fontSize!;
+    final w = widget;
+    final size = w.style.fontSize!;
     return WidgetSpan(
       alignment: PlaceholderAlignment.middle,
       // The number follows its word closely, as printed; the extra room to tap is after it.
       child: Directionality(
-        textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+        textDirection: w.rtl ? TextDirection.rtl : TextDirection.ltr,
         child: Semantics(
           button: true,
           label: 'Note $number',
           excludeSemantics: true,
           child: GestureDetector(
-            key: ValueKey('note_${editionId}_$surah:${ayah}_$number'),
+            key: ValueKey('note_${w.editionId}_${w.surah}:${w.ayah}_$number'),
             behavior: HitTestBehavior.opaque,
-            onTap: () => onNote != null ? onNote!(number) : showNote(context, db, editionId, surah, ayah, number),
+            onTap: () =>
+                w.onNote != null ? w.onNote!(number) : showNote(context, w.db, w.editionId, w.surah, w.ayah, number),
             child: Container(
               height: size * 1.4,
               constraints: BoxConstraints(minWidth: size),

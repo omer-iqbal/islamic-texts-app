@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/words/match_screen.dart';
 import 'package:mushaf_study/src/words/word_tags.dart';
 
@@ -82,6 +85,71 @@ void main() {
         expect(wordColour(n, b), isNot(wordColour(n + 1, b)));
       }
     }
+  });
+
+  test('every word colour is readable as text on its paper (4.5:1), and all differ', () {
+    double contrast(Color a, Color b) {
+      final (x, y) = (a.computeLuminance(), b.computeLuminance());
+      return (max(x, y) + 0.05) / (min(x, y) + 0.05);
+    }
+
+    for (final (b, paper) in [(Brightness.light, Palette.light.paper), (Brightness.dark, Palette.dark.paper)]) {
+      final colours = [for (var s = 0; s < wordSlotCount; s++) slotColour(s, b)];
+      expect(colours.toSet(), hasLength(wordSlotCount));
+      for (final c in colours) {
+        expect(contrast(c, paper), greaterThanOrEqualTo(4.5), reason: '$c on $paper');
+      }
+    }
+  });
+
+  group('wordSlots', () {
+    // Colour slots must differ wherever two words are next to each other.
+    void apart(Map<int, int> slots, int a, int b) => expect(slots[a], isNot(slots[b]), reason: 'words $a and $b');
+
+    test('a word keeps its own colour where that is free', () {
+      final slots = wordSlots([TaggedText.parse('<w n="1">a</w> <w n="2">b</w> <w n="3">c</w>')]);
+      expect(slots, {1: 0, 2: 1, 3: 2});
+    });
+
+    test('words 1 and 7 share a colour unless a translation puts them side by side', () {
+      final words = [for (var n = 1; n <= 7; n++) '<w n="$n">w$n</w>'];
+      expect(wordSlots([TaggedText.parse(words.join(' '))])[7], 0, reason: 'far apart: the colour repeats');
+      final apartIn = TaggedText.parse([...words.sublist(1, 6), words[6], words[0]].join(' '));
+      final slots = wordSlots([TaggedText.parse(words.join(' ')), apartIn]);
+      apart(slots, 7, 1);
+      apart(slots, 7, 6);
+      for (var n = 1; n < 7; n++) {
+        apart(slots, n, n + 1);
+      }
+    });
+
+    test('neighbours apart in every translation at once, with words in any order', () {
+      final texts = [
+        TaggedText.parse('<w n="1">a</w> <w n="7">b</w> <added>x</added> <w n="2-3">c</w> <w n="8">d</w>'),
+        TaggedText.parse('<w n="8">a</w> <w n="1">b</w> <w n="4">c</w> <w n="7">d</w> <w n="5"/>'),
+        TaggedText.parse('<w n="6">a</w> <w n="2">b</w> <w n="9">c</w> <w n="3,5">d</w>'),
+      ];
+      final slots = wordSlots(texts);
+      expect(slots.keys.toSet(), {1, 2, 3, 4, 5, 6, 7, 8, 9});
+      for (final t in texts) {
+        final firsts = [
+          for (final s in t.spans)
+            if (s.kind == WordKind.match) s.first!,
+        ];
+        for (var i = 1; i < firsts.length; i++) {
+          apart(slots, firsts[i - 1], firsts[i]);
+        }
+      }
+      for (var n = 1; n < 9; n++) {
+        apart(slots, n, n + 1);
+      }
+      expect(slots.values.every((s) => s < wordColourCount), isTrue, reason: 'six were enough');
+    });
+
+    test('a translation that one word fills, or none, gives nothing to keep apart', () {
+      expect(wordSlots([TaggedText.parse('<w n="1">a</w> and <w n="1">b</w>')]), {1: 0});
+      expect(wordSlots([TaggedText.parse('no tags')]), isEmpty);
+    });
   });
 }
 

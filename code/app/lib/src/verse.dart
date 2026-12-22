@@ -151,6 +151,9 @@ class _VerseBodyState extends State<_VerseBody> {
 
   final Edits _edits = Edits.current;
 
+  /// The Arabic words lit up by a tap on a translation's matched words.
+  Set<int> _lit = const {};
+
   @override
   void initState() {
     super.initState();
@@ -195,9 +198,18 @@ class _VerseBodyState extends State<_VerseBody> {
     final indopak = d.edition == MushafEdition.indopak;
     // In the reader's order (Settings), not the database's.
     final shown = [for (final id in size.verseTranslations) ...d.translations.where((t) => t.id == id)];
-    // The Arabic words matched in a translation shown here, coloured when the reader asks for it.
+    // The Arabic words matched in a translation shown here, coloured when the reader asks for it,
+    // each in its colour for this ayah (from all its translations, so that it stays when one is hidden).
     final matched = size.colourWords ? {for (final t in shown) ...TaggedText.parse(t.text).matched} : const <int>{};
     final brightness = Theme.of(context).brightness;
+    final slots = size.colourWords ? wordSlots([for (final t in d.translations) TaggedText.parse(t.text)]) : null;
+    Color colourOf(int n) => slotColour(slots?[n] ?? (n - 1) % wordColourCount, brightness);
+    // A tap on matched words lights up their Arabic, here and in every translation; again, it turns them off.
+    void onWord(WordSpan s) {
+      final words = s.positions.toSet();
+      setState(() => _lit = _lit.length == words.length && _lit.containsAll(words) ? const {} : words);
+    }
+
     return ListView(
       key: const ValueKey('verse'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -211,8 +223,17 @@ class _VerseBodyState extends State<_VerseBody> {
                 key: ValueKey('vw_${w.key}'),
                 borderRadius: BorderRadius.circular(6),
                 onTap: w.isEnd ? null : () => _openWord(w),
-                child: Padding(
+                child: Container(
+                  key: _lit.contains(w.position) ? ValueKey('vw_lit_${w.key}') : null,
                   padding: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: _lit.contains(w.position)
+                      ? BoxDecoration(
+                          color: (matched.contains(w.position) ? colourOf(w.position) : pal.accent).withValues(
+                            alpha: litAlpha,
+                          ),
+                          borderRadius: BorderRadius.circular(6),
+                        )
+                      : null,
                   child: Text(
                     w.text,
                     // IndoPak: as in the ruku view, larger and with no letter spacing (it turns off the font's
@@ -225,7 +246,7 @@ class _VerseBodyState extends State<_VerseBody> {
                       color: w.isEnd
                           ? pal.accent
                           : matched.contains(w.position)
-                          ? wordColour(w.position, brightness)
+                          ? colourOf(w.position)
                           : pal.ink,
                     ),
                   ),
@@ -258,19 +279,21 @@ class _VerseBodyState extends State<_VerseBody> {
             ),
           ),
           const SizedBox(height: 4),
-          if (t.language == 'ur')
-            UrduText(t.text)
-          else
-            TranslationText(
-              t.text,
-              db: widget.content.db,
-              editionId: t.id,
-              surah: d.surah,
-              ayah: d.ayah,
-              rtl: t.rtl,
-              colourWords: size.colourWords,
-              style: TextStyle(fontSize: (t.rtl ? 18 : 16) * size.englishScale, height: 1.5),
-            ),
+          TranslationText(
+            t.text,
+            key: ValueKey('vt_${t.id}'),
+            db: widget.content.db,
+            editionId: t.id,
+            surah: d.surah,
+            ayah: d.ayah,
+            rtl: t.rtl || t.language == 'ur',
+            colourOf: size.colourWords ? colourOf : null,
+            lit: _lit,
+            onWord: onWord,
+            style: t.language == 'ur'
+                ? urduStyle(scale: size.englishScale)
+                : TextStyle(fontSize: (t.rtl ? 18 : 16) * size.englishScale, height: 1.5),
+          ),
           const SizedBox(height: 18),
         ],
         TafsirSection(

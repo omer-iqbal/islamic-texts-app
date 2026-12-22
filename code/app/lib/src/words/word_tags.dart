@@ -265,25 +265,88 @@ List<_Seg> _align(String a, String b) {
   return segs;
 }
 
-/// The colour of Arabic word [n] and of the English matched to it: six that repeat, so that
-/// neighbouring words always differ, readable on the light and the dark paper.
-Color wordColour(int n, Brightness brightness) {
-  const light = [
-    Color(0xFFB3261E),
-    Color(0xFF1F5FBF),
-    Color(0xFF2E7D32),
-    Color(0xFF8E24AA),
-    Color(0xFFB45309),
-    Color(0xFF00838F),
-  ];
-  const dark = [
-    Color(0xFFFF8A80),
-    Color(0xFF82B1FF),
-    Color(0xFF81C784),
-    Color(0xFFCE93D8),
-    Color(0xFFFFB74D),
-    Color(0xFF4DD0E1),
-  ];
-  final list = brightness == Brightness.dark ? dark : light;
-  return list[(n - 1) % list.length];
+/// The word colours, readable as text on the light and the dark paper (4.5:1 at least,
+/// test/word_tags_test.dart). The first six are the ones used; the last two only where six
+/// cannot keep an ayah's neighbouring words apart ([wordSlots]).
+const _light = [
+  Color(0xFFB3261E), // red
+  Color(0xFF1F5FBF), // blue
+  Color(0xFF2E7D32), // green
+  Color(0xFF8E24AA), // purple
+  Color(0xFFB45309), // amber
+  Color(0xFF00796B), // teal
+  Color(0xFF6D4C41), // brown
+  Color(0xFFAD1457), // pink
+];
+const _dark = [
+  Color(0xFFFF8A80),
+  Color(0xFF82B1FF),
+  Color(0xFF81C784),
+  Color(0xFFCE93D8),
+  Color(0xFFFFB74D),
+  Color(0xFF4DD0E1),
+  Color(0xFFBCAAA4),
+  Color(0xFFF48FB1),
+];
+
+/// How many colours an ayah's words take turns with.
+const wordColourCount = 6;
+
+/// The colours there are, the two spare ones included.
+int get wordSlotCount => _light.length;
+
+/// Colour [slot] (from [wordSlots]).
+Color slotColour(int slot, Brightness brightness) {
+  final list = brightness == Brightness.dark ? _dark : _light;
+  return list[slot % list.length];
+}
+
+/// The colour of Arabic word [n] where only its own place is known (the Match words screen): six
+/// that repeat, so that neighbouring words always differ.
+Color wordColour(int n, Brightness brightness) => slotColour((n - 1) % wordColourCount, brightness);
+
+/// The colour slot of each Arabic word matched in [texts], the translations of one ayah. Two words
+/// that are next to each other never share a colour: not in the Arabic, and not in any translation,
+/// where two coloured stretches that follow each other are neighbours whatever is between them.
+/// A word keeps its own colour ([wordColour]) where that is free, so most keep the colour they have
+/// on the Match words screen; else it takes the first free one of the six, then a spare.
+///
+/// Every translation of the ayah is passed, not just those on screen, so that a word's colour does
+/// not change when the reader shows or hides a translation.
+Map<int, int> wordSlots(Iterable<TaggedText> texts) {
+  final near = <int, Set<int>>{};
+  void link(int a, int b) {
+    if (a == b) return;
+    near.putIfAbsent(a, () => {}).add(b);
+    near.putIfAbsent(b, () => {}).add(a);
+  }
+
+  final words = <int>{};
+  for (final t in texts) {
+    words.addAll(t.matched);
+    int? before;
+    for (final s in [
+      for (final s in t.spans)
+        if (s.kind == WordKind.match) s,
+    ]..sort((a, b) => a.start.compareTo(b.start))) {
+      if (before != null) link(before, s.first!);
+      before = s.first;
+    }
+  }
+  for (final n in words) {
+    if (words.contains(n + 1)) link(n, n + 1);
+  }
+  final slots = <int, int>{};
+  for (final n in words.toList()..sort()) {
+    final taken = {for (final m in near[n] ?? const <int>{}) ?slots[m]};
+    var slot = (n - 1) % wordColourCount;
+    if (taken.contains(slot)) {
+      slot = 0;
+      while (taken.contains(slot) && slot < wordSlotCount - 1) {
+        slot++;
+      }
+    }
+    slots[n] = slot;
+  }
+  return slots;
 }

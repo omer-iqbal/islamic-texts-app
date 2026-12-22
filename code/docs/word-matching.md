@@ -83,9 +83,23 @@ Markup in the ayah's own translation record (the file line and `quran_translatio
 - **Showing it:** Settings > Appearance > "Colour matched words" (off by default). On the Verse screen
   each Arabic word matched in a shown translation takes a colour, and so do its words in every
   translation (decided: every translation, colour not tap; tapping a word keeps opening the Word
-  screen). Six colours repeat by word position, so neighbouring words differ, in light and dark. A
-  stretch for several Arabic words (`n="2-3"`) takes the colour of the first. The ruku view shows the
-  translations without tags and uncoloured.
+  screen). A stretch for several Arabic words (`n="2-3"`) takes the colour of the first. The ruku
+  view shows the translations without tags and uncoloured.
+- **Colours, revised 2026-12-22 (the reader):** the Urdu is coloured too (it is shown by
+  `TranslationText` in Nastaliq). Six colours, chosen per ayah (`wordSlots` in
+  `words/word_tags.dart`) so that two words next to each other never share one: not in the Arabic,
+  and not in any translation, where two coloured stretches that follow each other count as
+  neighbours whatever is between them. All the ayah's translations count, not only those shown, so
+  a colour does not change when one is hidden. A word keeps its colour by position where it is free
+  (as on the Match words screen); two spare colours are used only if six cannot keep neighbours
+  apart. Every colour reads at 4.5:1 or more on its paper (a test checks it). The reader thought
+  8-10 colours might do, unsure of them for accessibility: six kept apart was chosen, since more
+  hues are harder to tell apart, above all for colour-blind readers.
+- **Tap on a translation's matched words (2026-12-22):** lights up their Arabic word (a band of its
+  colour behind it) and the same word's stretches in every translation shown; a tap on another
+  moves the light, the same one again turns it off. It works with the colours off too (the band is
+  the accent colour), so the matching can be seen without telling colours apart. A tap on an
+  Arabic word still opens its Word screen.
 - **Matching:** a translation's menu on the Verse screen > "Match words". The text cannot change there.
   Tap an Arabic word (a long press adds more), then its words in the translation; "Added in English",
   "Understood (hadhf)" and "Not translated" do the same for the other tags. Neighbouring words matched
