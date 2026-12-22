@@ -156,6 +156,39 @@ compared letter by letter:
   92 numbers below 100 exist only in fawaz (the print copy has no numbers there), 34 more only
   in fawaz, 50 only in the print, 94 below 0.75 similarity: listed in the report.
 
+### The hadith in `data/text` (decided by omer-Iqbal, 2026-12-23)
+
+This replaces, for the hadith, the note of 2026-12-18 in `reviewed-edits.md` that the hadith
+Arabic stays in the word table. It follows `text-corrections.md`.
+
+- **The print's text, unchanged, is the first commit.** No vowel marks that the print copy does
+  not have, no formatting change, no fixed digit inside a word. Approved changes (Nasa'i's 5,679
+  trailing 0s) come in a commit of their own after it.
+- **Tags, not headings,** mark the structure, so a hadith's end is as clear as its start:
+  `<hadith n="...">...</hadith>`, `<book>`, `<chapter>`, and `<page n="vol:page"/>` where the print
+  turns the page. The text inside them is the print's.
+- **Each print has a permanent name;** the collection is the folder,
+  `data/text/hadith/<collection>/<name>/`:
+
+  | Collection | Name | The print (from the copy's header) |
+  |---|---|---|
+  | bukhari | `tawq-al-najat-1422` | Dar Tawq al-Najat, 1st ed. 1422 AH, photo-reprint of al-Sultaniyya (Bulaq 1311), ed. Muhammad Zuhayr al-Nasir |
+  | muslim | `dar-al-ihya-al-turath-al-arabi` | Dar Ihya' al-Turath al-Arabi, Beirut, ed. Muhammad Fu'ad Abd al-Baqi, no year |
+  | abudawud | `al-maktaba-al-asriyya` | al-Maktaba al-Asriyya, Sidon and Beirut, ed. Muhyi al-Din Abd al-Hamid, no year |
+  | tirmidhi | `mustafa-al-babi-al-halabi-1395` | Mustafa al-Babi al-Halabi, Cairo, 2nd ed. 1395 AH (the year from the scans notes; the header has none) |
+  | nasai | `maktab-al-matbuat-al-islamiyya-1406` | Maktab al-Matbu'at al-Islamiyya, Aleppo, 2nd ed. 1406 AH, ed. Abd al-Fattah Abu Ghudda |
+  | ibnmajah | `dar-al-ihya-al-kutub-al-arabiyya` | Dar Ihya' al-Kutub al-Arabiyya (Faysal Isa al-Babi al-Halabi), Cairo, ed. Abd al-Baqi, no year |
+  | malik | `dar-al-ihya-al-turath-al-arabi-1406` | Dar Ihya' al-Turath al-Arabi, Beirut, 1406 AH |
+
+- **The app shows the hadith as printed** by default. The quotes stay as printed (the 2026-12-16
+  change to guillemets is no longer applied).
+- **The header shows only the print's own numbers** (for Muslim, Abd al-Baqi's where printed, else
+  the number within its book); no sunnah.com number.
+- **The vowels are stored separately,** from Sanadset or sunnah.com (fawazahmed0), word by word.
+  The reader can choose to show them, and is told they do not come from the print.
+- **Then the English** is placed against the hadith (audit H1), the English kept exactly as the
+  source has it, under its own numbers, the final full stop added only when shown.
+
 ### Import (h01, decided 2026-12-11)
 
 `python code/pipeline/h01_hadith_import.py` builds the hadith tables in content.sqlite and the
