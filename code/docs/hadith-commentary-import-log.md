@@ -15,7 +15,9 @@ end of "Log" as they happen.
 | al-Sindi, *Kifayat al-Hajah* (Ibn Majah) | `kifayat-al-hajah:dar-al-jil` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
 | al-Zurqani, *Sharh* on the Muwatta (Malik) | `zurqani-muwatta:thaqafa-diniyya-1424` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
 | al-Mubarakfuri, *Tuhfat al-Ahwadhi* (Tirmidhi) | `tuhfat-al-ahwadhi:dar-al-kutub-al-ilmiyya` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
-| The other 18 shortlisted works | decided when each is imported | no | no | no |
+| al-Sindi, *Hashiya* on al-Nasa'i | `hashiyat-al-sindi-nasai:matbuat-islamiyya-1406` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
+| al-Suyuti, *Zahr al-Ruba* on al-Nasa'i | `zahr-al-ruba:matbuat-islamiyya-1406` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
+| The other 16 shortlisted works | decided when each is imported | no | no | no |
 
 The shortlist is `data/overrides/hadith_commentary_shortlist.csv`. Its `key` column holds a work's
 book:edition once the user has said yes to importing it, and `hc_import.py` refuses a copy that
@@ -805,3 +807,45 @@ such books of 97), and the other five editions rerun unchanged.
 
 **Open:** checking Tirmidhi's Commentary section on the phone; the user verifies the links and the
 53 conflicts.
+
+### 2026-12-22: al-Sindi and al-Suyuti on al-Nasa'i into data/text and the database
+
+**The user's go-ahead** (2026-12-22): "Finish the last book", then "Both"; the keys
+`hashiyat-al-sindi-nasai:matbuat-islamiyya-1406` and `zahr-al-ruba:matbuat-islamiyya-1406`, chosen
+by the user. Both glosses are printed with the Sunan (al-Mujtaba) in Maktab al-Matbu'at
+al-Islamiyya, Aleppo, 2nd printing 1406 AH / 1986, 8 vols, so their page markers are the Sunan's
+pages; neither copy prints the hadith. No script changed.
+
+| | al-Sindi | al-Suyuti |
+|---|---|---|
+| Shamela copy | book 522 (`shamela4-503`) | book 360 (`shamela4-340`) |
+| Shortlist title, author | *Hashiyat al-Sindi 'ala Sunan al-Nasa'i*, Abu al-Hasan Nur al-Din al-Sindi (d. 1138 AH) | *Zahr al-Ruba 'ala al-Mujtaba*, Jalal al-Din al-Suyuti (d. 911 AH) |
+| Pages (all with text) | 2,103 | 1,125 |
+| Heading tags | 52 | 34 |
+| Records | 2,221: hadith 2,168, headings 52, volume 1 | 958: hadith 922, headings 34, volume 2 |
+| Hadith records by link | number only 2,054, number and text 92, neighbours 1, conflict 21 | number only 867, number and text 50, neighbours 3, conflict 2 |
+| Our hadith with a record | 2,187 of 5,757 | 924 of 5,757 |
+| Books linked | 46 of 51 | 33 of 51 |
+| Chapters linked | 5 of 2,583 | 0 of 2,583 |
+| Text files | 2.4 MB | 1.5 MB |
+
+**Proof passed** for both; no editor footnotes, no pictures.
+
+**Why most links rest on the number:** a gloss quotes only a word or two of the hadith, too little
+for the text to confirm the number. The labels per `linked_by` say so in the app.
+
+**Why so few chapter links:** the copies tag book headings only; the chapter headings are the
+Sunan's, which these copies leave out. Nothing is guessed.
+
+**Books not linked:** al-Sindi 6, 12, 13, 30, 47; al-Suyuti 2, 3, 4, 6, 12, 13, 18, 21, 31, 32, 33,
+34, 38, 41, 42, 43, 45, 46 (al-Suyuti comments on only some books). The records in them still
+belong to their hadith by number.
+
+**Conflicts:** al-Sindi 21, al-Suyuti 2 (1003, whose text is 996's, 2:171; 3228, 6:67), listed in
+`output/reports/hc_db.md`.
+
+**App bundle:** `commentary.sqlite` 172.7 MB to 178.8 MB. Every one of the seven collections now
+has at least one commentary.
+
+**Open:** checking Nasa'i's Commentary section on the phone; the user verifies the links and the
+conflicts.
