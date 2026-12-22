@@ -21,6 +21,11 @@ Reads
     data/raw/hadith/openiti/<print files>, data/raw/hadith/sanadset/sanadset.csv,
     data/raw/hadith/fawazahmed0/{ara,eng}-<collection>.json
     data/overrides/hadith_review.csv    your decisions (kept across runs)
+    data/text/hadith-keys.csv           the key map (hadith_keys.py): every key with its
+                                        page, printed numbers and a letter fingerprint. A
+                                        key that differs stops the run before anything is
+                                        written (listed in output/reports/h01_key_map_diff.csv);
+                                        --update-key-map accepts the changes once explained
 
 Writes (output/content/content.sqlite)
     hadith_collection, hadith_book, hadith_chapter, hadith, hadith_ref,
@@ -73,13 +78,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import hadith_isnad_split as isp  # noqa: E402
+import hadith_keys as hk  # noqa: E402
 import hadith_marks as hm  # noqa: E402
 
 chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.11"
+VERSION = "1.12"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -1075,7 +1081,48 @@ CREATE TABLE hadith_translation_text (translation_id TEXT NOT NULL, hadith_key T
 """
 
 
-def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPORT) -> int:
+class KeyMapError(SystemExit):
+    """The hadith keys differ from the committed key map: nothing was written."""
+
+
+def check_key_map(rows_hadith: list[tuple], rows_ref: list[tuple], path: Path, update: bool,
+                  diff_report: Path) -> Counter:
+    """Compare this run's keys with the committed map (hadith_keys.KEY_MAP). A difference
+    stops the run before anything is written, with the keys and the columns that differ in
+    diff_report (no text); --update-key-map writes the new map instead, once the
+    differences have been seen and explained."""
+    refs: dict[tuple[str, str], str] = {}
+    for k, scheme, value, _ in rows_ref:
+        if scheme in ("print_number", "abd_al_baqi"):
+            refs.setdefault((k, scheme), value)
+    new = {r[0]: hk.entry(r[0], r[5], r[6], refs.get((r[0], "print_number")), refs.get((r[0], "abd_al_baqi")), r[8])
+           for r in rows_hadith}
+    old = hk.read(path) if path.exists() else {}
+    diffs = hk.compare(old, new)
+    counts = hk.summary(diffs)
+    diff_report.unlink(missing_ok=True)   # a list from an earlier run
+    if diffs and not (update and not old):
+        diff_report.parent.mkdir(parents=True, exist_ok=True)
+        with diff_report.open("w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(["key", "differs"])
+            w.writerows(diffs)
+    if diffs and not update:
+        for k, v in sorted(counts.items()):
+            print(f"- {k}: {v:,}")
+        raise KeyMapError(f"h01: {len(diffs):,} hadith keys differ from {path.name} (listed in {diff_report}); "
+                          "nothing written. Explain them, then rerun with --update-key-map.")
+    if update and (diffs or not path.exists()):
+        hk.write(path, list(new.values()))
+    return counts
+
+
+def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPORT,
+        key_map: Path | None = None, update_key_map: bool = False) -> int:
+    """key_map: the committed map (default: hadith_keys.KEY_MAP for data/raw; the sample data
+    in data/samples is not checked, as its keys are a few of the full set)."""
+    if key_map is None and raw.resolve() == common.RAW_DIR.resolve():
+        key_map = hk.KEY_MAP
     stats: dict[str, Counter] = {}
     review: list[dict] = []
     decisions = load_review(review_csv)
@@ -1271,6 +1318,13 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                                              detail="number missing in the print digitisation; see hadith_print_check.md"))
                     st["printed numbers missing"] += 1
 
+    if key_map is not None:
+        key_changes = check_key_map(rows_hadith, rows_ref, key_map, update_key_map,
+                                    report.parent / "h01_key_map_diff.csv")
+        stats.setdefault("all", Counter()).update({f"key map changes accepted ({k})": v
+                                                   for k, v in key_changes.items()})
+    else:
+        stats.setdefault("all", Counter())["key map: not checked (not data/raw)"] = 1
     split_by_model(rows_hadith, rows_word, spans, stats)
 
     # ---- write
@@ -1329,8 +1383,10 @@ def main() -> int:
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--db", type=Path, default=common.CONTENT_DB, help="content database (default: the project's)")
+    ap.add_argument("--update-key-map", action="store_true",
+                    help="accept key changes: rewrite data/text/hadith-keys.csv (only once they are explained)")
     a = ap.parse_args()
-    return run(common.RAW_DIR, a.db)
+    return run(common.RAW_DIR, a.db, update_key_map=a.update_key_map)
 
 
 if __name__ == "__main__":

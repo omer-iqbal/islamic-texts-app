@@ -40,13 +40,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REPORT = PROJECT_ROOT / "output" / "reports" / "hadith_sources_check.md"
 
 # Book titles as they appear in Sanadset's Book column (escaped: no Arabic in code).
-SAHIH = "صحيح"                      # sahih
-BUKHARI = "البخاري"  # al-bukhari
-MUSLIM = "مسلم"                     # muslim
+SAHIH = "\u0635\u062d\u064a\u062d"                      # sahih
+BUKHARI = "\u0627\u0644\u0628\u062e\u0627\u0631\u064a"  # al-bukhari
+MUSLIM = "\u0645\u0633\u0644\u0645"                     # muslim
 
 LETTER = range(0x0621, 0x064B)   # hamza .. yeh (base letters)
 MARK = range(0x064B, 0x0653)     # fathatan .. sukun
-DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+DIGITS = str.maketrans("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669", "0123456789")
 
 
 def vowel_stats(texts) -> dict:
@@ -105,15 +105,15 @@ def compare(a: str, b: str) -> tuple[float, int, int, int]:
 
 # Words that mark a title as an abridgement, commentary or other derived work.
 TITLE_MARKERS = {
-    "mukhtasar": "مختصر",
-    "sharh": "شرح",
-    "talkhis": "تلخيص",
-    "jam_bayn": "الجمع بين",
-    "zawaid": "زوائد",
-    "mustakhraj": "مستخرج",
-    "rijal": "رجال",
-    "ibn_hibban": "حبان",
-    "ibn_khuzayma": "خزيمة",
+    "mukhtasar": "\u0645\u062e\u062a\u0635\u0631",
+    "sharh": "\u0634\u0631\u062d",
+    "talkhis": "\u062a\u0644\u062e\u064a\u0635",
+    "jam_bayn": "\u0627\u0644\u062c\u0645\u0639 \u0628\u064a\u0646",
+    "zawaid": "\u0632\u0648\u0627\u0626\u062f",
+    "mustakhraj": "\u0645\u0633\u062a\u062e\u0631\u062c",
+    "rijal": "\u0631\u062c\u0627\u0644",
+    "ibn_hibban": "\u062d\u0628\u0627\u0646",
+    "ibn_khuzayma": "\u062e\u0632\u064a\u0645\u0629",
 }
 
 

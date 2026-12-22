@@ -39,11 +39,11 @@ pc = load_script("hadith_print_check.py")
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REPORT = PROJECT_ROOT / "output" / "reports" / "hadith_vowel_check.md"
 
-ALIF, WAW, YA, MAQSURA, LAM = "ا", "و", "ي", "ى", "ل"
-ALIF_WASLA = "ٱ"
-FATHA, DAMMA, KASRA, SUKUN, SHADDA = "َ", "ُ", "ِ", "ْ", "ّ"
-TANWEEN = {"ً", "ٌ", "ٍ"}
-NAMES = {"ً": "an", "ٌ": "un", "ٍ": "in", FATHA: "a", DAMMA: "u", KASRA: "i", SUKUN: "o", SHADDA: "~"}
+ALIF, WAW, YA, MAQSURA, LAM = "\u0627", "\u0648", "\u064a", "\u0649", "\u0644"
+ALIF_WASLA = "\u0671"
+FATHA, DAMMA, KASRA, SUKUN, SHADDA = "\u064e", "\u064f", "\u0650", "\u0652", "\u0651"
+TANWEEN = {"\u064b", "\u064c", "\u064d"}
+NAMES = {"\u064b": "an", "\u064c": "un", "\u064d": "in", FATHA: "a", DAMMA: "u", KASRA: "i", SUKUN: "o", SHADDA: "~"}
 
 
 def units(word: str) -> list[tuple[str, frozenset]]:
@@ -53,7 +53,7 @@ def units(word: str) -> list[tuple[str, frozenset]]:
         if c in NAMES:
             if out:
                 out[-1][1].add(c)
-        elif "ء" <= c <= "ي" or c == ALIF_WASLA:
+        elif "\u0621" <= c <= "\u064a" or c == ALIF_WASLA:
             out.append([c, set()])
     return [(b, frozenset(m)) for b, m in out]
 
