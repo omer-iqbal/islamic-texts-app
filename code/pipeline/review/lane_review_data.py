@@ -39,6 +39,9 @@ def db_argument(parser: argparse.ArgumentParser) -> None:
                         help="content.sqlite to read (opened read-only); default %(default)s")
 
 
+KEY = "w.surah_no || ':' || w.ayah_no || ':' || w.word_position"   # a Quran word's key, s:a:w (morph and lane_word_link name the word by word_id)
+
+
 def connect_ro(db: Path) -> sqlite3.Connection:
     if not db.exists():
         sys.exit(f"no database at {db}")
@@ -95,13 +98,15 @@ def load(db: Path) -> Data:
         lemmas = dict(con.execute("SELECT lemma_bw, lemma_ar FROM lemma"))
         d.stems = [t07.Stem(k, n, pos or "", (f or "").split("|"), lb or "", lemmas.get(lb), r)
                    for k, n, pos, f, lb, r in con.execute(
-                       "SELECT word_key, segment_no, pos, features, lemma_bw, root_bw FROM morph "
-                       "WHERE segment_type = 'STEM' AND root_bw IS NOT NULL AND root_bw <> '' "
-                       "ORDER BY word_key, segment_no")]
+                       f"SELECT {KEY}, m.segment_no, m.pos, m.features, m.lemma_bw, m.root_bw FROM morph m "
+                       "JOIN word w ON w.word_id = m.word_id "
+                       "WHERE m.segment_type = 'STEM' AND m.root_bw IS NOT NULL AND m.root_bw <> '' "
+                       "ORDER BY m.word_id, m.segment_no")]
         d.det = {k for (k,) in con.execute(
-            "SELECT DISTINCT word_key FROM morph WHERE segment_type = 'PREFIX' AND pos = 'DET'")}
-        for k, n, s, r in con.execute("SELECT word_key, segment_no, segment_id, rule FROM lane_word_link "
-                                      "ORDER BY word_key, segment_no, rank"):
+            f"SELECT DISTINCT {KEY} FROM morph m JOIN word w ON w.word_id = m.word_id "
+            "WHERE m.segment_type = 'PREFIX' AND m.pos = 'DET'")}
+        for k, n, s, r in con.execute(f"SELECT {KEY}, l.segment_no, l.segment_id, l.rule FROM lane_word_link l "
+                                      "JOIN word w ON w.word_id = l.word_id ORDER BY l.word_id, l.segment_no, l.rank"):
             d.links[(k, n)].append((s, r))
         for r, e, s, rule in con.execute("SELECT root_bw, entry_id, segment_id, rule FROM lane_root_link"):
             d.root_links[r].append((e, s, rule))

@@ -75,3 +75,36 @@ The folders, one per dictionary, each with its edition folder and its correction
   the copy script gives the same rows.
 - `hadith_morph` (h02's analyses) is still written to the database only: it is analysis, not text
   or links. Whether it moves to data/text is for the user to decide.
+
+## Step 4: narrators' names (h02 1.12)
+
+A token h01 marks as part of a narrator's name (`hadith_word.narrator > 0`, from Sanadset) gets one
+PN stem, no lemma and no root (`source = 'narrator 1.0'`), so no Lane or Salmone link; the Word
+screen says why (`Content.hadithSourceNote`). A few words h01 marks inside a name are no names and
+are analysed as any other word (`NOT_NAMES`, by their letters: yaEniy, qaAla, and a kinship word with
+a pronoun: abiyhi, jad~ihi, um~ihi, Eam~ihi, axiyhi, abiyhaA, abiyhimaA, abaAhu, jad~atihi). Counts
+are in the commit message.
+
+## Step 5: the app
+
+- A full Lane or Salmone entry opened from the Word screen starts at the first passage that
+  explains the word (`open_at.dart`); the passages before it are above.
+- A reviewed Lane link that names a sense (07's `sense`, 5 links) shows its passage from that
+  sense on.
+- Settings > Dictionaries: the order of Salmone, Lane and Lisan on the Word screen.
+
+## Step 6: precision samples
+
+Drawn on 2026-12-23 from the full data (after fd4d49c), into
+`output/review/precision-2026-12-23/`, a folder no pipeline script writes, so a judged sample stays:
+
+- `lane_07_part_A.txt` (307 links), `_B.txt` (210), `_C.txt` (150): `review/lane_link_sample.py
+  --seed 20261223 --part A|B|C`, the parts and sizes of `lane-linking-review.md`, printed once into
+  these files (its loader now reads morph and lane_word_link by word_id). Judgments go in a file
+  of lines `id <TAB> R|A|P|W <TAB> note`; `--judgments FILE` gives precision with Wilson intervals.
+- `salmone_09.tsv` (282 links): `review/salmone_link_sample.py` (new), 40 first-ranked links per
+  rule (fewer where a rule has fewer); it refuses to overwrite a file. Judged in its own columns.
+- `h02_analyses.tsv` (754 links): h02's own sample (`h02_link_sample.tsv`, 40 links per source and rule,
+  machine-analysed stems only), copied out of `output/reports/`, which each h02 run rewrites.
+
+`output/` is not committed. Where a judged sample is kept for good is for the user to decide.
