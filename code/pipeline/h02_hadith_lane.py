@@ -5,6 +5,12 @@ Every hadith token (hadith_word, built by h01) gets an analysis in the `morph`
 schema, then each stem with a root is linked to Lane by 07's own functions
 (`link`, `link_words`), so 07's fixes reach hadith on the next run.
 
+0 A narrator's name (`source = 'narrator 1.0'`, v1.12)
+    A token h01 marks as part of a narrator's name (hadith_word.narrator > 0)
+    is a name: one PN stem, no lemma, no root, so no Lane link (the user,
+    2026-12-23: Lane explains words, not people). A few words inside those
+    spans are no names (NOT_NAMES: yaEniy, qaAla, abiyhi, jad~ihi, ...): they
+    are analysed as any other word.
 1 Quran form (`source = 'quran_form'`)
     The token's vowelled form, brought to one spelling with the Quran's
     (review/hadith_lane_reuse.norm), is a Quran word's form that the Quran
@@ -109,6 +115,7 @@ import importlib.util
 import os
 import random
 import re
+import unicodedata
 import sqlite3
 import sys
 import time
@@ -139,7 +146,7 @@ def _load_path(name: str, path: Path):
 hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
 
 SCRIPT = "h02_hadith_lane.py"
-VERSION = "1.11"
+VERSION = "1.12"
 REPORT = "h02_hadith_lane.md"
 SAMPLE = "h02_link_sample.tsv"
 SEED = 20261211
@@ -398,6 +405,22 @@ DECLINABLE = {"N", "PN", "ADJ", "IMPN", "V"}   # QAC tags whose final vowel can 
 CASE_FEATURES = re.compile("^(NOM|ACC|GEN|INDEF|MOOD:.*)$")
 PERSON_NUMBER = re.compile("^[123]?[MF]?[SDP]?$")   # 3MS, MS, F, 3 ... (and an empty field)
 # which analysis a reused form copies, best first (farahidi, not listed, between the list and the vote)
+SOURCE_NARRATOR = "narrator 1.0"
+# Words h01 marks inside a narrator's span that are no names (bare letters): yaEniy, qaAla, and a
+# kinship word with a pronoun (abiyhi, jad~ihi, um~ihi, Eam~ihi, axiyhi, abiyhaA, abiyhimaA, abaAhu,
+# jad~atihi). They keep their analysis and their Lane link (the user, 2026-12-23: names only).
+NOT_NAMES = frozenset({
+    "\u064a\u0639\u0646\u064a", "\u0642\u0627\u0644", "\u0623\u0628\u064a\u0647", "\u062c\u062f\u0647",
+    "\u0623\u0645\u0647", "\u0639\u0645\u0647", "\u0623\u062e\u064a\u0647", "\u0623\u0628\u064a\u0647\u0627",
+    "\u0623\u0628\u064a\u0647\u0645\u0627", "\u0623\u0628\u0627\u0647", "\u062c\u062f\u062a\u0647"})
+MARKS = re.compile("[\u064B-\u0652\u0670\u0640]")
+
+
+def narrator_name(text: str, narrator: int) -> bool:
+    """A token of a narrator's name (h01's narrator > 0), but not one of the few words in NOT_NAMES."""
+    return narrator > 0 and MARKS.sub("", unicodedata.normalize("NFC", text or "")) not in NOT_NAMES
+
+
 REUSE_ORDER = {QURAN: 0, QURAN_CASELESS: 1, gr.SOURCE_LIST: 2, av.SOURCE: 4, lhl.SOURCE: 5}
 
 
@@ -630,10 +653,15 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR, out_dir: Pat
     quran_tok: dict[tuple[str, int], str] = {}
     caseless_tok: dict[tuple[str, int], str] = {}
     list_tok: list[tuple[str, int]] = []
+    narrator_tok: list[tuple[str, int]] = []
     jobs = []
     for k, toks in hadith.items():
         need = []
         for p, text in toks:
+            if narrator_name(text, word_info[(k, p)][2]):   # 0: a narrator's name, no analysis
+                narrator_tok.append((k, p))
+                need.append(False)
+                continue
             f = hlr.norm(text)
             w = usable.get(f)
             if w is None and (w := defective.get(f)):
@@ -664,6 +692,13 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR, out_dir: Pat
             f = "|".join([st, f"POS:{pos}"] + feats)
             morph_rows.append((k, p, n, st, pos, form, lb, la, rb, ra, f,
                                stem_source if stem_source and st == "STEM" else source_of))
+
+    # ---- 0 narrators' names: a name, no root, no Lane link (Lane explains words, not people)
+    for k, p in narrator_tok:
+        text, part, _ = word_info[(k, p)]
+        steps["0 a narrator's name (h01): no Lane link"][part] += 1
+        add(k, p, [("STEM", "PN", text, None, None, None, None, [])], SOURCE_NARRATOR)
+    stats["tokens: a narrator's name"] = len(narrator_tok)
 
     # ---- 1c the reviewed word list, before farahidi: its forms are ones farahidi misreads or
     # has no reading for
@@ -762,7 +797,7 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR, out_dir: Pat
     # ---- 7 form reuse, 8 names (the word list, step 6 until v1.9, is now step 1c)
     print(f"  {len(gaps):,} tokens left: form reuse, names ({time.time() - t0:,.0f} s)")
     reuse, canon = fr.FormIndex(), {}
-    for row in [r for r in morph_rows if r[3] == "STEM"] + list(list_rows.values()):
+    for row in [r for r in morph_rows if r[3] == "STEM" and r[11] != SOURCE_NARRATOR] + list(list_rows.values()):
         form = word_info[(row[0], row[1])][0] if row[0] else row[5]
         reuse.add(form, row[8], row[7], row[4])
         key, rank = (row[8], fr.letters(row[7] or ""), row[4]), (REUSE_ORDER.get(row[11], 3), row[0], row[1])
@@ -1033,7 +1068,7 @@ def write_report(path: Path, stats: Counter, agree, link_rows, morph_rows, steps
                      + " | ".join(f"{c_src[coll][so]:,}" for so in sources)
                      + f" | {nc - sum(c_src[coll].values()):,} |")
     parts = ["isnad", "matn", "other"]
-    lines += ["", "## Steps 1c and 3-9 by part of the hadith", "", "| step | " + " | ".join(parts) + " | all |",
+    lines += ["", "## Steps 0, 1c and 3-9 by part of the hadith", "", "| step | " + " | ".join(parts) + " | all |",
               "|---" * (len(parts) + 2) + "|"]
     for step in sorted(steps):
         c = steps[step]

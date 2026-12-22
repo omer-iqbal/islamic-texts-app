@@ -19,7 +19,7 @@
  ],
  "mapping": {
   "file": "lane_transliteration.json",
-  "sha256": "5153d42a040c90f8cc8b1ba1ddadacbb0d8d063e57750948ca71cd0adeb86900"
+  "sha256": "02404e92547120be0e39efddaa816503583c77f5056cc8d7d1f4e61a06dc686d"
  },
  "overrides": {
   "file": "salmone_entry_roots.csv",

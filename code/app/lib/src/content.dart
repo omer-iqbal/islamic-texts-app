@@ -621,6 +621,10 @@ class Content {
     if (source.startsWith('camel')) {
       return 'Machine analysed: CAMeL Tools and Qalsadi agree on the root ($source); not checked by hand.';
     }
+    if (source.startsWith('narrator ')) {
+      return "A name in the chain of narrators (marked by Sanadset). Lane's Lexicon explains words, not names, "
+          'so there is no Lane link.';
+    }
     if (source.startsWith('name ')) {
       return 'A name of a person, tribe or place, known by machine from the word before it (ibn, abu, banu, '
           "dhu ...) or from CAMeL Tools ($source); not checked by hand. Lane's Lexicon explains words, "

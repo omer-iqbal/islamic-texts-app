@@ -88,6 +88,25 @@ class UsableForms(unittest.TestCase):
         self.assertEqual((e.pos, e.lemma_bw, e.root_bw), ("ACC", "<in~", None))
 
 
+class NarratorNames(unittest.TestCase):
+    """Step 0 (v1.12): a token of a narrator's name gets no analysis and no Lane link; the few
+    words h01 marks inside a name that are no names keep theirs (the user, 2026-12-23)."""
+
+    def test_a_name_in_the_chain(self):
+        # a made-up vowelled name, marked as narrator 2 by h01
+        self.assertTrue(h02.narrator_name("\u0632\u064e\u064a\u0652\u062f\u064c", 2))
+
+    def test_not_in_the_chain(self):
+        self.assertFalse(h02.narrator_name("\u0632\u064e\u064a\u0652\u062f\u064c", 0))
+
+    def test_words_that_are_no_names_whatever_their_vowels(self):
+        for text in ("\u064a\u064e\u0639\u0652\u0646\u0650\u064a",          # yaEniy
+                     "\u0623\u064e\u0628\u0650\u064a\u0647\u0650",          # abiyhi
+                     "\u0642\u064e\u0627\u0644\u064e",                        # qaAla
+                     "\u062c\u064e\u062f\u0651\u0650\u0647\u0650"):         # jad~ihi
+            self.assertFalse(h02.narrator_name(text, 1), text.encode("unicode_escape"))
+
+
 class LinkFiles(unittest.TestCase):
     """h02 writes its links to data/text: one file per collection, rows in the collection's order."""
 
