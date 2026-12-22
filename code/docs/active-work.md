@@ -11,4 +11,5 @@ Do not edit files that another line claims. Ask instead.
 | Since | Session / task | Files or area claimed |
 |---|---|---|
 | 2026-12-22 | Phone check of the backup font, word lookup and Lisan word places (57d50d5, 60016da, 1c825ff, 7f6f892): waiting for the phone | `lisan.dart`, `lookup.dart` (fixes found on the phone); phone |
+| 2026-12-22 | Audit of the project so far: report only, written as a Claude Doc; changes no code, data or docs | this board line only |
 | 2026-12-22 | Tafsir: spot check of the passage cuts; Quran quotations in the four tafsirs found and linked | new `code/pipeline/t03_tafsir_quotes.py` + test, `code/pipeline/tafsir_places.py`, `t01`/`t02_tafsir_*.py` + tests, `data/text/tafsir/` (new quotes files; any cut fix only with the user's yes), `code/docs/tafsir-sources.md`; later `tafsir.dart`, `shamela_text.dart`, briefly `app_bundle.py` |
