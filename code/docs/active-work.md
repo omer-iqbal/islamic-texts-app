@@ -10,4 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-22 | Arabic backup font (Noto Naskh), then word lookup in commentaries + Lisan word-finder | `code/app/fonts/NotoNaskhArabic*`, `code/app/test/font_fallback_test.dart`; briefly `settings.dart` (themeFor), `pubspec.yaml` (fonts); phone |
+| 2026-12-22 | Lisan word-finder (where Lisan explains each word); phone check of the backup font and word lookup (57d50d5, 60016da) | new `code/pipeline/d05_lisan_words.py` + test, `data/text/lisan/` (a new words file), `lisan.dart`, `word.dart`, `dictionary.dart`; briefly `app_bundle.py`, `d04`; phone |
