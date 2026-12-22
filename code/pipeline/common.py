@@ -42,9 +42,28 @@ def utf8_console() -> None:
             pass
 
 
-def sha256_of(path: Path) -> str:
+# SQLite's lock bytes (os_win.c: PENDING_BYTE, RESERVED_BYTE, then SHARED_SIZE 510): the page
+# that holds them is never used for data. Windows will not read them while a connection holds a
+# lock, so a script hashing the database it writes failed once the file passed 1 GB (h02, 2026-12-23).
+SQLITE_LOCK_BYTES = (0x40000000, 512)
+
+
+def sha256_of(path: Path, lock_bytes: tuple[int, int] = SQLITE_LOCK_BYTES) -> str:
+    """SHA-256 of a file. For an SQLite database, the lock bytes are left out."""
     h = hashlib.sha256()
     with path.open("rb") as f:
+        skip = f.read(16) == b"SQLite format 3\x00"
+        f.seek(0)
+        start, size = lock_bytes
+        if skip and path.stat().st_size > start:
+            left = start
+            while left > 0:
+                chunk = f.read(min(1 << 20, left))
+                if not chunk:
+                    break
+                h.update(chunk)
+                left -= len(chunk)
+            f.seek(start + size)
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
