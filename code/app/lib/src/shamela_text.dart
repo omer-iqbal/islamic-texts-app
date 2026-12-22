@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show max, min;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -15,11 +16,62 @@ import 'lookup.dart';
 ///   tinted box, a button where the notes are in the app (`onNote`), left out where they are not
 ///   (`markers: false`, the tafsir works, whose editors' footnotes were not imported);
 /// - an `img` with a base64 data source: the picture;
-/// - any other tag (Shamela's ayah anchors, empty spans): left out.
+/// - any other tag (Shamela's ayah anchors, empty spans): left out;
+/// - a Quran quotation (the tafsir's tafsir_quote, offsets in the stored text): its words in the
+///   quotation colour, then a small label with the ayah it quotes, a button where the app can open
+///   the ayah (`onQuote`).
 ///
 /// Alif madda is drawn as Hafs can draw it (forHafs). Arabic-Indic digits are drawn in the system
 /// font: Hafs draws them as ayah-end ornaments, which would make a hadith or page number look like
 /// an ayah's.
+
+/// A Quran quotation in a paragraph: [start] and [end] are offsets in the paragraph's text (UTF-16,
+/// as stored), [id] its start in the whole passage. [last] is false for the part of a quotation
+/// that goes on into the next paragraph: the label comes after the last part.
+class ShamelaQuote {
+  const ShamelaQuote(
+    this.start,
+    this.end,
+    this.surah,
+    this.ayah,
+    this.toSurah,
+    this.toAyah, {
+    this.id = 0,
+    this.last = true,
+  });
+  final int start, end, surah, ayah, toSurah, toAyah, id;
+  final bool last;
+
+  /// '2:255', '2:255\u2013257', '2:286\u20133:2'.
+  String get label => surah != toSurah
+      ? '$surah:$ayah\u2013$toSurah:$toAyah'
+      : ayah == toAyah
+      ? '$surah:$ayah'
+      : '$surah:$ayah\u2013$toAyah';
+
+  /// The part of this quotation between [from] and [to] of the passage, in offsets from [from].
+  ShamelaQuote within(int from, int to) =>
+      ShamelaQuote(max(start, from) - from, min(end, to) - from, surah, ayah, toSurah, toAyah, id: id, last: end <= to);
+}
+
+/// [quotes] (offsets in the passage [text]) for each paragraph of shamelaParagraphs(text), in the
+/// paragraph's own offsets.
+List<List<ShamelaQuote>> shamelaQuotesBy(String text, List<ShamelaQuote> quotes) {
+  final out = <List<ShamelaQuote>>[];
+  var at = 0;
+  for (final line in text.split('\n')) {
+    final lineStart = at;
+    at += line.length + 1;
+    final t = line.trim();
+    if (t.isEmpty) continue;
+    final from = lineStart + line.length - line.trimLeft().length, to = from + t.length;
+    out.add([
+      for (final q in quotes)
+        if (q.start < to && q.end > from) q.within(from, to),
+    ]);
+  }
+  return out;
+}
 
 /// The paragraphs of a passage: its lines, empty ones left out.
 List<String> shamelaParagraphs(String text) => [
@@ -58,9 +110,10 @@ List<String?> shamelaStartPages(List<String> paragraphs, String? first) {
   return out;
 }
 
-/// One paragraph drawn: page labels, headings, footnote markers and pictures as above. With
-/// [onNote], a footnote marker is a button: it gives the marker's number and its page, the last
-/// page marker before it ([page] where the paragraph starts).
+/// One paragraph drawn: page labels, headings, footnote markers, pictures and Quran quotations as
+/// above. With [onNote], a footnote marker is a button: it gives the marker's number and its page,
+/// the last page marker before it ([page] where the paragraph starts). With [onQuote], a
+/// quotation's label is a button.
 TextSpan shamelaSpan(
   String paragraph,
   TextStyle style,
@@ -68,22 +121,71 @@ TextSpan shamelaSpan(
   String? page,
   void Function(String page, String number)? onNote,
   bool markers = true,
+  List<ShamelaQuote> quotes = const [],
+  void Function(ShamelaQuote quote)? onQuote,
 }) {
   final small = TextStyle(fontSize: (style.fontSize ?? 20) * 0.55, color: accent);
   final heading = style.copyWith(color: accent, fontWeight: FontWeight.w600);
   final spans = <InlineSpan>[];
   var inTitle = false;
   var at = 0;
-  void text(String s) {
-    final st = inTitle ? heading : style;
+  void runs(String s, TextStyle st) {
     for (final run in _digitRuns.allMatches(s)) {
       final r = run[0]!;
       spans.add(_digit.hasMatch(r) ? TextSpan(text: r, style: st) : hafsSpan(forHafs(r), st));
     }
   }
 
+  void label(ShamelaQuote q) {
+    final box = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+      child: Text(
+        q.label,
+        textDirection: TextDirection.ltr,
+        style: small.copyWith(fontSize: (style.fontSize ?? 20) * 0.5, height: 1.3),
+      ),
+    );
+    spans.add(
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: onQuote == null
+            ? box
+            // A finger-sized target around the small label.
+            : InkWell(
+                key: ValueKey('quote_${q.id}'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => onQuote(q),
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4), child: box),
+              ),
+      ),
+    );
+  }
+
+  // The text from [from] to [to] of the paragraph: a quotation's words in the accent colour, its
+  // label after its last word.
+  void text(int from, int to) {
+    var i = from;
+    while (i < to) {
+      final base = inTitle ? heading : style;
+      ShamelaQuote? q;
+      var j = to;
+      for (final x in quotes) {
+        if (x.start <= i && i < x.end) {
+          q = x;
+          j = min(to, x.end);
+          break;
+        }
+        if (x.start > i && x.start < j) j = x.start;
+      }
+      runs(paragraph.substring(i, j), q == null ? base : base.copyWith(color: accent));
+      if (q != null && j == q.end && q.last) label(q);
+      i = j;
+    }
+  }
+
   for (final m in _token.allMatches(paragraph)) {
-    text(paragraph.substring(at, m.start));
+    text(at, m.start);
     at = m.end;
     final t = m[0]!;
     if (m[1] != null) {
@@ -120,7 +222,7 @@ TextSpan shamelaSpan(
       if (bytes != null) spans.add(WidgetSpan(child: Image.memory(bytes)));
     }
   }
-  text(paragraph.substring(at));
+  text(at, paragraph.length);
   return TextSpan(style: style, children: spans);
 }
 
@@ -147,6 +249,8 @@ class ShamelaParagraphs extends StatelessWidget {
     this.onNote,
     this.markers = true,
     this.onWord,
+    this.quotes,
+    this.onQuote,
   }) : _pages = shamelaStartPages(paragraphs, firstPage);
   final List<String> paragraphs;
   final TextStyle style;
@@ -154,6 +258,10 @@ class ShamelaParagraphs extends StatelessWidget {
   final void Function(String page, String number)? onNote;
   final bool markers;
   final WordLookup? onWord;
+
+  /// Each paragraph's Quran quotations (shamelaQuotesBy), and what a tap on one's label does.
+  final List<List<ShamelaQuote>>? quotes;
+  final void Function(ShamelaQuote quote)? onQuote;
   final List<String?> _pages;
 
   @override
@@ -164,7 +272,16 @@ class ShamelaParagraphs extends StatelessWidget {
       itemBuilder: (context, i) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: LookupText(
-          shamelaSpan(paragraphs[i], style, accent, page: _pages[i], onNote: onNote, markers: markers),
+          shamelaSpan(
+            paragraphs[i],
+            style,
+            accent,
+            page: _pages[i],
+            onNote: onNote,
+            markers: markers,
+            quotes: quotes != null && i < quotes!.length ? quotes![i] : const [],
+            onQuote: onQuote,
+          ),
           onWord: onWord,
           textAlign: TextAlign.justify,
         ),

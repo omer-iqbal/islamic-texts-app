@@ -279,6 +279,9 @@ class _VerseBodyState extends State<_VerseBody> {
           surah: d.surah,
           ayah: d.ayah,
           onWord: lookupIn(widget.content),
+          onAyah: (context, s, a) => Navigator.of(context).push(
+            SlideFromRight((_) => VerseScreen(content: widget.content, surah: s, ayah: a, edition: widget.edition)),
+          ),
         ),
         OwnSection(
           key: ValueKey('own_${d.surah}:${d.ayah}'),

@@ -1,7 +1,8 @@
 /// The tafsir works on the Verse screen (code/docs/tafsir-sources.md): a row for each work, each
 /// opening the passage that explains the ayah, in the print's text as stored in data/text/tafsir.
 /// The links (tafsir_ayah) are the files' own; an ayah in no passage's range shows the nearest one,
-/// said so.
+/// said so. The Quran quotations in a passage (tafsir_quote, found once by t03_tafsir_quotes.py) are
+/// drawn in the accent colour, each with a label of the ayah it quotes that opens that ayah.
 library;
 
 import 'dart:convert';
@@ -132,6 +133,33 @@ Future<TafsirPassage?> tafsirStep(Database db, TafsirPassage p, int step) async 
   return r.isEmpty ? null : _passage(r.first);
 }
 
+/// The Quran quotations in a passage, in text order; none in a build without the table.
+Future<List<ShamelaQuote>> tafsirQuotes(Database db, TafsirPassage p) async {
+  try {
+    return [
+      for (final r in await db.rawQuery(
+        'SELECT start_at, end_at, surah, ayah, to_surah, to_ayah FROM tafsir_quote '
+        'WHERE edition_id = ? AND place = ? ORDER BY start_at',
+        [p.editionId, p.place],
+      ))
+        ShamelaQuote(
+          r['start_at'] as int,
+          r['end_at'] as int,
+          r['surah'] as int,
+          r['ayah'] as int,
+          r['to_surah'] as int,
+          r['to_ayah'] as int,
+          id: r['start_at'] as int,
+        ),
+    ];
+  } on DatabaseException {
+    return const [];
+  }
+}
+
+/// What a tap on a quotation's label does: open that ayah.
+typedef AyahOpener = void Function(BuildContext context, int surah, int ayah);
+
 /// The margin notes printed on a passage's pages (the Kashshaf's), in page order.
 Future<List<(String, String)>> tafsirMargins(Database db, TafsirPassage p) async {
   final out = <(String, String)>[];
@@ -147,10 +175,11 @@ Future<List<(String, String)>> tafsirMargins(Database db, TafsirPassage p) async
 
 /// The Tafsir section of the Verse screen: one row per work.
 class TafsirSection extends StatefulWidget {
-  const TafsirSection({super.key, required this.db, required this.surah, required this.ayah, this.onWord});
+  const TafsirSection({super.key, required this.db, required this.surah, required this.ayah, this.onWord, this.onAyah});
   final Future<Database?> db;
   final int surah, ayah;
   final WordLookup? onWord; // a word tapped or selected in a passage
+  final AyahOpener? onAyah; // a quotation's label tapped in a passage
 
   @override
   State<TafsirSection> createState() => _TafsirSectionState();
@@ -213,7 +242,8 @@ class _TafsirSectionState extends State<TafsirSection> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => TafsirScreen(db: db, edition: e, passage: p, onWord: widget.onWord),
+                    builder: (_) =>
+                        TafsirScreen(db: db, edition: e, passage: p, onWord: widget.onWord, onAyah: widget.onAyah),
                   ),
                 ),
               ),
@@ -226,11 +256,19 @@ class _TafsirSectionState extends State<TafsirSection> {
 
 /// One passage of one work, with the previous and next passage a tap away.
 class TafsirScreen extends StatefulWidget {
-  const TafsirScreen({super.key, required this.db, required this.edition, required this.passage, this.onWord});
+  const TafsirScreen({
+    super.key,
+    required this.db,
+    required this.edition,
+    required this.passage,
+    this.onWord,
+    this.onAyah,
+  });
   final Database db;
   final TafsirEdition edition;
   final TafsirPassage passage;
   final WordLookup? onWord;
+  final AyahOpener? onAyah;
 
   @override
   State<TafsirScreen> createState() => _TafsirScreenState();
@@ -240,6 +278,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
   late TafsirPassage _p = widget.passage;
   TafsirPassage? _before, _after;
   List<(String, String)> _margins = const [];
+  List<ShamelaQuote> _quotes = const [];
   final _scroll = ScrollController();
 
   @override
@@ -259,11 +298,13 @@ class _TafsirScreenState extends State<TafsirScreen> {
     final before = await tafsirStep(widget.db, p, -1);
     final after = await tafsirStep(widget.db, p, 1);
     final margins = await tafsirMargins(widget.db, p);
+    final quotes = await tafsirQuotes(widget.db, p);
     if (!mounted || p != _p) return;
     setState(() {
       _before = before;
       _after = after;
       _margins = margins;
+      _quotes = quotes;
     });
   }
 
@@ -272,6 +313,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
       _p = p;
       _before = _after = null;
       _margins = const [];
+      _quotes = const [];
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     _around();
@@ -325,6 +367,8 @@ class _TafsirScreenState extends State<TafsirScreen> {
                 accent: pal.accent,
                 markers: false,
                 onWord: widget.onWord,
+                quotes: shamelaQuotesBy(p.text, _quotes),
+                onQuote: widget.onAyah == null ? null : (q) => widget.onAyah!(context, q.surah, q.ayah),
               ),
               if (_margins.isNotEmpty) ...[
                 SliverPadding(

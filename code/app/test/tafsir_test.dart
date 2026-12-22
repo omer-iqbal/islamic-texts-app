@@ -104,6 +104,40 @@ Future<Database> tafsirDb() async {
   return db;
 }
 
+/// The quotations table (t02_tafsir_db.py): in passage a 1:1-2, "SECOND" quotes 2:1, and in passage
+/// b 1:1, "ONE" quotes 1:2.
+Future<void> addQuotes(Database db) async {
+  await db.execute(
+    'CREATE TABLE tafsir_quote (edition_id TEXT NOT NULL, place TEXT NOT NULL, start_at INTEGER NOT NULL, '
+    'end_at INTEGER NOT NULL, mark TEXT NOT NULL, surah INTEGER NOT NULL, ayah INTEGER NOT NULL, '
+    'word INTEGER NOT NULL, to_surah INTEGER NOT NULL, to_ayah INTEGER NOT NULL, to_word INTEGER NOT NULL, '
+    'how TEXT NOT NULL, PRIMARY KEY (edition_id, place, start_at))',
+  );
+  for (final (id, place, word, s, a) in [('a', '1:1-2', 'SECOND', 2, 1), ('b', '1:1', 'ONE', 1, 2)]) {
+    final text =
+        (await db.rawQuery('SELECT text FROM tafsir_passage WHERE edition_id = ? AND place = ?', [
+              id,
+              place,
+            ])).first['text']
+            as String;
+    final at = text.indexOf(word);
+    await db.insert('tafsir_quote', {
+      'edition_id': id,
+      'place': place,
+      'start_at': at,
+      'end_at': at + word.length,
+      'mark': 'plain',
+      'surah': s,
+      'ayah': a,
+      'word': 1,
+      'to_surah': s,
+      'to_ayah': a,
+      'to_word': 1,
+      'how': 'surah',
+    });
+  }
+}
+
 String plain(InlineSpan s) => s.toPlainText(includePlaceholders: false);
 
 void main() {
@@ -148,6 +182,14 @@ void main() {
       expect(await tafsirMargins(tafsir, p), [('1:3', 'MARGIN')]);
       expect(shamelaPages(p.text, p.firstPage), ['1:2', '1:3', '1:4']);
     });
+
+    test("a passage's quotations, in text order; none in a build without the table", () async {
+      final p = (await tafsirFor(tafsir, 1, 1))['a']!.single;
+      expect(await tafsirQuotes(tafsir, p), isEmpty);
+      await addQuotes(tafsir);
+      final q = (await tafsirQuotes(tafsir, p)).single;
+      expect((p.text.substring(q.start, q.end), q.label, q.id), ('SECOND', '2:1', q.start));
+    });
   });
 
   group('drawing the text', () {
@@ -178,6 +220,41 @@ void main() {
       expect(plain(none), 'TEXT  END');
       expect(none.children!.whereType<WidgetSpan>(), isEmpty);
       expect(shamelaParagraphs('ONE\n\n  TWO \n'), ['ONE', 'TWO']);
+    });
+
+    test("a quotation's words in the accent colour, its ayah's label after it; the words as stored", () {
+      final s = shamelaSpan(
+        'SAID QUOTED WORDS THEN',
+        style,
+        Colors.red,
+        quotes: [const ShamelaQuote(5, 17, 2, 3, 2, 4)],
+      );
+      expect(plain(s), 'SAID QUOTED WORDS THEN');
+      final coloured = [
+        for (final c in s.children!.whereType<TextSpan>())
+          if (c.style?.color == Colors.red) plain(c),
+      ];
+      expect(coloured.join(), 'QUOTED WORDS');
+      final label = (s.children!.whereType<WidgetSpan>().single.child as Container).child as Text;
+      expect(label.data, '2:3\u20134');
+      final i = s.children!.indexWhere((c) => c is WidgetSpan);
+      expect(plain(TextSpan(children: s.children!.sublist(0, i))), 'SAID QUOTED WORDS', reason: 'after its last word');
+    });
+
+    test('a quotation over two lines is cut at the line; its label comes after its last part', () {
+      const text = 'AB QUOTE\n\n  GOES ON CD\nEF';
+      final start = text.indexOf('QUOTE'), end = text.indexOf(' CD');
+      final by = shamelaQuotesBy(text, [ShamelaQuote(start, end, 1, 1, 1, 1, id: start)]);
+      expect(by.length, shamelaParagraphs(text).length);
+      expect(
+        [
+          for (final p in by)
+            for (final q in p) (q.start, q.end, q.last, q.id),
+        ],
+        [(3, 8, false, start), (0, 7, true, start)],
+      );
+      expect(by[2], isEmpty);
+      expect(shamelaParagraphs(text)[1].substring(0, 7), 'GOES ON');
     });
 
     test('Arabic-Indic digits are drawn in the system font, not as Hafs ayah ornaments', () {
@@ -276,6 +353,20 @@ void main() {
       final before = find.byKey(const ValueKey('tafsir_before')), after = find.byKey(const ValueKey('tafsir_after'));
       expect(tester.getCenter(before).dx, lessThan(tester.getCenter(after).dx));
       expect(Directionality.of(tester.element(find.byIcon(Icons.chevron_left))), TextDirection.ltr);
+    });
+
+    testWidgets("a quotation's label opens the ayah it quotes", (tester) async {
+      await addQuotes(tafsir);
+      await pumpVerse(tester, 1, 1);
+      await tester.tap(find.byKey(const ValueKey('tafsir_b_1:1')));
+      await settle(tester);
+      expect(find.byType(TafsirScreen), findsOneWidget);
+      final label = find.byKey(ValueKey('quote_${'B ONE'.indexOf('ONE')}'));
+      expect(find.descendant(of: label, matching: find.text('1:2')), findsOneWidget);
+      await tester.tap(label);
+      await settle(tester);
+      final verses = tester.widgetList<VerseScreen>(find.byType(VerseScreen, skipOffstage: false)).toList();
+      expect([for (final v in verses) (v.surah, v.ayah)], [(1, 1), (1, 2)]);
     });
 
     testWidgets('no section in a build without tafsir', (tester) async {
