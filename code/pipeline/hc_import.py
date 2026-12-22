@@ -70,7 +70,7 @@ from hc_link import RANK as RANK_LINK  # noqa: E402
 from hc_link import SHORTLIST, link_against  # noqa: E402
 from hc_place import Placing, copy_tokens, tokens_of, trusted_scheme  # noqa: E402
 
-VERSION = "0.3"
+VERSION = "0.4"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "hadith-commentary"
 KEY = re.compile(r"^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$")      # book:edition
 EDITION_FIELDS = ["edition_id", "work", "edition", "collection", "title", "author", "print", "source", "shamela_id",
@@ -111,14 +111,16 @@ def page_lines(pages: list[dict]) -> list[tuple[str, int, int, int]]:
 
 
 def heading_cuts(pages: list[dict]) -> list[tuple[int, int, str, str]]:
-    """(page index, line offset, kind, place) for each of the copy's own heading tags."""
+    """(page index, line offset, kind, place) for each of the copy's own heading tags, numbered -2, -3
+    within one printed page (a copy may split a printed page into several of its pages)."""
     out = []
+    seen: Counter = Counter()
     for i, p in enumerate(pages):
-        seen = 0
         for m in TITLE.finditer(p["body"]):
             off = max(p["body"].rfind("\r", 0, m.start()), p["body"].rfind("\n", 0, m.start())) + 1
-            seen += 1
-            out.append((i, off, "head", f"head:{p['part']}:{p['page_num']}" + (f"-{seen}" if seen > 1 else "")))
+            seen[(p["part"], p["page_num"])] += 1
+            n = seen[(p["part"], p["page_num"])]
+            out.append((i, off, "head", f"head:{p['part']}:{p['page_num']}" + (f"-{n}" if n > 1 else "")))
     return out
 
 

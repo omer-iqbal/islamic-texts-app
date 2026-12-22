@@ -6,7 +6,7 @@ rank,tier,collection,work,copy,shamela_id,edition_id,key,title,author,print,caut
 5,1,tirmidhi,tuhfa,shamela4-5801,21662,tuhfa-ilmiyya,,,,"Dar al-Kutub al-Ilmiyya, Beirut, 10 vols, undated","Hadith not printed; the bracketed hadith numbers are Shamela's, not the print's"
 6,1,nasai,suyuti-nasai,shamela4-340,360,suyutinasai-matbuat-1406,,,,"Maktab al-Matbu'at al-Islamiyya, Aleppo, 2nd printing 1406 AH / 1986, printed with the Sunan",Short glosses; hadith not printed
 7,1,nasai,sindi-nasai,shamela4-503,522,sindinasai-matbuat-1406,,,,"Maktab al-Matbu'at al-Islamiyya, Aleppo, 2nd printing 1406 AH / 1986, printed with the Sunan",Short glosses; hadith not printed
-8,1,ibnmajah,sindi-ibnmajah,shamela4-3538,9810,sindiibnmajah-jil,,,,"Dar al-Jil, Beirut, undated (same pages as Dar al-Fikr, 2nd printing)","Prints the hadith text (store it, hide it)"
+8,1,ibnmajah,sindi-ibnmajah,shamela4-3538,9810,sindiibnmajah-jil,kifayat-al-hajah:dar-al-jil,Kifayat al-Hajah fi Sharh Sunan Ibn Majah,Abu al-Hasan Nur al-Din al-Sindi (d. 1138 AH),"Dar al-Jil, Beirut, undated (same pages as Dar al-Fikr, 2nd printing)","Prints the hadith text (store it, hide it)"
 9,2,bukhari,umdatalqari,shamela4-1946,5756,umdatalqari-muniriyya,,,,"Idarat al-Tiba'a al-Muniriyya, Cairo, 25 parts, undated",Its own numbers from some point on: placed by content
 10,2,bukhari,irshadalsari,shamela4-5830,21715,irshadalsari-bulaq-1304,,,,"al-Matba'a al-Kubra al-Amiriyya, Bulaq, 6th printing 1304-1305 AH, 10 vols","Shamela added the Sahih's text, its vowels and Abd al-Baqi's numbers: only the commentary is the print's"
 11,2,bukhari,tawdih,shamela4-4946,13252,tawdih-nawadir-1429,,,,"Dar al-Nawadir, Damascus, 1429 AH / 2008, 36 vols",

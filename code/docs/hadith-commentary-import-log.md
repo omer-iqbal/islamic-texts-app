@@ -12,7 +12,8 @@ end of "Log" as they happen.
 | Ibn Hajar, *Fath al-Bari* (Bukhari) | `fath-al-bari:salafiyya-1380` | yes | yes (`hc_db.py`) | yes (2026-12-21): the Hadith screen's Commentary section, `commentary.sqlite` |
 | al-Nawawi, *al-Minhaj* (Muslim) | `minhaj:dar-ihya-1392` | yes (2026-12-22) | yes | in `commentary.sqlite` (the same screen reads every edition); not yet checked on the phone |
 | Ibn Raslan, *Sharh Sunan Abi Dawud* (Abu Dawud) | `ibn-raslan:dar-al-falah-1437` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
-| The other 21 shortlisted works | decided when each is imported | no | no | no |
+| al-Sindi, *Kifayat al-Hajah* (Ibn Majah) | `kifayat-al-hajah:dar-al-jil` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
+| The other 20 shortlisted works | decided when each is imported | no | no | no |
 
 The shortlist is `data/overrides/hadith_commentary_shortlist.csv`. Its `key` column holds a work's
 book:edition once the user has said yes to importing it, and `hc_import.py` refuses a copy that
@@ -604,3 +605,54 @@ The chapters inside the book are then aligned as usual.
   - Our chapters 481 and 1502 have their book's title (books 7 and 30) and no heading of their
     own: the book's heading stands for them.
 - **App bundle:** `commentary.sqlite` 118.0 to 118.1 MB (6,728 heading links).
+
+### 2026-12-22: al-Sindi on Ibn Majah into data/text and the database
+
+**The user's go-ahead** (2026-12-22): "Go ahead with al-Sindi for Ibn Majah next"; the key
+`kifayat-al-hajah:dar-al-jil`, chosen by the user (the work's own title, which tells it from
+al-Sindi's gloss on al-Nasa'i). The copy is Shamela 4 book 9810 (`shamela4-3538`), after Dar
+al-Jil, Beirut, undated (the same pages as Dar al-Fikr's 2nd printing), 2 volumes; the gloss is
+printed with the Sunan, so the records hold the hadith text too (stored, as everything is).
+Shortlist: title "Kifayat al-Hajah fi Sharh Sunan Ibn Majah", author "Abu al-Hasan Nur al-Din
+al-Sindi (d. 1138 AH)".
+
+**A fix first (`hc_import.py` v0.4, tested):** this copy splits each printed page into several
+Shamela pages: 5,204 Shamela pages for 1,246 printed pages (2 to 9 each, always consecutive). The
+headings' places (`head:V:P`, `-2`, `-3`) were numbered per Shamela page, so 440 or so places
+repeated and the proof stopped the run ("a place is used twice"; nothing was committed). They are
+now numbered per printed page. The other three copies have one Shamela page per printed page and
+rerun "unchanged".
+
+- **For the app:** the page marker is written where each Shamela page starts, as for every copy,
+  so here the same marker (`<page n="1:59"/>`) comes several times in a row. They are one printed
+  page: cite and show it once.
+
+```
+python code/pipeline/hc_import.py --copy shamela4-3538
+python code/pipeline/hc_chapters.py --edition kifayat-al-hajah:dar-al-jil
+python code/pipeline/hc_db.py
+python code/pipeline/app_bundle.py
+```
+
+**The source:** 5,204 Shamela pages (1,246 printed), none empty, 2 volumes; 1,576 heading tags;
+editor's footnotes on 1 page; no pictures. **Added:** 5,204 page markers and the record headings;
+CR written as LF (9,205). **Proof passed.**
+
+**Records:** 5,837: hadith 4,337, headings 1,499, volume opening 1; 80 shared a line and became
+one (3 hadith pairs, 77 heading tags). Hadith records by link: number and text 4,309, number
+between confirmed 27, text only 1. **No conflicts.** The copy's numbers are ours.
+
+**Database:** 4,340 of our 4,341 hadith have a record; the one without is the last,
+`ibnmajah:4341` (book 37, chapter 1456). Records over several pages: 891; none over two volumes.
+
+**Headings (`chapters.csv`):** 1,576 headings (kitab 74, bab 1,498, other 4); 1,423 linked.
+
+- **Books:** 38 of 38. The copy has 74 kitab headings, most books' heading coming twice (in the
+  Sunan's text and in the gloss); the second is left unlinked.
+- **Chapters:** 1,385 of 1,456 have a heading (71 without, 35 of them with hadith).
+- **Evidence:** title and hadith agree 1,418; hadith only 4; title only 1. Dice 0.9 or more:
+  1,400. Not linked: 153 headings.
+
+**App bundle:** `commentary.sqlite` 118.1 MB to 129.7 MB (27,802 records in four editions).
+
+**Open:** checking Ibn Majah's Commentary section on the phone; the user verifies the links.

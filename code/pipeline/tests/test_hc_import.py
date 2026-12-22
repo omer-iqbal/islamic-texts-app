@@ -58,6 +58,11 @@ class Cutting(unittest.TestCase):
         self.assertEqual(hi.heading_cuts(pages), [(0, 0, "head", "head:1:7"), (0, len("x " + title("t", 1)) + 3,
                                                                               "head", "head:1:7-2")])
 
+    def test_headings_are_numbered_per_printed_page_when_the_copy_splits_one(self):
+        # al-Sindi on Ibn Majah (2026-12-22): about four Shamela pages per printed page
+        pages = [page(1, 7, [title("t", 1)]), page(2, 7, [title("u", 2), title("v", 3)]), page(3, 8, [title("w", 4)])]
+        self.assertEqual([c[3] for c in hi.heading_cuts(pages)], ["head:1:7", "head:1:7-2", "head:1:7-3", "head:1:8"])
+
     def test_a_hadith_record_keeps_a_line_it_shares_with_a_heading(self):
         cuts, merged = hi.merge_cuts([(0, 5, "head", "head:1:1"), (0, 5, "hadith", "3"), (0, 0, "hadith", "2"),
                                       (0, 9, "hadith", "4"), (0, 9, "hadith", "text:5")])
