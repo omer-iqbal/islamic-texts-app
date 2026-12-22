@@ -37,6 +37,13 @@ Future<void> checkSalmone(WidgetTester tester, String root) async {
   };
   expect(view.marked, isNotEmpty);
   expect(ids.containsAll(view.marked), isTrue);
+  // it opens at the word's first passage, not at the article's top
+  final first = [
+    for (final e in view.entries!)
+      for (final p in e.passages)
+        if (view.marked.contains(p.$1)) p.$1,
+  ].first;
+  expect(find.byKey(ValueKey('salmone_passage_$first')), findsOneWidget);
   await closeTop(tester); // the dictionary
   await closeTop(tester); // the word
 }

@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'content.dart' show Segment;
 import 'lane_html.dart';
+import 'open_at.dart';
 import 'settings.dart';
 
 /// One article of Salmone's dictionary, or only the passages of it that a root owns.
@@ -248,37 +249,32 @@ class SalmoneView extends StatelessWidget {
     final pal = Palette.of(context);
     final text = TextStyle(fontSize: 15 * Settings.of(context).englishScale, height: 1.45, color: pal.ink);
     final small = Theme.of(context).textTheme.bodySmall;
-    return CustomScrollView(
+    final items = [
+      for (final e in entries) ...[(e, null), for (final p in e.passages) (e, p)],
+    ];
+    return OpenAtList(
       key: const ValueKey('salmone'),
-      slivers: [
-        for (final e in entries)
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList.builder(
-              itemCount: e.passages.length + 1,
-              itemBuilder: (context, i) => i == 0
-                  ? _heading(e, pal, small)
-                  : MarkedPassage(
-                      marked: marked.contains(e.passages[i - 1].$1),
-                      child: Text.rich(
-                        laneSpan(e.passages[i - 1].$2, text, labelColor: pal.accent),
-                        textDirection: TextDirection.ltr,
-                      ),
-                    ),
-            ),
-          ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-            child: Text(
-              "H. Anthony Salmone, An Advanced Learner's Arabic-English Dictionary, 1889. "
-              'Digital text: Perseus Digital Library.',
-              textDirection: TextDirection.ltr,
-              style: small,
-            ),
-          ),
+      itemCount: items.length,
+      start: OpenAtList.firstMarked(items.length, (i) => marked.contains(items[i].$2?.$1)),
+      itemBuilder: (context, i) {
+        final (e, p) = items[i];
+        return p == null
+            ? _heading(e, pal, small)
+            : MarkedPassage(
+                key: ValueKey('salmone_passage_${p.$1}'),
+                marked: marked.contains(p.$1),
+                child: Text.rich(laneSpan(p.$2, text, labelColor: pal.accent), textDirection: TextDirection.ltr),
+              );
+      },
+      footer: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        child: Text(
+          "H. Anthony Salmone, An Advanced Learner's Arabic-English Dictionary, 1889. "
+          'Digital text: Perseus Digital Library.',
+          textDirection: TextDirection.ltr,
+          style: small,
         ),
-      ],
+      ),
     );
   }
 

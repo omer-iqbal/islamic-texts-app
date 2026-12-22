@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/dictionary.dart';
+import 'package:mushaf_study/src/dictionary_order.dart';
 import 'package:mushaf_study/src/lisan.dart';
 import 'package:mushaf_study/src/salmone.dart';
 import 'package:mushaf_study/src/settings.dart';
@@ -170,6 +171,36 @@ class FakeContent implements Content {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// A long Lane entry: 60 passages, "Passage 1." to "Passage 60.", ids 1 to 60.
+class LongLane extends FakeContent {
+  LongLane(super.dictionaries, super.source);
+
+  @override
+  Future<List<LaneEntry>> laneEntries(String rootBw) async => [
+    LaneEntry('R', 'x', '2590', [
+      for (var i = 1; i <= 60; i++) (i, null, 'Passage $i. ${'Words of the passage. ' * 4}'),
+    ]),
+  ];
+}
+
+/// A word with one Lane passage, linked at its sense A2 (a reviewed link of script 07).
+class SenseLane extends FakeContent {
+  SenseLane(super.dictionaries, super.source);
+
+  @override
+  Future<List<LanePassage>> wordPassages(String wordKey) async => [
+    const LanePassage(
+      7,
+      'R',
+      '12',
+      'Head. <span class="sense" data-type="A" data-n="1">-A1-</span> first meaning. '
+          '<span class="sense" data-type="A" data-n="2">-A2-</span> second meaning.',
+      'override',
+      sense: 'A2',
+    ),
+  ];
+}
+
 void main() {
   late Database db;
   late Settings settings;
@@ -227,6 +258,37 @@ void main() {
     expect(find.textContaining('misprints'), findsNothing);
   });
 
+  testWidgets("a full entry opens at the word's passage, with the passages before it above", (tester) async {
+    await pump(tester, DictionaryScreen(content: LongLane(db, 'QAC'), rootBw: 'ktb', rootAr: 'R', marked: const {50}));
+    expect(find.byKey(const ValueKey('lane_passage_50')), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('lane_passage_50'))).dy, lessThan(200));
+    expect(find.textContaining('(Lane 2590)'), findsNothing); // the heading is far above
+    await tester.drag(find.byKey(const ValueKey('lane_passage_50')), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('lane_passage_49')), findsOneWidget); // the one before, right above
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('lane_passage_49'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const ValueKey('lane_passage_50'))).dy),
+    );
+  });
+
+  testWidgets('without a marked passage, the full entry opens at its top', (tester) async {
+    await pump(tester, DictionaryScreen(content: LongLane(db, 'QAC'), rootBw: 'ktb', rootAr: 'R'));
+    expect(find.textContaining('(Lane 2590)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lane_passage_50')), findsNothing);
+  });
+
+  testWidgets("Salmone's article opens at the word's passage too", (tester) async {
+    final entries = [
+      SalmoneEntry('R1', '841', [for (var i = 1; i <= 60; i++) (i, 'Salmone passage $i. ${'More words here. ' * 4}')]),
+    ];
+    await pump(tester, SalmoneView(entries: entries, marked: const {40}));
+    expect(find.byKey(const ValueKey('salmone_passage_40')), findsOneWidget);
+    expect(find.textContaining('(Salmone 841)'), findsNothing);
+    await pump(tester, SalmoneView(entries: entries));
+    expect(find.textContaining('(Salmone 841)'), findsOneWidget);
+  });
+
   test('the class of a word, as script 09 writes it (the cases of test_09_salmone_word_links.py)', () {
     for (final (pos, codes, want) in [
       ('V', 'STEM|POS:V|PERF|3MS', 'V1'),
@@ -275,14 +337,56 @@ void main() {
       tester.getTopLeft(find.byKey(const ValueKey('salmone_ktb'))).dy,
       lessThan(tester.getTopLeft(find.text("Lane's Lexicon")).dy),
     );
-    // the whole article, with the word's own passages marked
+    // the whole article, opened at the word's first passage (12), with the word's own passages marked;
+    // the passage before it (11) is above, a scroll away
     await tester.tap(find.byKey(const ValueKey('salmone_ktb')));
+    await tester.pumpAndSettle();
+    expect(says('Wrote.'), findsNothing);
+    await tester.drag(find.byKey(const ValueKey('salmone_passage_12')), const Offset(0, 300));
     await tester.pumpAndSettle();
     expect(says('Wrote.'), findsOneWidget);
     expect(
       [for (final p in tester.widgetList<MarkedPassage>(find.byType(MarkedPassage))) p.marked],
       [false, true, true],
     );
+  });
+
+  testWidgets("a link to a sense shows Lane's passage from that sense, and says so", (tester) async {
+    await pump(tester, WordScreen(content: SenseLane(db, 'QAC'), wordKeys: const ['2:2:2'], index: 0));
+    expect(says('\u2026 A2 second meaning.'), findsOneWidget);
+    expect(says('first meaning'), findsNothing);
+    expect(find.textContaining('from its sense A2'), findsOneWidget);
+  });
+
+  testWidgets("the word screen shows the dictionaries in the reader's order", (tester) async {
+    double top(Finder f) => tester.getTopLeft(f).dy;
+    await pumpWord(tester, stem('L1'));
+    expect(top(find.byType(SalmoneWordSection)), lessThan(top(find.text("Lane's Lexicon"))));
+    expect(top(find.text("Lane's Lexicon")), lessThan(top(find.byType(LisanWordSection))));
+    settings.dictionaryOrder = ['lisan', 'lane', 'salmone'];
+    await tester.pumpAndSettle();
+    expect(top(find.byType(LisanWordSection)), lessThan(top(find.text("Lane's Lexicon"))));
+    expect(top(find.text("Lane's Lexicon")), lessThan(top(find.byType(SalmoneWordSection))));
+  });
+
+  testWidgets('Settings: the dictionaries are reordered by their handles', (tester) async {
+    await pump(tester, const Scaffold(body: SingleChildScrollView(child: DictionaryOrderControl())));
+    await tester.tap(find.byKey(const ValueKey('dictionary_order_list')));
+    await tester.pumpAndSettle();
+    await tester.timedDrag(
+      find.byKey(const ValueKey('dictionary_order_drag_lisan')),
+      const Offset(0, -150),
+      const Duration(milliseconds: 400),
+    );
+    await tester.pumpAndSettle();
+    expect(settings.dictionaryOrder, ['lisan', 'salmone', 'lane']);
+    expect(find.textContaining('Lis\u0101n al-\u02BFArab, Salmone'), findsOneWidget); // the row's summary
+  });
+
+  test('the dictionary order always has each dictionary once', () {
+    expect(settings.dictionaryOrder, ['salmone', 'lane', 'lisan']);
+    settings.dictionaryOrder = ['lane', 'gone', 'lane'];
+    expect(settings.dictionaryOrder, ['lane', 'salmone', 'lisan']);
   });
 
   testWidgets('a word that Salmone gives only in a phrase', (tester) async {

@@ -5,6 +5,7 @@ import 'content.dart';
 import 'lane_html.dart';
 import 'lisan.dart';
 import 'lookup.dart';
+import 'open_at.dart';
 import 'pinch.dart';
 import 'salmone.dart';
 import 'settings.dart';
@@ -115,35 +116,37 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         ? const SizedBox.expand()
         : entries.isEmpty
         ? const Center(child: Text('No Lane entry is linked to this root.', textDirection: TextDirection.ltr))
-        : CustomScrollView(
-            key: const ValueKey('dictionary'),
-            slivers: [
-              for (final e in entries)
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverList.builder(
-                    itemCount: e.segments.length + 1,
-                    itemBuilder: (context, i) {
-                      if (i == 0) {
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 12, bottom: 4),
-                          child: Text(
-                            '${e.rootAr}   (Lane ${e.page ?? e.sourceRef})',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: accent),
-                          ),
-                        );
-                      }
-                      final (id, _, html) = e.segments[i - 1];
-                      return MarkedPassage(
-                        marked: widget.marked.contains(id),
-                        child: Text.rich(laneSpan(html, text, labelColor: accent), textDirection: TextDirection.ltr),
-                      );
-                    },
-                  ),
-                ),
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
-            ],
+        : _laneList(entries, text, accent);
+  }
+
+  /// Every entry's heading and passages, opened at the first passage that explains the word.
+  Widget _laneList(List<LaneEntry> entries, TextStyle text, Color accent) {
+    final items = [
+      for (final e in entries) ...[(e, null), for (final s in e.segments) (e, s)],
+    ];
+    return OpenAtList(
+      key: const ValueKey('dictionary'),
+      itemCount: items.length,
+      start: OpenAtList.firstMarked(items.length, (i) => widget.marked.contains(items[i].$2?.$1)),
+      itemBuilder: (context, i) {
+        final (e, s) = items[i];
+        if (s == null) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 4),
+            child: Text(
+              '${e.rootAr}   (Lane ${e.page ?? e.sourceRef})',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: accent),
+            ),
           );
+        }
+        final (id, _, html) = s;
+        return MarkedPassage(
+          key: ValueKey('lane_passage_$id'),
+          marked: widget.marked.contains(id),
+          child: Text.rich(laneSpan(html, text, labelColor: accent), textDirection: TextDirection.ltr),
+        );
+      },
+    );
   }
 }
 

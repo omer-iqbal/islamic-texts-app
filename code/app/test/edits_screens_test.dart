@@ -202,6 +202,8 @@ void main() {
     testWidgets('Settings turns colouring matched words on and off', (tester) async {
       await tester.pumpWidget(await base.app(settings, const SettingsScreen()));
       await tester.scrollUntilVisible(find.byKey(const ValueKey('colour_words')), 200);
+      await tester.ensureVisible(find.byKey(const ValueKey('colour_words'))); // built is not yet on screen
+      await tester.pumpAndSettle();
       expect(settings.colourWords, isFalse);
       await tester.tap(find.byKey(const ValueKey('colour_words')));
       await tester.pumpAndSettle();

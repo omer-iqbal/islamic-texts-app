@@ -189,67 +189,77 @@ class _WordBodyState extends State<_WordBody> {
                           style: theme.bodySmall,
                         ),
                       ),
-                    const SizedBox(height: 12),
-                    SalmoneWordSection(
-                      passages: _salmone,
-                      roots: [for (final r in _roots(d)) (r.$1, r.$2)],
-                      onFullEntry: (bw, ar) => _openDictionary(bw, ar, DictionaryTab.salmone),
-                    ),
-                    const SizedBox(height: 12),
-                    Text("Lane's Lexicon", textDirection: TextDirection.ltr, style: theme.titleMedium),
-                    const SizedBox(height: 4),
-                    if (_lane == null)
-                      const Text('Loading...', textDirection: TextDirection.ltr)
-                    else if (d.roots.isEmpty)
-                      Text('This word has no root.', textDirection: TextDirection.ltr, style: theme.bodySmall)
-                    else if (_lane!.isEmpty)
-                      Text(
-                        'No passage for this exact word; see the full entry.',
-                        textDirection: TextDirection.ltr,
-                        style: theme.bodySmall,
-                      ),
-                    if (_lane != null)
-                      for (final p in _lane!) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8, bottom: 2),
-                          child: p.isCopy
-                              ? Text.rich(
-                                  _copyCaption(p, theme.labelMedium?.copyWith(color: accent)),
-                                  key: ValueKey('copied_${p.id}'),
-                                  textDirection: TextDirection.ltr,
-                                )
-                              : Text(
-                                  'Lane ${p.page ?? ''}${_note(p)}',
-                                  textDirection: TextDirection.ltr,
-                                  style: theme.labelMedium?.copyWith(color: accent),
+                    // the dictionaries in the reader's order (Settings: Dictionaries)
+                    for (final dictionary in size.dictionaryOrder) ...[
+                      const SizedBox(height: 12),
+                      ...switch (dictionary) {
+                        'salmone' => [
+                          SalmoneWordSection(
+                            passages: _salmone,
+                            roots: [for (final r in _roots(d)) (r.$1, r.$2)],
+                            onFullEntry: (bw, ar) => _openDictionary(bw, ar, DictionaryTab.salmone),
+                          ),
+                        ],
+                        'lane' => [
+                          Text("Lane's Lexicon", textDirection: TextDirection.ltr, style: theme.titleMedium),
+                          const SizedBox(height: 4),
+                          if (_lane == null)
+                            const Text('Loading...', textDirection: TextDirection.ltr)
+                          else if (d.roots.isEmpty)
+                            Text('This word has no root.', textDirection: TextDirection.ltr, style: theme.bodySmall)
+                          else if (_lane!.isEmpty)
+                            Text(
+                              'No passage for this exact word; see the full entry.',
+                              textDirection: TextDirection.ltr,
+                              style: theme.bodySmall,
+                            ),
+                          if (_lane != null)
+                            for (final p in _lane!) ...[
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8, bottom: 2),
+                                child: p.isCopy
+                                    ? Text.rich(
+                                        _copyCaption(p, theme.labelMedium?.copyWith(color: accent)),
+                                        key: ValueKey('copied_${p.id}'),
+                                        textDirection: TextDirection.ltr,
+                                      )
+                                    : Text(
+                                        'Lane ${p.page ?? ''}${_note(p)}',
+                                        textDirection: TextDirection.ltr,
+                                        style: theme.labelMedium?.copyWith(color: accent),
+                                      ),
+                              ),
+                              Text.rich(
+                                laneSpan(
+                                  p.html,
+                                  TextStyle(fontSize: 15 * size.englishScale, height: 1.45, color: pal.ink),
+                                  labelColor: accent,
+                                  fromSense: p.sense,
                                 ),
-                        ),
-                        Text.rich(
-                          laneSpan(
-                            p.html,
-                            TextStyle(fontSize: 15 * size.englishScale, height: 1.45, color: pal.ink),
-                            labelColor: accent,
+                                textDirection: TextDirection.ltr,
+                              ),
+                            ],
+                          if (_lane != null)
+                            for (final r in _roots(d))
+                              Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: FullEntryButton(
+                                  key: ValueKey('full_entry_${r.$1}'),
+                                  rootAr: r.$2,
+                                  onPressed: () => _openDictionary(r.$1, r.$2, DictionaryTab.lane),
+                                ),
+                              ),
+                        ],
+                        _ => [
+                          LisanWordSection(
+                            entries: _lisan,
+                            places: _lisanPlaces,
+                            roots: [for (final r in _roots(d)) (r.$1, r.$2)],
+                            onFullEntry: (bw, ar) => _openDictionary(bw, ar, DictionaryTab.lisan),
                           ),
-                          textDirection: TextDirection.ltr,
-                        ),
-                      ],
-                    if (_lane != null)
-                      for (final r in _roots(d))
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: FullEntryButton(
-                            key: ValueKey('full_entry_${r.$1}'),
-                            rootAr: r.$2,
-                            onPressed: () => _openDictionary(r.$1, r.$2, DictionaryTab.lane),
-                          ),
-                        ),
-                    const SizedBox(height: 12),
-                    LisanWordSection(
-                      entries: _lisan,
-                      places: _lisanPlaces,
-                      roots: [for (final r in _roots(d)) (r.$1, r.$2)],
-                      onFullEntry: (bw, ar) => _openDictionary(bw, ar, DictionaryTab.lisan),
-                    ),
+                        ],
+                      },
+                    ],
                   ],
                 ),
               ),
@@ -287,7 +297,9 @@ class _WordBodyState extends State<_WordBody> {
   );
 
   /// How the passage was found, when it is a weaker match.
-  static String _note(LanePassage p) => p.lettersOnly
+  static String _note(LanePassage p) => p.sense != null
+      ? '  \u00B7  from its sense ${p.sense}; the full entry has the whole passage'
+      : p.lettersOnly
       ? '  \u00B7  matched by its letters only; the vowels differ'
       : p.mentionOnly
       ? '  \u00B7  Lane gives this word no passage of its own; it is mentioned here'

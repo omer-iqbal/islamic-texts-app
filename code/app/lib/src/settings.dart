@@ -5,6 +5,7 @@ import 'app.dart';
 import 'content.dart';
 import 'contextual/contextual_settings.dart';
 import 'contextual/divisions.dart';
+import 'dictionary_order.dart';
 import 'edits/overlay.dart';
 import 'edits/verifier.dart';
 import 'mushaf_choice/chooser.dart';
@@ -75,6 +76,21 @@ class Settings extends ChangeNotifier {
   List<String> get verseTranslations => _prefs.getStringList('verse_translations') ?? verseTranslationsDefault;
   set verseTranslations(List<String> ids) {
     _prefs.setStringList('verse_translations', ids);
+    notifyListeners();
+  }
+
+  /// The dictionaries on the Word screen, top first: each of [dictionaries] once (the user, 2026-12-23).
+  static const dictionaries = ['salmone', 'lane', 'lisan'];
+  List<String> get dictionaryOrder {
+    final saved = [
+      for (final d in _prefs.getStringList('dictionary_order') ?? const <String>[])
+        if (dictionaries.contains(d)) d,
+    ];
+    return [...saved.toSet(), ...dictionaries.where((d) => !saved.contains(d))];
+  }
+
+  set dictionaryOrder(List<String> order) {
+    _prefs.setStringList('dictionary_order', order);
     notifyListeners();
   }
 
@@ -258,6 +274,7 @@ class SettingsScreen extends StatelessWidget {
                   ContextTranslationsControl(source: source),
                 ],
               ),
+            const SettingsSection(title: 'Dictionaries', children: [DictionaryOrderControl()]),
             if (Edits.current.canEdit)
               SettingsSection(
                 title: 'Verifying',

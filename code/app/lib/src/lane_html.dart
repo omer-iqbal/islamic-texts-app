@@ -7,14 +7,22 @@ import 'package:material_ui/material_ui.dart';
 /// - The headword block (`tei-form`: form number, headword, its other
 ///   spellings) runs on with ", aor. ..." in one line. Unvowelled extra
 ///   spellings are lookup keys and are not shown.
-/// - Each sense (`span.sense`, "-b2-") starts a new line with a bold label.
+/// - Each sense (`span.sense`, "-b2-") starts a new line with a bold label. The U+2015 bar
+///   before it (`span.bar`, hidden: stored by script 05 since v2.0) is not drawn: the new line
+///   stands in for it.
 /// - A word split by a page break ("com-" | "passion") is joined.
 /// - Poetry (table rows) gets one line per row.
 /// - Salmone's noun-measure numbers with their brackets, and the letter of an only
 ///   sense (marked by script 06), are in the stored text but are not shown.
 /// - The arrow "see below" stays on the line of the word after it.
-TextSpan laneSpan(String html, TextStyle base, {Color? labelColor}) {
+///
+/// With [fromSense] (Lane's label, "A2", that script 07 stores with a reviewed link), the passage
+/// is drawn from that sense on, after "… "; a passage without that sense is drawn whole.
+TextSpan laneSpan(String html, TextStyle base, {Color? labelColor, String? fromSense}) {
   final out = _Runs();
+  final want = fromSense == null ? null : RegExp(r'^([A-Za-z]*)(\d+)$').firstMatch(fromSense);
+  var skipping = want != null && html.contains('class="sense" data-type="${want[1]}" data-n="${want[2]}"');
+  out.muted = skipping;
   final arStyle = base.copyWith(fontSize: (base.fontSize ?? 15) * 1.15);
   final stack = <_Open>[_Open('', base, false)];
   var orthsInForm = -1; // orths seen in the current headword block, -1 outside one
@@ -65,7 +73,12 @@ TextSpan laneSpan(String html, TextStyle base, {Color? labelColor}) {
     if (cls == 'sense' && !hidden) {
       final type = RegExp(r'data-type="([^"]*)"').firstMatch(attrs)?[1] ?? '';
       final n = RegExp(r'data-n="([^"]*)"').firstMatch(attrs)?[1] ?? '';
-      out.lineBreak();
+      if (skipping && '$type$n' == fromSense) {
+        skipping = out.muted = false;
+        out.text('\u2026 ', base);
+      } else {
+        out.lineBreak();
+      }
       out.text('$type$n ', base.copyWith(fontWeight: FontWeight.w700, color: labelColor));
       hidden = true; // the raw "-b2-"
     }
@@ -101,6 +114,7 @@ class _Open {
 class _Runs {
   final List<(String, TextStyle)> _runs = [];
   bool _pageBreak = false;
+  bool muted = false; // before the sense a passage is drawn from: nothing is drawn
 
   static final _space = RegExp(r'\s+');
   static bool _endsWithSpace(String s) => s.endsWith(' ') || s.endsWith('\u00A0');
@@ -113,6 +127,7 @@ class _Runs {
   }
 
   void text(String raw, TextStyle style) {
+    if (muted) return;
     var t = raw.replaceAll(_space, ' ').replaceAll('\u2193 ', '\u2193\u00A0');
     if (t.isEmpty || t == ' ' && (_atLineStart || _endsWithSpace(_runs.last.$1))) return;
     if (_pageBreak && _runs.isNotEmpty) {
@@ -135,16 +150,16 @@ class _Runs {
   }
 
   void lineBreak() {
-    if (_runs.isEmpty || _atLineStart) return;
+    if (muted || _runs.isEmpty || _atLineStart) return;
     final (last, style) = _runs.removeLast();
     _runs.add(('${last.trimRight()}\n', style));
   }
 
-  void pageBreak() => _pageBreak = true;
+  void pageBreak() => _pageBreak = !muted;
 
   /// A wide gap (two em spaces), not collapsed like source whitespace.
   void gap() {
-    if (_atLineStart) return;
+    if (muted || _atLineStart) return;
     final (last, style) = _runs.removeLast();
     _runs.add(('${last.trimRight()}\u2003\u2003', style));
   }

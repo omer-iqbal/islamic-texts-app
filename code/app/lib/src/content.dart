@@ -194,7 +194,16 @@ class LaneEntry {
 /// The Lane passage that explains one word stem (script 07, lane_word_link),
 /// or a passage it refers to ("see the next paragraph", "see 1": lane_passage_ref).
 class LanePassage {
-  const LanePassage(this.id, this.rootAr, this.page, this.html, this.rule, {this.refKind, this.refLabel = ''});
+  const LanePassage(
+    this.id,
+    this.rootAr,
+    this.page,
+    this.html,
+    this.rule, {
+    this.refKind,
+    this.refLabel = '',
+    this.sense,
+  });
   final int id;
   final String rootAr;
   final String? page;
@@ -202,6 +211,7 @@ class LanePassage {
   final String rule; // verb_form, verb_headword, headword, listed_in_text, participle_verb_form, headword_letters, in_passage_text, override (reviewed by hand); '' for a copy
   final String? refKind; // next, previous, form, word, form_art, word_art: set when copied by a reference
   final String refLabel; // the form number or the Arabic word Lane wrote
+  final String? sense; // Lane's sense label (A2) a reviewed link opens the passage at (script 07); null: its start
 
   bool get lettersOnly => rule == 'headword_letters';
   bool get mentionOnly => rule == 'in_passage_text';
@@ -850,7 +860,7 @@ class Content {
         : null;
     final main = !isHadithWord(wordKey) && !isLookupWord(wordKey)
         ? await lane.rawQuery(
-            'SELECT w.rule, $cols JOIN lane_word_link w ON w.segment_id = s.id '
+            'SELECT w.rule, w.sense, $cols JOIN lane_word_link w ON w.segment_id = s.id '
             'WHERE w.word_id = ? ORDER BY w.segment_no, w.rank',
             [await wordId(wordKey)],
           )
@@ -871,6 +881,7 @@ class Content {
       rule,
       refKind: kind,
       refLabel: label,
+      sense: kind == null ? r['sense'] as String? : null,
     );
     for (final m in main) {
       out.add(of(m, m['rule'] as String));
