@@ -1,0 +1,61 @@
+{
+ "edition_id": "tazkirulquran-ur-qul",
+ "language": "ur",
+ "work": {
+  "title": "Tazkirul Quran",
+  "author": "Maulana Wahiduddin Khan",
+  "author_died": "1442 AH (2021 CE)"
+ },
+ "print": "Urdu; as QUL gives it (the print it was typed from is not stated)",
+ "source": {
+  "name": "QUL (Quranic Universal Library, Tarteel)",
+  "url": "https://qul.tarteel.ai/resources/tafsir/tazkirul-quran-maulana-wahiduddin-khan-urdu",
+  "qul_version": "1697223906",
+  "qul_licence": "Copyright free",
+  "downloaded": "2026-12-22",
+  "downloaded_by": "the user",
+  "files": [
+   {
+    "file": "data/raw/tafsir/tarteel/tazkiru-quran-ur.db",
+    "bytes": 4194304,
+    "sha256": "46a8fdc27aad13b8a25bc2f790c50b2b8e04b652e43fd0c1c92a92d542d8504a"
+   }
+  ]
+ },
+ "left_out": [],
+ "import": {
+  "script": "t04_qul_tafsir_import.py",
+  "version": "1.0",
+  "unchanged": "QUL's text, character for character, its HTML included",
+  "added": [
+   "a heading per group: its ayahs"
+  ],
+  "proof": "passed: the stored files give back every group's text",
+  "tags": {
+   "p": 4083,
+   "quran": 187
+  }
+ },
+ "ayah_links": {
+  "method": "qul_groups",
+  "explained": "QUL gives each comment with the group of ayahs it explains.",
+  "passages": 1558,
+  "on_one_ayah": 206,
+  "groups_across_a_surah_end": [
+   "34:51-54",
+   "62:9-11",
+   "63:9-11",
+   "82:1-19",
+   "84:1-25",
+   "96:1-19",
+   "100:1-11"
+  ],
+  "ayahs_continued": 258
+ },
+ "checked_by_a_person": null,
+ "about": [
+  "Tazkirul Quran by Maulana Wahiduddin Khan (d. 1442 AH (2021 CE)), in Urdu.",
+  "The text is QUL's copy (https://qul.tarteel.ai/resources/tafsir/tazkirul-quran-maulana-wahiduddin-khan-urdu, version 1697223906), downloaded on 2026-12-22. It is stored exactly as QUL gives it; the app hides its markup. Which printed edition it was typed from is not stated, and no one has compared it with a print yet.",
+  "QUL gives each comment with the ayahs it explains: 1,558 comments. 7 of QUL's groups run on into the next surah; those ayahs open the comment where it starts."
+ ]
+}

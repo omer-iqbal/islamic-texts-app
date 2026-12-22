@@ -16,9 +16,12 @@ Tables (in output/content/content.sqlite; app_bundle.py decides later which app 
                      work_intro)
     tafsir_ayah      edition_id, surah, ayah, place, how: links.csv as it is (passage: the ayah is in
                      the passage's range; nearby: no range has it, so the import chose a passage
-                     beside it). Checked: every place is a passage of the edition, every ayah of
-                     the Quran has a link, each passage link is in its range, every ayah of every
-                     range is listed, and a nearby link only where no range has the ayah.
+                     beside it; continued: a QUL group that runs on past its surah's end, t04, so the
+                     ayahs from the next surah's start belong to a passage of the surah before).
+                     Checked: every place is a passage of the edition, every ayah of the Quran has
+                     a link, each passage link is in its range, every ayah of every range is listed,
+                     a nearby link only where no range has the ayah, and a continued link only from
+                     a surah's first ayah on, to a passage of an earlier surah.
     tafsir_margin    edition_id, place ('margin:V:P'), volume, page, text: the Kashshaf's margins
     tafsir_quote     edition_id, place, start_at, end_at, mark, surah, ayah, word, to_surah, to_ayah,
                      to_word, how: quotes.csv as it is (t03_tafsir_quotes.py found the Quran
@@ -51,7 +54,7 @@ from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf
 from t01_tafsir_import import LINK_FIELDS, PAGE_MARK, parse_place, read_records  # noqa: E402
 from t03_tafsir_quotes import QUOTE_FIELDS  # noqa: E402
 
-VERSION = "0.4"
+VERSION = "0.5"
 SCRIPT = "t02_tafsir_db.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 TABLES = ["tafsir_edition", "tafsir_passage", "tafsir_ayah", "tafsir_margin", "tafsir_quote"]
@@ -137,6 +140,14 @@ def check_links(passages: list[tuple], links: list[tuple], ayahs: list[tuple[int
                 errors.append(f"{s}:{a} -> {place}: nearby, but a passage's range has the ayah")
             elif ranges[place][0] != s:
                 errors.append(f"{s}:{a} -> {place}: nearby, but in another surah")
+        elif how == "continued":
+            # A group that runs on past its surah's end (QUL, t04): the ayahs from the next surah's start.
+            if (s, a) in in_range:
+                errors.append(f"{s}:{a} -> {place}: continued, but a passage's range has the ayah")
+            elif ranges[place][0] >= s:
+                errors.append(f"{s}:{a} -> {place}: continued, but the passage is not in a surah before")
+            elif a > 1 and (s, a - 1, place) not in seen:
+                errors.append(f"{s}:{a} -> {place}: continued, but the ayah before is not")
         else:
             errors.append(f"{s}:{a} -> {place}: how is {how!r}")
     for place, (s, a, b) in ranges.items():

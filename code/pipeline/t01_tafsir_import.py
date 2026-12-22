@@ -74,7 +74,7 @@ import tafsir_editions  # noqa: E402
 import tafsir_places as tp  # noqa: E402
 from common import CONTENT_DB, PROJECT_ROOT, RAW_DIR, REPORTS_DIR, sha256_of, utf8_console  # noqa: E402
 
-VERSION = "0.5"
+VERSION = "0.6"
 SCRIPT = "t01_tafsir_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 SHAMELA = RAW_DIR / "tafsir" / "shamela4"
@@ -376,6 +376,15 @@ def read_records(content: str) -> list[tuple[str, str]]:
     return out
 
 
+def merge_editions(old: str, rows: list[dict]) -> str:
+    """editions.csv with these rows put in (by edition_id) and every other row kept, in its order:
+    t04_qul_tafsir_import.py writes rows of its own to the same file."""
+    old_rows = list(csv.DictReader(io.StringIO(old))) if old else []
+    mine = {r["edition_id"]: r for r in rows}
+    out = [mine.pop(r["edition_id"], r) for r in old_rows] + list(mine.values())
+    return csv_text(EDITION_FIELDS, out)
+
+
 def csv_text(fields: list[str], rows: list[dict]) -> str:
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=fields, lineterminator="\n")
@@ -607,7 +616,8 @@ def main(argv: list[str] | None = None) -> int:
     rows = [{"edition_id": ed["id"], "work": ed["work"], "title": ed["title"], "author": ed["author"],
              "print": ed["print"], "source": r["copy"], "shamela_id": ed["shamela_id"], "pages_sha256": r["sha256"],
              "ayahs_by": ed["ayahs_by"], "left_out": ed["left_out"]} for ed, r in zip(EDITIONS, results)]
-    (TEXT_DIR / "editions.csv").write_bytes(csv_text(EDITION_FIELDS, rows).encode("utf-8"))
+    path = TEXT_DIR / "editions.csv"
+    path.write_bytes(merge_editions(path.read_bytes().decode("utf-8") if path.exists() else "", rows).encode("utf-8"))
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     write_report(results, REPORTS_DIR / "t01_tafsir_import.md")
     print("Proof passed. Report: output/reports/t01_tafsir_import.md")

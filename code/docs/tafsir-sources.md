@@ -126,6 +126,57 @@ The 1947 print's corrector, Mustafa Husayn Ahmad, has no known death date, so th
 - the footnote markers in the text, also where their footnotes are left out;
 - Shamela's "[.....]".
 
+## English and Urdu tafsirs from QUL (imported 2026-12-22)
+
+The user's request (2026-12-22): Wahiduddin Khan's tafsir in English and Urdu from QUL, and Maariful
+Quran too. The user downloaded the three SQLite files to `data/raw/tafsir/tarteel/` (QUL's
+downloads need an account).
+
+| Edition | Work | QUL resource, version | Passages (groups) | On one ayah | Largest | Ayahs continued |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| `tazkirulquran-en-qul` | Tazkirul Quran, Maulana Wahiduddin Khan (d. 2021), English | tazkirul-quran-maulana-wahiduddin-khan-english, 1697223362 | 1,952 | 475 | 33 | 113 |
+| `tazkirulquran-ur-qul` | the same, Urdu | tazkirul-quran-maulana-wahiduddin-khan-urdu, 1697223906 | 1,558 | 206 | 214 | 258 |
+| `maarifulquran-en-qul` | Maariful Quran, Mufti Muhammad Shafi (d. 1396 AH), English | maarif-ul-quran, 1697223421 | 3,037 | 1,892 | 26 | 40 |
+
+- **QUL's format.** One table `tafsir`, one row per ayah (6,236 in each file). A group's text and its
+  ayahs (`ayah_keys`, `from_ayah`, `to_ayah`) are on its first row; the group's other rows are empty and
+  point to it (`group_ayah_key`). `t04_qul_tafsir_import.py` reads this strictly and stops on any row
+  out of place.
+- **The text is QUL's, unchanged:** HTML included. Tags: `<p>` (with a `lang` attribute QUL seems to
+  have guessed: Urdu paragraphs say `ur`, but also `sd`, `fa`, `ps`; English ones say `en`, a few `ca`,
+  `mt`), `<br>` (Maariful Quran, 246), and `<quran ref="/s/a-b">` around a Quran quotation (Tazkirul Quran:
+  37 English, 187 Urdu). Also stored as they are: Maariful Quran's 1,931 tabs and 6,602 zero-width
+  non-joiners, and the Urdu's 483 no-break spaces. There is no line break in any text, so each passage
+  is one line of its file.
+- **Files** (as t01 writes, so t02 reads both alike): `data/text/tafsir/<edition>/NNN.md`, one record per
+  group, headed by its key; `links.csv`; `edition.json` with `language` (`en`, `ur`), which the app reads.
+  `editions.csv` has a row for each (`ayahs_by` = `qul_groups`, `shamela_id` empty). t01 now keeps rows
+  it did not write.
+- **The proof:** the files give back every group's text character for character, and every ayah its
+  QUL group. Read back from disk too.
+- **Groups that run on past a surah's end.** QUL puts a few groups across a surah boundary. A key cannot
+  cross a surah, so the key is the group's range in the surah where it starts, and the next surah's
+  ayahs are linked to it as `continued` (a new `how` in `links.csv`; t02 checks that such a link starts
+  at the surah's first ayah, runs on without a gap, and points to a passage of an earlier surah).
+  - English Tazkirul Quran, 15: 57:29, 64:15-18, 71:27-28, 78:36-40, 81:20-29, 82:13-19, 84:25, 86:4-17,
+    87:4-19, 88:22-26, 89:28-30, 90:11-20, 92:17-21, 95:7-8, 109:2-6.
+  - Urdu Tazkirul Quran, 7: 34:51-54, 62:9-11, 63:9-11, 82:1-19, 84:1-25, 96:1-19, 100:1-11.
+    **Likely gaps in QUL's copy, for the user:** the group at 84:1 runs through the end of surah 94 (surahs
+    85 to 94, 189 ayahs), and 82:1 takes in all of surah 83, so those surahs have no comment of their own.
+  - Maariful Quran, 23, most of them one or two ayahs at a surah's start: 8:75, 14:48-52, 23:118, 25:77,
+    26:224-227, 27:91-93, 28:88, 29:69, 30:55-60, 31:34, 33:73, 38:86-88, 39:74-75, 40:85, 42:52-53, 43:89,
+    44:56-59, 45:28-37, 63:10-11, 70:33-44, 81:19-29, 87:18-19, 91:14-15.
+- **Database and bundle:** t02 v0.5, the four Shamela works unchanged; `tafsir.sqlite` 144.9 to 167.9 MB.
+- **In the app:** the three works are rows in the Verse screen's Tafsir section, after the classical
+  four (ordered by the author's death). The passage screen draws QUL's HTML with `qul_text.dart`: a
+  paragraph per `<p>`, a line per `<br>`, every other tag hidden, the HTML entities shown as their
+  characters; a `<quran>` quotation in the accent colour with a label of its ayahs that opens the
+  ayah. English left to right at the English text size; Urdu right to left in Noto Nastaliq Urdu. An
+  ayah linked `continued` says "with the end of the surah before". Tests: `test/qul_text_test.dart`,
+  `tests/test_t04_qul_tafsir_import.py`.
+- **Not done:** 2,871 of Maariful Quran's passages have Arabic-script text, with no markup, so it is
+  drawn in the system's fallback font, not Hafs; no one has compared any of the three with a print.
+
 ## In short
 
 - **Import first:** al-Tabari’s *Jami’ al-Bayan* from al-Turki’s edition (Dar Hajr 2001), then Ibn Kathir, al-Zamakhshari, al-Razi and Ibn ‘Ashur.

@@ -1,0 +1,77 @@
+{
+ "edition_id": "maarifulquran-en-qul",
+ "language": "en",
+ "work": {
+  "title": "Maariful Quran",
+  "author": "Mufti Muhammad Shafi",
+  "author_died": "1396 AH (1976 CE)"
+ },
+ "print": "English translation; as QUL gives it (the print it was typed from is not stated)",
+ "source": {
+  "name": "QUL (Quranic Universal Library, Tarteel)",
+  "url": "https://qul.tarteel.ai/resources/tafsir/maarif-ul-quran",
+  "qul_version": "1697223421",
+  "qul_licence": "Permission required",
+  "downloaded": "2026-12-22",
+  "downloaded_by": "the user",
+  "files": [
+   {
+    "file": "data/raw/tafsir/tarteel/en-tafsir-maarif-ul-quran.db",
+    "bytes": 13434880,
+    "sha256": "775060568b626c4fe9ea457bda5dc1a5260b522f5df8ecf8705ceba69c768fbd"
+   }
+  ]
+ },
+ "left_out": [],
+ "import": {
+  "script": "t04_qul_tafsir_import.py",
+  "version": "1.0",
+  "unchanged": "QUL's text, character for character, its HTML included",
+  "added": [
+   "a heading per group: its ayahs"
+  ],
+  "proof": "passed: the stored files give back every group's text",
+  "tags": {
+   "br": 246,
+   "p": 23327
+  }
+ },
+ "ayah_links": {
+  "method": "qul_groups",
+  "explained": "QUL gives each comment with the group of ayahs it explains.",
+  "passages": 3037,
+  "on_one_ayah": 1892,
+  "groups_across_a_surah_end": [
+   "8:75",
+   "14:48-52",
+   "23:118",
+   "25:77",
+   "26:224-227",
+   "27:91-93",
+   "28:88",
+   "29:69",
+   "30:55-60",
+   "31:34",
+   "33:73",
+   "38:86-88",
+   "39:74-75",
+   "40:85",
+   "42:52-53",
+   "43:89",
+   "44:56-59",
+   "45:28-37",
+   "63:10-11",
+   "70:33-44",
+   "81:19-29",
+   "87:18-19",
+   "91:14-15"
+  ],
+  "ayahs_continued": 40
+ },
+ "checked_by_a_person": null,
+ "about": [
+  "Maariful Quran by Mufti Muhammad Shafi (d. 1396 AH (1976 CE)), in English.",
+  "The text is QUL's copy (https://qul.tarteel.ai/resources/tafsir/maarif-ul-quran, version 1697223421), downloaded on 2026-12-22. It is stored exactly as QUL gives it; the app hides its markup. Which printed edition it was typed from is not stated, and no one has compared it with a print yet.",
+  "QUL gives each comment with the ayahs it explains: 3,037 comments. 23 of QUL's groups run on into the next surah; those ayahs open the comment where it starts."
+ ]
+}

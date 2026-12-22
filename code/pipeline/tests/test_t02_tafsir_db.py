@@ -79,6 +79,19 @@ class Links(unittest.TestCase):
         with self.assertRaises(ValueError):
             t2.link_rows("x", "surah,ayah,passage\r\n")
 
+    def test_a_group_continued_into_the_next_surah(self):
+        passages = [("x", "1:1-2", 1, 1, 1, 2, None, None, "t", "ayahs"),
+                    ("x", "2:3", 2, 2, 3, 3, None, None, "t", "ayahs")]
+        ayahs = [(1, 1), (1, 2), (2, 1), (2, 2), (2, 3)]
+        head = "surah,ayah,place,how\n1,1,1:1-2,passage\n1,2,1:1-2,passage\n"
+        good = head + "2,1,1:1-2,continued\n2,2,1:1-2,continued\n2,3,2:3,passage\n"
+        check = lambda c: t2.check_links(passages, t2.link_rows("x", c), ayahs)  # noqa: E731
+        self.assertEqual(check(good), [])
+        for wrong in (head + "2,1,2:3,continued\n2,2,1:1-2,continued\n2,3,2:3,passage\n",  # not a surah before
+                      head + "2,1,1:1-2,nearby\n2,2,1:1-2,continued\n2,3,2:3,passage\n",   # the ayah before is not
+                      head + "2,1,1:1-2,continued\n2,2,1:1-2,continued\n2,3,1:1-2,continued\n"):  # in a range
+            self.assertNotEqual(check(wrong), [], wrong)
+
 
 class Quotes(unittest.TestCase):
     OPEN, CLOSE = chr(0xFD3F), chr(0xFD3E)
