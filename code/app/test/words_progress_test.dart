@@ -102,6 +102,14 @@ void main() {
     expect(ayahSummary(at), 'on this phone');
   });
 
+  test('one ayah or note is counted as one, not "1 ayahs"', () async {
+    final list = await loadProgress(db, await Edits.open(db, store));
+    final one = EditionProgress(list.first.info, ayahs: 1, notes: 1)
+      ..places.add(AyahProgress(1, 1, words: 1)..matched = 1)
+      ..notesVerified = 1;
+    expect(progressSummary(one), 'Words matched in 1 ayah, 1 complete\nVerified 0 of 1 ayah and 1 of 1 note');
+  });
+
   Future<void> pump(WidgetTester tester, Widget home) async {
     tester.view.physicalSize = const Size(500, 1400);
     tester.view.devicePixelRatio = 1;

@@ -115,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('vw_lit_2:1:2')), findsOneWidget);
     expect(find.byKey(const ValueKey('vw_lit_2:1:1')), findsNothing);
-    final lit = wordColour(2, Brightness.light).withValues(alpha: litAlpha);
+    final lit = litBand(wordColour(2, Brightness.light), Palette.light.paper);
     expect(styles(tester, 'en.b')['book']?.backgroundColor, lit);
     expect(styles(tester, 'ur.c')['kitab']?.backgroundColor, lit, reason: 'the Urdu for the same word');
     expect(styles(tester, 'en.b')['that']?.backgroundColor, isNull);
@@ -137,7 +137,7 @@ void main() {
     await tester.tapOnText(find.textRange.ofSubstring('book'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('vw_lit_2:1:2')), findsOneWidget);
-    expect(styles(tester, 'en.b')['book']?.backgroundColor, Palette.light.accent.withValues(alpha: litAlpha));
+    expect(styles(tester, 'en.b')['book']?.backgroundColor, litBand(Palette.light.accent, Palette.light.paper));
   });
 
   testWidgets('an Arabic word is lit up by a tap on its translation, and its own tap stays for its word page', (

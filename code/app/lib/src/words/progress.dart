@@ -153,12 +153,16 @@ Future<List<EditionProgress>> loadProgress(DatabaseExecutor db, Edits edits) asy
   return out;
 }
 
+/// [n] [thing]s: 1 ayah, 2 ayahs.
+String _count(int n, String thing) => '$n $thing${n == 1 ? '' : 's'}';
+
 /// What one translation's line says: word matching, verification, and what waits on this phone.
 String progressSummary(EditionProgress p) {
   if (!p.any) return 'Nothing yet';
+  final notes = p.notes > 0 ? ' and ${p.notesVerified} of ${_count(p.notes, 'note')}' : '';
   return [
-    'Words matched in ${p.started} ayahs, ${p.complete} complete',
-    'Verified ${p.verified} of ${p.ayahs} ayahs${p.notes > 0 ? ' and ${p.notesVerified} of ${p.notes} notes' : ''}',
+    'Words matched in ${_count(p.started, 'ayah')}, ${p.complete} complete',
+    'Verified ${p.verified} of ${_count(p.ayahs, 'ayah')}$notes',
     if (p.waiting > 0) '${p.waiting} on this phone, not yet in the app\'s text',
   ].join('\n');
 }

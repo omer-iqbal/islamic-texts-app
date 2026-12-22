@@ -228,9 +228,7 @@ class _VerseBodyState extends State<_VerseBody> {
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   decoration: _lit.contains(w.position)
                       ? BoxDecoration(
-                          color: (matched.contains(w.position) ? colourOf(w.position) : pal.accent).withValues(
-                            alpha: litAlpha,
-                          ),
+                          color: litBand(matched.contains(w.position) ? colourOf(w.position) : pal.accent, pal.paper),
                           borderRadius: BorderRadius.circular(6),
                         )
                       : null,

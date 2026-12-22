@@ -60,6 +60,10 @@ class TranslationText extends StatefulWidget {
 /// How strongly a lit-up word's colour shows behind it.
 const litAlpha = 0.22;
 
+/// The band behind a lit-up word: its [colour] faint on the [paper], solid, so that where two
+/// stretches of the band meet (at a space) they do not overlap darker.
+Color litBand(Color colour, Color paper) => Color.alphaBlend(colour.withValues(alpha: litAlpha), paper);
+
 class _TranslationTextState extends State<TranslationText> {
   /// The tap handlers of the matched stretches, made again at each build.
   final _taps = <TapGestureRecognizer>[];
@@ -96,7 +100,7 @@ class _TranslationTextState extends State<TranslationText> {
       return Text('${w.prefix}$text', textDirection: direction, textAlign: w.align, style: w.style);
     }
     final spans = <InlineSpan>[if (w.prefix.isNotEmpty) TextSpan(text: w.prefix)];
-    final accent = Palette.of(context).accent;
+    final pal = Palette.of(context);
     // Plain text from [from] to [to], cut where a matched stretch starts or ends.
     void plain(int from, int to) {
       var at = from;
@@ -112,10 +116,7 @@ class _TranslationTextState extends State<TranslationText> {
             text: text.substring(s.start > at ? s.start : at, end),
             style: colour == null && !lit
                 ? null
-                : TextStyle(
-                    color: colour,
-                    backgroundColor: lit ? (colour ?? accent).withValues(alpha: litAlpha) : null,
-                  ),
+                : TextStyle(color: colour, backgroundColor: lit ? litBand(colour ?? pal.accent, pal.paper) : null),
             recognizer: onWord == null ? null : (TapGestureRecognizer()..onTap = () => onWord(s)),
           ),
         );
