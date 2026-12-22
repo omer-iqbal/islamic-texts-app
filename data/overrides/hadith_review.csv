@@ -545,6 +545,7 @@ vowels differ|bukhari:2134|54|عن,vowels differ,bukhari,bukhari:2134,54,عن,ع
 vowels differ|bukhari:2155|37|الولا,vowels differ,bukhari,bukhari:2155,37,الولاء,الْوَلَاءُ,الْوَلاَءَ,الْوَلَاءُ,,,,,Sanadset used
 few vowels|bukhari:2156,few vowels,bukhari,bukhari:2156,,,,,,,,,,59/86 words vowelled
 letters differ|bukhari:2158|35|يبع,letters differ,bukhari,bukhari:2158,35,يبع,يَبِيعُ,يَبِيعُ,يبع,,,,,"print letters kept, no vowels"
+few vowels|bukhari:2172,few vowels,bukhari,bukhari:2172,,,,,,,,,,37/42 words vowelled
 few vowels|bukhari:2173,few vowels,bukhari,bukhari:2173,,,,,,,,,,11/15 words vowelled
 number: text differs|bukhari:2173,number: text differs,bukhari,bukhari:2173,,,,,,,,,,print text vs fawazahmed0 same number: similarity 0.43
 vowels differ|bukhari:2176|36|عن,vowels differ,bukhari,bukhari:2176,36,عن,عَنِ,عَنْ,عَنِ,,,,,Sanadset used
@@ -729,8 +730,8 @@ few vowels|bukhari:2953,few vowels,bukhari,bukhari:2953,,,,,,,,,,45/63 words vow
 vowels differ|bukhari:2959|26|زمن,vowels differ,bukhari,bukhari:2959,26,زمن,زَمَنُ,زَمَنَ,زَمَنُ,,,,,Sanadset used
 few vowels|bukhari:2965,few vowels,bukhari,bukhari:2965,,,,,,,,,,50/57 words vowelled
 vowels differ|bukhari:2967|89|غيره,vowels differ,bukhari,bukhari:2967,89,غيره,غَيْرُهُ,غَيْرَهُ,غَيْرُهُ,,,,,Sanadset used
-few vowels|bukhari:2976,few vowels,bukhari,bukhari:2976,,,,,,,,,,136/184 words vowelled
-number: text differs|bukhari:2976,number: text differs,bukhari,bukhari:2976,,,,,,,,,,print text vs fawazahmed0 same number: similarity 0.33
+few vowels|bukhari:2976,few vowels,bukhari,bukhari:2976,,,,,,,,,,136/190 words vowelled
+number: text differs|bukhari:2976,number: text differs,bukhari,bukhari:2976,,,,,,,,,,print text vs fawazahmed0 same number: similarity 0.32
 vowels differ|bukhari:2984|38|وليردفك,vowels differ,bukhari,bukhari:2984,38,وليردفك,وَلْيُرْدِفْكِ,وَلْيَرْدِفْكِ,وَلْيُرْدِفْكِ,,,,,Sanadset used
 vowels differ|bukhari:2989|54|خطوة,vowels differ,bukhari,bukhari:2989,54,خطوة,خُطْوَةٍ,خَطْوَةٍ,خُطْوَةٍ,,,,,Sanadset used
 vowels differ|bukhari:3020|36|اليمانية,vowels differ,bukhari,bukhari:3020,36,اليمانية,الْيَمَانِيَةِ,الْيَمَانِيَةَ,الْيَمَانِيَةِ,,,,,Sanadset used
@@ -857,6 +858,9 @@ vowels differ|bukhari:3353|63|تسالون,vowels differ,bukhari,bukhari:3353,63
 letters differ|bukhari:3356|47|وقال,letters differ,bukhari,bukhari:3356,47,وقال,,,وقال,,,,,"print letters kept, no vowels"
 few vowels|bukhari:3356,few vowels,bukhari,bukhari:3356,,,,,,,,,,61/69 words vowelled
 vowels differ|bukhari:3358|88|وغيرك,vowels differ,bukhari,bukhari:3358,88,وغيرك,وَغَيْرَكِ,وَغَيْرُكِ,وَغَيْرَكِ,,,,,Sanadset used
+letters differ|bukhari:3360|65|تعليق,letters differ,bukhari,bukhari:3360,65,تعليق,سورة,,تعليق,,,,,"print letters kept, no vowels"
+letters differ|bukhari:3360|66|مصطفي,letters differ,bukhari,bukhari:3360,66,مصطفى,لقمان,,مصطفى,,,,,"print letters kept, no vowels"
+letters differ|bukhari:3360|67|البغا,letters differ,bukhari,bukhari:3360,67,البغا,آية,,البغا,,,,,"print letters kept, no vowels"
 letters differ|bukhari:3364|122|اذن,letters differ,bukhari,bukhari:3364,122,إذن,إِذًا,إِذًا,إذن,,,,,"print letters kept, no vowels"
 letters differ|bukhari:3364|147|رب,letters differ,bukhari,bukhari:3364,147,رب,رَبَّنَا,رَبَّنَا,رب,,,,,"print letters kept, no vowels"
 vowels differ|bukhari:3364|268|تريد,vowels differ,bukhari,bukhari:3364,268,تريد,تُرِيدُ,تُرِيدَ,تُرِيدُ,,,,,Sanadset used
@@ -867,6 +871,7 @@ letters differ|bukhari:3376|29|القمر,letters differ,bukhari,bukhari:3376,29
 vowels differ|bukhari:3377|14|بن,vowels differ,bukhari,bukhari:3377,14,بن,بْنِ,بْنَ,بْنِ,,,,,Sanadset used
 letters differ|bukhari:3377|35|قومه,letters differ,bukhari,bukhari:3377,35,قومه,قُوَّةٍ,قُوَّةٍ,قومه,,,,,"print letters kept, no vowels"
 vowels differ|bukhari:3378|83|النبي,vowels differ,bukhari,bukhari:3378,83,النبي,النَّبِيِّ,النَّبِيَّ,النَّبِيِّ,,,,,Sanadset used
+few vowels|bukhari:3381,few vowels,bukhari,bukhari:3381,,,,,,,,,,41/47 words vowelled
 vowels differ|bukhari:3383|75|فقهوا,vowels differ,bukhari,bukhari:3383,75,فقهوا,فَقُهُوا,فَقِهُوا,فَقُهُوا,,,,,Sanadset used
 letters differ|bukhari:3385|63|وقال,letters differ,bukhari,bukhari:3385,63,وقال,فَقَالَ,فَقَالَ,وقال,,,,,"print letters kept, no vowels"
 vowels differ|bukhari:3387|9|ابن,vowels differ,bukhari,bukhari:3387,9,ابن,ابْنُ,ابْنِ,ابْنُ,,,,,Sanadset used
@@ -892,6 +897,7 @@ letters differ|bukhari:3438|15|عمر,letters differ,bukhari,bukhari:3438,15,ع�
 vowels differ|bukhari:3440|46|قططا,vowels differ,bukhari,bukhari:3440,46,قططا,قَطِطًا,قَطَطًا,قَطِطًا,,,,,Sanadset used
 number: text differs|bukhari:3451,number: text differs,bukhari,bukhari:3451,,,,,,,,,,print text vs fawazahmed0 same number: similarity 0.41
 vowels differ|bukhari:3463|11|جندب,vowels differ,bukhari,bukhari:3463,11,جندب,جُنْدَبُ,جُنْدُبُ,جُنْدَبُ,,,,,Sanadset used
+few vowels|bukhari:3463,few vowels,bukhari,bukhari:3463,,,,,,,,,,69/79 words vowelled
 vowels differ|bukhari:3464|226|من,vowels differ,bukhari,bukhari:3464,226,من,مِنْ,مِنَ,مِنْ,,,,,Sanadset used
 letters differ|bukhari:3466|29|بينا,letters differ,bukhari,bukhari:3466,29,بينا,بَيْنَمَا,,بينا,,,,,"print letters kept, no vowels"
 vowels differ|bukhari:3470|94|اقرب,vowels differ,bukhari,bukhari:3470,94,أقرب,أَقْرَبَ,أَقْرَبُ,أَقْرَبَ,,,,,Sanadset used
@@ -912,7 +918,8 @@ few vowels|bukhari:3503,few vowels,bukhari,bukhari:3503,,,,,,,,,,30/35 words vow
 vowels differ|bukhari:3505|124|فافرغ,vowels differ,bukhari,bukhari:3505,124,فأفرغ,فَأَفْرُغُ,فَأَفْرُغَ,فَأَفْرُغُ,,,,,Sanadset used
 vowels differ|bukhari:3511|10|سالم,vowels differ,bukhari,bukhari:3511,10,سالم,سَالِمُ,سَالِمِ,سَالِمُ,,,,,Sanadset used
 vowels differ|bukhari:3511|11|بن,vowels differ,bukhari,bukhari:3511,11,بن,بْنُ,بْنِ,بْنُ,,,,,Sanadset used
-number: text differs|bukhari:3528,number: text differs,bukhari,bukhari:3528,,,,,,,,,,print text vs fawazahmed0 same number: similarity 0.29
+few vowels|bukhari:3528,few vowels,bukhari,bukhari:3528,,,,,,,,,,43/49 words vowelled
+number: text differs|bukhari:3528,number: text differs,bukhari,bukhari:3528,,,,,,,,,,print text vs fawazahmed0 same number: similarity 0.27
 few vowels|bukhari:3530,few vowels,bukhari,bukhari:3530,,,,,,,,,,23/31 words vowelled
 number: text differs|bukhari:3530,number: text differs,bukhari,bukhari:3530,,,,,,,,,,print text vs fawazahmed0 same number: similarity 0.50
 vowels differ|bukhari:3531|50|تسبه,vowels differ,bukhari,bukhari:3531,50,تسبه,تَسُبَّهُ,تَسُبُّهُ,تَسُبَّهُ,,,,,Sanadset used
@@ -1425,7 +1432,7 @@ number: text differs|bukhari:4936,number: text differs,bukhari,bukhari:4936,,,,,
 few vowels|bukhari:4937,few vowels,bukhari,bukhari:4937,,,,,,,,,,42/177 words vowelled
 number: text differs|bukhari:4937,number: text differs,bukhari,bukhari:4937,,,,,,,,,,print text vs fawazahmed0 same number: similarity 0.41
 few vowels|bukhari:4938,few vowels,bukhari,bukhari:4938,,,,,,,,,,39/73 words vowelled
-few vowels|bukhari:4940,few vowels,bukhari,bukhari:4940,,,,,,,,,,32/65 words vowelled
+few vowels|bukhari:4940,few vowels,bukhari,bukhari:4940,,,,,,,,,,32/68 words vowelled
 few vowels|bukhari:4941,few vowels,bukhari,bukhari:4941,,,,,,,,,,73/357 words vowelled
 number: text differs|bukhari:4941,number: text differs,bukhari,bukhari:4941,,,,,,,,,,print text vs fawazahmed0 same number: similarity 0.38
 few vowels|bukhari:4942,few vowels,bukhari,bukhari:4942,,,,,,,,,,100/126 words vowelled
@@ -4099,7 +4106,7 @@ vowels differ|abudawud:44|36|قبا,vowels differ,abudawud,abudawud:44,36,قبا
 vowels differ|abudawud:45|20|المخرمي,vowels differ,abudawud,abudawud:45,20,المخرمي,الْمُخَرَّمِيَّ,الْمُخَرِّمِيَّ,الْمُخَرَّمِيَّ,,,,,Sanadset used
 vowels differ|abudawud:47|60|موضع,vowels differ,abudawud,abudawud:47,60,موضع,مَوْضِعَ,مَوْضِعُ,مَوْضِعَ,,,,,Sanadset used
 vowels differ|abudawud:50|33|فاوحي,vowels differ,abudawud,abudawud:50,33,فأوحى,فَأَوْحَى,فَأُوحِيَ,فَأَوْحَى,,,,,Sanadset used
-letters differ|abudawud:54|62|حسن,letters differ,abudawud,abudawud:54,62,حسن,,,حسن,,,,,"print letters kept, no vowels"
+few vowels|abudawud:54,few vowels,abudawud,abudawud:54,,,,,,,,,,136/156 words vowelled
 vowels differ|abudawud:60|3|بن,vowels differ,abudawud,abudawud:60,3,بن,بْنُ,بْنِ,بْنُ,,,,,Sanadset used
 vowels differ|abudawud:63|69|ابن,vowels differ,abudawud,abudawud:63,69,ابن,ابْنُ,ابْنِ,ابْنُ,,,,,Sanadset used
 vowels differ|abudawud:68|52|يجنب,vowels differ,abudawud,abudawud:68,52,يجنب,يُجْنِبُ,يَجْنُبُ,يُجْنِبُ,,,,,Sanadset used
@@ -6903,6 +6910,7 @@ letters differ|tirmidhi:649|6|قال,letters differ,tirmidhi,tirmidhi:649,6,قا
 vowels differ|tirmidhi:656|60|جد,vowels differ,tirmidhi,tirmidhi:656,60,جد,جَدِّ,جَدُّ,جَدِّ,,,,,Sanadset used
 vowels differ|tirmidhi:656|61|معرف,vowels differ,tirmidhi,tirmidhi:656,61,معرف,مُعَرِّفِ,مُعَرَّفِ,مُعَرِّفِ,,,,,Sanadset used
 letters differ|tirmidhi:656|69|او,letters differ,tirmidhi,tirmidhi:656,69,أو,بْنِ,بْنِ,أو,,,,,"print letters kept, no vowels"
+character inside a word|tirmidhi:657|77|رافع,character inside a word,tirmidhi,tirmidhi:657,77,را١فع,,,را١فع,,,,,"print kept as it is, without vowels; likely misprint"
 vowels differ|tirmidhi:659|6|مدويه,vowels differ,tirmidhi,tirmidhi:659,6,مدويه,مَدُّوَيْهِ,مَدُّويَهْ,مَدُّوَيْهِ,,,,,Sanadset used
 vowels differ|tirmidhi:661|58|فلوه,vowels differ,tirmidhi,tirmidhi:661,58,فلوه,فُلُوَّهُ,فَلُوَّهُ,فُلُوَّهُ,,,,,Sanadset used
 vowels differ|tirmidhi:662|68|الربا,vowels differ,tirmidhi,tirmidhi:662,68,الربا,الرِّبَا,الرَّبَا,الرِّبَا,,,,,Sanadset used
@@ -9460,7 +9468,7 @@ vowels differ|nasai:636|23|سلمة,vowels differ,nasai,nasai:636,23,سلمة,س
 vowels differ|nasai:658|14|وسلمة,vowels differ,nasai,nasai:658,14,وسلمة,وَسَلَمَةُ,وَسَلَمَةِ,وَسَلَمَةُ,,,,,Sanadset used
 vowels differ|nasai:658|15|بن,vowels differ,nasai,nasai:658,15,بن,بْنُ,بْنِ,بْنُ,,,,,Sanadset used
 letters differ|nasai:660|28|وصلي,letters differ,nasai,nasai:660,28,وصلى,صَلَّى,صَلَّى,وصلى,,,,,"print letters kept, no vowels"
-few vowels|nasai:665,few vowels,nasai,nasai:665,,,,,,,,,,54/160 words vowelled
+few vowels|nasai:665,few vowels,nasai,nasai:665,,,,,,,,,,54/68 words vowelled
 vowels differ|nasai:667|21|الزرقي,vowels differ,nasai,nasai:667,21,الزرقي,الزُّرَقِيُّ,الزَّرْقِيُّ,الزُّرَقِيُّ,,,,,Sanadset used
 vowels differ|nasai:669|36|ليومكما,vowels differ,nasai,nasai:669,36,ليؤمكما,لِيَؤُمَّكُمَا,لْيَؤُمَّكُمَا,لِيَؤُمَّكُمَا,,,,,Sanadset used
 vowels differ|nasai:670|47|يخطر,vowels differ,nasai,nasai:670,47,يخطر,يَخْطُرَ,يَخْطِرَ,يَخْطُرَ,,,,,Sanadset used
@@ -13219,7 +13227,7 @@ vowels differ|malik:1572|13|ان,vowels differ,malik,malik:1572,13,أن,أَنّ
 vowels differ|malik:1576|33|يبسون,vowels differ,malik,malik:1576,33,يبسون,يَبُسُّونَ,يَبِسُّونَ,يَبُسُّونَ,,,,,Sanadset used
 vowels differ|malik:1576|48|يبسون,vowels differ,malik,malik:1576,48,يبسون,يُبِسُّونَ,يَبِسُّونَ,يُبِسُّونَ,,,,,Sanadset used
 vowels differ|malik:1576|63|يبسون,vowels differ,malik,malik:1576,63,يبسون,يُبِسُّونَ,يَبِسُّونَ,يُبِسُّونَ,,,,,Sanadset used
-vowels differ|malik:1583|81|مجنة,vowels differ,malik,malik:1583,81,مجنة,مَجِنَّةٍ,مَجَنَّةٍ,مَجِنَّةٍ,,,,,Sanadset used
+vowels differ|malik:1583|85|مجنة,vowels differ,malik,malik:1583,85,مجنة,مَجِنَّةٍ,مَجَنَّةٍ,مَجِنَّةٍ,,,,,Sanadset used
 few vowels|malik:1587,few vowels,malik,malik:1587,,,,,,,,,,0/52 words vowelled
 no sunnah.com match|malik:1587,no sunnah.com match,malik,malik:1587,,,,,,,,,,no fawazahmed0 record placed here (numbering / boundary)
 vowels differ|malik:1597|150|فيدخله,vowels differ,malik,malik:1597,150,فيدخله,فَيُدْخِلُهُ,فَيُدْخِلَهُ,فَيُدْخِلُهُ,,,,,Sanadset used

@@ -43,6 +43,21 @@ class Words(unittest.TestCase):
     def test_vowelize_refuses_different_letters(self):
         self.assertIsNone(h01.vowelize(QAF + ALIF + LAM, AYN + NUN))
 
+    def test_vowelize_keeps_a_digit_inside_a_word(self):
+        # a digit printed inside a word (a likely misprint) would be lost if the witness's
+        # vowels were copied on: the print stays as it is, unvowelled
+        print_word = QAF + "\u0661" + LAM
+        self.assertIsNone(h01.vowelize(print_word, QAF + FATHA + LAM + FATHA))
+
+    def test_a_digit_inside_a_word_is_listed_for_review(self):
+        word = QAF + "\u0661" + LAM
+        review, stats = [], Counter()
+        words = h01.build_words(word, [], [QAF + FATHA + LAM + FATHA], "tirmidhi:1", "tirmidhi",
+                                review, stats)
+        self.assertEqual(words[0].text, word)
+        self.assertEqual([r["category"] for r in review if r["category"] == "character inside a word"],
+                         ["character inside a word"])
+
     def test_shadda_comes_before_vowel(self):
         out = h01.vowelize(QAF + LAM, QAF + FATHA + LAM + FATHA + SHADDA)
         self.assertEqual(out, QAF + FATHA + LAM + SHADDA + FATHA)

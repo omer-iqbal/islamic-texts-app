@@ -80,12 +80,13 @@ import common  # noqa: E402
 import hadith_isnad_split as isp  # noqa: E402
 import hadith_keys as hk  # noqa: E402
 import hadith_marks as hm  # noqa: E402
+import hadith_proof as hp  # noqa: E402
 
 chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.12"
+VERSION = "1.13"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -146,7 +147,7 @@ COLLECTIONS = {
         "edition": "al-Mujtaba min al-Sunan (al-Sunan al-Sughra), ed. 'Abd al-Fattah Abu Ghudda, Maktab al-Matbu'at "
                    "al-Islamiyya, Aleppo, 2nd ed. 1406/1986 (8 vols); digitisation Shamela 829 via OpenITI",
         "numbering": "Abu Ghudda's numbers, as printed; = sunnah.com",
-        "hadith_level": "|||", "division_levels": ("|",), "pages": "heading", "trailing_zero": True,
+        "hadith_level": "|||", "division_levels": ("|",), "pages": "heading",
     },
     "ibnmajah": {
         "print": "0273IbnMaja.Sunan.Shamela0001198-ara1",
@@ -240,6 +241,7 @@ class Unit:
     book_no: int
     chapter_no: int
     abd_al_baqi: int | None = None
+    abd_al_baqi_printed: str | None = None   # its digits as printed
     vol: int | None = None
     page: int | None = None
     lines: list[str] = field(default_factory=list)
@@ -265,6 +267,7 @@ class Book:
     book_no: int
     number: str | None
     title: str
+    copy: bool = False      # sunan: the title is also its division's chapter title (stored there)
 
 
 INDIC_DIGITS = str.maketrans("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669", "0123456789")
@@ -291,8 +294,33 @@ IFTITAH = "\u0627\u0641\u062a\u062a\u0627\u062d"   # iftitah al-kitab: Ibn Majah
 DIVISION_WORDS = (KITAB, IFTITAH) + ABWAB    # kitab, abwab, tafri' (abwab): a division of the book
 
 
+STRUCTURE = "structure: a number's dash, star or brackets"   # the number itself is kept in its field
+PAGE_MARKERS = "markup: page markers"
+TAGS_ASIDE = "markup: HTML tags"
+REPEATED = "structure: a number printed again (heading repeated)"
+LOST = "text dropped: no heading to put it under"
+PAGE_NUMBER = re.compile(r"\[\s*" + SAD + r"\s*:\s*(\d+)|\[\s*(\d+)\s*\]\s*-?$")
+
+
+def bracket_page(rest: str) -> int | None:
+    """The page a bracket heading starts: "[sad: N]", or Malik's "[N]" (8 times, every other
+    page of one run, without "sad:")."""
+    m = PAGE_NUMBER.match(rest.translate(INDIC_DIGITS))
+    return int(m.group(1) or m.group(2)) if m else None
+
+
+def number_dash(ledger: hp.Ledger | None, seen: str, number: str | None, rest: str) -> None:
+    """A heading "N - rest": the number is kept in its field and rest stored; what is left
+    (the dash) is structure."""
+    if ledger is None:
+        return
+    left = hp.chars(seen) - hp.chars(number or "") - hp.chars(rest)
+    ledger.set_aside(STRUCTURE, "".join(left.elements()))
+
+
 def sunan_heading(cfg: dict, level: str, rest: str, books: list[Book], chapters: list[Chapter], units: list[Unit],
-                  target: list[str] | None, vp: tuple, stats: Counter) -> tuple[list[str] | None, int | None]:
+                  target: list[str] | None, vp: tuple, stats: Counter,
+                  ledger: hp.Ledger | None = None) -> tuple[list[str] | None, int | None]:
     """One heading line of a sunan-format Shamela copy -> (where the following text goes,
     the page a "[sad: N]" break starts, else None).
 
@@ -302,28 +330,52 @@ def sunan_heading(cfg: dict, level: str, rest: str, books: list[Book], chapters:
                              (Abu Dawud: kitab, abwab, tafri')
         ### | kitab / abwab  a division at another level
         ### | baab ...       a chapter
-        ### | [sad: N]       a page break inside the text: the text goes on
+        ### | [sad: N]       a page break inside the text: the text goes on (Malik: also "[N]")
+        ### | [label]        at the hadith level: a label of the print (al-Albani's grading, a
+                             poem's metre), kept as text where it stands; at a chapter level a
+                             chapter (Nasa'i's one bracketed chapter title)
     A hadith number printed twice in a row (the heading repeated after a break) continues
     the hadith."""
     vol, page = vp
+    if ledger is not None:
+        ledger.see(rest)
     if rest.startswith("["):
-        sad = re.match(r"\[\s*" + SAD + r"\s*:\s*(\d+)", rest)
-        stats["sunan bracket: page break" if sad else "sunan bracket: other (dropped)"] += 1
-        return target, int(sad.group(1)) if sad else None
+        p = bracket_page(rest)
+        if p is not None:
+            stats["sunan bracket: page break"] += 1
+            if ledger is not None:
+                ledger.set_aside(PAGE_MARKERS, rest)
+            return target, p
+        if level == cfg["hadith_level"] or level in cfg["division_levels"]:
+            stats["sunan bracket: a label, kept as text where it stands"] += 1
+            if target is None:
+                if ledger is not None:
+                    ledger.set_aside(LOST, rest)
+                return target, None
+            target.append(rest)
+            return target, None
+        chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, None, rest, vol=vol, page=page))
+        stats["sunan bracket: a chapter title"] += 1
+        return chapters[-1].intro, None
     h = re.fullmatch(r"(\d+)\s*-\s*(.*)", rest.translate(INDIC_DIGITS))
     words = (h.group(2) if h else rest).split()
     first = words[0] if words else ""
     if level in cfg["division_levels"] or first.startswith(DIVISION_WORDS):
-        title = h.group(2) if h else rest
-        books.append(Book(len(books), h.group(1) if h else None, title.strip()))
+        title = (h.group(2) if h else rest).strip()
+        if h:
+            number_dash(ledger, rest, h.group(1), title)
+        books.append(Book(len(books), h.group(1) if h else None, title, copy=True))
         # the division's title also heads its chapter: the books become sunnah.com's, and a
         # division that starts none (abwab inside a kitab) keeps its title here
-        chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, None, title.strip(), vol=vol, page=page))
+        chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, None, title, vol=vol, page=page))
         stats["sunan divisions (kitab / abwab)"] += 1
         return chapters[-1].intro, None
     if h and level == cfg["hadith_level"]:
+        number_dash(ledger, rest, h.group(1), h.group(2).strip())
         if units and units[-1].num == h.group(1) and units[-1].book_no == books[-1].book_no:
             stats["sunan hadith numbers printed twice in a row (one hadith)"] += 1
+            if ledger is not None:
+                ledger.set_aside(REPEATED, h.group(1))
         else:
             units.append(Unit(len(units) + 1, h.group(1), books[-1].book_no,
                               chapters[-1].chapter_no if chapters else 0, vol=vol, page=page))
@@ -339,7 +391,7 @@ def sunan_heading(cfg: dict, level: str, rest: str, books: list[Book], chapters:
     return chapters[-1].intro, None
 
 
-def drop_stray_numbers(units: list[Unit], stats: Counter) -> list[Unit]:
+def drop_stray_numbers(units: list[Unit], stats: Counter, ledger: hp.Ledger | None = None) -> list[Unit]:
     """A number printed twice, once out of sequence (Ibn Majah: ..., n, n+12, n+1, ...): the
     heading out of sequence is not a hadith of its own, so its text joins the hadith before
     it. Hadith are keyed by number, so each number must be one hadith."""
@@ -352,6 +404,8 @@ def drop_stray_numbers(units: list[Unit], stats: Counter) -> list[Unit]:
                 out[-1].lines += u.lines
                 seen[u.num] -= 1
                 stats["sunan number printed again out of sequence (joined to the hadith before)"] += 1
+                if ledger is not None:
+                    ledger.set_aside(REPEATED, u.num)
                 continue
         out.append(u)
     for i, u in enumerate(out, 1):
@@ -359,12 +413,62 @@ def drop_stray_numbers(units: list[Unit], stats: Counter) -> list[Unit]:
     return out
 
 
-def number_starred(chapters: list[Chapter], starred: set[int], stats: Counter) -> None:
+def join_muslim_numbers(units: list[Unit], chapters: list[Chapter], books: list[Book], stats: Counter,
+                        ledger: hp.Ledger | None = None) -> list[Unit]:
+    """Muslim's print gives some hadith (101, 89 of them in the Book of Faith) as a number
+    heading with no text, then the text under a heading with no number: one hadith, which
+    keeps the text heading's seq (its key) and takes the number and the page where it starts.
+    A number heading with no text before a chapter or book heading of the same number (7) is
+    that heading's number printed again. Any other unit with no letters is kept."""
+    out: list[Unit] = []
+    for i, u in enumerate(units):
+        if chk.tokens(u.text) or not u.num:
+            out.append(u)
+            continue
+        nxt = units[i + 1] if i + 1 < len(units) else None
+        if nxt is not None and not nxt.num and nxt.abd_al_baqi is None and nxt.chapter_no == u.chapter_no \
+                and not u.text.strip():
+            nxt.num, nxt.vol, nxt.page = u.num, u.vol, u.page
+            stats["muslim: number heading and text heading joined (one hadith)"] += 1
+            continue
+        heads = [c.number for c in chapters if c.chapter_no > u.chapter_no][:1] + \
+            [b.number for b in books if b.book_no > u.book_no][:1]
+        if not u.text.strip() and u.num in heads:
+            stats["muslim: a chapter or book number printed again before its heading"] += 1
+            if ledger is not None:
+                ledger.set_aside(REPEATED, u.num)
+            continue
+        out.append(u)
+    return out
+
+
+def join_bare_numbers(units: list[Unit], stats: Counter, ledger: hp.Ledger | None = None) -> list[Unit]:
+    """Bukhari: a number heading with no text before the next numbered hadith (3382 before
+    3383) heads that hadith's text, as the print gives "1162 - 1163 -" at the start of 1161:
+    "N -" goes at the start of the next hadith's text. Seq is renumbered (Bukhari's keys are
+    its numbers)."""
+    out: list[Unit] = []
+    for i, u in enumerate(units):
+        if not chk.tokens(u.text) and i + 1 < len(units):
+            units[i + 1].lines.insert(0, f"{u.num} - {u.text}".strip())
+            if ledger is not None:
+                ledger.take_back(STRUCTURE, "-")
+            stats["bukhari number heading with no text, joined to the start of the next hadith"] += 1
+            continue
+        out.append(u)
+    for i, u in enumerate(out, 1):
+        u.seq = i
+    return out
+
+
+def number_starred(chapters: list[Chapter], starred: set[int], stats: Counter) -> set[int]:
     """Muslim's Shamela copy heads 59 chapters "* baab ..." with no number. Most (56) sit
     between two consecutive numbers: headings the print leaves unnumbered inside a baab
     (sunnah.com folds their hadith into the baab before). The others stand where a number
     is missing: between N and N+2, or after the last number of the book (Hajj 59, Virtue 36,
-    Fasting 40, as sunnah.com numbers them); they get that number."""
+    Fasting 40, as sunnah.com numbers them); they get that number. Returns the chapters
+    numbered here (not printed)."""
+    restored = set()
     for i, c in enumerate(chapters):
         if c.chapter_no not in starred:
             continue
@@ -374,17 +478,23 @@ def number_starred(chapters: list[Chapter], starred: set[int], stats: Counter) -
         nxt = int(after[0].number) if after else None
         if prev is not None and (nxt is None or nxt == prev + 2):
             c.number = str(prev + 1)
+            restored.add(c.chapter_no)
             stats["muslim chapters headed * where the number is missing (number restored)"] += 1
         else:
             stats["muslim chapters headed * the print leaves unnumbered (* removed)"] += 1
+    return restored
 
 
-def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list[Chapter], list[Unit]]:
+def parse_print(coll: str, path: Path, stats: Counter, ledger: hp.Ledger | None = None
+                ) -> tuple[list[Book], list[Chapter], list[Unit]]:
+    """The print's books, chapters and hadith. ledger (hadith_proof.Ledger): every character
+    read is kept in a field or set aside for a reason; ledger.check() proves it."""
     raw = path.read_text(encoding="utf-8")
     body = raw[raw.find("#META#Header#End#") + len("#META#Header#End#"):]
     body = re.sub(r"\n~~", " ", body)
     books: list[Book] = [Book(0, None, "")]
     chapters: list[Chapter] = []
+    preface: Chapter | None = None   # Bukhari: the text before the first hadith heading (chapter 0)
     units: list[Unit] = []
     target: list[str] | None = None  # where paragraph text goes
     cfg = COLLECTIONS[coll]
@@ -392,6 +502,8 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
     cur_vp: tuple[int | None, int | None] = (None, None)   # sunan: the page being read
     wrapped: Chapter | None = None   # sunan: a heading whose title goes on in the next paragraph
     starred: set[int] = set()       # muslim: chapters headed "* baab" (no number)
+    see = ledger.see if ledger is not None else (lambda s: None)
+    aside = ledger.set_aside if ledger is not None else (lambda r, s: None)
     offset = 0
     for line in body.split("\n"):
         start = offset
@@ -415,7 +527,7 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
                 if cfg.get("pages") == "end":
                     cur_vp = next_page(body, start)
                 target, new_page = sunan_heading(cfg, m.group(1), clean_line(m.group(2)), books, chapters,
-                                                 units, target, cur_vp, stats)
+                                                 units, target, cur_vp, stats, ledger)
                 if new_page is not None:
                     cur_vp = (cur_vp[0], new_page)
                 # Shamela wraps a long title (about 70 characters a line): the heading line is long,
@@ -426,6 +538,7 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
             text = clean_line(line)
             if wrapped is not None and text and not line.startswith("#META#"):
                 if not wrapped.intro and len(text.split()) <= 12:
+                    see(text)
                     wrapped.title = f"{wrapped.title} {text}"
                     stats["sunan titles wrapped onto the next line (joined)"] += 1
                     wrapped = None
@@ -434,27 +547,56 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
         vol, page = next_page(body, start) if fmt != "sunan" else cur_vp
         if coll == "bukhari" and m and m.group(1) == "|":
             rest = m.group(2).strip()
+            see(clean_line(rest))
             h = re.match(r"(\d+) ?(?:ms\d+ )?- ?(.*)", rest)
             last = int(units[-1].num) if units else 0
             if h and units and int(h.group(1)) == last and len(units[-1].text.split()) <= 3:
-                # a numbered title before the hadith of the same number (Bukhari 1): not a hadith
-                units.pop()
-                stats["bukhari numbered titles replaced by the hadith of that number"] += 1
+                # a numbered title before the hadith of the same number (Bukhari 1: "1 - baab"):
+                # not a hadith; its text stays, at the end of the chapter it stood in
+                title = units.pop()
+                home = next((c for c in ([preface] if preface else []) + chapters
+                             if c.chapter_no == title.chapter_no), None)
+                if home is not None:
+                    home.intro.append(f"{title.num} - {title.text}".strip())
+                    if ledger is not None:
+                        ledger.take_back(STRUCTURE, "-")
+                else:
+                    aside(LOST, title.num + title.text)
+                stats["bukhari numbered titles before the hadith of that number (kept as chapter text)"] += 1
                 last = int(units[-1].num) if units else 0
             if h and not (last < int(h.group(1)) <= last + 60):
                 stats["bukhari numbered headings out of order (kept as text)"] += 1
                 if target is not None:
                     target.append(clean_line(rest))
+                else:
+                    aside(LOST, clean_line(rest))
                 continue
             if h:
                 units.append(Unit(len(units) + 1, h.group(1), books[-1].book_no,
                                   chapters[-1].chapter_no if chapters else 0, vol=vol, page=page))
                 units[-1].lines.append(clean_line(h.group(2)))
+                number_dash(ledger, clean_line(rest), h.group(1), clean_line(h.group(2)))
                 target = units[-1].lines
                 stats["bukhari hadith headings"] += 1
             elif rest.startswith("["):
                 first = rest[1:].split(":")[0].strip()
-                stats["bukhari bracket: page of another edition" if first == SAD else "bukhari bracket: other (dropped)"] += 1
+                if first == SAD:
+                    stats["bukhari bracket: page of another edition"] += 1
+                    aside(PAGE_MARKERS, clean_line(rest))
+                elif not units and not chapters:
+                    # before the first hadith: the work's title, then al-Bugha's introduction
+                    if preface is None:
+                        preface = Chapter(books[-1].book_no, 0, None, clean_line(rest), vol=vol, page=page)
+                        stats["bukhari preface: a chapter of text before the first hadith (chapter 0)"] += 1
+                    else:
+                        preface.intro.append(clean_line(rest))
+                    target = preface.intro
+                    stats["bukhari bracket: a preface heading"] += 1
+                elif target is not None:
+                    target.append(clean_line(rest))
+                    stats["bukhari bracket: a label, kept as text where it stands"] += 1
+                else:
+                    aside(LOST, clean_line(rest))
             elif rest.split() and rest.split()[0].startswith(BAB):
                 chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, None, clean_line(rest), vol=vol, page=page))
                 target = chapters[-1].intro
@@ -471,15 +613,19 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
             continue
         if coll == "muslim" and m:
             lvl, rest = m.group(1), m.group(2).strip()
+            see(clean_line(rest))
             h = re.match(r"(\d+)?(?: ?ms\d+)? ?-? ?(.*)", rest)
             if lvl == "|":
                 books.append(Book(len(books), h.group(1), clean_line(h.group(2))))
+                number_dash(ledger, clean_line(rest), h.group(1), clean_line(h.group(2)))
                 chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, None, "", vol=vol, page=page))
                 target = chapters[-1].intro
                 stats["books"] += 1
             elif lvl == "||":
                 title = clean_line(h.group(2))
+                number_dash(ledger, clean_line(rest), h.group(1), title)
                 if title.startswith("*"):   # "* baab ...": a heading without a number (number_starred)
+                    aside(STRUCTURE, title[:len(title) - len(title.lstrip("*"))])
                     title = title.lstrip("*").strip()
                     starred.add(len(chapters) + 1)
                 chapters.append(Chapter(books[-1].book_no, len(chapters) + 1, h.group(1), title, vol=vol, page=page))
@@ -489,6 +635,7 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
                 units.append(Unit(len(units) + 1, h.group(1) or "", books[-1].book_no,
                                   chapters[-1].chapter_no if chapters else 0, vol=vol, page=page))
                 first = clean_line(h.group(2))
+                number_dash(ledger, clean_line(rest), h.group(1), first)
                 if first:
                     units[-1].lines.append(first)
                 target = units[-1].lines
@@ -497,26 +644,37 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
         if line.startswith("#META#") or line.startswith("######OpenITI"):
             continue
         text = clean_line(line)
-        if cfg.get("trailing_zero") and re.search(r"[^\d\s]0$", text):
-            # Nasa'i's copy ends almost every paragraph with a "0" glued to the last word
-            text = text[:-1]
-            stats["sunan stray 0 at the end of a paragraph (removed)"] += 1
         if not text:
             continue
+        see(text)
         if coll == "muslim" and target is not None and units and target is units[-1].lines and \
                 units[-1].abd_al_baqi is None and not units[-1].lines:
             a = re.match(r"\((\d+)\)\s*-?\s*(.*)", text)
             if a:
                 units[-1].abd_al_baqi = int(a.group(1))
+                units[-1].abd_al_baqi_printed = a.group(1)
+                number_dash(ledger, text, a.group(1), a.group(2))
                 text = a.group(2)
         if target is None:
-            stats["text before the first heading (dropped)"] += 1
-            continue
+            if coll == "bukhari" and not units and not chapters:
+                preface = Chapter(books[-1].book_no, 0, None, "", vol=vol, page=page)
+                target = preface.intro
+                stats["bukhari preface: a chapter of text before the first hadith (chapter 0)"] += 1
+            else:
+                aside(LOST, text)
+                stats["text before the first heading (dropped)"] += 1
+                continue
         if text:
             target.append(text)
     if fmt == "sunan" and keyed_by_number(coll):
-        units = drop_stray_numbers(units, stats)
-    number_starred(chapters, starred, stats)
+        units = drop_stray_numbers(units, stats, ledger)
+    if coll == "bukhari":
+        units = join_bare_numbers(units, stats, ledger)
+    restored = number_starred(chapters, starred, stats)
+    if coll == "muslim":
+        units = join_muslim_numbers(units, chapters, books, stats, ledger)
+    if preface is not None:
+        chapters.insert(0, preface)
     # A title the source splits: "baab" as the heading, the rest of the title in the next
     # paragraph up to a stray "</span>" (47 Bukhari chapters). A heading of "baab" alone
     # without it is one of Bukhari's untitled chapters and stays as it is.
@@ -526,10 +684,29 @@ def parse_print(coll: str, path: Path, stats: Counter) -> tuple[list[Book], list
             c.title = f"{BAB} {head.strip()}"
             c.intro[0] = tail.strip()
             c.intro = [x for x in c.intro if x]
+            aside(TAGS_ASIDE, "</span>")
             stats["chapter titles joined across a </span>"] += 1
     for c in chapters:
+        for t in [c.title, *c.intro]:
+            for tag in TAGS.findall(t):
+                aside(TAGS_ASIDE, tag)
         c.title = TAGS.sub("", c.title).strip()
         c.intro = [t for t in (re.sub(r"\s+", " ", TAGS.sub("", x)).strip() for x in c.intro) if t]
+    if ledger is not None:
+        for u in units:
+            ledger.keep(u.num)
+            ledger.keep(u.text)
+            ledger.keep(getattr(u, "abd_al_baqi_printed", None))
+        for c in chapters:
+            if c.chapter_no not in restored:
+                ledger.keep(c.number)
+            ledger.keep(c.title)
+            for t in c.intro:
+                ledger.keep(t)
+        for b in books:
+            ledger.keep(b.number)
+            if not b.copy:
+                ledger.keep(b.title)
     return books, chapters, units
 
 
@@ -763,6 +940,9 @@ def vowelize(print_core: str, witness: str) -> str | None:
     pu, wu = vc.units(print_core), vc.units(witness)
     if not pu or len(pu) != len(wu):
         return None
+    if any(not ("\u0621" <= c <= "\u064a" or c == vc.ALIF_WASLA or c in vc.NAMES)
+           for c in unicodedata.normalize("NFC", print_core)):
+        return None   # a character units() would drop (a digit or tatweel inside the word): keep the print's
     if chk.letters(print_core) != chk.letters(witness):
         return None
     out = []
@@ -813,13 +993,32 @@ def build_words(unit_text: str, s_tok: list[tuple[str, str, int, int]], f_tok: l
                 key: str, coll: str, review: list[dict], stats: Counter) -> list[Word]:
     toks = unit_text.split()
     words: list[Word] = []
+    lead: list[str] = []   # tokens with no letters before the first word: they go before it
     for t in toks:
         pre, core, post = split_token(t)
         if not core or not any("\u0621" <= c <= "\u064a" or c == "\u0671" for c in core):
             if words:
                 words[-1].post += " " + t
+            else:
+                lead.append(t)
             continue
+        if lead and not words:
+            pre = " ".join(lead) + " " + pre
+            stats["words: tokens with no letters before the first word, kept before it"] += 1
         words.append(Word(len(words) + 1, pre, core, post))
+    # what the app shows around a word: the Quran markers @QB@ / @QE@ hidden, spaces as in the
+    # print except the space before closing punctuation (hadith_proof, reviewed-edits.md)
+    for w in words:
+        w.pre = re.sub(r"\s+", " ", hp.QURAN_MARKERS.sub(" ", w.pre)).lstrip()
+        post = re.sub(r"\s+", " ", hp.QURAN_MARKERS.sub(" ", w.post)).rstrip()
+        w.post = hp.hide_space("x" + post)[0][1:] if post.strip() else ""
+    for w in words:
+        if any(not ("\u0621" <= c <= "\u064a" or c == vc.ALIF_WASLA or c in vc.NAMES)
+               for c in unicodedata.normalize("NFC", w.core_print)):
+            # a likely misprint (a digit inside a name): listed for the user, never fixed
+            review.append(review_row("character inside a word", coll, key, w, used=w.core_print,
+                                     detail="print kept as it is, without vowels; likely misprint"))
+            stats["words: a character other than a letter inside (kept, likely misprint)"] += 1
     pl = [chk.letters(w.core_print) for w in words]
     s_cores = [split_token(t[0])[1] for t in s_tok]
     f_cores = [split_token(t)[1] for t in f_tok]
@@ -1121,9 +1320,12 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
         key_map: Path | None = None, update_key_map: bool = False) -> int:
     """key_map: the committed map (default: hadith_keys.KEY_MAP for data/raw; the sample data
     in data/samples is not checked, as its keys are a few of the full set)."""
-    if key_map is None and raw.resolve() == common.RAW_DIR.resolve():
+    full = raw.resolve() == common.RAW_DIR.resolve()
+    if key_map is None and full:
         key_map = hk.KEY_MAP
     stats: dict[str, Counter] = {}
+    found: Counter = Counter()      # (collection, approved change) -> times (hadith_proof.check_counts)
+    copy_changes = hp.read_changes(hp.PRINT_DIR / "changes.csv")
     review: list[dict] = []
     decisions = load_review(review_csv)
     sanad = load_sanadset_rows(raw, list(COLLECTIONS))
@@ -1138,8 +1340,18 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
         fz_ar_path = raw / "hadith" / "fawazahmed0" / f"ara-{coll}.json"
         fz_en_path = raw / "hadith" / "fawazahmed0" / f"eng-{coll}.json"
         sources += [ppath, fz_ar_path, fz_en_path]
-        books, chapters, units = parse_print(coll, ppath, st)
-        units = [u for u in units if chk.tokens(u.text)] or units
+        if full:
+            # the print text is the copy in data/text (every change to it a commit), proved
+            # against the download
+            copy = hp.PRINT_DIR / f"{coll}.txt"
+            for k, v in hp.prove_copy(coll, ppath, copy, copy_changes).items():
+                st[f"copy in data/text: {k}"] = v
+            sources.append(copy)
+            ppath = copy
+        ledger = hp.Ledger()
+        books, chapters, units = parse_print(coll, ppath, st, ledger)
+        ledger.check(coll)
+        st.update(ledger.counts())
         st["hadith units"] = len(units)
         fz_ar = json.loads(fz_ar_path.read_text(encoding="utf-8"))
         fz_en = json.loads(fz_en_path.read_text(encoding="utf-8"))
@@ -1235,6 +1447,9 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
             f_tok = [t for h in fz_of.get(i, []) for t in h["text"].split()]
             words = build_words(hm.quotes(u.text), s_tok, f_tok, key, coll, review, st)
             apply_decisions(words, key, decisions, st)
+            for change, n in hp.prove_words(key, u.text, [(w.pre, w.text, w.post) for w in words],
+                                            reviewed=any(w.source == "review" for w in words)).items():
+                found[(coll, change)] += n
             text = " ".join((w.pre + w.text + w.post).strip() for w in words)
             vowelled = sum(1 for w in words if has_marks(w.text))
             rows_hadith.append((key, coll, u.seq, u.book_no, u.chapter_no, u.vol, u.page, text, u.text,
@@ -1246,7 +1461,7 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                 st["hadith with < 90% words vowelled"] += 1
             spans.append((len(rows_hadith) - 1, len(rows_word), len(rows_word) + len(words)))
             for w in words:
-                rows_word.append((key, w.pos, w.text, w.core_print, w.pre, w.post.strip(), w.source,
+                rows_word.append((key, w.pos, w.text, w.core_print, w.pre, w.post, w.source,
                                   w.part, w.chain, w.narrator))
             # narrator mentions
             mention = 0
@@ -1280,7 +1495,9 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                 en = en_by_num.get(chk.num_key(h["hadithnumber"]))
                 if en and en["text"].strip():
                     rows_tr.append((tid, key, n, chk.num_key(h["hadithnumber"]), hm.full_stop(en["text"])))
-                    st["English: full stop added"] += hm.full_stop(en["text"]) != en["text"].rstrip()
+                    added = hp.prove_english(key, rows_tr[-1][4], en["text"])
+                    st["English: full stop added"] += added
+                    found[(coll, "English: final full stop added")] += added
             for (num, _) in sd_of.get(i, []):
                 refs.append(("sanadset", num, None))
             rows_ref += [(key, a, b, c) for a, b, c in refs]
@@ -1318,6 +1535,10 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                                              detail="number missing in the print digitisation; see hadith_print_check.md"))
                     st["printed numbers missing"] += 1
 
+    for (coll, change), n in sorted(found.items()):
+        stats[coll][f"proved: {change}"] = n
+    if full:
+        hp.check_counts(found)
     if key_map is not None:
         key_changes = check_key_map(rows_hadith, rows_ref, key_map, update_key_map,
                                     report.parent / "h01_key_map_diff.csv")
