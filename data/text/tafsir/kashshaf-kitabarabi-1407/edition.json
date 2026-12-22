@@ -41,7 +41,7 @@
  ],
  "import": {
   "script": "t01_tafsir_import.py",
-  "version": "0.7",
+  "version": "0.8",
   "unchanged": "the copy's text, character for character",
   "added": [
    "page markers <page n=\"V:P\"/>",

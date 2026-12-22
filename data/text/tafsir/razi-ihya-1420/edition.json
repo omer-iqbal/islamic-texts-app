@@ -41,7 +41,7 @@
  ],
  "import": {
   "script": "t01_tafsir_import.py",
-  "version": "0.7",
+  "version": "0.8",
   "unchanged": "the copy's text, character for character",
   "added": [
    "page markers <page n=\"V:P\"/>",
@@ -56,8 +56,8 @@
  "ayah_links": {
   "method": "heading",
   "explained": "The print heads each passage with its surah and ayahs; the app follows those headings.",
-  "passages": 3408,
-  "ayahs_in_no_passage": 6,
+  "passages": 3414,
+  "ayahs_in_no_passage": 0,
   "ayahs_in_two_passages": 0
  },
  "vowel_marks": {
@@ -125,7 +125,7 @@
   "Copied unchanged. The text here is Shamela's, exactly as downloaded from the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB (version of 2026-05-19). The downloaded file matched the checksum its publisher gives. Only two things were added: page markers, so that every passage can be cited by the print's volume and page, and a heading for each passage. Line breaks were written in the standard form. On every import a check proves that the stored text gives back the downloaded text, character for character, apart from what is listed below as left out.",
   "Fakhr al-Din al-Razi died in 606 AH (1210 CE); his text, and its completion by a later scholar, are in the public domain. This print reproduces an older Egyptian print without a modern editor's changes.",
   "Left out: the footnotes (349 pages), signed by an unnamed corrector.",
-  "The print heads each passage with its surah and ayahs; the app follows those headings. 6 ayahs fall in no passage's range; each is shown with the passage nearest to it.",
+  "The print heads each passage with its surah and ayahs; the app follows those headings.",
   "Vowel marks: fully vowelled (0.80 marks per letter). They may have been added by Shamela rather than taken from the print.",
   "Compared with 7 other digital copies of this work: 7 share this typing (at least 90% of sampled phrases in common both ways, vowel marks and punctuation set aside); the others are different typings or editions, so differences there are expected.",
   "Not yet checked against the printed book by a person."
