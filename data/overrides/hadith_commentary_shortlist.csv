@@ -18,7 +18,7 @@ rank,tier,collection,work,copy,shamela_id,edition_id,key,title,author,print,caut
 17,2,bukhari,fathalbari-ibnrajab,shamela4-128,137,ibnrajab-ghuraba-1417,,,,"Maktabat al-Ghuraba' al-Athariyya, Medina, 1417 AH / 1996",Unfinished: stops at the book of funerals
 18,2,bukhari,ibnbattal,shamela4-3821,10486,ibnbattal-rushd-1423,,,,"Maktabat al-Rushd, 2nd printing 1423 AH / 2003, 10 vols",Selected hadith; numbers restart in each chapter
 19,2,bukhari,kawakib,shamela4-4982,13605,kawakib-ihya-1356,,,,"Dar Ihya' al-Turath al-Arabi, Beirut, 1356 AH / 1937 (2nd printing 1401 AH / 1981), 25 parts",Its own numbers: placed by content
-20,2,abudawud,ibnraslan,shamela4-8254,131521,ibnraslan-falah-1437,,,,"Dar al-Falah, Fayyum, 1437 AH / 2016, 20 vols","Prints the hadith text (store it, hide it)"
+20,2,abudawud,ibnraslan,shamela4-8254,131521,ibnraslan-falah-1437,ibn-raslan:dar-al-falah-1437,Sharh Sunan Abi Dawud,Ibn Raslan al-Ramli (d. 844 AH),"Dar al-Falah, Fayyum, 1437 AH / 2016, 20 vols","Prints the hadith text (store it, hide it)"
 21,2,abudawud,badhl,shamela4-5173,14601,badhl-nadwi-1427,,,,"Markaz al-Shaykh Abi al-Hasan al-Nadwi, India, 1427 AH / 2006, 14 vols",Prints the Indian text of the Sunan: 17% of its words differ from ours
 22,2,abudawud,maalim,shamela4-1286,1442,maalim-ilmiyya-1351,,,,"al-Matba'a al-Ilmiyya, Aleppo, 1351 AH / 1932",Selected hadith; no numbers: placed by content
 23,2,abudawud,fathalwadud,shamela4-5591,20591,fathalwadud-lina-1431,,,,"Maktabat Lina, Damanhur, with Maktabat Adwa' al-Manar, Medina, 1431 AH / 2010, 4 vols",Short glosses

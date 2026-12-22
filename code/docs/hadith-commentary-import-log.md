@@ -11,7 +11,8 @@ end of "Log" as they happen.
 |---|---|---|---|---|
 | Ibn Hajar, *Fath al-Bari* (Bukhari) | `fath-al-bari:salafiyya-1380` | yes | yes (`hc_db.py`) | yes (2026-12-21): the Hadith screen's Commentary section, `commentary.sqlite` |
 | al-Nawawi, *al-Minhaj* (Muslim) | `minhaj:dar-ihya-1392` | yes (2026-12-22) | yes | in `commentary.sqlite` (the same screen reads every edition); not yet checked on the phone |
-| The other 22 shortlisted works | decided when each is imported | no | no | no |
+| Ibn Raslan, *Sharh Sunan Abi Dawud* (Abu Dawud) | `ibn-raslan:dar-al-falah-1437` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
+| The other 21 shortlisted works | decided when each is imported | no | no | no |
 
 The shortlist is `data/overrides/hadith_commentary_shortlist.csv`. Its `key` column holds a work's
 book:edition once the user has said yes to importing it, and `hc_import.py` refuses a copy that
@@ -512,3 +513,63 @@ python code/pipeline/app_bundle.py
 One row changed: `head:4:129` (book 30, chapter 1166, hadith agree), title score 0.00 to 0.24,
 because its title tag, never closed, is now read. Every other row, and every count of `hc_db.py`,
 is the same (3,850 headings linked; 97 books; 3,753 chapters).
+
+### 2026-12-22: Ibn Raslan on Abu Dawud into data/text and the database
+
+**The user's go-ahead** (2026-12-22): "Go ahead with Ibn Raslan for Abu Dawud next"; the key
+`ibn-raslan:dar-al-falah-1437`, chosen by the user. The copy is Shamela 4 book 131521
+(`shamela4-8254`), after the print of Dar al-Falah, Fayyum, 1437 AH / 2016, 20 vols. Shortlist:
+title "Sharh Sunan Abi Dawud", author "Ibn Raslan al-Ramli (d. 844 AH)". No script changed.
+
+```
+python code/pipeline/hc_import.py --copy shamela4-8254
+python code/pipeline/hc_chapters.py --edition ibn-raslan:dar-al-falah-1437
+python code/pipeline/hc_db.py
+python code/pipeline/app_bundle.py
+```
+
+**The source:** 13,108 pages, none empty, in 19 volumes (the print has 20; the copy holds no
+pages of a 20th); 2,015 heading tags; the editor's footnotes on 12,650 pages; no pictures.
+**Added:** 13,108 page markers and the record headings; CR written as LF (45,878). **Proof
+passed.** 26 MB of text files.
+
+**Records:** 7,291: hadith 5,268, headings 2,004, volume openings 19; 15 shared a line and became
+one (4 hadith, 11 heading tags). Hadith records by link: number and text 4,673, number between
+confirmed 118, number only 446, text only 24, weak 1, conflict 6. The copy's numbers are ours.
+
+**Database:** 5,272 of our 5,274 hadith have a record. The two without are `abudawud:3311`
+(book 22) and `abudawud:4437` (book 40). Records over several pages: 2,418; none over two volumes.
+
+**Conflicts (6):**
+
+| Record | Its number names | Its text is | Page |
+|---|---|---|---|
+| 565 | 565 | 566 | 3:587 |
+| 1557 | 1557 | 1556 | 7:422 |
+| 3034 | 3034 | 3029 | 13:107 |
+| 3454 | 3454 | 3455 | 14:356 |
+| 3622 | 3622 | 3623 | 15:11 |
+| 4333 | 4333 | 4334 | 17:178 |
+
+**Headings (`chapters.csv`):** 2,015 headings (kitab 42, bab 1,881, other 92); 1,832 linked.
+
+- **Books:** 40 of our 43. Books 7, 24 and 30 have headings in the copy whose titles match ours
+  (7:5, 14:257, 15:655), but they do not start with the word kitab, which is what
+  `hc_chapters.py` looks for. They are left unlinked; a later version could also accept a
+  heading whose title matches a book.
+- **Chapters:** 1,792 of 1,920 have a heading (128 without, 87 of them with hadith).
+- **Evidence:** title and hadith agree 1,668; title only 152; hadith only 12. Dice 0.9 or more:
+  1,731; under 0.1: 8. Not linked: 183 headings.
+
+**For the app: this copy's footnote markers differ from the Fath's.** The text marks a footnote
+with a plain "(1)", not "(" + U+00AC + "1)". Each editor record starts with "(1) " (12,444 of
+12,650). A record starting with "=" (about 190) continues the previous page's last footnote, as
+in the print. A plain "(1)" in the text can also be something else, so the app should match the
+marker against the page's editor record before treating it as a footnote. The text is stored
+as it is.
+
+**App bundle:** `commentary.sqlite` 84.6 MB to 118.0 MB, mostly the editor's footnotes (13,155
+editor records in all three editions).
+
+**Open:** checking Abu Dawud's Commentary section on the phone; the user verifies the links and
+the 6 conflicts; books 7, 24 and 30 (above).
