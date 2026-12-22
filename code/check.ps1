@@ -1,15 +1,18 @@
 # Quality gate for every change. Run before each commit:
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File code\check.ps1           # tests, format, analyze
-#   powershell -NoProfile -ExecutionPolicy Bypass -File code\check.ps1 -Phone    # + on-phone test and install
+#   powershell -NoProfile -ExecutionPolicy Bypass -File code\check.ps1 -Phone    # + on-phone test and install, then push
 #
 # -Phone needs the phone on USB with debugging allowed, and the phone claimed
 # in code/docs/active-work.md (one session drives the phone at a time).
+# When every -Phone step passes, main is pushed to GitHub (the public repository), after
+# code\pipeline\push_guard.py has checked the commits; -NoPush leaves it unpushed.
 # Exit code 0 only when every step passes. Prints no source text.
 
 param(
     [switch]$Phone,          # also run integration_test on the phone, then build and install the release APK
-    [switch]$SkipPipeline    # app-only change: skip the Python tests (never for pipeline or bundle changes)
+    [switch]$SkipPipeline,   # app-only change: skip the Python tests (never for pipeline or bundle changes)
+    [switch]$NoPush          # with -Phone: don't push main to GitHub afterwards
 )
 
 $ErrorActionPreference = 'Continue'
@@ -81,6 +84,14 @@ if ($Phone) {
     }
 }
 Pop-Location
+
+# Push main to GitHub only after a full phone check in which every step passed.
+if ($Phone -and $serial -and -not $NoPush -and -not @($results | Where-Object Result -eq 'FAIL').Count) {
+    Invoke-Step 'push guard (emails, file sizes)' { & $python -I (Join-Path $pipeline 'push_guard.py') }
+    if ($results[-1].Result -eq 'PASS') {
+        Invoke-Step 'push main to GitHub' { cmd /c "git -C `"$root`" push origin main < NUL" }
+    }
+}
 
 Write-Host ''
 $results | Format-Table -AutoSize | Out-String | Write-Host

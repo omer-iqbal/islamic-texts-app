@@ -101,6 +101,11 @@ translations: the user deals with those separately. For any new type of text, as
      rewrite or format another session's uncommitted file.
    - End commit messages with
      `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+   - **GitHub:** `main` is public at
+     https://github.com/omer-iqbal/islamic-texts-app. Only `check.ps1 -Phone`
+     pushes it, after every step passed and `push_guard.py` checked the
+     commits. Never push by hand or force-push. Never change `user.email`:
+     it is the user's GitHub private address, and the guard refuses any other.
 5. **When you finish,** remove your line from `active-work.md`. Write
    decisions in `code/docs/` or the plan, so that the next session can find
    them without your conversation.
