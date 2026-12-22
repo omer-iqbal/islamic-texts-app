@@ -12,7 +12,7 @@ rank,tier,collection,work,copy,shamela_id,edition_id,key,title,author,print,caut
 11,2,bukhari,tawdih,shamela4-4946,13252,tawdih-nawadir-1429,,,,"Dar al-Nawadir, Damascus, 1429 AH / 2008, 36 vols",
 12,2,muslim,ikmal,shamela4-8196,122406,ikmal-wafa-1419,,,,"Dar al-Wafa', Egypt, 1419 AH / 1998, ed. Yahya Isma'il, 8 vols",Numbers within each book: placed by content
 13,2,muslim,mufhim,shamela4-8284,132524,mufhim-ibnkathir-1417,,,,"Dar Ibn Kathir and Dar al-Kalim al-Tayyib, Damascus-Beirut, 1417 AH / 1996, 7 vols",Comments on the author's own abridgement: placed by content
-14,2,malik,zurqani,shamela4-532,551,zurqani-thaqafa-1424,,,,"Maktabat al-Thaqafa al-Diniyya, Cairo, 1424 AH / 2003, ed. Taha Abd al-Ra'uf Sa'd, 4 vols","Prints every Muwatta hadith (store it, hide it); closest fit to our Muwatta"
+14,2,malik,zurqani,shamela4-532,551,zurqani-thaqafa-1424,zurqani-muwatta:thaqafa-diniyya-1424,Sharh al-Zurqani 'ala Muwatta' al-Imam Malik,Muhammad ibn Abd al-Baqi al-Zurqani (d. 1122 AH),"Maktabat al-Thaqafa al-Diniyya, Cairo, 1424 AH / 2003, ed. Taha Abd al-Ra'uf Sa'd, 4 vols","Prints every Muwatta hadith (store it, hide it); closest fit to our Muwatta"
 15,2,malik,muntaqa,shamela4-2350,6684,muntaqa-saada-1332,,,,"Matba'at al-Sa'ada, Cairo, 1332 AH, 7 vols",No numbers we hold: placed by content
 16,2,malik,tamhid,shamela4-1477,1719,tamhid-awqaf-1387,,,,"Ministry of Awqaf, Morocco, 1387 AH onwards, 24 vols","Arranged by Malik's teachers, not by chapter; the other edition (Bashshar Awwad, al-Furqan, 2017) is shamela4-222"
 17,2,bukhari,fathalbari-ibnrajab,shamela4-128,137,ibnrajab-ghuraba-1417,,,,"Maktabat al-Ghuraba' al-Athariyya, Medina, 1417 AH / 1996",Unfinished: stops at the book of funerals

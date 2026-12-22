@@ -13,7 +13,8 @@ end of "Log" as they happen.
 | al-Nawawi, *al-Minhaj* (Muslim) | `minhaj:dar-ihya-1392` | yes (2026-12-22) | yes | in `commentary.sqlite` (the same screen reads every edition); not yet checked on the phone |
 | Ibn Raslan, *Sharh Sunan Abi Dawud* (Abu Dawud) | `ibn-raslan:dar-al-falah-1437` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
 | al-Sindi, *Kifayat al-Hajah* (Ibn Majah) | `kifayat-al-hajah:dar-al-jil` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
-| The other 20 shortlisted works | decided when each is imported | no | no | no |
+| al-Zurqani, *Sharh* on the Muwatta (Malik) | `zurqani-muwatta:thaqafa-diniyya-1424` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
+| The other 19 shortlisted works | decided when each is imported | no | no | no |
 
 The shortlist is `data/overrides/hadith_commentary_shortlist.csv`. Its `key` column holds a work's
 book:edition once the user has said yes to importing it, and `hc_import.py` refuses a copy that
@@ -656,3 +657,56 @@ between confirmed 27, text only 1. **No conflicts.** The copy's numbers are ours
 **App bundle:** `commentary.sqlite` 118.1 MB to 129.7 MB (27,802 records in four editions).
 
 **Open:** checking Ibn Majah's Commentary section on the phone; the user verifies the links.
+
+### 2026-12-22: al-Zurqani on the Muwatta into data/text and the database
+
+**The user's go-ahead** (2026-12-22): "Go ahead with al-Zurqani for Malik next"; the key
+`zurqani-muwatta:thaqafa-diniyya-1424`, chosen by the user (al-Zurqani also wrote a sharh on
+*al-Mawahib al-Ladunniyya*). The copy is Shamela 4 book 551 (`shamela4-532`), after Maktabat
+al-Thaqafa al-Diniyya, Cairo, 1424 AH / 2003, ed. Taha Abd al-Ra'uf Sa'd, 4 vols. It weaves the
+whole Muwatta into the commentary (stored, as everything is). Shortlist: title "Sharh al-Zurqani
+'ala Muwatta' al-Imam Malik", author "Muhammad ibn Abd al-Baqi al-Zurqani (d. 1122 AH)". No
+script changed.
+
+```
+python code/pipeline/hc_import.py --copy shamela4-532
+python code/pipeline/hc_chapters.py --edition zurqani-muwatta:thaqafa-diniyya-1424
+python code/pipeline/hc_db.py
+python code/pipeline/app_bundle.py
+```
+
+(The first `app_bundle.py` run stopped on "Permission denied" while reading an asset file that
+another session's process held; the rerun a minute later went through.)
+
+**The source:** 4,163 Shamela pages, none empty, for 2,489 printed pages (split as in al-Sindi's
+copy, so a page marker may repeat; `hc_import` v0.4 numbers the headings per printed page);
+4 volumes; 765 heading tags; no editor footnotes; no pictures. **Added:** 4,163 page markers
+and the record headings; CR written as LF (14,963). **Proof passed.** 15.2 MB of text files.
+
+**Records:** 2,509: hadith 1,792, headings 717. 66 shared a line and became one (18 hadith, 48
+heading tags); a hadith merged into another's record is linked to that record. The copy prints
+no number of ours, so every hadith record is found by its text (place `text:<our number>`): text
+1,783, weak 9. **No conflicts.**
+
+**Database:** 1,810 of our 1,826 hadith have a record. The 16 without: `malik:` 29, 95, 159, 617,
+622, 623, 652, 717, 729, 730, 828, 850, 1079, 1301, 1542, 1589. Records over several pages:
+1,335; none over two volumes.
+
+**Headings (`chapters.csv`):** 765 headings (kitab 83, bab 623, other 59); 681 linked.
+
+- **Books:** 57 of our 61. Books 48, 49, 50 and 54 have the editor's bracketed book headings, but
+  worded otherwise than ours, so the rule (all title words agree) leaves them unlinked
+  (Buckwalter checked):
+  - 48: "[bab al-malabis]", ours "kitab al-libas" (no word shared);
+  - 49: "[bab sifat al-nabi ... wa-qadaya ukhra]", ours "kitab sifat al-nabi ..." (0.67);
+  - 50: "[bab al-'ayn wa-l-marad]", ours "kitab al-'ayn" (0.67);
+  - 54: "[bab al-isti'dhan wa-l-suwar wa-l-tamathil ...]", ours "kitab al-isti'dhan" (0.29).
+  For the user to decide.
+- **Chapters:** 624 of 763 have a heading (139 without, 78 of them with hadith).
+- **Evidence:** title and hadith agree 622; title only 55; hadith only 3; title, with the next
+  hadith elsewhere 1. Dice 0.9 or more: 668. Not linked: 84 headings.
+
+**App bundle:** `commentary.sqlite` 129.7 MB to 147.4 MB (al-Zurqani's text is 15.2 MB of it).
+
+**Open:** checking Malik's Commentary section on the phone; the user verifies the links; books
+48, 49, 50 and 54 (above).
