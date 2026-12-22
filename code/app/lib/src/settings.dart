@@ -128,8 +128,13 @@ class Palette extends ThemeExtension<Palette> {
         );
 }
 
+/// The font that draws what the main fonts (Hafs, the system's) lack, such as the honorific
+/// ligatures. Every text style made in the app inherits it from the theme.
+const arabicFallback = 'NotoNaskhArabic';
+
 ThemeData themeFor(Palette p, Brightness b) => ThemeData(
   brightness: b,
+  fontFamilyFallback: const [arabicFallback],
   colorScheme: ColorScheme.fromSeed(seedColor: p.accent, brightness: b, surface: p.paper),
   scaffoldBackgroundColor: p.paper,
   appBarTheme: AppBarTheme(backgroundColor: p.paper, foregroundColor: p.ink, elevation: 0),

@@ -85,6 +85,12 @@ flutter:
     - family: IndoPak
       fonts:
         - asset: assets/fonts/indopak.ttf
+    # The backup for every Arabic character the main font lacks: the honorific ligatures
+    # (U+FD40-FD4F, FDFE, FDFF), the ornate brackets and alif madda (settings.dart, themeFor).
+    # Tracked, not generated: Noto Naskh Arabic 2.021, unhinted Regular; licence beside it.
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: fonts/NotoNaskhArabic-Regular.ttf
     # Urdu text (lib/src/urdu.dart). Tracked, not generated; licence beside it. The copy with the
     # Allah rule (code/pipeline/font_allah.py); the original beside it is its source, not bundled.
     - family: NotoNastaliqUrdu
