@@ -55,10 +55,10 @@ from hc_db import edition_files  # noqa: E402
 from hc_import import edition_dir, read_records, rel  # noqa: E402
 from hc_place import same_word, tokens_of  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 FIELDS = ["place", "record", "collection", "book_no", "chapter_no", "title_dice", "hadith"]
 TITLE_AGREES = 0.5
-SPAN = re.compile(r"<span data-type=['\"]title['\"][^>]*>(.*?)</span>", re.S)
+TITLE_OPEN = re.compile(r"<span data-type=['\"]title['\"][^>]*>")
 KITAB = chr(0x643) + chr(0x62A) + chr(0x627) + chr(0x628)
 BAB = chr(0x628) + chr(0x627) + chr(0x628)
 
@@ -68,6 +68,28 @@ def words(s: str) -> list[str]:
 
 
 FIRST = {"kitab": words(KITAB)[0], "bab": words(BAB)[0]}
+
+
+def title_tags(text: str) -> list[tuple[str, str]]:
+    """(the whole tag, its title) for each title tag of a record's text, in order:
+      - a tag closed before the next title tag ends at its </span>;
+      - one that is not, with words after it on its line, ends at the end of that line (al-Minhaj's
+        copy leaves some open until past the next record's start);
+      - one alone on its line holds the next tag (the Fath, 5:29): it ends at the first </span>."""
+    opens = list(TITLE_OPEN.finditer(text))
+    out = []
+    for n, m in enumerate(opens):
+        stop = opens[n + 1].start() if n + 1 < len(opens) else len(text)
+        end = text.find("</span>", m.end(), stop)
+        eol = text.find("\n", m.end(), stop)
+        eol = stop if eol < 0 else eol
+        if end < 0 and not text[m.end():eol].strip():
+            end = text.find("</span>", m.end())
+        if end >= 0:
+            out.append((text[m.start():end + len("</span>")], text[m.end():end]))
+        else:
+            out.append((text[m.start():eol], text[m.end():eol]))
+    return out
 
 
 # ---------------------------------------------------------------- matching (tested)
@@ -167,8 +189,8 @@ def headings(records: list[tuple[str, str]], hadith_of: dict[str, str],
     info = []
     for place, text in records:
         if place.startswith("head:"):
-            m = SPAN.search(text)
-            info.append(("head",) + kind_and_title(words(m[1]) if m else []))
+            tags = title_tags(text)
+            info.append(("head",) + kind_and_title(words(tags[0][1]) if tags else []))
         else:
             info.append(("vol" if place.startswith("vol:") else "rec", None, None))
     out = []
@@ -204,7 +226,7 @@ def with_merged(records: list[tuple[str, str]], links: list[dict]) -> list[tuple
             merged.setdefault(r["merged_into"], []).append(r["place"])
     out = []
     for place, text in records:
-        spans = [m[0] for m in SPAN.finditer(text)]
+        spans = [tag for tag, _title in title_tags(text)]
         for n, h in enumerate(merged.get(place, [])):
             out.append((h, spans[n] if n < len(spans) else "", place))
         out.append((place, text, place))

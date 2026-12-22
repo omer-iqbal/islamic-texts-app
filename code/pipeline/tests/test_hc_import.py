@@ -83,6 +83,27 @@ class Cutting(unittest.TestCase):
                           links["1-3"]["linked_by"]), ("x:1", "x:3", "1, 2, 3", "number"))
         self.assertNotIn("1", links)
 
+    def test_a_range_takes_only_its_own_hadith_not_a_heading_or_another_number_on_its_line(self):
+        # al-Minhaj (2026-12-22): a heading tag on the line of a pair stopped the import
+        links = {n: {"place": n, "hadith_key": f"x:{n}", "last_hadith_key": "", "number": n,
+                     "linked_by": "number_text", "other_hadith_key": ""} for n in ("1", "2", "5")}
+        cuts, merged = hi.merge_cuts([(0, 0, "head", "head:1:1"), (0, 0, "hadith", "1"), (0, 0, "hadith", "2"),
+                                      (0, 0, "hadith", "5")])
+        cuts, merged = hi.ranges(cuts, merged, links)
+        self.assertEqual([c[3] for c in cuts], ["1-2"])
+        self.assertEqual(merged, {"head:1:1": "1-2", "2": "1-2", "5": "1-2"})
+        self.assertEqual((links["1-2"]["last_hadith_key"], links["1-2"]["number"]), ("x:2", "1, 2"))
+        self.assertIn("5", links)
+
+    def test_a_conflict_in_a_range_keeps_the_hadith_its_text_is(self):
+        # al-Minhaj (2026-12-22): '2002-2003', the second conflicted, lost the hadith of its text
+        links = {n: {"place": n, "hadith_key": f"x:{n}", "last_hadith_key": "", "number": n,
+                     "linked_by": "number_text", "other_hadith_key": ""} for n in ("1", "2")}
+        links["2"].update(linked_by="conflict", other_hadith_key="x:9")
+        cuts, merged = hi.merge_cuts([(0, 0, "hadith", "1"), (0, 0, "hadith", "2")])
+        hi.ranges(cuts, merged, links)
+        self.assertEqual((links["1-2"]["linked_by"], links["1-2"]["other_hadith_key"]), ("conflict", "x:9"))
+
     def test_segments_carry_page_markers_and_text_before_the_first_cut_is_the_intro(self):
         pages = [page(1, 1, ["aa", "bb"]), page(2, 2, ["cc", "dd"])]
         segs = hi.segments(pages, [(0, 3, "hadith", "1"), (1, 0, "hadith", "2"), (1, 3, "hadith", "3")])

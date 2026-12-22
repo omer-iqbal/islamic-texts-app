@@ -35,6 +35,22 @@ class Titles(unittest.TestCase):
         self.assertEqual(hc.kind_and_title(hc.words(hc.BAB))[0:2], ("bab", frozenset()))
         self.assertEqual(hc.kind_and_title(hc.words(ws(3)))[0], "other")
 
+    def test_a_title_tag_left_open_ends_at_its_line(self):
+        # al-Minhaj (2026-12-22): some tags open a book and close only after the next record starts
+        closed = head(ws(1, 2))
+        opened = "<span data-type='title' id=toc-2>" + ws(3, 4)
+        tags = hc.title_tags(closed + "\n" + ws(5) + "\n" + opened + "\n" + ws(6) + "\n")
+        self.assertEqual(tags, [(closed, ws(1, 2)), (opened, ws(3, 4))])
+        self.assertEqual(hc.title_tags(opened), [(opened, ws(3, 4))])
+        # a tag closed over a line break, before any other tag, keeps both lines (as before)
+        two = "<span data-type='title' id=toc-3>" + ws(7) + "\n" + ws(8) + "</span>"
+        self.assertEqual(hc.title_tags(two), [(two, ws(7) + "\n" + ws(8))])
+        # a tag alone on its line that holds the next tag (the Fath, 5:29) reads to the first </span>
+        outer = "<span data-type='title' id=toc-4>\n" + head(ws(9))
+        tags = hc.title_tags(outer + "</span>\n")
+        self.assertEqual(tags[0], (outer, "\n" + head(ws(9))[:-len("</span>")]))
+        self.assertEqual(hc.words(tags[0][1]), hc.words(ws(9)))
+
     def test_dice(self):
         self.assertEqual(hc.dice(T(1, 2), T(1, 2)), 1.0)
         self.assertEqual(hc.dice(T(1, 2), T(2, 3)), 0.5)

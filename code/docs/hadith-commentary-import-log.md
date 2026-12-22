@@ -5,12 +5,13 @@ app needs in order to show them. Read this before importing the next work or bui
 The research and the decisions behind it are in `hadith-commentaries.md`. Add new steps at the
 end of "Log" as they happen.
 
-## Where things stand (2026-12-21)
+## Where things stand (2026-12-22)
 
 | Work | Key (book:edition) | `data/text/` | Database | App |
 |---|---|---|---|---|
 | Ibn Hajar, *Fath al-Bari* (Bukhari) | `fath-al-bari:salafiyya-1380` | yes | yes (`hc_db.py`) | yes (2026-12-21): the Hadith screen's Commentary section, `commentary.sqlite` |
-| The other 23 shortlisted works | decided when each is imported | no | no | no |
+| al-Nawawi, *al-Minhaj* (Muslim) | `minhaj:dar-ihya-1392` | yes (2026-12-22) | yes | in `commentary.sqlite` (the same screen reads every edition); not yet checked on the phone |
+| The other 22 shortlisted works | decided when each is imported | no | no | no |
 
 The shortlist is `data/overrides/hadith_commentary_shortlist.csv`. Its `key` column holds a work's
 book:edition once the user has said yes to importing it, and `hc_import.py` refuses a copy that
@@ -419,3 +420,82 @@ python code/pipeline/app_bundle.py
 - **A second run** gives the same file ("unchanged").
 - **`hc_db`:** 97 book links and 3,753 chapter links, all checked against our tables.
 - **`app_bundle.py`:** the app's databases are unchanged except for the provenance rows.
+
+### 2026-12-22: *al-Minhaj* into data/text and the database
+
+**The user's go-ahead** (2026-12-22): "Go ahead with al-minhaj, we will use the key
+minhaj:dar-ihya-1392". The copy is Shamela 4 book 1711 (`shamela4-1473`), after the print of Dar
+Ihya' al-Turath al-Arabi, Beirut, 2nd printing 1392 AH, 18 parts bound in 9 volumes. A page is
+cited by part and page (`<page n="5:40"/>` is part 5, p. 40), as the print numbers them.
+
+**Changes:**
+
+- **Shortlist:** the row of `shamela4-1473` now has its key, title ("al-Minhaj Sharh Sahih Muslim
+  ibn al-Hajjaj") and author ("Yahya ibn Sharaf al-Nawawi (d. 676 AH)").
+- **`hc_import.py` v0.3**, two fixes in `ranges()` (where two consecutive hadith that start on one
+  line become one record, `2002-2003`), each with a test. The Fath never had either case, and its
+  files are unchanged by them ("unchanged" on a rerun):
+  - a heading tag on the same line was taken for one of the pair's hadith, which stopped the run;
+  - a conflict on the pair's second hadith lost the hadith its text is (4 records).
+- **`hc_chapters.py` v0.2**: some title tags of this copy are never closed in their record (their
+  `</span>` comes after the next hadith starts), so 150 or so headings, among them the opening of
+  books 6, 7, 12, 42 and 43, read as empty. Now a tag left open is read to the end of its line; a
+  tag alone on its line that holds the next tag is read to the first `</span>`, as before. Tested.
+  - For the Fath this changes one row of its `chapters.csv`: `head:4:129`, an unclosed tag, keeps
+    its chapter (1166) and its score goes from 0.00 to 0.24. **The file is left as it was** until
+    the user says yes to rewriting it (`hc_chapters.py --edition fath-al-bari:salafiyya-1380 --replace`).
+
+**Ran:**
+
+```
+python code/pipeline/hc_import.py --copy shamela4-1473
+python code/pipeline/hc_chapters.py --edition minhaj:dar-ihya-1392
+python code/pipeline/hc_db.py
+python code/pipeline/app_bundle.py
+```
+
+**The source:** 4,086 pages, none empty; 18 parts; 1,144 heading tags; no editor footnotes and no
+pictures. **Added:** 4,086 page markers, the record headings; Shamela's CR written as LF (6,386).
+**Proof passed:** the records, page markers removed, give back every page's text in order,
+character for character, and every file reads and writes back to the same bytes.
+
+**Records:** 3,251, in `vol-01.md` .. `vol-18.md` (11.6 MB):
+
+- 2,127 hadith records, linked by: number and text 948, number between confirmed 215, number only
+  768, text only 73, weak 59, conflict 64;
+- 1,117 heading records and 7 part openings;
+- 80 starts shared a line and became one record (53 hadith, 27 heading tags);
+- a record's number is the copy's, Abd al-Baqi's (`108` names our `muslim:286`); `hadith_key` is
+  ours. A record often covers several of our hadith (Nawawi explains a group at once), so the
+  links name 4,244 of our 6,355 hadith.
+
+**Why 2,111 of Muslim's hadith have no record:** Nawawi passes over many hadith (1,765 by
+phase 1's count, in `hadith-commentaries.md`), and 768 records are linked by number only, because the copy does not print the hadith. More rest
+on the number than in the Fath, so the labels per `linked_by` matter more here.
+
+**Conflicts:** 64, listed in `output/reports/hc_db.md` with their pages (the first: record 108 is
+numbered for our 286 but its text is 284's, 2:115). 4 of them are a pair record whose text is the
+pair's other hadith, so that hadith already has the record.
+
+**Headings (`chapters.csv`):** 1,144 headings (kitab 52, bab 1,002, other 90); 978 linked.
+
+- **Books:** 50 of our 56. Not linked: book 1 (the introduction, which has no kitab) and books 14,
+  18, 21, 23 and 27, where the copy has no tagged kitab heading (nothing is guessed).
+- **Chapters:** 928 of our 1,445 have a heading. The copy tags about 1,000 bab headings, so 476
+  of our chapters with hadith have none.
+- **Evidence:** title and hadith agree 749; title only 91; hadith only 136; title, with the next
+  hadith elsewhere 2. Dice 0.9 or more: 511; under 0.1: 49. Not linked: 166 headings.
+
+**Database (`hc_db.py`):** both editions, the text read back equal to the files. The Fath's
+counts are unchanged. *al-Minhaj*: 3,251 records, 4,244 hadith with a record (31 with two or
+more), links: record 4,215, other 60; 1,795 records over several pages, none over two parts.
+
+**App bundle:** `commentary.sqlite` 70.4 MB to 84.6 MB (14,674 records, 11,640 links, 4,828
+heading links). The app's Commentary section queries every edition by hadith key, so Muslim's
+hadith now show Nawawi's records with no app change.
+
+**Open:**
+
+- The Fath's `chapters.csv` row `head:4:129` (above): rewrite on the user's yes.
+- Checking Muslim's Commentary section on the phone (the phone was held by another session).
+- The user verifies the links and the 64 conflicts.

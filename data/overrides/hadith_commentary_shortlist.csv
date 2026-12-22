@@ -1,6 +1,6 @@
 rank,tier,collection,work,copy,shamela_id,edition_id,key,title,author,print,cautions
 1,1,bukhari,fathalbari,shamela4-1455,1673,fathalbari-salafiyya-1380,fath-al-bari:salafiyya-1380,Fath al-Bari bi-Sharh Sahih al-Bukhari,Ibn Hajar al-'Asqalani (d. 852 AH),"al-Maktaba al-Salafiyya, Cairo, 1st Salafiyya printing 1380-1390 AH, 13 vols; Abd al-Baqi's numbers","Vowels probably Shamela's; prints the hadith text (store it, hide it)"
-2,1,muslim,minhaj,shamela4-1473,1711,minhaj-ihya-1392,,,,"Dar Ihya' al-Turath al-Arabi, Beirut, 2nd printing 1392 AH, 18 parts in 9 vols",Hadith not printed; Abd al-Baqi's numbers
+2,1,muslim,minhaj,shamela4-1473,1711,minhaj-ihya-1392,minhaj:dar-ihya-1392,al-Minhaj Sharh Sahih Muslim ibn al-Hajjaj,Yahya ibn Sharaf al-Nawawi (d. 676 AH),"Dar Ihya' al-Turath al-Arabi, Beirut, 2nd printing 1392 AH, 18 parts in 9 vols",Hadith not printed; Abd al-Baqi's numbers
 3,1,malik,istidhkar,shamela4-1478,1722,istidhkar-ilmiyya-1421,,,,"Dar al-Kutub al-Ilmiyya, Beirut, 1421 AH / 2000, ed. Salim Ata and Muhammad Mu'awwad, 9 vols",No numbers we hold: placed by content; its Muwatta text differs from ours in 16% of words
 4,1,abudawud,awnalmabud,shamela4-1948,5760,awnalmabud-ilmiyya-1415,,,,"Dar al-Kutub al-Ilmiyya, Beirut, 2nd printing 1415 AH, 14 parts, with Ibn al-Qayyim's Hashiya",Hadith not printed
 5,1,tirmidhi,tuhfa,shamela4-5801,21662,tuhfa-ilmiyya,,,,"Dar al-Kutub al-Ilmiyya, Beirut, 10 vols, undated","Hadith not printed; the bracketed hadith numbers are Shamela's, not the print's"

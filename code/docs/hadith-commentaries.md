@@ -691,13 +691,13 @@ Compression is decided on the phone's measurements in phase 2.
 
 ## Phase 2 (after the user's go-ahead to import)
 
-1. (Done for the Fath, 2026-12-21: `data/text/hadith-commentary/fath-al-bari/salafiyya-1380/`.)
+1. (Done for the Fath, 2026-12-21, and *al-Minhaj*, 2026-12-22: `data/text/hadith-commentary/<book>/<edition>/`.)
    Cut each shortlisted copy into records at the linked places; write
    `data/text/hadith/<edition>/`; prove that each record, its markup removed, equals the copy's text
    (pages in `page_id` order). Samples of the cuts to the user first.
 2. ~~Markup of the printed hadith and the quoted phrases~~: none, the sources do not mark them
    (the user, 2026-12-19). The app can still find the quoted phrases on screen, as `hc_place.py` does.
-3. ~~`14_text.py`~~ `hc_db.py` (done for the Fath, 2026-12-21): read the hadith files, write
+3. ~~`14_text.py`~~ `hc_db.py` (done for the Fath, 2026-12-21, and *al-Minhaj*, 2026-12-22): read the hadith files, write
    `hadith_commentary` and `hadith_verification`. `app_bundle.py`: the commentaries in their own
    database file (size decided on the phone), when the screens are built.
 4. The Hadith screen and the Word screen, tests, the gate, the phone.

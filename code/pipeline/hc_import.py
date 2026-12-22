@@ -70,7 +70,7 @@ from hc_link import RANK as RANK_LINK  # noqa: E402
 from hc_link import SHORTLIST, link_against  # noqa: E402
 from hc_place import Placing, copy_tokens, tokens_of, trusted_scheme  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.3"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "hadith-commentary"
 KEY = re.compile(r"^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$")      # book:edition
 EDITION_FIELDS = ["edition_id", "work", "edition", "collection", "title", "author", "print", "source", "shamela_id",
@@ -132,21 +132,25 @@ def ranges(cuts: list[tuple[int, int, str, str]], merged: dict[str, str],
            links: dict[str, dict]) -> tuple[list[tuple[int, int, str, str]], dict[str, str]]:
     """A hadith record merged into the one before it, its number the next one, makes that record a
     range '<n>-<m>' (as the doc's '120-123'); links are updated in place. Other merges stay."""
-    rename = {}
+    rename, members = {}, {}
     for drop, keep in merged.items():
         top = rename.get(keep, keep)
         last = top.split("-")[-1]
         if drop.isdigit() and last.isdigit() and int(drop) == int(last) + 1 and keep in links:
             first = top.split("-")[0]
             rename[keep] = f"{first}-{drop}"
+            members.setdefault(keep, []).append(drop)    # only the range's own hadith, never a heading
     out_cuts = [(i, off, kind, rename.get(pl, pl)) for i, off, kind, pl in cuts]
     for keep, new in rename.items():
         lk = links.pop(keep)
-        drops = [d for d, k in merged.items() if k == keep]
-        worst = min([lk["linked_by"]] + [links[d]["linked_by"] for d in drops], key=lambda o: RANK_LINK[o])
+        drops = members[keep]
+        group = [lk] + [links[d] for d in drops]
+        worst = min([g["linked_by"] for g in group], key=lambda o: RANK_LINK[o])
+        # a conflict anywhere in the range names the hadith its text is: keep that one's
+        other = next((g["other_hadith_key"] for g in group if g["linked_by"] == "conflict"), "")
         links[new] = {**lk, "place": new, "last_hadith_key": links[drops[-1]]["hadith_key"],
-                      "number": ", ".join([lk["number"]] + [links[d]["number"] for d in drops]),
-                      "linked_by": worst}
+                      "number": ", ".join(g["number"] for g in group),
+                      "linked_by": worst, "other_hadith_key": other if worst == "conflict" else ""}
     new_merged = {d: rename.get(k, k) for d, k in merged.items()}
     return out_cuts, new_merged
 
