@@ -1,0 +1,83 @@
+{
+ "edition_id": "baghawi-tayba-1417",
+ "work": {
+  "title": "Ma'alim al-Tanzil",
+  "author": "al-Baghawi",
+  "author_died": "516 AH (1122 CE)"
+ },
+ "print": "ed., with its hadith traced, by Muhammad 'Abd Allah al-Nimr, 'Uthman Jum'a Damiriyya and Sulayman Muslim al-Harsh, Dar Tayba, Riyadh, 4th printing 1417/1997, 8 vols",
+ "public_domain": "Al-Baghawi died in 516 AH (1122 CE); his text is in the public domain.",
+ "source": {
+  "name": "Shamela (al-Maktaba al-Shamila), Shamela 4 database",
+  "distributor": "the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB",
+  "dataset_revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+  "revision_date": "2026-05-19",
+  "book": "36",
+  "files": [
+   {
+    "path": "data/raw/tafsir/shamela4/36/book_metadata.json",
+    "sha256": "08ec6c956b81c1c5356c39eb31eb9e0d20fe365a46005867dd3dd9dbf5a037a3",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/36/manifest.json",
+    "sha256": "5884fdf6c0e8c62bef98e8cadbddbbe47554447c30968501f76382053a971f37",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/36/pages.jsonl",
+    "sha256": "a3bd8d1510213296854523c132caf75b714c2d3cbef0299258b0da95a60204c3",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/36/toc.jsonl",
+    "sha256": "ce2ac66a8daf1396f2ae9dd9bec8c26701fc7ae7815c34ef90493cf7ced9c4a1",
+    "matches_published_checksum": true
+   }
+  ]
+ },
+ "left_out": [
+  "the editors' introduction (vol. 1, pp. 5-32): their study of al-Baghawi's method, his life and the manuscripts",
+  "all footnotes: the editors' notes on the manuscripts and the sources of the hadith"
+ ],
+ "import": {
+  "script": "t01_tafsir_import.py",
+  "version": "0.7",
+  "unchanged": "the copy's text, character for character",
+  "added": [
+   "page markers <page n=\"V:P\"/>",
+   "a heading per passage (its key)"
+  ],
+  "line_breaks": "Shamela's CR written as LF",
+  "proof": "passed: the stored files give back every kept page and note of the download",
+  "pages_kept": 3526,
+  "pages_left_out": 27,
+  "margin_notes_left_out": 0
+ },
+ "ayah_links": {
+  "method": "text",
+  "explained": "This copy has no marks for the ayahs. Al-Baghawi prints each group of ayahs in full before explaining it, so the app finds where each ayah is printed, in the Quran's order. A surah's opening ayahs that are too short to be found by their words are taken from the bracket that prints them with their numbers.",
+  "passages": 2266,
+  "ayahs_in_no_passage": 51,
+  "ayahs_in_two_passages": 0
+ },
+ "vowel_marks": {
+  "per_letter": 0.835,
+  "note": "may have been added by Shamela, not the print"
+ },
+ "other_copies": {
+  "compared": null,
+  "copies": []
+ },
+ "checked_by_a_person": null,
+ "about": [
+  "Ma'alim al-Tanzil, by al-Baghawi. The text is that of the printed edition: ed., with its hadith traced, by Muhammad 'Abd Allah al-Nimr, 'Uthman Jum'a Damiriyya and Sulayman Muslim al-Harsh, Dar Tayba, Riyadh, 4th printing 1417/1997, 8 vols. It was typed by the Shamela library (al-Maktaba al-Shamila, book 41).",
+  "Copied unchanged. The text here is Shamela's, exactly as downloaded from the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB (version of 2026-05-19). The downloaded file matched the checksum its publisher gives. Only two things were added: page markers, so that every passage can be cited by the print's volume and page, and a heading for each passage. Line breaks were written in the standard form. On every import a check proves that the stored text gives back the downloaded text, character for character, apart from what is listed below as left out.",
+  "Al-Baghawi died in 516 AH (1122 CE); his text is in the public domain.",
+  "Left out: the editors' introduction (vol. 1, pp. 5-32): their study of al-Baghawi's method, his life and the manuscripts; all footnotes: the editors' notes on the manuscripts and the sources of the hadith.",
+  "This copy has no marks for the ayahs. Al-Baghawi prints each group of ayahs in full before explaining it, so the app finds where each ayah is printed, in the Quran's order. A surah's opening ayahs that are too short to be found by their words are taken from the bracket that prints them with their numbers. 51 ayahs fall in no passage's range; each is shown with the passage nearest to it.",
+  "Vowel marks: fully vowelled (0.83 marks per letter). They may have been added by Shamela rather than taken from the print.",
+  "Not yet compared with other digital copies of this work.",
+  "Not yet checked against the printed book by a person."
+ ]
+}

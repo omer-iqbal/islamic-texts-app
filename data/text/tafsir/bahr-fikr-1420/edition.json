@@ -1,0 +1,83 @@
+{
+ "edition_id": "bahr-fikr-1420",
+ "work": {
+  "title": "al-Bahr al-Muhit fi al-Tafsir",
+  "author": "Abu Hayyan al-Andalusi",
+  "author_died": "745 AH (1344 CE)"
+ },
+ "print": "prepared by Sidqi Muhammad Jamil al-'Attar (vols. 1 and 10), Zuhayr Ju'ayd (vols. 2-7) and 'Irfan al-'Ashsha Hassuna (vols. 8-10), Dar al-Fikr, Beirut, 1420/2000, 10 vols + indexes; set from the Cairo printing of Maktabat al-Sa'ada, not from manuscripts (the publisher, vol. 1, p. 6)",
+ "public_domain": "Abu Hayyan died in 745 AH (1344 CE); his text is in the public domain.",
+ "source": {
+  "name": "Shamela (al-Maktaba al-Shamila), Shamela 4 database",
+  "distributor": "the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB",
+  "dataset_revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+  "revision_date": "2026-05-19",
+  "book": "6083",
+  "files": [
+   {
+    "path": "data/raw/tafsir/shamela4/6083/book_metadata.json",
+    "sha256": "0fc7abfd2bc677bcc5da31a14dc365b887630ae9514096c62778c5a7126a8ee5",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/6083/manifest.json",
+    "sha256": "56da20fd33105dcbd667b0363c514f539f915612afcf20320cdd2647f92afedb",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/6083/pages.jsonl",
+    "sha256": "1b54c41e367e091f52b7a42abad2ca48c197198a28082615fae578c367b4a501",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/6083/toc.jsonl",
+    "sha256": "0bf4718853cc1cef021d38bcaf9986815810245843fa9b017b96fd9caa82e95b",
+    "matches_published_checksum": true
+   }
+  ]
+ },
+ "left_out": [
+  "the publisher's introduction (vol. 1, pp. 3-8)",
+  "all footnotes (the publisher's)"
+ ],
+ "import": {
+  "script": "t01_tafsir_import.py",
+  "version": "0.7",
+  "unchanged": "the copy's text, character for character",
+  "added": [
+   "page markers <page n=\"V:P\"/>",
+   "a heading per passage (its key)"
+  ],
+  "line_breaks": "Shamela's CR written as LF",
+  "proof": "passed: the stored files give back every kept page and note of the download",
+  "pages_kept": 6205,
+  "pages_left_out": 5,
+  "margin_notes_left_out": 0
+ },
+ "ayah_links": {
+  "method": "heading",
+  "explained": "The print heads each section with its surah and ayahs, often a long group of ayahs that Abu Hayyan explains word by word and then ayah by ayah; the app follows those headings, so a passage can be long.",
+  "passages": 342,
+  "ayahs_in_no_passage": 0,
+  "ayahs_in_two_passages": 0
+ },
+ "vowel_marks": {
+  "per_letter": 0.811,
+  "note": "may have been added by Shamela, not the print"
+ },
+ "other_copies": {
+  "compared": null,
+  "copies": []
+ },
+ "checked_by_a_person": null,
+ "about": [
+  "al-Bahr al-Muhit fi al-Tafsir, by Abu Hayyan al-Andalusi. The text is that of the printed edition: prepared by Sidqi Muhammad Jamil al-'Attar (vols. 1 and 10), Zuhayr Ju'ayd (vols. 2-7) and 'Irfan al-'Ashsha Hassuna (vols. 8-10), Dar al-Fikr, Beirut, 1420/2000, 10 vols + indexes; set from the Cairo printing of Maktabat al-Sa'ada, not from manuscripts (the publisher, vol. 1, p. 6). It was typed by the Shamela library (al-Maktaba al-Shamila, book 23591).",
+  "Copied unchanged. The text here is Shamela's, exactly as downloaded from the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB (version of 2026-05-19). The downloaded file matched the checksum its publisher gives. Only two things were added: page markers, so that every passage can be cited by the print's volume and page, and a heading for each passage. Line breaks were written in the standard form. On every import a check proves that the stored text gives back the downloaded text, character for character, apart from what is listed below as left out.",
+  "Abu Hayyan died in 745 AH (1344 CE); his text is in the public domain.",
+  "Left out: the publisher's introduction (vol. 1, pp. 3-8); all footnotes (the publisher's).",
+  "The print heads each section with its surah and ayahs, often a long group of ayahs that Abu Hayyan explains word by word and then ayah by ayah; the app follows those headings, so a passage can be long.",
+  "Vowel marks: fully vowelled (0.81 marks per letter). They may have been added by Shamela rather than taken from the print.",
+  "Not yet compared with other digital copies of this work.",
+  "Not yet checked against the printed book by a person."
+ ]
+}

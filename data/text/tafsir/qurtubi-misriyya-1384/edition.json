@@ -1,0 +1,83 @@
+{
+ "edition_id": "qurtubi-misriyya-1384",
+ "work": {
+  "title": "al-Jami' li-Ahkam al-Qur'an",
+  "author": "al-Qurtubi",
+  "author_died": "671 AH (1273 CE)"
+ },
+ "print": "ed. Ahmad al-Barduni and Ibrahim Atfayyish, Dar al-Kutub al-Misriyya, Cairo, 2nd printing 1384/1964, 20 parts in 10 vols",
+ "public_domain": "Al-Qurtubi died in 671 AH (1273 CE); his text is in the public domain.",
+ "source": {
+  "name": "Shamela (al-Maktaba al-Shamila), Shamela 4 database",
+  "distributor": "the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB",
+  "dataset_revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+  "revision_date": "2026-05-19",
+  "book": "5614",
+  "files": [
+   {
+    "path": "data/raw/tafsir/shamela4/5614/book_metadata.json",
+    "sha256": "5bd1c0180fb346dce77a4fc9886dda1f3dcafc90e536cd59f894a6f38ccb56f7",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/5614/manifest.json",
+    "sha256": "3853cdbb4896e0f8ef05866080477baffa7885a4120ad5bed54a8ab849f3e5c8",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/5614/pages.jsonl",
+    "sha256": "a2aeb55048ca494054018afd4e02ec5b51386b6c470078e56183df58f14babad",
+    "matches_published_checksum": true
+   },
+   {
+    "path": "data/raw/tafsir/shamela4/5614/toc.jsonl",
+    "sha256": "668ef4381596590d23330d5e3a350b1975d3e8bcd034f201d3111e92400b5e25",
+    "matches_published_checksum": true
+   }
+  ]
+ },
+ "left_out": [
+  "the editors' introduction to the second printing and their life of al-Qurtubi (6 pages)",
+  "all footnotes: the editors' notes on the manuscripts and the sources"
+ ],
+ "import": {
+  "script": "t01_tafsir_import.py",
+  "version": "0.7",
+  "unchanged": "the copy's text, character for character",
+  "added": [
+   "page markers <page n=\"V:P\"/>",
+   "a heading per passage (its key)"
+  ],
+  "line_breaks": "Shamela's CR written as LF",
+  "proof": "passed: the stored files give back every kept page and note of the download",
+  "pages_kept": 7447,
+  "pages_left_out": 6,
+  "margin_notes_left_out": 0
+ },
+ "ayah_links": {
+  "method": "heading",
+  "explained": "The print heads each passage with its surah and ayahs; the app follows those headings.",
+  "passages": 3259,
+  "ayahs_in_no_passage": 6,
+  "ayahs_in_two_passages": 2
+ },
+ "vowel_marks": {
+  "per_letter": 0.788,
+  "note": "may have been added by Shamela, not the print"
+ },
+ "other_copies": {
+  "compared": null,
+  "copies": []
+ },
+ "checked_by_a_person": null,
+ "about": [
+  "al-Jami' li-Ahkam al-Qur'an, by al-Qurtubi. The text is that of the printed edition: ed. Ahmad al-Barduni and Ibrahim Atfayyish, Dar al-Kutub al-Misriyya, Cairo, 2nd printing 1384/1964, 20 parts in 10 vols. It was typed by the Shamela library (al-Maktaba al-Shamila, book 20855).",
+  "Copied unchanged. The text here is Shamela's, exactly as downloaded from the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB (version of 2026-05-19). The downloaded file matched the checksum its publisher gives. Only two things were added: page markers, so that every passage can be cited by the print's volume and page, and a heading for each passage. Line breaks were written in the standard form. On every import a check proves that the stored text gives back the downloaded text, character for character, apart from what is listed below as left out.",
+  "Al-Qurtubi died in 671 AH (1273 CE); his text is in the public domain.",
+  "Left out: the editors' introduction to the second printing and their life of al-Qurtubi (6 pages); all footnotes: the editors' notes on the manuscripts and the sources.",
+  "The print heads each passage with its surah and ayahs; the app follows those headings. 6 ayahs fall in no passage's range; each is shown with the passage nearest to it.",
+  "Vowel marks: fully vowelled (0.79 marks per letter). They may have been added by Shamela rather than taken from the print.",
+  "Not yet compared with other digital copies of this work.",
+  "Not yet checked against the printed book by a person."
+ ]
+}
