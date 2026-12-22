@@ -341,6 +341,8 @@ class Bundle(unittest.TestCase):
                                        "p.edition_id = a.edition_id AND p.place = a.place "
                                        "WHERE a.edition_id = 't' AND a.surah = 2 AND a.ayah = 5")
             self.assertIndexed(tafsir, "SELECT text FROM tafsir_margin WHERE edition_id = 'k' AND place = 'margin:1:2'")
+            self.assertIndexed(tafsir, "SELECT start_at, end_at, surah, ayah FROM tafsir_quote "
+                                       "WHERE edition_id = 't' AND place = '2:5'")
         finally:
             tafsir.close()
         hc = sqlite3.connect(assets / "commentary.sqlite")

@@ -20,6 +20,13 @@ Tables (in output/content/content.sqlite; app_bundle.py decides later which app 
                      the Quran has a link, each passage link is in its range, every ayah of every
                      range is listed, and a nearby link only where no range has the ayah.
     tafsir_margin    edition_id, place ('margin:V:P'), volume, page, text: the Kashshaf's margins
+    tafsir_quote     edition_id, place, start_at, end_at, mark, surah, ayah, word, to_surah, to_ayah,
+                     to_word, how: quotes.csv as it is (t03_tafsir_quotes.py found the Quran
+                     quotations once). start_at and end_at are offsets in the passage's text
+                     (characters, which are UTF-16 code units too: checked). Checked: every place is a
+                     passage, the offsets are inside it and do not overlap, a bracket quotation starts
+                     and ends with its brackets, and the words are our Quran's. An edition without
+                     quotes.csv has no rows.
 
 Usage (from the project root)
     python code/pipeline/t02_tafsir_db.py
@@ -42,11 +49,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf8_console  # noqa: E402
 from t01_tafsir_import import LINK_FIELDS, PAGE_MARK, parse_place, read_records  # noqa: E402
+from t03_tafsir_quotes import QUOTE_FIELDS  # noqa: E402
 
-VERSION = "0.3"
+VERSION = "0.4"
 SCRIPT = "t02_tafsir_db.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
-TABLES = ["tafsir_edition", "tafsir_passage", "tafsir_ayah", "tafsir_margin"]
+TABLES = ["tafsir_edition", "tafsir_passage", "tafsir_ayah", "tafsir_margin", "tafsir_quote"]
 PAGE_N = re.compile(r'<page n="([^"<>]*)"/>')
 MARGIN = re.compile(r"^margin:([^:]+):(\d+)$")
 
@@ -67,6 +75,12 @@ CREATE INDEX tafsir_ayah_surah ON tafsir_ayah (surah, ayah, edition_id);
 CREATE TABLE tafsir_margin (
     edition_id TEXT NOT NULL, place TEXT NOT NULL, volume TEXT NOT NULL, page INTEGER NOT NULL,
     text TEXT NOT NULL, PRIMARY KEY (edition_id, place));
+CREATE TABLE tafsir_quote (
+    edition_id TEXT NOT NULL, place TEXT NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL,
+    mark TEXT NOT NULL, surah INTEGER NOT NULL, ayah INTEGER NOT NULL, word INTEGER NOT NULL,
+    to_surah INTEGER NOT NULL, to_ayah INTEGER NOT NULL, to_word INTEGER NOT NULL, how TEXT NOT NULL,
+    PRIMARY KEY (edition_id, place, start_at));
+CREATE INDEX tafsir_quote_ayah ON tafsir_quote (surah, ayah);
 """
 
 
@@ -134,6 +148,52 @@ def check_links(passages: list[tuple], links: list[tuple], ayahs: list[tuple[int
     return errors
 
 
+MARKS = {"ornate": ("\ufd3f", "\ufd3e"), "paren": ("(", ")"), "plain": None}
+HOWS = {"reference", "range", "surah", "unique"}
+
+
+def quote_rows(edition_id: str, content: str) -> list[tuple]:
+    """quotes.csv as rows (edition_id, place, start_at, end_at, mark, surah, ayah, word, to_surah,
+    to_ayah, to_word, how), as it is."""
+    reader = csv.DictReader(io.StringIO(content))
+    if reader.fieldnames != QUOTE_FIELDS:
+        raise ValueError(f"quotes.csv: the columns are not {QUOTE_FIELDS}")
+    ints = ("start", "end", "surah", "ayah", "word", "to_surah", "to_ayah", "to_word")
+    return [(edition_id, r["place"], *(int(r[k]) for k in ints[:2]), r["mark"], *(int(r[k]) for k in ints[2:]), r["how"])
+            for r in reader]
+
+
+def check_quotes(passages: list[tuple], quotes: list[tuple], words: set[tuple[int, int, int]]) -> list[str]:
+    """Problems with the quotations: checks only, nothing is found or chosen."""
+    errors = []
+    texts = {r[1]: r[8] for r in passages}
+    last: dict[str, int] = {}
+    for _, place, s, e, mark, qs, qa, qw, ts, ta, tw, how in quotes:
+        where = f"{place} {s}"
+        text = texts.get(place)
+        if text is None:
+            errors.append(f"{where}: no such passage")
+            continue
+        if any(ord(c) > 0xFFFF for c in text):
+            errors.append(f"{where}: the passage has a character outside the BMP, so the offsets are not UTF-16's")
+        if not 0 <= s < e <= len(text):
+            errors.append(f"{where}: the offsets are not inside the passage")
+        elif s < last.get(place, 0):
+            errors.append(f"{where}: out of order, or overlaps the quotation before")
+        last[place] = max(last.get(place, 0), e)
+        if mark not in MARKS:
+            errors.append(f"{where}: mark is {mark!r}")
+        elif MARKS[mark] and (text[s:s + 1], text[e - 1:e]) != MARKS[mark]:
+            errors.append(f"{where}: a {mark} quotation does not start and end with its brackets")
+        if (qs, qa, qw) not in words or (ts, ta, tw) not in words:
+            errors.append(f"{where}: {qs}:{qa}:{qw}-{ts}:{ta}:{tw} is not a word of ours")
+        elif (qs, qa, qw) > (ts, ta, tw):
+            errors.append(f"{where}: the quotation ends before it starts")
+        if how.removesuffix("+start") not in HOWS:
+            errors.append(f"{where}: how is {how!r}")
+    return errors
+
+
 def margin_rows(edition_id: str, files: list[tuple[str, str]]) -> list[tuple]:
     rows = []
     for _name, content in files:
@@ -162,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     con = sqlite3.connect(CONTENT_DB)
     try:
         ayahs = [(s, a) for s, a in con.execute("SELECT surah_no, ayah_no FROM ayah ORDER BY surah_no, ayah_no")]
+        words = set(con.execute("SELECT surah_no, ayah_no, word_position FROM word WHERE kind = 'word'"))
         for t in TABLES:
             con.execute(f"DROP TABLE IF EXISTS {t}")
         con.executescript(SCHEMA)
@@ -184,9 +245,17 @@ def main(argv: list[str] | None = None) -> int:
             if errors:
                 raise SystemExit(f"{eid}: links.csv fails the checks:\n  " + "\n  ".join(errors[:20]))
             margins = margin_rows(eid, margin_files)
+            quotes = []
+            if (folder / "quotes.csv").exists():
+                sources.append(folder / "quotes.csv")
+                quotes = quote_rows(eid, (folder / "quotes.csv").read_bytes().decode("utf-8"))
+                errors = check_quotes(passages, quotes, words)
+                if errors:
+                    raise SystemExit(f"{eid}: quotes.csv fails the checks:\n  " + "\n  ".join(errors[:20]))
             con.executemany("INSERT INTO tafsir_passage VALUES (?,?,?,?,?,?,?,?,?,?)", passages)
             con.executemany("INSERT INTO tafsir_ayah VALUES (?,?,?,?,?)", links)
             con.executemany("INSERT INTO tafsir_margin VALUES (?,?,?,?,?)", margins)
+            con.executemany("INSERT INTO tafsir_quote VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", quotes)
             # Read back: the database's text is the files' text.
             back = "".join(t for (t,) in con.execute(
                 "SELECT text FROM tafsir_passage WHERE edition_id = ? ORDER BY seq", (eid,)))
@@ -204,6 +273,7 @@ def main(argv: list[str] | None = None) -> int:
                 "ayahs_in_two_passages": sum(1 for v in Counter((r[1], r[2]) for r in links).values() if v > 1),
                 "passages_without_page": sum(1 for r in passages if r[6] is None),
                 "margin_records": len(margins),
+                "quotes": len(quotes), "ayahs_quoted": len({(r[5], r[6]) for r in quotes}),
             })
         record_provenance(con, TABLES, sources, PROJECT_ROOT, SCRIPT, VERSION)
         con.commit()
@@ -212,7 +282,8 @@ def main(argv: list[str] | None = None) -> int:
     write_report(report, REPORTS_DIR / "t02_tafsir_db.md")
     for r in report:
         print(f"{r['edition']}: {r['passages']} passages; ayahs linked {r['ayahs_linked']} "
-              f"({r['links_nearby']} by the nearest passage); margins {r['margin_records']}")
+              f"({r['links_nearby']} by the nearest passage); margins {r['margin_records']}; "
+              f"quotations {r['quotes']}")
     return 0
 
 
@@ -222,7 +293,9 @@ def write_report(report: list[dict], path: Path) -> None:
              "|---|" + "---:|" * len(cols)]
     lines += [f"| {r['edition']} | " + " | ".join(str(r[c]) for c in cols) + " |" for r in report]
     lines += ["", "The database's passages were read back and equal the files' text. The links are links.csv as it is, "
-              "checked: every ayah linked, every place a passage, every passage link in its range."]
+              "checked: every ayah linked, every place a passage, every passage link in its range. The quotations are "
+              "quotes.csv as it is, checked: offsets inside their passage and in order, brackets where the mark says, "
+              "words of our Quran."]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     path.with_suffix(".json").write_text(json.dumps(report, indent=1), encoding="utf-8")

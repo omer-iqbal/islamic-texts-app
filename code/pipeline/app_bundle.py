@@ -15,7 +15,7 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
                        opens at runtime (plan 3.3), so the first launch only has
                        to copy the core file before showing the surah list
     tafsir.sqlite      the tafsir works (t02, copied from data/text/tafsir): passages,
-                       ayah links, margins, each edition's record; when built
+                       ayah links, margins, Quran quotations, each edition's record; when built
     commentary.sqlite  the hadith commentaries (hc_db.py, from data/text): records,
                        hadith links, editors' notes, chapter links; when built.
                        Files of their own, so that a new work does not make the
@@ -141,6 +141,7 @@ LANE_TABLES: dict[str, list[str] | None] = {
 # tafsir.sqlite and commentary.sqlite: built when the database has all their tables (t02, hc_db.py)
 TAFSIR_TABLES: dict[str, list[str] | None] = {
     "tafsir_edition": None, "tafsir_passage": None, "tafsir_ayah": None, "tafsir_margin": None,
+    "tafsir_quote": None,  # the Quran quotations in each passage (t03, quotes.csv): links to the ayahs
 }
 COMMENTARY_TABLES: dict[str, list[str] | None] = {
     "hadith_commentary_edition": None, "hadith_commentary": None, "hadith_commentary_link": None,

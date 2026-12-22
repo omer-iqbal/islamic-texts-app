@@ -80,6 +80,43 @@ class Links(unittest.TestCase):
             t2.link_rows("x", "surah,ayah,passage\r\n")
 
 
+class Quotes(unittest.TestCase):
+    OPEN, CLOSE = chr(0xFD3F), chr(0xFD3E)
+    TEXT = f"ab {OPEN}cd{CLOSE} ef (gh) ij"
+    PASSAGES = [("x", "1:1-2", 1, 1, 1, 2, None, None, TEXT, "ayahs")]
+    WORDS = {(1, 1, 1), (1, 1, 2), (1, 2, 1)}
+    HEAD = "place,start,end,mark,surah,ayah,word,to_surah,to_ayah,to_word,how\n"
+    GOOD = HEAD + "1:1-2,3,7,ornate,1,1,1,1,1,2,range\n1:1-2,11,15,paren,1,2,1,1,2,1,surah+start\n1:1-2,16,18,plain,1,1,2,1,2,1,unique\n"
+
+    def check(self, content):
+        return t2.check_quotes(self.PASSAGES, t2.quote_rows("x", content), self.WORDS)
+
+    def test_a_good_file_is_copied_as_it_is(self):
+        self.assertEqual(t2.quote_rows("x", self.GOOD)[0], ("x", "1:1-2", 3, 7, "ornate", 1, 1, 1, 1, 1, 2, "range"))
+        self.assertEqual(self.check(self.GOOD), [])
+
+    def test_each_wrong_quotation_is_caught(self):
+        good = "1:1-2,3,7,ornate,1,1,1,1,1,2,range"
+        for wrong in ("1:9,3,7,ornate,1,1,1,1,1,2,range",      # no such passage
+                      "1:1-2,2,7,ornate,1,1,1,1,1,2,range",    # does not start with the bracket
+                      "1:1-2,3,99,ornate,1,1,1,1,1,2,range",   # outside the passage
+                      "1:1-2,3,7,bold,1,1,1,1,1,2,range",      # no such mark
+                      "1:1-2,3,7,ornate,1,1,9,1,1,2,range",    # not a word of ours
+                      "1:1-2,3,7,ornate,1,2,1,1,1,1,range",    # ends before it starts
+                      "1:1-2,3,7,ornate,1,1,1,1,1,2,guess",    # how
+                      "1:1-2,12,16,ornate,1,1,1,1,1,2,range"):  # overlaps the next
+            self.assertNotEqual(self.check(self.GOOD.replace(good, wrong)), [], wrong)
+
+    def test_offsets_must_be_utf16_ones(self):
+        passages = [self.PASSAGES[0][:8] + (self.TEXT + chr(0x1F600), "ayahs")]
+        rows = t2.quote_rows("x", self.GOOD)
+        self.assertNotEqual(t2.check_quotes(passages, rows, self.WORDS), [])
+
+    def test_the_columns_are_checked(self):
+        with self.assertRaises(ValueError):
+            t2.quote_rows("x", "place,start,end\n")
+
+
 class Margins(unittest.TestCase):
     def test_margin_rows(self):
         files = [("vol-01-margin.md", write_records([("margin:1:5", "n1"), ("margin:1:6", "n2")]))]
