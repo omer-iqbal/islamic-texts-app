@@ -42,7 +42,7 @@
  ],
  "import": {
   "script": "t01_tafsir_import.py",
-  "version": "0.8",
+  "version": "0.9",
   "unchanged": "the copy's text, character for character",
   "added": [
    "page markers <page n=\"V:P\"/>",
@@ -57,8 +57,8 @@
  "ayah_links": {
   "method": "text",
   "explained": "This copy has no marks for the ayahs. Ibn Kathir prints each group of ayahs in full before explaining it, so the app finds where each ayah is printed, in the Quran's order.",
-  "passages": 2186,
-  "ayahs_in_no_passage": 10,
+  "passages": 2188,
+  "ayahs_in_no_passage": 7,
   "ayahs_in_two_passages": 0
  },
  "vowel_marks": {
@@ -161,7 +161,7 @@
   "Copied unchanged. The text here is Shamela's, exactly as downloaded from the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB (version of 2026-05-19). The downloaded file matched the checksum its publisher gives. Only two things were added: page markers, so that every passage can be cited by the print's volume and page, and a heading for each passage. Line breaks were written in the standard form. On every import a check proves that the stored text gives back the downloaded text, character for character, apart from what is listed below as left out.",
   "Ibn Kathir died in 774 AH (1373 CE); his text is in the public domain.",
   "Left out: the editor's introduction (55 pages); all footnotes: the editor's notes on the manuscripts and the sources of the hadith.",
-  "This copy has no marks for the ayahs. Ibn Kathir prints each group of ayahs in full before explaining it, so the app finds where each ayah is printed, in the Quran's order. 10 ayahs fall in no passage's range; each is shown with the passage nearest to it.",
+  "This copy has no marks for the ayahs. Ibn Kathir prints each group of ayahs in full before explaining it, so the app finds where each ayah is printed, in the Quran's order. 7 ayahs fall in no passage's range; each is shown with the passage nearest to it.",
   "Vowel marks: lightly vowelled (0.17 marks per letter). They may have been added by Shamela rather than taken from the print.",
   "Compared with 12 other digital copies of this work: 1 share this typing (at least 90% of sampled phrases in common both ways, vowel marks and punctuation set aside); the others are different typings or editions, so differences there are expected.",
   "Not yet checked against the printed book by a person."
