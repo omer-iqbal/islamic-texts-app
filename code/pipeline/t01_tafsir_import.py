@@ -80,7 +80,7 @@ import tafsir_editions  # noqa: E402
 import tafsir_places as tp  # noqa: E402
 from common import CONTENT_DB, PROJECT_ROOT, RAW_DIR, REPORTS_DIR, sha256_of, utf8_console  # noqa: E402
 
-VERSION = "0.7"
+VERSION = "0.8"
 SCRIPT = "t01_tafsir_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 SHAMELA = RAW_DIR / "tafsir" / "shamela4"
@@ -121,7 +121,8 @@ EDITIONS = [
         "id": "razi-ihya-1420", "work": "razi", "ayahs_by": "heading", "copy": "6118", "shamela_id": "23635",
         "title": "Mafatih al-Ghayb (al-Tafsir al-Kabir)", "author": "Fakhr al-Din al-Razi (d. 606 AH)",
         "print": "Dar Ihya' al-Turath al-'Arabi, Beirut, 3rd printing 1420, 32 vols",
-        "skip_parts": [], "margins": False,
+        # 6 headings voweled "ayatan" (6:1, 9:64, 24:1, 29:25, 34:1, 35:1): read since 2026-12-23 (the user's yes).
+        "skip_parts": [], "margins": False, "heading_marks": True,
         "left_out": "every footnote (an unnamed corrector's)",
     },
     # Added 2026-12-22 (the user's word). Options: start (the first page kept, "V:P"), sura_by ("line":
