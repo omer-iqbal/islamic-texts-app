@@ -265,6 +265,17 @@ void main() {
       expect(find.text('Look up'), findsNothing);
     });
 
+    test('"Look up" comes first in the menu, before the phone\'s own actions', () {
+      final others = [
+        ContextMenuButtonItem(onPressed: () {}, type: ContextMenuButtonType.copy),
+        ContextMenuButtonItem(onPressed: () {}, label: 'Ask someone'),
+      ];
+      final items = lookupMenuItems(others, kitab, () {});
+      expect(items.first.label, 'Look up');
+      expect(items.skip(1), others);
+      expect(lookupMenuItems(others, '', () {}), others);
+    });
+
     testWidgets('a tap while a selection is showing only clears it', (tester) async {
       final got = <String>[];
       await pump(

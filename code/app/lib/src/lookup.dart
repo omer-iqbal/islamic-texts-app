@@ -217,8 +217,15 @@ class _LookupTextState extends State<LookupText> {
   }
 }
 
-/// A long text's selection menu: copy, select all, and "Look up" for the first Arabic word of
-/// the selection. [selected] is the selection's text, kept by the SelectionArea's onSelectionChanged.
+/// The selection menu's items: "Look up" first, then [others] (copy, select all, and the phone's own
+/// actions, which on Android may be many: Look up last went into the overflow, behind them).
+List<ContextMenuButtonItem> lookupMenuItems(List<ContextMenuButtonItem> others, String word, VoidCallback onLookUp) => [
+  if (word.isNotEmpty) ContextMenuButtonItem(label: 'Look up', onPressed: onLookUp),
+  ...others,
+];
+
+/// A long text's selection menu: "Look up" for the first Arabic word of the selection, then copy and
+/// select all. [selected] is the selection's text, kept by the SelectionArea's onSelectionChanged.
 Widget lookupMenu(
   BuildContext context,
   SelectableRegionState region,
@@ -228,17 +235,10 @@ Widget lookupMenu(
   final word = arabicWord(selected());
   return AdaptiveTextSelectionToolbar.buttonItems(
     anchors: region.contextMenuAnchors,
-    buttonItems: [
-      ...region.contextMenuButtonItems,
-      if (word.isNotEmpty)
-        ContextMenuButtonItem(
-          label: 'Look up',
-          onPressed: () {
-            region.hideToolbar();
-            onWord(word);
-          },
-        ),
-    ],
+    buttonItems: lookupMenuItems(region.contextMenuButtonItems, word, () {
+      region.hideToolbar();
+      onWord(word);
+    }),
   );
 }
 
