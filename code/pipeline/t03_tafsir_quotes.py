@@ -1,4 +1,4 @@
-"""t03 - The Quran quotations in the four tafsirs, found once and written to data/text/tafsir/<ed>/quotes.csv.
+"""t03 - The Quran quotations in the Arabic tafsirs, found once and written to data/text/tafsir/<ed>/quotes.csv.
 
 A tafsir quotes the Quran on every page. This script finds each quotation in the passages of
 data/text/tafsir/ (written by t01_tafsir_import.py) and the Quran words it gives, so that the app can
@@ -7,12 +7,12 @@ starts and ends) and the Quran words it matches.
 
 How a quotation is found. Words are compared by their letters only (tafsir_places.key), so that the
 Uthmani spelling of our text and the ordinary spelling of the commentaries agree.
-    ornate   the copy's own Quran brackets U+FD3F ... U+FD3E (al-Tabari, Ibn Kathir). Ayah numbers
+    ornate   the copy's own Quran brackets U+FD3F ... U+FD3E (al-Tabari, Ibn Kathir, al-Baghawi). Ayah numbers
              "(N)", footnote markers and tags inside have no letters and are skipped.
     paren    round brackets whose letters are nearly all voweled (Ibn Kathir quotes the ayah he is
              explaining so; a few in the others).
-    plain    a run of words outside any bracket, tag or full stop that is a run of Quran words: the Kashshaf and
-             al-Razi quote without marks. At least PLAIN_MIN words. The Kashshaf vowels its Quran
+    plain    a run of words outside any bracket, tag or full stop that is a run of Quran words: the Kashshaf,
+             al-Razi, al-Qurtubi and Abu Hayyan quote without marks. At least PLAIN_MIN words. The Kashshaf vowels its Quran
              quotations and little else, so there a run linked outside the passage's own ayahs must be
              voweled too (a hadith's words can have the letters of an ayah's).
 A bracket's words must be a run of Quran words. If they are not, the longest run that opens the
@@ -25,8 +25,8 @@ Which place in the Quran, when the words occur more than once:
     range      a place in the passage's own ayahs (the first one)
     surah      the place in the passage's surah nearest its ayahs
     unique     the only place in the whole Quran
-A quotation with none of these is not linked; it is counted in the report. A bracket of one word is
-linked only by range or reference; a plain run shorter than PLAIN_ANYWHERE words only by range or
+A quotation with none of these is not linked; it is counted in the report. A bracket of one word, or
+a round bracket that holds only a surah's name, is linked only by range or reference; a plain run shorter than PLAIN_ANYWHERE words only by range or
 reference (the letters-only key lets a commentator's own phrase of five words, "anna Allaha yarzuqu
 man yasha'u", pass for an ayah's "inna Allaha ...").
 
@@ -68,7 +68,7 @@ from arabic import rasm  # noqa: E402
 from common import CONTENT_DB, REPORTS_DIR, utf8_console  # noqa: E402
 from t01_tafsir_import import TEXT_DIR, csv_text, parse_place, read_records  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.3"
 SCRIPT = "t03_tafsir_quotes.py"
 
 # How each copy marks its quotations (tafsir-sources.md; counted 2026-12-22).
@@ -77,6 +77,12 @@ EDITIONS = {
     "ibnkathir-tayba-1420": ("ornate", "paren"),
     "kashshaf-kitabarabi-1407": ("paren", "plain"),
     "razi-ihya-1420": ("paren", "plain"),
+    # Added 2026-12-22, after reading a sample: al-Baghawi in his brackets only (his round brackets
+    # hold references, "(Al 'Imran - 28)"); al-Qurtubi in round brackets and unmarked; Abu Hayyan
+    # unmarked (his round brackets hold "(qultu)", "I say", and his guillemets other words).
+    "baghawi-tayba-1417": ("ornate",),
+    "qurtubi-misriyya-1384": ("paren", "plain"),
+    "bahr-fikr-1420": ("plain",),
 }
 QUOTE_FIELDS = ["place", "start", "end", "mark", "surah", "ayah", "word", "to_surah", "to_ayah", "to_word", "how"]
 
@@ -276,9 +282,12 @@ def find_quotes(text: str, passage: tuple[int, int, int], marks: tuple[str, ...]
         if not cands:
             counts[f"{mark}: not Quran words"] += 1
             continue
-        pick = choose(q, cands, passage, set() if n == 1 else {"surah", "unique"}, reference(text, e, q))
+        # A round bracket holding only a surah's name names the surah: al-Baghawi's and al-Qurtubi's
+        # "(Al 'Imran)" is not 3:33.
+        named = mark == "paren" and name_key(text[s + 1:e - 1]) in q.names
+        pick = choose(q, cands, passage, set() if n == 1 or named else {"surah", "unique"}, reference(text, e, q))
         if pick is None:
-            counts[f"{mark}: more than one place"] += 1
+            counts[f"{mark}: a surah's name" if named else f"{mark}: more than one place"] += 1
             continue
         rows.append(row(q, s, e, mark, pick[0], n, pick[1] + tail))
     if "plain" in marks:

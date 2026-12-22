@@ -1,9 +1,11 @@
-"""t01 - Four Arabic tafsir imported as they are, into data/text/tafsir/ (tracked by Git).
+"""t01 - Seven Arabic tafsir imported as they are, into data/text/tafsir/ (tracked by Git).
 
 The user's decisions (2026-12-20, code/docs/tafsir-sources.md):
   - the works and editions: al-Tabari, Jami' al-Bayan, ed. al-Turki (Hajr 1422/2001); Ibn Kathir,
     ed. Sami Salama (Tayba 1420/1999); al-Zamakhshari, al-Kashshaf (Dar al-Kitab al-'Arabi 1407);
-    al-Razi, Mafatih al-Ghayb (Dar Ihya' al-Turath 1420). Ibn 'Ashur is not imported;
+    al-Razi, Mafatih al-Ghayb (Dar Ihya' al-Turath 1420). Ibn 'Ashur is not imported. Added
+    (2026-12-22): al-Baghawi, Ma'alim al-Tanzil (Dar Tayba 1417/1997); al-Qurtubi, al-Jami' li-Ahkam
+    al-Qur'an (Dar al-Kutub al-Misriyya 1384/1964); Abu Hayyan, al-Bahr al-Muhit (Dar al-Fikr 1420);
   - only text that is public domain: the authors' text, and the notes of authors who are public
     domain (the Kashshaf's margins: Ibn al-Munayyir d. 683, Ibn Hajar d. 852, al-Marzuqi
     d. 1355 AH / 1936). Left out: the editors' introductions and footnotes, and notes signed by an
@@ -25,8 +27,9 @@ Files, per edition (data/text/tafsir/<edition>/):
                             intro     the work's opening, before its first passage
                             24:62#2   a key the copy gives twice (the Kashshaf's headings)
                         Where each passage starts is read from the copy (tafsir_places.py): Shamela's
-                        ayah anchors (al-Tabari), the copy's ayah headings (Kashshaf, al-Razi), or the
-                        ayahs as printed in full (Ibn Kathir). The key is the copy's range as found.
+                        ayah anchors (al-Tabari), the copy's ayah headings (Kashshaf, al-Razi,
+                        al-Qurtubi, Abu Hayyan), or the ayahs as printed in full (Ibn Kathir,
+                        al-Baghawi). The key is the copy's range as found.
     vol-NN-margin.md    the Kashshaf only: "## margin:V:P", the page's margin notes as Shamela gives
                         them, without the notes left out
     excluded.csv        the Kashshaf only: each margin note left out (volume, page, its number,
@@ -36,6 +39,9 @@ Files, per edition (data/text/tafsir/<edition>/):
                         has it). Decided here once; the database only copies it.
     quotes.csv          written by t03_tafsir_quotes.py, never by this script (it is left alone here)
 data/text/tafsir/editions.csv   one row per edition: the print, the copy, its checksum, what is left out
+
+Left out besides footnotes: an editor's or publisher's introduction, as a part of its own (skip_parts) or as
+the pages before the author's text in the first volume (start: the first page kept, "V:P").
 
 Added, and nothing else: the page markers and the passage headings; Shamela's CR is written as LF. The script proves, by reading
 its files back, that they give every kept page's text in order character for character, that the
@@ -74,7 +80,7 @@ import tafsir_editions  # noqa: E402
 import tafsir_places as tp  # noqa: E402
 from common import CONTENT_DB, PROJECT_ROOT, RAW_DIR, REPORTS_DIR, sha256_of, utf8_console  # noqa: E402
 
-VERSION = "0.6"
+VERSION = "0.7"
 SCRIPT = "t01_tafsir_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 SHAMELA = RAW_DIR / "tafsir" / "shamela4"
@@ -118,6 +124,37 @@ EDITIONS = [
         "skip_parts": [], "margins": False,
         "left_out": "every footnote (an unnamed corrector's)",
     },
+    # Added 2026-12-22 (the user's word). Options: start (the first page kept, "V:P"), sura_by ("line":
+    # surah titles are plain lines), printed_openings (a surah's short opening ayahs cut where printed),
+    # heading_marks (headings read with their vowel marks set aside).
+    {
+        "id": "baghawi-tayba-1417", "work": "baghawi", "ayahs_by": "text", "copy": "36", "shamela_id": "41",
+        "title": "Ma'alim al-Tanzil", "author": "al-Baghawi (d. 516 AH)",
+        "print": "ed., with its hadith traced, by Muhammad 'Abd Allah al-Nimr, 'Uthman Jum'a Damiriyya and "
+                 "Sulayman Muslim al-Harsh, Dar Tayba, Riyadh, 4th printing 1417/1997, 8 vols",
+        "skip_parts": [], "start": "1:33", "margins": False,
+        "sura_by": "line", "printed_openings": True,
+        "left_out": "the editors' introduction (vol. 1, pp. 5-32); every footnote (the editors')",
+    },
+    {
+        "id": "qurtubi-misriyya-1384", "work": "qurtubi", "ayahs_by": "heading", "copy": "5614",
+        "shamela_id": "20855",
+        "title": "al-Jami' li-Ahkam al-Qur'an", "author": "al-Qurtubi (d. 671 AH)",
+        "print": "ed. Ahmad al-Barduni and Ibrahim Atfayyish, Dar al-Kutub al-Misriyya, Cairo, "
+                 "2nd printing 1384/1964, 20 parts in 10 vols",
+        "skip_parts": [INTRO_PART], "margins": False, "heading_marks": True, "sura_by": "title+line",
+        "left_out": "the editors' introduction to the second printing and their life of al-Qurtubi "
+                    "(Shamela's introduction part); every footnote (the editors')",
+    },
+    {
+        "id": "bahr-fikr-1420", "work": "abuhayyan", "ayahs_by": "heading", "copy": "6083", "shamela_id": "23591",
+        "title": "al-Bahr al-Muhit fi al-Tafsir", "author": "Abu Hayyan al-Andalusi (d. 745 AH)",
+        "print": "prepared by Sidqi Muhammad Jamil al-'Attar (vols. 1 and 10), Zuhayr Ju'ayd (vols. 2-7) and "
+                 "'Irfan al-'Ashsha Hassuna (vols. 8-10), Dar al-Fikr, Beirut, 1420/2000, 10 vols + indexes; set "
+                 "from the Cairo printing of Maktabat al-Sa'ada, not from manuscripts (the publisher, vol. 1, p. 6)",
+        "skip_parts": [], "start": "1:9", "margins": False, "heading_marks": True,
+        "left_out": "the publisher's introduction (vol. 1, pp. 3-8); every footnote (the publisher's)",
+    },
 ]
 EDITION_FIELDS = ["edition_id", "work", "title", "author", "print", "source", "shamela_id", "pages_sha256",
                   "ayahs_by", "left_out"]
@@ -145,13 +182,27 @@ def part_label(part: str, order: int) -> str:
     return f"{int(part):02d}" if part.isdigit() else f"p{order:02d}"
 
 
-def volumes(pages: list[dict], skip_parts: list[str]) -> list[tuple[str, str, list[dict]]]:
-    """(part, label, pages) for each volume kept, in print order. Every page is kept, empty or not."""
-    out: list[tuple[str, str, list[dict]]] = []
+def kept_pages(pages: list[dict], skip_parts: list[str], start: str | None = None) -> list[dict]:
+    """The pages kept, in print order: every page, empty or not, but those of the parts left out and,
+    with start ("V:P"), those before that page (an introduction printed in the first volume)."""
+    out, on = [], start is None
     for p in pages:
-        part = str(p["part"])
-        if part in skip_parts:
+        if str(p["part"]) in skip_parts:
             continue
+        if not on and f"{p['part']}:{p['page_num']}" == start:
+            on = True
+        if on:
+            out.append(p)
+    if not on:
+        raise ValueError(f"page {start} is not in the copy")
+    return out
+
+
+def volumes(pages: list[dict], skip_parts: list[str], start: str | None = None) -> list[tuple[str, str, list[dict]]]:
+    """(part, label, pages) for each volume kept, in print order (kept_pages)."""
+    out: list[tuple[str, str, list[dict]]] = []
+    for p in kept_pages(pages, skip_parts, start):
+        part = str(p["part"])
         if not out or out[-1][0] != part:
             if any(v[0] == part for v in out):
                 raise ValueError(f"part {part!r} comes back after another part")
@@ -195,9 +246,9 @@ def marks_per_letter(pages: list[dict]) -> float:
     return sum(len(MARK.findall(p.get("body") or "")) for p in pages) / letters if letters else 0.0
 
 
-def kept_text(pages: list[dict], skip_parts: list[str]) -> tuple[list[dict], str]:
+def kept_text(pages: list[dict], skip_parts: list[str], start: str | None = None) -> tuple[list[dict], str]:
     """The kept pages in order, and their text: each page's marker and its text."""
-    kept = [p for _, _, vp in volumes(pages, skip_parts) for p in vp]
+    kept = [p for _, _, vp in volumes(pages, skip_parts, start) for p in vp]
     return kept, "".join(marker(p) + body_text(p) for p in kept)
 
 
@@ -216,20 +267,39 @@ def quran(db: Path) -> tuple[list[tuple[int, int]], list[list[str]]]:
     return ayahs, [words.get(x, []) for x in ayahs]
 
 
-def passage_cuts(by: str, text: str, ayahs, ayah_words) -> tuple[list[tp.Cut], dict]:
-    """Where each passage starts, in text order, and counts of how they were found."""
+def passage_cuts(by: str, text: str, ayahs, ayah_words, sura_by: str = "title",
+                 printed_openings: bool = False, heading_marks: bool = False) -> tuple[list[tp.Cut], dict]:
+    """Where each passage starts, in text order, and counts of how they were found. sura_by: "title"
+    (surah titles are title tags), "line" (plain lines) or "title+line" (title tags, and a plain line
+    for a surah with no title tag: al-Qurtubi); printed_openings: see tafsir_places;
+    heading_marks: headings read with their vowel marks set aside."""
     stats: dict = {}
     if by == "anchor":
         cuts = tp.anchor_cuts(text, ayahs)
     elif by == "heading":
-        cuts = tp.heading_cuts(text)
+        cuts = tp.heading_cuts(text, heading_marks)
     elif by == "text":
         cuts, found = tp.text_cuts(text, ayahs, ayah_words)
         stats["ayahs_found_in_text"] = sum(1 for f in found if f)
     else:
         raise ValueError(by)
-    sura = tp.sura_cuts(text, cuts)
+    if printed_openings:
+        firsts = {s: [k for k in (tp.key(w) for w in ws) if k] for (s, a), ws in zip(ayahs, ayah_words) if a == 1}
+        extra = tp.printed_openings(text, cuts, firsts)
+        stats["printed_openings"] = len(extra)
+        cuts = sorted(cuts + extra, key=lambda c: c.offset)
     at = {c.offset for c in cuts}
+    if sura_by == "title":
+        sura = tp.sura_cuts(text, cuts)
+    elif sura_by == "line":
+        sura = tp.sura_line_cuts(text, cuts)
+    elif sura_by == "title+line":
+        # A title found at a passage's own heading makes no opening, so that surah may have a line.
+        sura = [c for c in tp.sura_cuts(text, cuts) if c.offset not in at]
+        titled = {c.surah for c in sura}
+        sura += [c for c in tp.sura_line_cuts(text, cuts) if c.surah not in titled]
+    else:
+        raise ValueError(sura_by)
     out = sorted(cuts + [c for c in sura if c.offset not in at], key=lambda c: c.offset)
     stats["surah_openings"] = len(out) - len(cuts)
     return out, stats
@@ -303,9 +373,9 @@ def ayah_links(places: list[str], ayahs: list[tuple[int, int]]) -> list[dict]:
             continue
         before = [r for r in ranges if r[0] == s and r[2] < a]
         after = [r for r in ranges if r[0] == s and r[1] > a]
-        near = before[-1] if before else (after[0] if after else None)
+        near = before[-1][3] if before else (after[0][3] if after else None)
         if near:
-            out.append({"surah": s, "ayah": a, "place": near[3], "how": "nearby"})
+            out.append({"surah": s, "ayah": a, "place": near, "how": "nearby"})
     return out
 
 
@@ -397,13 +467,13 @@ def edition_files(ed: dict, pages: list[dict], cuts: list[tp.Cut]) -> tuple[dict
     """{file name: content} for one edition, and the margin notes left out."""
     files: dict[str, str] = {}
     excluded: list[dict] = []
-    _, text = kept_text(pages, ed["skip_parts"])
+    _, text = kept_text(pages, ed["skip_parts"], ed.get("start"))
     by_surah: dict[int, list[tuple[str, str]]] = {}
     for k, surah, t in passages(text, cuts):
         by_surah.setdefault(surah, []).append((k, t))
     for surah, recs in by_surah.items():
         files[f"{surah:03d}.md"] = write_records(recs)
-    for _part, label, vp in volumes(pages, ed["skip_parts"]):
+    for _part, label, vp in volumes(pages, ed["skip_parts"], ed.get("start")):
         if ed["margins"]:
             records, ex = margin_pages(vp)
             excluded += ex
@@ -423,8 +493,8 @@ def prove(ed: dict, pages: list[dict], files: dict[str, str]) -> list[str]:
     errors = []
     if WRITTEN_BREAK != SOURCE_BREAK and any(WRITTEN_BREAK in (p.get(k) or "") for p in pages for k in ("body", "footnotes")):
         errors.append("the source already has the line break written for its own, so it could not be told back")
-    vols = volumes(pages, ed["skip_parts"])
-    kept, _ = kept_text(pages, ed["skip_parts"])
+    vols = volumes(pages, ed["skip_parts"], ed.get("start"))
+    kept, _ = kept_text(pages, ed["skip_parts"], ed.get("start"))
     surah_files = sorted(n for n in files if re.fullmatch(r"\d{3}\.md", n))
     names = set(surah_files)
     if ed["margins"]:
@@ -510,8 +580,9 @@ def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words, replace: bool = F
     src = SHAMELA / ed["copy"] / "pages.jsonl"
     source = check_source(ed["copy"])
     pages = read_pages(src)
-    _, text = kept_text(pages, ed["skip_parts"])
-    cuts, cut_stats = passage_cuts(ed["ayahs_by"], text, ayahs, ayah_words)
+    _, text = kept_text(pages, ed["skip_parts"], ed.get("start"))
+    cuts, cut_stats = passage_cuts(ed["ayahs_by"], text, ayahs, ayah_words, ed.get("sura_by", "title"),
+                                   ed.get("printed_openings", False), ed.get("heading_marks", False))
     files, excluded = edition_files(ed, pages, cuts)
     places = [k for n in sorted(files) if re.fullmatch(r"\d{3}\.md", n) for k, _ in read_records(files[n])]
     links = ayah_links(places, ayahs)
@@ -527,22 +598,22 @@ def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words, replace: bool = F
     errors = prove(ed, pages, back)
     if errors:
         raise SystemExit(f"{ed['id']}: the files on disk fail the proof:\n  " + "\n  ".join(errors[:20]))
-    kept_pages = [p for p in pages if str(p["part"]) not in ed["skip_parts"]]
+    kept = kept_pages(pages, ed["skip_parts"], ed.get("start"))
+    kept_ids = {p["page_id"] for p in kept}
+    skipped = [p for p in pages if p["page_id"] not in kept_ids]
     cov = coverage(cuts, ayahs)
-    checks = {"script": SCRIPT, "version": VERSION, "marks_per_letter": marks_per_letter(kept_pages),
-              "pages_kept": len(kept_pages), "pages_left_out": len(pages) - len(kept_pages),
+    checks = {"script": SCRIPT, "version": VERSION, "marks_per_letter": marks_per_letter(kept),
+              "pages_kept": len(kept), "pages_left_out": len(skipped),
               "margin_notes_left_out": len(excluded), "passages": cov["passages"],
               "ayahs_nearby": cov["ayahs_in_no_passage"], "ayahs_twice": cov["ayahs_in_two_passages"]}
     about = tafsir_editions.record(dict(ed, author_name=ed["author"].split(" (")[0]), source, checks)
     (folder / "edition.json").write_bytes((json.dumps(about, indent=1, ensure_ascii=True) + "\n").encode("utf-8"))
-    skipped = [p for p in pages if str(p["part"]) in ed["skip_parts"]]
-    kept = [p for p in pages if str(p["part"]) not in ed["skip_parts"]]
     foot = sum(len(p.get("footnotes") or "") for p in kept)
     return {
         "edition": ed["id"], "copy": f"shamela4-{ed['copy']}", "sha256": sha256_of(src),
         "pages": len(pages), "pages_kept": len(kept), "pages_empty": sum(1 for p in kept if not (p.get("body") or "").strip()),
         "pages_left_out": len(skipped), "chars_left_out": sum(len(p.get("body") or "") for p in skipped),
-        "volumes": len(volumes(pages, ed["skip_parts"])),
+        "volumes": len(volumes(pages, ed["skip_parts"], ed.get("start"))),
         "body_chars": sum(len(p.get("body") or "") for p in kept),
         "line_breaks": sum((p.get("body") or "").count(SOURCE_BREAK) for p in kept),
         "lf_in_body": sum((p.get("body") or "").count("\n") for p in kept),
@@ -588,7 +659,7 @@ def write_report(results: list[dict], path: Path) -> None:
                      f"{r['pages_left_out']} / {r['chars_left_out']} | {r['body_chars']} | {r['line_breaks']} | "
                      f"{r['footnote_chars']} | {r['margin_notes']} | {r['margin_notes_left_out']} | {r['files']} | {r['bytes']} |")
     cols = ["passages", "passages_on_one_ayah", "widest_passage", "surah_openings", "ayahs_in_no_passage",
-            "ayahs_in_two_passages", "keys_out_of_order", "keys_not_an_ayah", "ayahs_found_in_text"]
+            "ayahs_in_two_passages", "keys_out_of_order", "keys_not_an_ayah", "ayahs_found_in_text", "printed_openings"]
     lines += ["", "Passages:", "", "| edition | " + " | ".join(c.replace("_", " ") for c in cols) + " |",
               "|---|" + "---:|" * len(cols)]
     for r in results:

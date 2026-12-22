@@ -79,6 +79,43 @@ FACTS = {
             "quranpedia-352": (0.978, 0.968),
         },
     },
+    # Added 2026-12-22; not yet compared with other digital copies.
+    "baghawi-tayba-1417": {
+        "author_died": "516 AH (1122 CE)",
+        "public_domain": "Al-Baghawi died in 516 AH (1122 CE); his text is in the public domain.",
+        "left_out": [
+            "the editors' introduction (vol. 1, pp. 5-32): their study of al-Baghawi's method, his life and the "
+            "manuscripts",
+            "all footnotes: the editors' notes on the manuscripts and the sources of the hadith",
+        ],
+        "ayahs": ("This copy has no marks for the ayahs. Al-Baghawi prints each group of ayahs in full before "
+                  "explaining it, so the app finds where each ayah is printed, in the Quran's order. A surah's "
+                  "opening ayahs that are too short to be found by their words are taken from the bracket that "
+                  "prints them with their numbers."),
+        "other_copies": {},
+    },
+    "qurtubi-misriyya-1384": {
+        "author_died": "671 AH (1273 CE)",
+        "public_domain": "Al-Qurtubi died in 671 AH (1273 CE); his text is in the public domain.",
+        "left_out": [
+            "the editors' introduction to the second printing and their life of al-Qurtubi (6 pages)",
+            "all footnotes: the editors' notes on the manuscripts and the sources",
+        ],
+        "ayahs": "The print heads each passage with its surah and ayahs; the app follows those headings.",
+        "other_copies": {},
+    },
+    "bahr-fikr-1420": {
+        "author_died": "745 AH (1344 CE)",
+        "public_domain": "Abu Hayyan died in 745 AH (1344 CE); his text is in the public domain.",
+        "left_out": [
+            "the publisher's introduction (vol. 1, pp. 3-8)",
+            "all footnotes (the publisher's)",
+        ],
+        "ayahs": ("The print heads each section with its surah and ayahs, often a long group of ayahs that Abu Hayyan "
+                  "explains word by word and then ayah by ayah; the app follows those headings, so a passage can be "
+                  "long."),
+        "other_copies": {},
+    },
 }
 SAME_TYPING = 0.9   # a copy that holds this share of ours both ways is the same typing
 
@@ -125,9 +162,10 @@ def record(ed: dict, source: dict, checks: dict) -> dict:
                       "nearest to it." if checks["ayahs_nearby"] else ""),
         f"Vowel marks: {vowels} ({marks:.2f} marks per letter). They may have been added by Shamela rather "
         "than taken from the print.",
-        f"Compared with {len(others)} other digital copies of this work: {same} share this typing (at least "
-        f"{SAME_TYPING:.0%} of sampled phrases in common both ways, vowel marks and punctuation set aside); the "
-        "others are different typings or editions, so differences there are expected.",
+        (f"Compared with {len(others)} other digital copies of this work: {same} share this typing (at least "
+         f"{SAME_TYPING:.0%} of sampled phrases in common both ways, vowel marks and punctuation set aside); the "
+         "others are different typings or editions, so differences there are expected." if others
+         else "Not yet compared with other digital copies of this work."),
         "Not yet checked against the printed book by a person.",
     ]
     return {
@@ -149,8 +187,8 @@ def record(ed: dict, source: dict, checks: dict) -> dict:
         "ayah_links": {"method": ed["ayahs_by"], "explained": f["ayahs"], "passages": checks["passages"],
                        "ayahs_in_no_passage": checks["ayahs_nearby"], "ayahs_in_two_passages": checks["ayahs_twice"]},
         "vowel_marks": {"per_letter": round(marks, 3), "note": "may have been added by Shamela, not the print"},
-        "other_copies": {"compared": "2026-12-19", "method": "share of 5-word phrases (letters only), 1-in-16 sample",
-                         "copies": others},
+        "other_copies": ({"compared": "2026-12-19", "method": "share of 5-word phrases (letters only), 1-in-16 sample",
+                          "copies": others} if others else {"compared": None, "copies": []}),
         "checked_by_a_person": None,
         "about": about,
     }

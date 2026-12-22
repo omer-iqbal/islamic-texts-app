@@ -17,15 +17,20 @@ sys.path.insert(0, str(PIPELINE))
 import tafsir_download as td  # noqa: E402
 
 FIVE = {"tabari", "kashshaf", "ibnkathir", "razi", "ibnashur"}
+# Imported on 2026-12-22 from their Shamela copy alone (the user's word); not compared with other copies yet.
+LATER = {"baghawi", "qurtubi", "abuhayyan"}
 
 
 class CopyList(unittest.TestCase):
     def test_tracked_list_is_valid(self):
         rows = td.read_copies(td.COPIES_CSV)
-        self.assertEqual({r["work"] for r in rows}, FIVE)
+        self.assertEqual({r["work"] for r in rows}, FIVE | LATER)
         for work in FIVE:
             sources = {r["source"] for r in rows if r["work"] == work}
             self.assertEqual(sources, {"shamela4", "openiti", "quranpedia"}, work)
+        for work in LATER:
+            sources = {r["source"] for r in rows if r["work"] == work}
+            self.assertEqual(sources, {"shamela4"}, work)
 
     def test_openiti_refs_name_their_work(self):
         names = {"tabari": "Tabari.JamicBayan", "kashshaf": "Zamakhshari.Kashshaf", "ibnkathir": "IbnKathir.TafsirQuran",

@@ -27,8 +27,8 @@ def page(pid, part, num, body, foot=""):
     return {"page_id": pid, "part": part, "page_num": num, "body": body, "footnotes": foot}
 
 
-def ed(margins=False, skip=()):
-    return {"id": "x", "skip_parts": list(skip), "margins": margins}
+def ed(margins=False, skip=(), start=None):
+    return {"id": "x", "skip_parts": list(skip), "margins": margins, "start": start}
 
 
 PAGES = [
@@ -51,6 +51,15 @@ class Volumes(unittest.TestCase):
     def test_a_part_that_comes_back_stops(self):
         with self.assertRaises(ValueError):
             t.volumes([page(1, "1", 1, "a"), page(2, "2", 1, "b"), page(3, "1", 2, "c")], [])
+
+    def test_pages_before_the_first_page_kept_are_left_out(self):
+        # An editor's introduction printed in volume 1 before the author's text (al-Baghawi).
+        self.assertEqual([p["page_id"] for p in t.kept_pages(PAGES, [], "1:4")], [3, 4])
+        self.assertEqual([p["page_id"] for p in t.kept_pages(PAGES, [INTRO], None)], [2, 3, 4])
+        self.assertEqual([(p, [x["page_id"] for x in ps]) for p, _, ps in t.volumes(PAGES, [], "1:4")],
+                         [("1", [3]), ("2", [4])])
+        with self.assertRaises(ValueError):
+            t.kept_pages(PAGES, [], "1:99")
 
     def test_kept_text_is_markers_and_bodies_unchanged(self):
         kept, text = t.kept_text(PAGES, [INTRO])
@@ -95,12 +104,12 @@ class Format(unittest.TestCase):
 class Proof(unittest.TestCase):
     def files(self, e, pages):
         """The text before volume 2 is the work's opening (000.md); volume 2 is the passage 1:1 (001.md)."""
-        _, text = t.kept_text(pages, e["skip_parts"])
+        _, text = t.kept_text(pages, e["skip_parts"], e["start"])
         cut = Cut(text.index('<page n="2:5"/>'), 1, 1, 1, "heading")
         return t.edition_files(e, pages, [cut])[0]
 
     def test_passes_on_its_own_files(self):
-        for e in (ed(skip=[INTRO]), ed(margins=True)):
+        for e in (ed(skip=[INTRO]), ed(margins=True), ed(start="1:4")):
             pages = [dict(p, footnotes=Margins.FOOT) for p in PAGES]
             self.assertEqual(t.prove(e, pages, self.files(e, pages)), [])
 
@@ -138,8 +147,16 @@ class Proof(unittest.TestCase):
         files["excluded.csv"] = t.csv_text(t.EXCLUDED_FIELDS, rows)
         self.assertTrue(t.prove(e, pages, files))
 
-    def test_the_editions_list_the_four_works(self):
-        self.assertEqual([e["work"] for e in t.EDITIONS], ["tabari", "ibnkathir", "kashshaf", "razi"])
+    def test_pages_left_out_before_the_first_page_kept_do_not_come_back(self):
+        e = ed(start="1:4")
+        files = self.files(e, PAGES)
+        self.assertNotIn("first", "".join(files.values()))
+        files["000.md"] = files["000.md"].replace('<page n="1:4"/>', '<page n="1:3"/>first\nline<page n="1:4"/>')
+        self.assertTrue(t.prove(e, PAGES, files))
+
+    def test_the_editions_list_the_seven_works(self):
+        self.assertEqual([e["work"] for e in t.EDITIONS],
+                         ["tabari", "ibnkathir", "kashshaf", "razi", "baghawi", "qurtubi", "abuhayyan"])
         self.assertEqual((t.SOURCE_BREAK, t.WRITTEN_BREAK), ("\r", "\n"))  # Shamela's CR is written as LF
 
     def test_a_source_that_already_has_lf_fails(self):
@@ -171,6 +188,22 @@ class Passages(unittest.TestCase):
         got = t.passages(self.TEXT, cuts)
         self.assertEqual([(k, s) for k, s, _ in got], [("intro", 0), ("1:intro", 1), ("1:1-3", 1), ("2:5", 2), ("2:5#2", 2)])
         self.assertEqual("".join(x for _, _, x in got), self.TEXT)
+
+    def test_a_surah_title_on_a_plain_line_when_it_has_no_title_tag(self):
+        # al-Qurtubi: most surahs open with a title tag, a few with a plain line "Sura ...".
+        sura, aya, name = "\u0633\u0648\u0631\u0629", "\u0622\u064a\u0629", "\u0627\u0644\u0628\u0642\u0631\u0629"
+
+        def head(s, a):
+            return f"<span data-type='title' id=toc-1>[{sura} {name} ({s}) : {aya} {a}]</span>"
+        text = f"x\n{head(1, 1)}\nA\n{head(1, 2)}\nB\n{sura} {name}\nC\n{head(2, 1)}\nD\n"
+        keys = {}
+        for by in ("title", "title+line"):
+            cuts, _ = t.passage_cuts("heading", text, [], [], by)
+            keys[by] = [k for k, _, _ in t.passages(text, cuts)]
+        self.assertEqual(keys["title"], ["intro", "1:1", "1:2", "2:1"])
+        self.assertEqual(keys["title+line"], ["intro", "1:1", "1:2", "2:intro", "2:1"])
+        with self.assertRaises(ValueError):
+            t.passage_cuts("heading", text, [], [], "lines")
 
     def test_no_opening_when_the_first_passage_starts_the_text(self):
         got = t.passages("A\nB\n", [Cut(0, 1, 1, 1, "anchor"), Cut(2, 1, 2, 2, "anchor")])

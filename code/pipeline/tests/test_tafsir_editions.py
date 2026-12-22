@@ -59,6 +59,15 @@ class Record(unittest.TestCase):
                              SOURCE, CHECKS)
         self.assertNotIn("quranpedia-346", {o["copy"] for o in kashshaf["other_copies"]["copies"] if o["same_typing"]})
 
+    def test_an_edition_not_yet_compared_with_other_copies_says_so(self):
+        qurtubi = dict(next(e for e in t.EDITIONS if e["work"] == "qurtubi"), author_name="al-Qurtubi")
+        r = te.record(qurtubi, SOURCE, CHECKS)
+        about = " ".join(r["about"])
+        self.assertIn("Not yet compared with other digital copies of this work.", about)
+        self.assertNotIn("Compared with 0", about)
+        self.assertEqual(r["other_copies"], {"compared": None, "copies": []})
+        self.assertIn("Left out: the editors' introduction", about)
+
     def test_labels(self):
         self.assertIn("OpenITI", te.copy_label("openiti-JK000164"))
         self.assertIn("altafsir.com", te.copy_label("openiti-Tafsir01001"))

@@ -5,7 +5,8 @@ A copy marks its ayahs in one of three ways, and each is read as the copy gives 
              number 1..6236, which is ours in order (tafsir-sources.md). Anchors with nothing but
              tags and spaces between them start one passage on several ayahs.
     heading  the copy's own heading "[Sura NAME (n) : ayah a]" or "... : ayahs a to b" (the
-             Kashshaf, al-Razi), in its title tags.
+             Kashshaf, al-Razi, al-Qurtubi, Abu Hayyan), in its title tags; in al-Qurtubi and Abu
+             Hayyan read with vowel marks set aside, as a few of their headings are voweled.
     text     no marks (Salama's Ibn Kathir): the copy prints each group of ayahs in full before
              commenting on it, so each ayah is found by its own words, in the Quran's order, after
              the one before; a run of ayahs printed one after another starts one passage. A
@@ -14,7 +15,10 @@ A copy marks its ayahs in one of three ways, and each is read as the copy gives 
              looked for by its words).
 A surah's title (a title tag that opens with "sura" or "tafsir sura") between the last passage of
 one surah and the first of the next starts a passage of its own, keyed S:intro by t01
-(the cut's first ayah is 0).
+(the cut's first ayah is 0). A copy whose surah titles are plain lines (al-Baghawi) has them found
+as lines that open with "sura" (sura_line_cuts). A copy that prints each group of ayahs in a bracket
+with their numbers (al-Baghawi) also has a surah's opening ayahs cut where they are printed when they
+are too short to be found by their words (printed_openings).
 
 Every cut is at the start of a line. Nothing here changes text: the cuts are offsets.
 """
@@ -114,10 +118,15 @@ def anchor_cuts(text: str, ayahs: list[tuple[int, int]]) -> list[Cut]:
     return out
 
 
-def heading_cuts(text: str) -> list[Cut]:
+# Vowel marks, dagger alif and tatweel: some copies vowel a few of their headings (al-Qurtubi's "ayatan").
+MARKS = re.compile("[\u064b-\u0652\u0670\u0640]")
+
+
+def heading_cuts(text: str, marks_aside: bool = False) -> list[Cut]:
+    """Cuts at the copy's ayah headings. marks_aside: read a heading with its vowel marks set aside."""
     out = []
     for m in TITLE.finditer(text):
-        h = HEAD.search(m[1])
+        h = HEAD.search(MARKS.sub("", m[1]) if marks_aside else m[1])
         if h:
             s, a = number(h[1]), number(h[2])
             b = number(h[3]) if h[3] else a
@@ -291,6 +300,68 @@ def _missing_words(ayah_words, ayahs, last, a, s) -> int:
         return 0
     idx = {(x, y): i for i, (x, y) in enumerate(ayahs)}
     return sum(len(ayah_words[idx[(s, b)]]) + 1 for b in range(last + 1, a) if (s, b) in idx)
+
+
+# A line ends at a line break or where a page starts (its marker).
+LINE_BREAK = re.compile(r'\n|<page n="[^"<>]*"/>')
+# A line's first word, after any tags and spaces.
+FIRST_WORD = re.compile(r"(?:<[^<>]*>|[ \t\u00a0])*([^\s<>()\[\]\ufd3f\ufd3e]+)")
+# A line that opens with a Quran bracket, after any tags and spaces.
+OPENS_BRACKET = re.compile(r"(?:<[^<>]*>|[ \t\u00a0])*\ufd3f")
+
+
+def sura_line_cuts(text: str, cuts: list[Cut]) -> list[Cut]:
+    """For a copy whose surah titles are plain lines (al-Baghawi): a cut at the last line that opens
+    with "sura" between the last passage of one surah and the first of the next (or the start of the
+    text). A page's first line is a line."""
+    out = []
+    prev_off, prev_surah = 0, 0
+    for c in cuts:
+        if c.surah != prev_surah:
+            found = None
+            for m in LINE_BREAK.finditer(text, prev_off, c.offset):
+                w = FIRST_WORD.match(text, m.end())
+                if w and w.start(1) < c.offset and key(w[1]) in SURA_OPENERS:
+                    found = line_start(text, w.start(1), 0)
+            if found is not None and (prev_off < found or prev_surah == 0) and found < c.offset:
+                out.append(Cut(found, c.surah, 0, 0, "sura"))
+            prev_surah = c.surah
+        prev_off = c.offset
+    return out
+
+
+def printed_openings(text: str, cuts: list[Cut], first_ayah: dict[int, list[str]]) -> list[Cut]:
+    """For a copy that prints each group of ayahs in a bracket with their numbers (al-Baghawi): a surah
+    whose first passage starts after its ayah 1, because its opening ayahs are too short to be found
+    by their words (al-Rahman's "al-Rahman (1) 'allama al-Qur'an (2) ..."), gets a passage where they
+    are printed. That is the last line between the surah's previous passage and its first one that
+    opens with a bracket whose numbers are 1, 2, ... k (k below the first passage's ayah) and whose
+    words before "(1)" are ayah 1's. first_ayah: each surah's ayah 1, as word keys."""
+    out = []
+    prev_off, prev_surah = 0, 0
+    for c in cuts:
+        if c.surah != prev_surah and c.first > 1 and c.surah in first_ayah:
+            best = None
+            for m in LINE_BREAK.finditer(text, prev_off, c.offset):
+                o = OPENS_BRACKET.match(text, m.end())
+                if not o or o.end() > c.offset:
+                    continue
+                close = text.find("\ufd3e", o.end(), c.offset)
+                if close < 0:
+                    continue
+                inner = text[o.end():close]
+                nums = [number(x[1]) for x in PRINTED_NUMBER.finditer(inner)]
+                if not nums or nums != list(range(1, len(nums) + 1)) or len(nums) >= c.first:
+                    continue
+                head = [k for k in (key(w) for w in WORD.findall(inner[:PRINTED_NUMBER.search(inner).start()])) if k]
+                if head == first_ayah[c.surah]:
+                    best = (line_start(text, o.end() - 1, 0), len(nums))
+            if best is not None and (prev_off < best[0] or prev_surah == 0):
+                out.append(Cut(best[0], c.surah, 1, best[1], "printed"))
+        if c.surah != prev_surah:
+            prev_surah = c.surah
+        prev_off = c.offset
+    return out
 
 
 def sura_cuts(text: str, cuts: list[Cut]) -> list[Cut]:

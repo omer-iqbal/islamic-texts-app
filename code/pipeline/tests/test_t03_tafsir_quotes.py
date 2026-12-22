@@ -112,6 +112,18 @@ class Marked(unittest.TestCase):
         self.assertEqual(t3.find_quotes(text, (1, 2, 3), ("ornate",), q), [])
         self.assertEqual(t3.find_quotes(text, (2, 1, 2), ("ornate",), q)[0]["ayah"], 1)
 
+    def test_a_round_bracket_holding_a_surahs_name_names_the_surah(self):
+        # "(Al 'Imran)" is a reference to the surah, though its words are in 3:33 alone.
+        rows = [(s, a, w, ar(word)) for (s, a), ws in AYAT.items() for w, word in enumerate(ws.split(), 1)]
+        q = t3.Quran.of(rows, [(1, ar("Alfjr")), (2, ar("nwr Zlm"))])
+        counts = t3.Counter()
+        text = f"{FILLER} ({vowel(ar('nwr Zlm'))}) {FILLER}"
+        self.assertEqual(t3.find_quotes(text, (1, 1, 1), ("paren",), q, counts), [])
+        self.assertEqual(counts["paren: a surah's name"], 1)
+        self.assertEqual(t3.find_quotes(text, (2, 4, 4), ("paren",), q)[0]["how"], "range")
+        ornate = f"{OPEN}{ar('nwr Zlm')}{CLOSE}"   # the Quran's own brackets: still the only place
+        self.assertEqual(t3.find_quotes(ornate, (1, 1, 1), ("ornate",), q)[0]["how"], "unique")
+
     def test_the_longest_opening_run_when_the_rest_is_not_quran(self):
         q = quran()
         counts = t3.Counter()

@@ -90,6 +90,15 @@ WORDS = [ar(x).split() for x in ("Hmd llh rb AlEAlmyn", "AlrHmn AlrHym mlk ywm",
                                  "kn fykwn wqDY Alhm")]
 
 
+class VowelledHeadings(unittest.TestCase):
+    def test_a_vowelled_heading_is_read_only_with_its_marks_set_aside(self):
+        # al-Qurtubi: "[Sura al-Nisa' (4): ayatan 1]" with fatha and tanwin on "ayatan"
+        head = "[" + ar("swrp AlnsA'") + " (" + digits(4) + "): " + ar("|y") + "\u064e" + ar("p") + "\u064b " + digits(1) + "]"
+        text = "a\n" + title(head) + "\nb"
+        self.assertEqual(tp.heading_cuts(text), [])
+        self.assertEqual([(c.surah, c.first, c.last) for c in tp.heading_cuts(text, marks_aside=True)], [(4, 1, 1)])
+
+
 class TextFinding(unittest.TestCase):
     def test_printed_ayahs_beat_an_earlier_quote(self):
         a1, a2, a3, a4 = (" ".join(w) for w in WORDS)
@@ -147,6 +156,59 @@ class SuraCuts(unittest.TestCase):
         sura = tp.sura_cuts(text, cuts)
         self.assertEqual([(c.surah, c.first) for c in sura], [(1, 0), (2, 0)])
         self.assertEqual(sura[1].offset, text.index(title(ar("swrp Albqrp"))))
+
+
+class SuraLines(unittest.TestCase):
+    """Al-Baghawi: surah titles are plain lines, often at the top of a page."""
+
+    def test_a_line_or_a_pages_first_line_that_opens_with_sura(self):
+        text = (f'<page n="1:1"/>' + ar("mqdmp") + "\n" + ar("swrp AlfAtHp") + " x\nh1\n" + ar("swrp fy") + " y\n"
+                + f'end<page n="1:2"/><span>' + ar("swrp") + "</span> " + ar("Albqrp") + "\nh2\n")
+        cuts = [tp.Cut(text.index("h1"), 1, 1, 7, "text"), tp.Cut(text.index("h2"), 2, 1, 5, "text")]
+        sura = tp.sura_line_cuts(text, cuts)
+        self.assertEqual([(c.surah, c.first) for c in sura], [(1, 0), (2, 0)])
+        self.assertEqual(sura[0].offset, text.index(ar("swrp AlfAtHp")))
+        # the last such line before the surah's first passage: the page's first line, with its marker
+        self.assertEqual(sura[1].offset, text.index('<page n="1:2"/>'))
+
+    def test_no_sura_line_no_cut(self):
+        text = "a\nh1\n" + ar("qAl") + " " + ar("swrp") + "\nh2\n"
+        cuts = [tp.Cut(text.index("h1"), 1, 1, 7, "text"), tp.Cut(text.index("h2"), 2, 1, 5, "text")]
+        self.assertEqual(tp.sura_line_cuts(text, cuts), [])
+
+
+class PrintedOpenings(unittest.TestCase):
+    """Al-Baghawi prints al-Rahman's "al-Rahman (1) 'allama al-Qur'an (2)": too short to be found by
+    their words, so the surah's first passage would start at ayah 3 and its opening would fall in the
+    surah before."""
+
+    FIRST = {2: [tp.key(ar("AlrHmn"))]}
+
+    def text(self, opening: str) -> str:
+        return (f"{OPEN}x (7){CLOSE}\nh1\n{FILLER}\n{OPEN}{opening}{CLOSE}\n{FILLER}\n"
+                f'{OPEN}{ar("Alr")}{CLOSE} {FILLER}\nh2 {OPEN}y (3){CLOSE}\n')
+
+    def cuts(self, text):
+        return [tp.Cut(text.index("h1"), 1, 7, 7, "text"), tp.Cut(text.index("h2"), 2, 3, 3, "text")]
+
+    def test_the_bracket_that_prints_the_surahs_first_ayahs_with_their_numbers(self):
+        text = self.text(f'{ar("AlrHmn")} ({digits(1)}) {ar("Elm Alqr|n")} ({digits(2)})')
+        got = tp.printed_openings(text, self.cuts(text), self.FIRST)
+        self.assertEqual([(c.surah, c.first, c.last) for c in got], [(2, 1, 2)])
+        self.assertEqual(got[0].offset, text.index(OPEN + ar("AlrHmn")))
+
+    def test_not_when_the_words_or_the_numbers_are_not_the_opening(self):
+        for opening in (f'{ar("Elm")} ({digits(1)}) {ar("Alqr|n")} ({digits(2)})',   # not ayah 1's words
+                        f'{ar("AlrHmn")} ({digits(1)}) {ar("Elm")} ({digits(3)})',   # numbers broken
+                        f'{ar("AlrHmn")} ({digits(1)}) x (2) y (3)',                  # reaches the first passage
+                        ar("AlrHmn")):                                                 # no numbers: a quote
+            text = self.text(opening)
+            self.assertEqual(tp.printed_openings(text, self.cuts(text), self.FIRST), [], opening)
+
+    def test_not_for_a_surah_whose_first_passage_has_ayah_1(self):
+        text = self.text(f'{ar("AlrHmn")} ({digits(1)})')
+        cuts = [tp.Cut(text.index("h1"), 1, 7, 7, "text"), tp.Cut(text.index("h2"), 2, 1, 3, "text")]
+        self.assertEqual(tp.printed_openings(text, cuts, self.FIRST), [])
 
 
 if __name__ == "__main__":
