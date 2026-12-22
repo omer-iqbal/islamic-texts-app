@@ -118,13 +118,52 @@ other twelve. Step 1 is mostly searching and asking the user; step 2 is the real
 OCR alignment. **The model at high effort is enough.** No step needs extra or max effort: the hard
 part is checking scans one print at a time, which more effort does not speed up.
 
+## Step 1 results: the search (2026-12-22)
+
+`python code/pipeline/scan_find.py` searched archive.org for all 13 prints by their Arabic titles,
+scored each item by the publisher, editor and year words in its record, and read the files of the
+best twelve per print. Report: `output/reports/scan-candidates.md` (identifiers, links, counts).
+
+| Print | Items | Name the publisher | Notable candidates |
+|---|---:|---:|---|
+| Bukhari | 342 | 33 | `sa71mir_gmail_P03` (11 PDFs), `hadith-bukhari-pdf` (11 PDFs) |
+| Muslim | 242 | 11 | `20210123_202101`, `saheeh_moslem_Abdulbaqy` (3 PDFs each) |
+| Abu Dawud | 216 | 2 | `04-8461-2` (6 PDFs), `20260122_20260122_2040` (4 PDFs) |
+| Tirmidhi | 312 | 6 | `SunanTirmithiHalabi`, `...ii`, `...iii` |
+| Nasa'i and glosses | 225 | 0 | `SunanNissa3AbuGuda` (11 PDFs, no OCR) |
+| Ibn Majah | 161 | 2 | `SunanIbnMajaHalabi` (3 PDFs) |
+| Malik | 381 | 3 | `16241406`, `elshandawily9495` |
+| *Fath al-Bari* | 244 | 9 | none clearly al-Salafiyya |
+| *al-Minhaj* | 189 | 4 | `1392_20210120`, `01_20220913_20220913` (18 PDFs) |
+| Ibn Raslan | 104 | 17 | `rain_bow2020_yahoo_13` (20 PDFs, no OCR), and one item per volume |
+| *Kifayat al-Hajah* | 24 | 0 | `SunanIbnMajahSindi` (7 PDFs) |
+| al-Zurqani | 19 | 0 | `1_20230831_20230831_0947` (5 PDFs) |
+| *Tuhfat al-Ahwadhi* | 24 | 1 | `Tuhfatul-Ahwadhi_Bi_Sharh_Jami-At-Tirmidhi` (57 PDFs) |
+
+What the search taught:
+
+- **Catalogue records rarely name the printing,** so they only narrow the field.
+- **archive.org's page-number data is empty for these Arabic scans** (confidence 0, no number read):
+  it cannot be used.
+- **archive.org's Arabic OCR can find our pages.** Test on the Muslim candidate
+  `20210123_202101` (its main PDF has 2,324 scan pages; our print numbers its pages 11 to 2,323
+  through all four volumes): for 300 of our hadith, the scan page sharing the most rare words with
+  the hadith's text was found; in every stretch of 200 pages the most common gap is scan page =
+  printed page - 2. Single hadith scatter by a page or two (a hadith runs on to the next page;
+  chains repeat), so the gap is taken as the most common one over a stretch, never from one hadith.
+  So that item is our printing, with one constant gap.
+- **Some good candidates have no OCR** (the Nasa'i Abu Ghudda set, the Ibn Raslan set). For those
+  the gap comes from page numbers the user reads off the scan (two or three per volume).
+
 ## The user's answers (2026-12-22)
 
 - **Question 2:** open the scan in the browser.
 - **Question 3:** a reprint may be used when every checked page matches, labelled "reprint".
 - **Question 4:** any order; first search all thirteen prints for candidates, then choose the best
   way forward.
-- **Question 1:** explained again; open.
+- **Question 1:** (a), a folder of their own: `data/text/scans/hadith/<collection>/scans.csv` for
+  the seven hadith prints. No hadith file is touched; the Nasa'i print's file serves the two
+  glosses too. The commentaries' files go beside their text.
 
 ## Questions for the user
 
