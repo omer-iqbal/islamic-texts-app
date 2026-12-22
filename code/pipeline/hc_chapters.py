@@ -10,6 +10,9 @@ next record: a kitab (one of our books) or a bab (one of our chapters), sometime
 The copy gives no number of ours, so each heading is matched, in the book's order:
 
 1. Books: the headings whose title starts with the word kitab, aligned in order with our books.
+   A book of ours left without one (some are titled "bab ..." or "abwab ...") takes the first other
+   heading between the headings of the books around it whose title words are all the book's and
+   whose hadith after it are in that book.
 2. Chapters: within each matched book, its other headings aligned in order with that book's
    chapters. Headings before the first matched kitab go with the first book.
 
@@ -55,7 +58,7 @@ from hc_db import edition_files  # noqa: E402
 from hc_import import edition_dir, read_records, rel  # noqa: E402
 from hc_place import same_word, tokens_of  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.3"
 FIELDS = ["place", "record", "collection", "book_no", "chapter_no", "title_dice", "hadith"]
 TITLE_AGREES = 0.5
 TITLE_OPEN = re.compile(r"<span data-type=['\"]title['\"][^>]*>")
@@ -158,6 +161,22 @@ def match(heads: list[dict], books: list[tuple[int, frozenset[str]]],
         rows.append({"place": h["place"], "book_no": b, "chapter_no": None, "title_dice": d,
                      "hadith": evidence(d, h["book_after"], b)[1]})
         book_of[h["place"]] = b
+    # A book of ours with no kitab heading may be titled otherwise ("bab ...", "abwab ...", as
+    # Abu Dawud's books 7, 24 and 30). It takes the first other heading between the headings of the
+    # books around it whose title words are the book's and whose hadith after it are in that book.
+    pos = {h["place"]: k for k, h in enumerate(heads)}
+    index = {b: j for j, (b, _t) in enumerate(books)}
+    for j, (b, t) in enumerate(books):
+        if b in book_of.values() or not t:
+            continue
+        placed = [(pos[p], index[bb]) for p, bb in book_of.items()]
+        lo = max((k for k, jj in placed if jj < j), default=-1)
+        hi = min((k for k, jj in placed if jj > j), default=len(heads))
+        h = next((h for h in heads[lo + 1:hi] if h["kind"] != "kitab" and h["title"] and dice(h["title"], t) == 1.0
+                  and h["book_after"] == b), None)
+        if h:
+            rows.append({"place": h["place"], "book_no": b, "chapter_no": None, "title_dice": 1.0, "hadith": "agree"})
+            book_of[h["place"]] = b
     segments: dict[int, list[dict]] = {}
     current = books[0][0] if books else None
     for h in heads:

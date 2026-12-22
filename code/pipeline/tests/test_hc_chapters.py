@@ -111,6 +111,24 @@ class Match(unittest.TestCase):
         ])
         self.assertEqual(rows[3]["title_dice"], 0.0)
 
+    def test_a_book_not_titled_kitab_takes_a_heading_with_its_title_and_its_hadith(self):
+        # Ibn Raslan (2026-12-22): Abu Dawud's books 7, 24 and 30 are titled "bab ..." or "abwab ..."
+        def h(place, kind, title, book_after, chapter_after=None):
+            return {"place": place, "kind": kind, "title": title, "book_after": book_after,
+                    "chapter_after": chapter_after}
+        books = [(1, T(1)), (2, T(5, 6)), (3, T(9))]
+        chapters = {1: [(10, T(2))], 2: [(20, T(7))], 3: [(30, T(10))]}
+        heads = [h("head:1:1", "kitab", T(1), 1), h("head:1:2", "bab", T(2), 1, 10),
+                 h("head:1:3", "other", T(5, 6), 1),            # the title, but book 1's hadith follow
+                 h("head:1:4", "other", T(5, 6), 2),            # the title and book 2's hadith: book 2
+                 h("head:1:5", "bab", T(7), 2, 20), h("head:1:6", "kitab", T(9), 3),
+                 h("head:1:7", "other", T(5, 6), 2),            # after book 3's heading: not book 2
+                 h("head:1:8", "bab", T(10), 3, 30)]
+        rows = hc.match(heads, books, chapters)
+        self.assertEqual([(r["place"], r["book_no"], r["chapter_no"]) for r in rows], [
+            ("head:1:1", 1, None), ("head:1:2", 1, 10), ("head:1:4", 2, None), ("head:1:5", 2, 20),
+            ("head:1:6", 3, None), ("head:1:8", 3, 30)])
+
 
 if __name__ == "__main__":
     unittest.main()

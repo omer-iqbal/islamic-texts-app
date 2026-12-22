@@ -572,4 +572,35 @@ as it is.
 editor records in all three editions).
 
 **Open:** checking Abu Dawud's Commentary section on the phone; the user verifies the links and
-the 6 conflicts; books 7, 24 and 30 (above).
+the 6 conflicts. (Books 7, 24 and 30: linked the same day, below.)
+
+### 2026-12-22: books not titled kitab (hc_chapters v0.3)
+
+**The user's yes** (2026-12-22): "Yes, link books 7, 24 and 30".
+
+**Why they were missed:** in our data, Abu Dawud's books 7, 24 and 30 are not titled "kitab": they
+are "bab tafri' abwab al-sujud wa-kam sajda fi al-Qur'an", "abwab al-ijara" and "bab fi al-kahin"
+(Buckwalter checked). The copy's headings have the same titles (7:6, 14:257, 15:655), but step 1
+matched only headings starting with kitab.
+
+**Change (`hc_chapters.py` v0.3, tested):** after the kitab headings are aligned, a book of ours
+still without a heading takes the first other heading that meets all three conditions:
+- it lies between the headings of the books around it;
+- its title words are all the book's (Dice 1.0);
+- the hadith after it are in that book.
+
+The chapters inside the book are then aligned as usual.
+
+**Ran:** `hc_chapters.py` on all three editions (Ibn Raslan with `--replace`, on the user's yes),
+`hc_db.py`, `app_bundle.py`.
+
+- **The Fath and al-Minhaj:** unchanged. Al-Minhaj's six books without a heading have no heading
+  that meets the three conditions.
+- **Ibn Raslan:** books 43 of 43 (was 40); chapters 1,857 of 1,920 (was 1,792; 63 without a
+  heading, 21 of them with hadith); 1,900 headings linked (was 1,832).
+  - One earlier row changed: `head:14:257` was linked to our chapter 1299 ("abwab al-ijara", at the
+    end of book 23, no hadith), and is now book 24, whose title it is. Chapter 1299 is an empty
+    copy of book 24's title in our data.
+  - Our chapters 481 and 1502 have their book's title (books 7 and 30) and no heading of their
+    own: the book's heading stands for them.
+- **App bundle:** `commentary.sqlite` 118.0 to 118.1 MB (6,728 heading links).
