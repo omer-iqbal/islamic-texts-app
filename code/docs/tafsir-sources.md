@@ -213,21 +213,33 @@ The pages left out at the start are new in `t01` 0.7: an edition's `start` ("V:P
   38:45-48.
 - **al-Baghawi, refrains:** all 10 sit next to an ayah whose words repeat a few ayahs away:
   surah 55's refrain (55:22, 35, 37, 58, 60, 62), 77:27 and 77:33, 54:38, and 18:91 (18:89 = 18:92).
-  `find_ayahs` gives a repeated ayah the copy printed for its twin, so a cut lands on the wrong side.
-  **Proposed, waiting for the user's yes:** an ayah with the same words as another within 10 ayahs
-  (64 ayahs, in surahs 2, 18, 26, 37, 54, 55, 77, 84, 109) does not anchor the chain of printings; it
-  is placed afterwards between its neighbours. Dry run: al-Baghawi 2,375 to 2,366 passages, `nearby`
-  51 to 41; 8 of the 10 fixed (surah 55 regrouped as the print groups it, 18:91-94, 77:26-32; also
-  109:4-6); 54:38 and 77:33 stay. Ibn Kathir unchanged. (With any repeat, however far, 37:124-128 and 56:11-16 also changed:
-  hence the 10.)
+  `find_ayahs` gave a repeated ayah the copy printed for its twin, so a cut landed on the wrong side.
+  **Applied 2026-12-23 (the user's yes; `tafsir_places.find_ayahs`, t01 0.9):** an ayah with the
+  same words as another of its surah within 10 ayahs (64 ayahs, in surahs 2, 18, 26, 37, 54, 55, 77,
+  84, 109; `repeated_nearby`) does not anchor the chain of printings; it is placed afterwards between
+  its neighbours. 8 of the 10 are fixed: surah 55 regrouped as the print groups it, 18:91-94,
+  77:26-32 (and 109:4-6); 54:38 and 77:33 stay. With any repeat, however far, 37:124-128 and
+  56:11-16 also changed in a dry run, though they were right: hence the 10.
 - **Spelling differences** between a copy's spelling and the mushaf's: "al-layl" with three lams,
   "haythuma" and "ba'dama" written as one word, an open ta written as ta marbuta, "ha huna" as two
-  words. The finder misses an ayah printed so, though most fall inside a run of found ayahs (of the
-  ayahs not found, a match scoring 0.9 or more: Ibn Kathir 19 of 27, al-Baghawi 25 of 42). **Proposed, waiting for the user's yes:** an ayah
-  still not found may match at a printed spot with exactly these differences allowed. Dry run: Ibn
-  Kathir 2:144 and 2:148 get passages of their own (`nearby` 10 to 8); al-Baghawi 2:144, 2:150, 2:181
-  and 4:91 (with both rules, 2,370 passages and 37 `nearby`). Different readings (37:130 "Al Yasin")
-  are not matched.
+  words. The finder missed an ayah printed so, though most fall inside a run of found ayahs (of the
+  ayahs not found, a match scoring 0.9 or more: Ibn Kathir 19 of 27, al-Baghawi 25 of 42).
+  **Applied 2026-12-23 (the user's yes, t01 0.9):** an ayah still not found takes a printed spot
+  between its neighbours where its words are, with exactly these differences set aside
+  (`tafsir_places.loose`: words joined, a word's last ta read as ha, three lams as two). Different
+  readings (37:130 "Al Yasin") are not matched.
+- **The result of both** (the text unchanged: t01's proof passed):
+
+| Edition | Passages | Ayahs found in the text | Ayahs on the nearest passage | Keys changed |
+| --- | ---: | ---: | ---: | --- |
+| `ibnkathir-tayba-1420` | 2,186 to 2,188 | 6,002 to 6,022 | 10 to 7 | new 2:144, 2:148; 37:133-137 to 37:133-138 |
+| `baghawi-tayba-1417` | 2,266 to 2,261 | 5,987 to 6,016 | 51 to 36 | surah 55, 18:91-94, 44:38-43, 77:26-32, 109:4-6; new 2:144, 2:150, 2:181, 4:91 |
+
+  Opening not in its passage after: Ibn Kathir 2:125 and 38:49, al-Baghawi 54:38 and 77:33.
+  Quotations (t03, placed per passage): al-Baghawi 23,547 to 23,558; Ibn Kathir 27,847, 17 moved with
+  their passages. The first dry run, shown to the user before the yes, tested only words written as
+  one or two: its letter rules compared Latin letters with Arabic keys. The full rule adds 37:138
+  ("wa bi-l-layl") and 44:43 ("shajarat") to a range.
 
 **The surah page** (app, 2026-12-23, `surah_intro.dart`): a tap on a surah's name opens it, from the
 page view's title and the band where a surah starts, and from the ruku view's title and the name over
