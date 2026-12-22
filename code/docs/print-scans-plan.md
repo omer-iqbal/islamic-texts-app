@@ -155,6 +155,41 @@ What the search taught:
 - **Some good candidates have no OCR** (the Nasa'i Abu Ghudda set, the Ibn Raslan set). For those
   the gap comes from page numbers the user reads off the scan (two or three per volume).
 
+## OCR test results: which scans are our printing (2026-12-23)
+
+`python code/pipeline/scan_align.py` (reports `output/reports/scan-align.md` and
+`scan-align-deeper.md`) tested the best candidates with archive.org OCR text: 6 per print, then
+up to 20 for the prints not yet found. Each sample of our text (a whole commentary page; for a
+hadith print, the text surely on a page) goes to the scan page sharing the most rare words;
+neighbouring pages are pooled to read the gap (scan page, counted from 0, minus printed page).
+Our printing keeps one gap through a volume; another printing drifts every few pages.
+
+| Print | Our printing | Gap (scan page minus printed page) |
+|---|---|---|
+| *Fath al-Bari* | `08-2029_202601`, one PDF per volume | -1 in all 13 volumes |
+| Ibn Raslan | `sirsad20`, one PDF per volume | -1 in all 19 volumes |
+| *al-Minhaj* | `01_20220913_20220913`, one PDF per part | -1 in all 18 parts; part 15 -3 from p. 178 |
+| Abu Dawud | `04-8461-2`, one PDF per volume | -1 in all 4 volumes |
+| Muslim | `20210123_202101`, one PDF (also `elshandawily9522`, `saheeh_moslem_Abdulbaqy`, `alfirdwsiy2018_gmail_2778`) | -2 throughout |
+| Bukhari | `20201128_20201128_1851`, one PDF for 9 volumes | a gap per volume; vols 3-6 and 9 shift by one page within |
+| Malik | `16241406`, one PDF (and four more items) | +31 (vol. 1), +30 (vol. 2) |
+| Ibn Majah | `SunanIbnMajaHalabi`, one PDF per volume | vol. 1: 0 (+1 to p. 38); vol. 2: -721, -720 from p. 1231 |
+| Tirmidhi | `SunanTirmithiHalabi`, one PDF | vols 2, 4, 5 clear; vol. 1 one gap but weakly; vol. 3 wavers |
+| *Tuhfat al-Ahwadhi* | `Tuhfatul-Ahwadhi_Bi_Sharh_Jami-At-Tirmidhi` | -1 in vols 2, 4, 6, 7, 9, 10; vols 1, 3, 5, 8 not found |
+| Nasa'i and both glosses | none of 26 tested | all hold the text but drift: other printings |
+| al-Zurqani | none of 20 tested | other printings |
+| *Kifayat al-Hajah* | the one item with OCR drifts | other printing |
+
+- **Gap -1** means the PDF's own page n is printed page n: those scans were made to match the
+  print page for page.
+- **One-page wobbles in the hadith prints** fall on the same pages in every scan of a print
+  (Muslim: three scans with different gaps), so they come from our side: where our hadith data
+  says a hadith starts, or a hadith that starts at a page's foot. A real missing or added scan
+  page keeps the new gap from there on.
+- **Still open:** Nasa'i (the Abu Ghudda set `SunanNissa3AbuGuda` has no OCR, so only the user
+  can check it by eye), al-Zurqani, *Kifayat al-Hajah*, four volumes of *Tuhfat al-Ahwadhi*,
+  Tirmidhi vol. 3.
+
 ## The user's answers (2026-12-22)
 
 - **Question 2:** open the scan in the browser.
