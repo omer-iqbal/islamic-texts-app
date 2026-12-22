@@ -355,6 +355,13 @@ Of the 5,009, these steps handle 2,164; 2,845 stay unanalysed. h02 v1.7 runs the
 seven collections they take 4,198 of 10,039 (see `hadith-sources.md`). The next rules by size would be
 duals in the Lane lookup (about 400) and names with no introducer (*hawaAzin*, *EukolK*).
 
+**Narrator names (omer-Iqbal, 2026-12-23).** A narrator's name gets no dictionary link (Lane, Salmone or
+Lisan), in the isnad or in the matn. Narrators will link to the rijal books later. Since h02 1.12, the names
+h01 marks get no analysis. Names that the analysers read as common nouns still get links, mostly in the
+matn: *mugiyrap* opens Lane's *>agaAra >aholahu*, and *zaA}idap* opens *zaAda* (laying in provisions).
+Spelling alone cannot find them, because names are also words (*>anas*, *Eumar*). A rule needs the context,
+and a measure first.
+
 ## 3. Step by step
 
 1. **Record the sources.** Each new text, translation, analyser and analyser database goes into
