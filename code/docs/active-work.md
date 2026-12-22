@@ -10,3 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
+| 2026-12-22 | Arabic backup font (Noto Naskh), then word lookup in commentaries + Lisan word-finder | `code/app/fonts/NotoNaskhArabic*`, `code/app/test/font_fallback_test.dart`; briefly `settings.dart` (themeFor), `pubspec.yaml` (fonts); phone |
