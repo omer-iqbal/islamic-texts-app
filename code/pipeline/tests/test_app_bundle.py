@@ -215,6 +215,10 @@ class Bundle(unittest.TestCase):
             self.assertEqual(colls, {"bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah", "malik"})
             self.assertEqual(hadith.execute("SELECT count(*) FROM hadith h LEFT JOIN hadith_text t "
                                             "ON t.hadith_key = h.key WHERE t.hadith_key IS NULL").fetchone(), (0,))
+            # the word-form index (word_forms.py): all three kinds, looked up by its key
+            kinds = {r[0] for r in hadith.execute("SELECT DISTINCT kind FROM word_form")}
+            self.assertEqual(kinds, {"v", "b", "s"})
+            self.assertIndexed(hadith, "SELECT analyses FROM word_form WHERE kind = 'b' AND form = 'x'")
         finally:
             hadith.close()
 

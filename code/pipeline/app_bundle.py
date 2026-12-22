@@ -22,7 +22,9 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
                        phone copy the other databases again
     hadith.sqlite      the hadith collections (h01) with their word analysis (h02),
                        another file copied in the background; the Lane links of
-                       hadith words (h02) go into lane.sqlite
+                       hadith words (h02) go into lane.sqlite; with word_form, every
+                       analysed word by its spelling, for looking up a word tapped
+                       in a text without an analysis (word_forms.py)
     fonts/v1/pN.ttf    the 604 V1 page fonts, unpacked from the QUL zip
     fonts/hafs.ttf     KFGQPC Uthmanic Hafs (Unicode text outside the page view)
     fonts/surah_name.ttf, surah_header.ttf
@@ -64,9 +66,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import word_forms  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "2.4"
+VERSION = "2.5"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
@@ -383,6 +386,7 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
             if lane:
                 counts.update(build_db(db, out / "lane.sqlite", LANE_TABLES))
             counts.update(pack_hadith(db, out / "hadith.sqlite", out / "lane.sqlite" if lane else None))
+            counts.update(word_forms.build(out / "hadith.sqlite"))
             for name, group in OPTIONAL_DBS.items():
                 if set(group) <= present:
                     counts.update(build_db(db, out / name, group))
