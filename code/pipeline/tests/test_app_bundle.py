@@ -386,6 +386,30 @@ class Bundle(unittest.TestCase):
         finally:
             hc.close()
 
+    def test_print_scan_shipped_when_present(self):
+        """scan_db.py's print_scan goes into content.sqlite when the database has it, looked up by its key."""
+        make_raw(self.raw, ALL_PAGES)
+        db = Path(self.case.name) / "content.sqlite"
+        shutil.copyfile(self.db, db)
+        con = sqlite3.connect(db)
+        try:
+            con.executescript(common.load_script("scan_db.py").SCHEMA)
+            con.executemany("INSERT INTO print_scan VALUES (?, 'hadith', ?, 1, 400, 'item', '', 30, 1, 400, 400, "
+                            "390, 'ocr', 'omer-Iqbal', '2026-12-23')", [(p, v) for p in ("malik", "abudawud")
+                                                                       for v in range(1, 5)])
+            con.commit()
+        finally:
+            con.close()
+        code, out = run(self.raw, db, self.assets)
+        self.assertEqual(code, 0, out)
+        con = sqlite3.connect(self.assets / "content.sqlite")
+        try:
+            self.assertEqual(con.execute("SELECT count(*) FROM print_scan").fetchone(), (8,))
+            self.assertIndexed(con, "SELECT item, file, gap FROM print_scan WHERE print_id = 'malik' AND vol = 2 "
+                                    "AND first_page <= 33 AND last_page >= 33")
+        finally:
+            con.close()
+
     def test_missing_page_font_fails(self):
         make_raw(self.raw, ALL_PAGES[:-1])
         code, out = run(self.raw, self.db, self.assets)

@@ -365,9 +365,9 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
     if missing:
         errors.append(f"content: tables missing: {', '.join(missing)}")
     # written by 14_text.py: verifications and who made them, word matches, the state of the user's own
-    # passages, own hadith notes
-    content_tables = dict(TABLES, **{t: None for t in ("verification", "person", "word_match", "text_status")
-                                     if t in present})
+    # passages, own hadith notes; by scan_db.py: where each print's scans are (print_scan)
+    content_tables = dict(TABLES, **{t: None for t in ("verification", "person", "word_match", "text_status",
+                                                       "print_scan") if t in present})
     hadith_tables = dict(HADITH_TABLES, **{t: None for t in ("hadith_translation_note",) if t in present})
     if text_root is not None and not missing:
         errors += text_errors(db, text_root)

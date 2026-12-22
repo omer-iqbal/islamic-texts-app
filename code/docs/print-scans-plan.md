@@ -220,7 +220,34 @@ pages_tested, pages_agreeing, how, chosen_by, chosen_on`. Printed page P is scan
   They wait for the hadith page data (the user's hadith work) or two or three anchors per volume
   read off the scan by the user.
 - **Next:** step 3 (a `print_scan` table copied by the database scripts; the app's "Open the print"
-  link), step 4 (the user checks pages), and the prints not found.
+  link), step 4 (the user checks pages), and the prints not found. Step 3's table is done (below).
+
+## Step 3 done: the print_scan table (2026-12-23, the user's yes)
+
+`python code/pipeline/scan_db.py` (after h01 and `hc_db.py`) copies every `scans.csv` file as it is
+into the table `print_scan` of `content.sqlite`: `print_id` (a commentary's edition_id, or a hadith
+collection), `kind` (`commentary` or `hadith`), then the file's columns. It decides nothing. It stops,
+writing nothing, if a file's columns are not scan_map's, a row's pages run backwards or overlap
+another row of its volume, its evidence or counts lie outside it, `how` is unknown, or the folder is
+no edition of `editions.csv` or collection of ours; the table is read back and must equal the files.
+`app_bundle.py` ships it in `content.sqlite` (67 rows), so both the hadith and the commentary screens
+can read it.
+
+`file` may hold folders (the PDF's path in the item, without `.pdf`): *Fath al-Bari*, Ibn Raslan and
+Abu Dawud keep their PDFs in folders, and *Fath al-Bari*'s link was among those checked by eye.
+
+| Print | Rows | On a page with a scan |
+|---|---:|---:|
+| *Fath al-Bari* | 13 | 11,423 of 11,423 records |
+| Ibn Raslan | 19 | 7,272 of 7,272 records |
+| *al-Minhaj* | 19 | 3,250 of 3,251 records (vol. 1's opening record starts on p. 1; its row starts at p. 2) |
+| *Tuhfat al-Ahwadhi* | 10 | 4,168 of 4,168 records |
+| Abu Dawud | 4 | 5,274 of 5,274 hadith |
+| Malik | 2 | 1,826 of 1,826 hadith |
+
+The "Open the print" button is app work, left for the screens across sessions. It looks up the row
+whose volume and pages hold the record's first page (or the hadith's page) and builds the link as
+step 2 says.
 
 ## The user's answers (2026-12-22)
 
