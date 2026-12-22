@@ -1,8 +1,8 @@
-collection,file,source,source_sha256,bytes
-bukhari,bukhari.txt,data/raw/hadith/openiti/0256Bukhari.Sahih.Shamela0001681-ara1,16f95173b9ea1927b577ff85dc7e2a8351b8287e4ea9863782c4c5fc87ac8132,6039255
-muslim,muslim.txt,data/raw/hadith/openiti/0261Muslim.Sahih.Shamela0001727-ara1.mARkdown,8126f063f53504b68d6e9e133cec049c10acf498c501f5f4897013efc1e56d9e,4933663
-abudawud,abudawud.txt,data/raw/hadith/openiti/0275AbuDawudSijistani.Sunan.Shamela0001726-ara1,f153a439d58e7fbeded321cd6ba9cba3b5402c5d3b3286ca3dde9b620d6feef6,3398133
-tirmidhi,tirmidhi.txt,data/raw/hadith/openiti/0279Tirmidhi.Sunan.Shamela0001435-ara1,965e8032d319ca639eebeac0f213a154acb379e3faaf49fd9a46b1f9289ec6e2,3702921
-nasai,nasai.txt,data/raw/hadith/openiti/0303Nasai.SunanSughra.Shamela0000829-ara1,be25ffbca47a4274c181e8955c1f91e5abaeabcebb826c0ef1997650ea27c50c,3460338
-ibnmajah,ibnmajah.txt,data/raw/hadith/openiti/0273IbnMaja.Sunan.Shamela0001198-ara1,a8ca427804457198efc8cb516bb5ad91da500a9d8fe1a697a7e11e5239a07782,2535073
-malik,malik.txt,data/raw/hadith/openiti/0179MalikIbnAnas.Muwatta.Shamela0001699-ara1.completed,1402840d20bf094e127d75450d0e77df82ca2f056c9c426300f6758a3ca1d3fb,1397896
+collection,print,file,source,source_sha256,bytes
+bukhari,tawq-al-najat-1422,bukhari/tawq-al-najat-1422/bukhari.md,data/raw/hadith/openiti/0256Bukhari.Sahih.Shamela0001681-ara1,16f95173b9ea1927b577ff85dc7e2a8351b8287e4ea9863782c4c5fc87ac8132,6039255
+muslim,dar-al-ihya-al-turath-al-arabi,muslim/dar-al-ihya-al-turath-al-arabi/muslim.md,data/raw/hadith/openiti/0261Muslim.Sahih.Shamela0001727-ara1.mARkdown,8126f063f53504b68d6e9e133cec049c10acf498c501f5f4897013efc1e56d9e,4933663
+abudawud,al-maktaba-al-asriyya,abudawud/al-maktaba-al-asriyya/abudawud.md,data/raw/hadith/openiti/0275AbuDawudSijistani.Sunan.Shamela0001726-ara1,f153a439d58e7fbeded321cd6ba9cba3b5402c5d3b3286ca3dde9b620d6feef6,3398133
+tirmidhi,mustafa-al-babi-al-halabi-1395,tirmidhi/mustafa-al-babi-al-halabi-1395/tirmidhi.md,data/raw/hadith/openiti/0279Tirmidhi.Sunan.Shamela0001435-ara1,965e8032d319ca639eebeac0f213a154acb379e3faaf49fd9a46b1f9289ec6e2,3702921
+nasai,maktab-al-matbuat-al-islamiyya-1406,nasai/maktab-al-matbuat-al-islamiyya-1406/nasai.md,data/raw/hadith/openiti/0303Nasai.SunanSughra.Shamela0000829-ara1,be25ffbca47a4274c181e8955c1f91e5abaeabcebb826c0ef1997650ea27c50c,3460338
+ibnmajah,dar-al-ihya-al-kutub-al-arabiyya,ibnmajah/dar-al-ihya-al-kutub-al-arabiyya/ibnmajah.md,data/raw/hadith/openiti/0273IbnMaja.Sunan.Shamela0001198-ara1,a8ca427804457198efc8cb516bb5ad91da500a9d8fe1a697a7e11e5239a07782,2535073
+malik,dar-al-ihya-al-turath-al-arabi-1406,malik/dar-al-ihya-al-turath-al-arabi-1406/malik.md,data/raw/hadith/openiti/0179MalikIbnAnas.Muwatta.Shamela0001699-ara1.completed,1402840d20bf094e127d75450d0e77df82ca2f056c9c426300f6758a3ca1d3fb,1397896

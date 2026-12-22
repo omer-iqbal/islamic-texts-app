@@ -81,12 +81,13 @@ import hadith_isnad_split as isp  # noqa: E402
 import hadith_keys as hk  # noqa: E402
 import hadith_marks as hm  # noqa: E402
 import hadith_proof as hp  # noqa: E402
+import hadith_text as ht  # noqa: E402
 
 chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.13"
+VERSION = "1.14"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -245,6 +246,8 @@ class Unit:
     vol: int | None = None
     page: int | None = None
     lines: list[str] = field(default_factory=list)
+    line: int | None = None       # the line of the print file where it starts (hadith_text's tags)
+    resumes: list = field(default_factory=list)   # lines where its number is printed again and it goes on
 
     @property
     def text(self) -> str:
@@ -260,6 +263,9 @@ class Chapter:
     intro: list[str] = field(default_factory=list)
     vol: int | None = None
     page: int | None = None
+    line: int | None = None       # the line of the print file where its heading starts
+    title_end: int | None = None  # the line its title ends on, when the title runs on past its heading
+    span_title: bool = False      # its title ends at a "</span>" in the next paragraph
 
 
 @dataclass
@@ -268,6 +274,7 @@ class Book:
     number: str | None
     title: str
     copy: bool = False      # sunan: the title is also its division's chapter title (stored there)
+    line: int | None = None       # the line of the print file where its heading starts (-1: none)
 
 
 INDIC_DIGITS = str.maketrans("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669", "0123456789")
@@ -374,6 +381,7 @@ def sunan_heading(cfg: dict, level: str, rest: str, books: list[Book], chapters:
         number_dash(ledger, rest, h.group(1), h.group(2).strip())
         if units and units[-1].num == h.group(1) and units[-1].book_no == books[-1].book_no:
             stats["sunan hadith numbers printed twice in a row (one hadith)"] += 1
+            units[-1].resumes.append(None)     # its line: parse_print's stamp
             if ledger is not None:
                 ledger.set_aside(REPEATED, h.group(1))
         else:
@@ -402,6 +410,7 @@ def drop_stray_numbers(units: list[Unit], stats: Counter, ledger: hp.Ledger | No
             nxt = int(units[i + 1].num) if i + 1 < len(units) else None
             if not (int(out[-1].num) < int(u.num) and (nxt is None or int(u.num) < nxt)):
                 out[-1].lines += u.lines
+                out[-1].resumes += [u.line] + u.resumes
                 seen[u.num] -= 1
                 stats["sunan number printed again out of sequence (joined to the hadith before)"] += 1
                 if ledger is not None:
@@ -414,7 +423,7 @@ def drop_stray_numbers(units: list[Unit], stats: Counter, ledger: hp.Ledger | No
 
 
 def join_muslim_numbers(units: list[Unit], chapters: list[Chapter], books: list[Book], stats: Counter,
-                        ledger: hp.Ledger | None = None) -> list[Unit]:
+                        ledger: hp.Ledger | None = None, outside: list[int] | None = None) -> list[Unit]:
     """Muslim's print gives some hadith (101, 89 of them in the Book of Faith) as a number
     heading with no text, then the text under a heading with no number: one hadith, which
     keeps the text heading's seq (its key) and takes the number and the page where it starts.
@@ -428,7 +437,7 @@ def join_muslim_numbers(units: list[Unit], chapters: list[Chapter], books: list[
         nxt = units[i + 1] if i + 1 < len(units) else None
         if nxt is not None and not nxt.num and nxt.abd_al_baqi is None and nxt.chapter_no == u.chapter_no \
                 and not u.text.strip():
-            nxt.num, nxt.vol, nxt.page = u.num, u.vol, u.page
+            nxt.num, nxt.vol, nxt.page, nxt.line = u.num, u.vol, u.page, u.line
             stats["muslim: number heading and text heading joined (one hadith)"] += 1
             continue
         heads = [c.number for c in chapters if c.chapter_no > u.chapter_no][:1] + \
@@ -437,6 +446,8 @@ def join_muslim_numbers(units: list[Unit], chapters: list[Chapter], books: list[
             stats["muslim: a chapter or book number printed again before its heading"] += 1
             if ledger is not None:
                 ledger.set_aside(REPEATED, u.num)
+            if outside is not None:
+                outside.append(u.line)
             continue
         out.append(u)
     return out
@@ -451,6 +462,7 @@ def join_bare_numbers(units: list[Unit], stats: Counter, ledger: hp.Ledger | Non
     for i, u in enumerate(units):
         if not chk.tokens(u.text) and i + 1 < len(units):
             units[i + 1].lines.insert(0, f"{u.num} - {u.text}".strip())
+            units[i + 1].line = u.line
             if ledger is not None:
                 ledger.take_back(STRUCTURE, "-")
             stats["bukhari number heading with no text, joined to the start of the next hadith"] += 1
@@ -485,14 +497,21 @@ def number_starred(chapters: list[Chapter], starred: set[int], stats: Counter) -
     return restored
 
 
-def parse_print(coll: str, path: Path, stats: Counter, ledger: hp.Ledger | None = None
-                ) -> tuple[list[Book], list[Chapter], list[Unit]]:
+def parse_print(coll: str, path: Path, stats: Counter, ledger: hp.Ledger | None = None,
+                outside: list[int] | None = None) -> tuple[list[Book], list[Chapter], list[Unit]]:
     """The print's books, chapters and hadith. ledger (hadith_proof.Ledger): every character
-    read is kept in a field or set aside for a reason; ledger.check() proves it."""
-    raw = path.read_text(encoding="utf-8")
-    body = raw[raw.find("#META#Header#End#") + len("#META#Header#End#"):]
+    read is kept in a field or set aside for a reason; ledger.check() proves it. Each gets the
+    line of the file it starts on (.line, counted from 0, the file's tags left out); outside
+    gets the lines that start a stretch of text belonging to no hadith (a numbered title, a
+    number printed again before its heading)."""
+    raw = ht.strip(path.read_text(encoding="utf-8"))
+    head = raw.find("#META#Header#End#") + len("#META#Header#End#")
+    first_line = raw.count("\n", 0, head)
+    body = raw[head:]
+    # the file line each paragraph starts on: a line starting "~~" goes on the line before
+    starts = [first_line + j for j, x in enumerate(body.split("\n")) if j == 0 or not x.startswith("~~")]
     body = re.sub(r"\n~~", " ", body)
-    books: list[Book] = [Book(0, None, "")]
+    books: list[Book] = [Book(0, None, "", line=-1)]
     chapters: list[Chapter] = []
     preface: Chapter | None = None   # Bukhari: the text before the first hadith heading (chapter 0)
     units: list[Unit] = []
@@ -504,8 +523,23 @@ def parse_print(coll: str, path: Path, stats: Counter, ledger: hp.Ledger | None 
     starred: set[int] = set()       # muslim: chapters headed "* baab" (no number)
     see = ledger.see if ledger is not None else (lambda s: None)
     aside = ledger.set_aside if ledger is not None else (lambda r, s: None)
+    outside = outside if outside is not None else []
+
+    def stamp(at: int | None) -> None:
+        """what the paragraph before made starts on its line"""
+        for made in (units, chapters, books):
+            if made and made[-1].line is None:
+                made[-1].line = at
+        if units and units[-1].resumes and units[-1].resumes[-1] is None:
+            units[-1].resumes[-1] = at
+        if preface is not None and preface.line is None:
+            preface.line = at
+
     offset = 0
-    for line in body.split("\n"):
+    at: int | None = None
+    for k, line in enumerate(body.split("\n")):
+        stamp(at)
+        at = starts[k]
         start = offset
         offset += len(line) + 1
         if not line.strip():
@@ -540,6 +574,7 @@ def parse_print(coll: str, path: Path, stats: Counter, ledger: hp.Ledger | None 
                 if not wrapped.intro and len(text.split()) <= 12:
                     see(text)
                     wrapped.title = f"{wrapped.title} {text}"
+                    wrapped.title_end = (starts[k + 1] if k + 1 < len(starts) else raw.count("\n") + 1) - 1
                     stats["sunan titles wrapped onto the next line (joined)"] += 1
                     wrapped = None
                     continue
@@ -554,6 +589,7 @@ def parse_print(coll: str, path: Path, stats: Counter, ledger: hp.Ledger | None 
                 # a numbered title before the hadith of the same number (Bukhari 1: "1 - baab"):
                 # not a hadith; its text stays, at the end of the chapter it stood in
                 title = units.pop()
+                outside.append(title.line)
                 home = next((c for c in ([preface] if preface else []) + chapters
                              if c.chapter_no == title.chapter_no), None)
                 if home is not None:
@@ -666,13 +702,14 @@ def parse_print(coll: str, path: Path, stats: Counter, ledger: hp.Ledger | None 
                 continue
         if text:
             target.append(text)
+    stamp(at)
     if fmt == "sunan" and keyed_by_number(coll):
         units = drop_stray_numbers(units, stats, ledger)
     if coll == "bukhari":
         units = join_bare_numbers(units, stats, ledger)
     restored = number_starred(chapters, starred, stats)
     if coll == "muslim":
-        units = join_muslim_numbers(units, chapters, books, stats, ledger)
+        units = join_muslim_numbers(units, chapters, books, stats, ledger, outside)
     if preface is not None:
         chapters.insert(0, preface)
     # A title the source splits: "baab" as the heading, the rest of the title in the next
@@ -684,6 +721,7 @@ def parse_print(coll: str, path: Path, stats: Counter, ledger: hp.Ledger | None 
             c.title = f"{BAB} {head.strip()}"
             c.intro[0] = tail.strip()
             c.intro = [x for x in c.intro if x]
+            c.span_title = True
             aside(TAGS_ASIDE, "</span>")
             stats["chapter titles joined across a </span>"] += 1
     for c in chapters:
@@ -1325,7 +1363,7 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
         key_map = hk.KEY_MAP
     stats: dict[str, Counter] = {}
     found: Counter = Counter()      # (collection, approved change) -> times (hadith_proof.check_counts)
-    copy_changes = hp.read_changes(hp.PRINT_DIR / "changes.csv")
+    copy_changes = hp.read_changes(ht.CHANGES)
     review: list[dict] = []
     decisions = load_review(review_csv)
     sanad = load_sanadset_rows(raw, list(COLLECTIONS))
@@ -1343,13 +1381,17 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
         if full:
             # the print text is the copy in data/text (every change to it a commit), proved
             # against the download
-            copy = hp.PRINT_DIR / f"{coll}.txt"
+            copy = ht.print_path(coll)
             for k, v in hp.prove_copy(coll, ppath, copy, copy_changes).items():
                 st[f"copy in data/text: {k}"] = v
             sources.append(copy)
             ppath = copy
         ledger = hp.Ledger()
-        books, chapters, units = parse_print(coll, ppath, st, ledger)
+        outside: list[int] = []
+        books, chapters, units = parse_print(coll, ppath, st, ledger, outside)
+        if full:
+            # the tags in data/text mark where this parse puts each hadith, chapter and book
+            ht.check_parsed(coll, ppath, books, chapters, units, outside, ht.place_of(coll, keyed_by_number(coll)))
         ledger.check(coll)
         st.update(ledger.counts())
         st["hadith units"] = len(units)

@@ -171,6 +171,12 @@ rewriting every marked-up passage, so it is fixed.
 - A note's later paragraphs are indented by four spaces, as Markdown requires; the
   build removes the indent.
 - **Our tags wrap text or are self-closing.** Everything else is plain Markdown.
+- **A source's own markup stays as the source has it; what we add is a tag** (the user,
+  2026-12-23). For example, the hadith print files keep OpenITI's and Shamela's `###` heading
+  marks, `#`/`~~` paragraph marks, `PageV` page markers and `ms` milestones, and mark each
+  hadith, chapter and book with our `<hadith>`, `<chapter>` and `<book>` tags
+  (`hadith-sources.md`, "The hadith in data/text"). The app hides the source's markup when it
+  shows the text.
 - **Tags nest but don't overlap.** For a stretch that must cross a tag, a paired form:
   `<topic start="patience"/>` ... `<topic end="patience"/>`, as wikitext's sections.
 - **Questions and answers** are listed on their Verse or Hadith page and by book.

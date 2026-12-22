@@ -164,11 +164,34 @@ Arabic stays in the word table. It follows `text-corrections.md`.
 - **The print's text, unchanged, is the first commit.** No vowel marks that the print copy does
   not have, no formatting change, no fixed digit inside a word. Approved changes (Nasa'i's 5,679
   trailing 0s) come in a commit of their own after it.
-- **Tags, not headings,** mark the structure, so a hadith's end is as clear as its start:
-  `<hadith n="...">...</hadith>`, `<book>`, `<chapter>`, and `<page n="vol:page"/>` where the print
-  turns the page. The text inside them is the print's.
+- **The sources' markup is theirs; ours is tags** (the user, 2026-12-23). The `###` heading marks
+  (`### |`, `### ||`, `### |||`, `### $`), `#` (a new paragraph) and `~~` (the line goes on) are
+  OpenITI's convention, and like the `PageV..P..` page markers, `ms` milestones and `#META#`
+  header they are not printed in the book: OpenITI and Shamela added them. So are Shamela's
+  `@QB@`/`@QE@`, `@MATN@`, stray `</span>` codes and `[sad: N]` page numbers. They stay in the file as
+  the download has them, and the app hides them. The words after a heading mark (a chapter's
+  title, a hadith's number) are the print's, as digitised. Anything we add is a tag, never a
+  heading mark or other Markdown.
+- **Tags, not headings,** mark the structure, so a hadith's end is as clear as its start. Built
+  by `hadith_text.py` from h01's parse; every tag is a line of its own, so each line of the print
+  stays as it was, and `hadith_text.strip` gives the file back byte for byte:
+  - `<hadith n="12">` ... `</hadith>`: a hadith, from its number heading to its last paragraph.
+    `n` is the place in its key (`bukhari:12`): the printed number, or for Muslim and Malik the
+    order in the print. Where its number is printed again after a chapter heading and h01 reads
+    the text that follows as the same hadith (Tirmidhi 1770, Malik 705 and 996), that stretch is
+    `<hadith n="..." part="2">`.
+  - `<chapter n="7">` ... `</chapter>` around a chapter's title (h01's `chapter_no`); the chapter's
+    own text follows it, outside any hadith. A title that ends at a `</span>` of the print closes
+    inside that line, before the `</span>` (Bukhari, 43).
+  - `<book n="2" chapter="7">` ... `</book>` around a division's title, which also heads chapter 7;
+    `n` is its order in the print.
+  - The print's own markup stays as it is: OpenITI's `PageV..P..` page markers, `ms` milestones
+    and heading marks, Shamela's `[sad: N]` page numbers and `@QB@`/`@QE@` Quran markers. (Page
+    tags were planned, but where these markers stand means different things in different copies:
+    turning them into tags would change the print's lines.)
+  - h01 stops if the tags differ from its own parse of the print.
 - **Each print has a permanent name;** the collection is the folder,
-  `data/text/hadith/<collection>/<name>/`:
+  `data/text/hadith/<collection>/<name>/<collection>.md` (sources in `data/text/hadith/sources.csv`):
 
   | Collection | Name | The print (from the copy's header) |
   |---|---|---|

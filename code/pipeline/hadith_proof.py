@@ -1,7 +1,7 @@
 """The proofs h01 runs before it writes anything (audit H4, 2026-12-23). Each stops the run.
 
-1. The copy (prove_copy): data/text/hadith-print/<collection>.txt equals the download in
-   data/raw apart from the changes listed in data/text/hadith-print/changes.csv, each a kind
+1. The copy (prove_copy): the print text in data/text/hadith (hadith_text.print_path) equals the
+   download in data/raw apart from the changes listed in data/text/hadith/changes.csv, each a kind
    of line change with its count. Today: Nasa'i's trailing 0s (the user, 2026-12-23).
 2. The parse (Ledger): every character h01 reads from the copy, markup removed, is kept in a
    stored field (hadith text, number, chapter title or text, book title or number) or set
@@ -30,8 +30,8 @@ from collections import Counter
 from pathlib import Path
 
 import hadith_marks as hm
+import hadith_text as ht
 
-PRINT_DIR = Path(__file__).resolve().parents[2] / "data" / "text" / "hadith-print"
 INDIC_DIGITS = str.maketrans("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669", "0123456789")
 
 # reasons for setting characters aside that lose text: none may occur
@@ -80,8 +80,8 @@ def line_change(old: str, new: str) -> str | None:
 
 def prove_copy(coll: str, raw: Path, copy: Path, approved: dict[tuple[str, str], int]) -> Counter:
     """Counts of each kind of change from raw to copy; raises ProofError on any other change
-    or on a count the changes file does not list."""
-    a, b = raw.read_bytes(), copy.read_bytes()
+    or on a count the changes file does not list. The copy's tags (hadith_text) are left out."""
+    a, b = raw.read_bytes(), ht.strip(copy.read_bytes().decode("utf-8")).encode("utf-8")
     found: Counter = Counter()
     if a != b:
         old, new = a.decode("utf-8").split("\n"), b.decode("utf-8").split("\n")
