@@ -149,6 +149,85 @@ class TextFinding(unittest.TestCase):
         self.assertEqual((got[2].first, got[2].last), (8, 8))   # text before the bracket: not an opening
 
 
+
+REFRAIN = ar("fbAy nEm rbkmA tk*bAn")  # the same words at ayahs 2 and 4, as surah 55's refrain
+
+
+class Refrains(unittest.TestCase):
+    """al-Baghawi, surah 55: he prints 55:19-21, quotes the refrain in his comment, then prints 55:22
+    with the refrain after it. The chain took the quoted refrain as 55:23, so 55:22's printing no
+    longer fitted, and 55:22 was linked to the passage before while its text was in the one after."""
+
+    AYAHS = [(1, 1), (1, 2), (1, 3), (1, 4), (1, 5)]
+
+    def words(self):
+        return [WORDS[0], REFRAIN.split(), WORDS[1], REFRAIN.split(), WORDS[2]]
+
+    def text(self):
+        a, b, c = (" ".join(w) for w in WORDS[:3])
+        comment = FILLER + " " + FILLER
+        return (f"{OPEN}{a} (1) {REFRAIN} (2){CLOSE}\n{comment} {OPEN}{REFRAIN}{CLOSE} {comment}\n"
+                f"{OPEN}{b} {REFRAIN} (4){CLOSE}\n{comment}\n{OPEN}{c} (5){CLOSE}\nend")
+
+    def test_a_refrain_is_placed_by_its_neighbours(self):
+        text, words = self.text(), self.words()
+        found = tp.find_ayahs(text, words, self.AYAHS)
+        keys, offs = tp.tokens(text)
+        b_line = text.index(OPEN + " ".join(WORDS[1]))
+        self.assertEqual(offs[found[2][0]], b_line + 1)                     # ayah 3, where it is printed
+        self.assertEqual(offs[found[3][0]], b_line + 1 + len(" ".join(WORDS[1])) + 1)   # its refrain after it
+        cuts, _ = tp.text_cuts(text, self.AYAHS, words)
+        self.assertEqual([(c.first, c.last) for c in cuts], [(1, 2), (3, 4), (5, 5)])
+        self.assertEqual(cuts[1].offset, b_line)
+
+    def test_without_the_surah_the_chain_can_take_the_quote(self):
+        # find_ayahs without ayahs (no surahs, so no repeats known): the old behaviour, kept for callers
+        found = tp.find_ayahs(self.text(), self.words())
+        self.assertIsNone(found[2])
+
+    def test_repeated_nearby_is_within_ten_ayahs_of_one_surah(self):
+        r, w = REFRAIN.split(), WORDS[0]
+        ayahs = [(1, a) for a in range(1, 14)] + [(2, 1)]
+        words = [r, w, r] + [[ar("Alm")]] * 9 + [r, r]   # one-word ayahs between: never repeats
+        # ayahs 1 and 3 repeat each other; 13 is 10 away from 3, so it counts; 2:1 is another surah
+        self.assertEqual(tp.repeated_nearby(ayahs, words), {0, 2, 12})
+        short = [[ar("Alm")], w, [ar("Alm")]]
+        self.assertEqual(tp.repeated_nearby([(1, 1), (1, 2), (1, 3)], short), set())   # under 3 words
+
+
+class Spelling(unittest.TestCase):
+    """An ayah printed in the commentary's spelling rather than the mushaf's."""
+
+    def test_the_known_differences_are_set_aside(self):
+        joined = (ar("fwlwA wjwhkm Hyv mA kntm").split(), ar("fwlwA wjwhkm HyvmA kntm"))   # "haythuma" as one
+        layl = (ar("wAlyl k*lk ysr").split(), ar("wAllyl k*lk ysr"))                      # al-layl, three lams
+        janna = (ar("fy jnt nEym").split(), ar("fy jnp nEym"))                            # open ta, ta marbuta
+        words = [WORDS[0], joined[0], layl[0], janna[0], WORDS[2]]
+        a, c = " ".join(WORDS[0]), " ".join(WORDS[2])
+        text = (f"{OPEN}{a} (1){CLOSE}\n{FILLER}\n{OPEN}{joined[1]} (2){CLOSE}\n{FILLER}\n"
+                f"{OPEN}{layl[1]} (3){CLOSE}\n{FILLER}\n{OPEN}{janna[1]} (4){CLOSE}\n{FILLER}\n{OPEN}{c} (5){CLOSE}")
+        ayahs = [(1, a) for a in range(1, 6)]
+        found = tp.find_ayahs(text, words, ayahs)
+        keys, offs = tp.tokens(text)
+        self.assertEqual(offs[found[1][0]], text.index(joined[1]))
+        self.assertEqual(found[1][1] - found[1][0] + 1, 4, "four words as printed, five in the mushaf")
+        self.assertEqual(offs[found[2][0]], text.index(layl[1]))
+        self.assertEqual(offs[found[3][0]], text.index(janna[1]))
+        cuts, _ = tp.text_cuts(text, ayahs, words)
+        self.assertEqual([(c.first, c.last) for c in cuts], [(1, 1), (2, 2), (3, 3), (4, 4), (5, 5)])
+
+    def test_only_at_a_printed_spot(self):
+        words = [WORDS[0], ar("wAlyl k*lk ysr").split(), WORDS[2]]
+        a, c = " ".join(WORDS[0]), " ".join(WORDS[2])
+        text = f"{OPEN}{a} (1){CLOSE}\n{FILLER} {ar('wAllyl k*lk ysr')} {FILLER}\n{OPEN}{c} (3){CLOSE}"
+        self.assertIsNone(tp.find_ayahs(text, words, [(1, 1), (1, 2), (1, 3)])[1])   # a quote in the comment
+
+    def test_a_different_word_is_not_a_spelling(self):
+        words = [WORDS[0], ar("wAlyl k*lk ysr").split(), WORDS[2]]
+        a, c = " ".join(WORDS[0]), " ".join(WORDS[2])
+        text = f"{OPEN}{a} (1){CLOSE}\n{OPEN}{ar('wAlnhAr k*lk ysr')} (2){CLOSE}\n{OPEN}{c} (3){CLOSE}"
+        self.assertIsNone(tp.find_ayahs(text, words, [(1, 1), (1, 2), (1, 3)])[1])
+
 class SuraCuts(unittest.TestCase):
     def test_the_last_sura_title_before_a_surahs_first_passage(self):
         text = ("a\n" + title(ar("swrp AlfAtHp")) + "\n" + "h1\nx\n" + title(ar("swrp Albqrp")) + "\n" + "h2\n")

@@ -9,7 +9,10 @@ A copy marks its ayahs in one of three ways, and each is read as the copy gives 
              Hayyan read with vowel marks set aside, as a few of their headings are voweled.
     text     no marks (Salama's Ibn Kathir): the copy prints each group of ayahs in full before
              commenting on it, so each ayah is found by its own words, in the Quran's order, after
-             the one before; a run of ayahs printed one after another starts one passage. A
+             the one before; a run of ayahs printed one after another starts one passage. An ayah
+             whose words repeat a few ayahs away (a refrain) is placed by its neighbours, and an
+             ayah printed in the copy's own spelling is found with those differences set aside
+             (see find_ayahs). A
              passage's range also takes the ayahs whose numbers "(N)" are printed in its opening
              bracket when no passage has them (an ayah of one or two words, such as Ya Sin, is not
              looked for by its words).
@@ -202,42 +205,88 @@ def _chain(cands: list[list[int]]) -> dict[int, int]:
     return chosen
 
 
-def find_ayahs(text: str, ayah_words: list[list[str]]) -> list[tuple[int, int] | None]:
+LAM, HA, TA = "\u0644", "\u0647", "\u062a"
+
+
+def loose(keys: list[str]) -> str:
+    """Words' keys joined, with the spelling differences between a commentary and the mushaf set
+    aside: a word written as one or two ("haythuma", "ba'dama", "ha huna"), a word's last ta written
+    open or as ta marbuta (key() already reads ta marbuta as ha), and "al-layl" with two lams or
+    three."""
+    joined = "".join(k[:-1] + HA if k.endswith(TA) else k for k in keys)
+    return re.sub(LAM + "{3,}", LAM * 2, joined)
+
+
+def repeated_nearby(ayahs: list[tuple[int, int]], ayah_words: list[list[str]], within: int = 10) -> set[int]:
+    """Ayahs of 3 words or more whose words are those of another ayah of their surah at most `within`
+    ayahs away: a refrain (55:13, 55:16, ...), or 18:89 and 18:92. A printing cannot tell which
+    of the two it is."""
+    by: dict[tuple[int, tuple[str, ...]], list[int]] = defaultdict(list)
+    for n, ((s, _), words) in enumerate(zip(ayahs, ayah_words)):
+        ks = tuple(k for k in (key(w) for w in words) if k)
+        if len(ks) >= 3:
+            by[(s, ks)].append(n)
+    return {n for ns in by.values() for n in ns if any(m != n and abs(m - n) <= within for m in ns)}
+
+
+def find_ayahs(text: str, ayah_words: list[list[str]],
+               ayahs: list[tuple[int, int]] | None = None) -> list[tuple[int, int] | None]:
     """For each ayah, (first, last) word index of the printing chosen for it, or None.
 
     A printing that opens a bracket (U+FD3F) or follows an ayah number "(N)" is how the copy prints
     the ayahs it comments on; any other is a quote. First the longest chain of such printings in
     the Quran's order is taken; then an ayah still without one takes the earliest of its other
-    printings that lies between its neighbours' (a quote is better than nothing)."""
+    printings that lies between its neighbours' (a quote is better than nothing).
+
+    With [ayahs] (each one's surah and number), an ayah repeated nearby (repeated_nearby) is left
+    out of the chain: the chain could give it its twin's printing and so cut on the wrong side of
+    the ayahs between them. It is placed afterwards, between its neighbours. Last, an ayah still not
+    found takes a printing between its neighbours whose words are its own in the copy's spelling
+    (loose): the whole ayah, at a printed spot."""
     keys, offs = tokens(text)
     cands = printings(keys, ayah_words)
     printed = [[p for p in ps if PRINTED_BEFORE.search(text, max(0, offs[p] - 12), offs[p])] for ps in cands]
+    if ayahs is not None:
+        twins = repeated_nearby(ayahs, ayah_words)
+        printed = [[] if n in twins else ps for n, ps in enumerate(printed)]
     chosen = _chain(printed)
     order = sorted(chosen)
+
+    def between(n: int) -> tuple[int, int]:
+        k = bisect.bisect_left(order, n)
+        return (chosen[order[k - 1]] if k else -1), (chosen[order[k]] if k < len(order) else len(keys))
+
     for n, ps in enumerate(cands):
         if n in chosen or not ps:
             continue
-        k = bisect.bisect_left(order, n)
-        lo = chosen[order[k - 1]] if k else -1
-        hi = chosen[order[k]] if k < len(order) else len(keys)
+        lo, hi = between(n)
         inside = [p for p in ps if lo < p < hi]
         if inside:
             chosen[n] = inside[0]
             bisect.insort(order, n)
-    out: list[tuple[int, int] | None] = []
+    length = {n: len([w for w in words if key(w)]) for n, words in enumerate(ayah_words)}
     for n, words in enumerate(ayah_words):
-        if n in chosen:
-            out.append((chosen[n], chosen[n] + len([w for w in words if key(w)]) - 1))
-        else:
-            out.append(None)
-    return out
+        ks = [k for k in (key(w) for w in words) if k]
+        if n in chosen or len(ks) < 3:
+            continue
+        lo, hi = between(n)
+        want = loose(ks)
+        for i in range(lo + 1, hi):
+            if not PRINTED_BEFORE.search(text, max(0, offs[i] - 12), offs[i]):
+                continue
+            m = next((m for m in range(max(1, len(ks) - 2), len(ks) + 3) if loose(keys[i:i + m]) == want), None)
+            if m:
+                chosen[n], length[n] = i, m
+                bisect.insort(order, n)
+                break
+    return [(chosen[n], chosen[n] + length[n] - 1) if n in chosen else None for n in range(len(ayah_words))]
 
 
 def text_cuts(text: str, ayahs: list[tuple[int, int]], ayah_words: list[list[str]],
               max_gap: int = 2) -> tuple[list[Cut], list[tuple[int, int] | None]]:
     """Cuts where a run of ayahs printed one after another starts. An ayah not found that lies
     inside a run (its neighbours found with room for it between) belongs to that run."""
-    found = find_ayahs(text, ayah_words)
+    found = find_ayahs(text, ayah_words, ayahs)
     _, offs = tokens(text)
     out: list[Cut] = []
     run_end = None   # word index where the current run's last found ayah ends

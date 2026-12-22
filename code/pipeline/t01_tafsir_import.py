@@ -80,7 +80,9 @@ import tafsir_editions  # noqa: E402
 import tafsir_places as tp  # noqa: E402
 from common import CONTENT_DB, PROJECT_ROOT, RAW_DIR, REPORTS_DIR, sha256_of, utf8_console  # noqa: E402
 
-VERSION = "0.8"
+# 0.9 (2026-12-23, the user's yes): the printed-ayah finder places a refrain by its neighbours and
+# reads the commentary's spelling (tafsir_places.find_ayahs): al-Baghawi and Ibn Kathir re-cut.
+VERSION = "0.9"
 SCRIPT = "t01_tafsir_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 SHAMELA = RAW_DIR / "tafsir" / "shamela4"
