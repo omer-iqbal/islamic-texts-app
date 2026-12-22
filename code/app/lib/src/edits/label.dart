@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../settings.dart';
 import '../words/match_screen.dart';
+import '../words/word_tags.dart';
 import 'editor.dart';
 import 'overlay.dart';
 import 'verifier.dart';
@@ -64,6 +65,60 @@ class PassageBadge extends StatelessWidget {
   }
 }
 
+/// "Words 3/7" beside a translation whose words are matched to the Arabic (all of them: in the
+/// accent colour), so that a started matching is seen at a glance. A tap says more.
+class WordsBadge extends StatelessWidget {
+  const WordsBadge(this.passage, {super.key, this.waiting = false});
+  final Passage passage;
+
+  /// The matching is the reader's, on this phone, not yet in the app's text.
+  final bool waiting;
+
+  @override
+  Widget build(BuildContext context) {
+    final arabic = passage.arabic;
+    if (passage.kind != translationKind || arabic == null || !passage.text.contains('<')) {
+      return const SizedBox.shrink();
+    }
+    final all = {for (final (n, _) in arabic) n};
+    final done = TaggedText.parse(passage.text).matched.intersection(all);
+    if (done.isEmpty) return const SizedBox.shrink();
+    final pal = Palette.of(context);
+    final colour = done.length == all.length ? pal.accent : pal.ink.withAlpha(150);
+    return InkWell(
+      key: const ValueKey('words_badge'),
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            [
+              '${done.length} of ${all.length} Arabic words matched',
+              if (waiting) 'on this phone, not yet in the app\'s text',
+            ].join(' · '),
+            textDirection: TextDirection.ltr,
+          ),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          textDirection: TextDirection.ltr,
+          children: [
+            Icon(Icons.link, size: 14, color: colour),
+            const SizedBox(width: 3),
+            Text(
+              'Words ${done.length}/${all.length}',
+              textDirection: TextDirection.ltr,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colour),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// What a passage's menu needs to know.
 class Passage {
   const Passage({
@@ -102,6 +157,7 @@ class PassageHeader extends StatelessWidget {
       builder: (context, _) {
         final p = passage;
         final state = edits.state(p.kind, p.editionId, p.surah, p.ayah, p.part);
+        final mine = edits.waiting(p.kind, p.editionId, p.surah, p.ayah, p.part)?.shown?.contains('<') ?? false;
         // The menu sits beside the label's first line; its dots line up with the text's right edge.
         return Row(
           textDirection: TextDirection.ltr,
@@ -115,6 +171,7 @@ class PassageHeader extends StatelessWidget {
                   Flexible(child: label),
                   const SizedBox(width: 6),
                   PassageBadge(state),
+                  WordsBadge(p, waiting: mine),
                 ],
               ),
             ),

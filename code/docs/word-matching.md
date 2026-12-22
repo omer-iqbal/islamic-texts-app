@@ -100,3 +100,16 @@ Markup in the ayah's own translation record (the file line and `quran_translatio
 - Code: `code/pipeline/word_tags.py` and `code/app/lib/src/words/` read the tags the same way (the
   tests use the same example and offsets).
 - Corrections and matches go in separate commits of `data/text/`.
+
+### Seeing the progress (added 2026-12-22)
+
+- **Verse screen:** beside a translation's name, "Words 3/7" once any of its words are matched
+  (accent colour when every Arabic word is matched). A tap says how many, and whether the
+  matching is still only on the phone. It shows whether or not "Colour matched words" is on.
+- **Settings > Verifying > Progress** (`words/progress.dart`): each translation, those with
+  progress first, with the ayahs started and complete in word matching, the ayahs (and notes)
+  verified, and how many are on the phone only. Tap a translation for its ayahs; tap an ayah
+  to open it on the Verse screen.
+- Both count what the reading screens show: the app's text (`word_match`, `verification`)
+  with the reader's waiting edits over it. A waiting correction with no tags takes the build's
+  matches away; a correction that is not verified takes the verification away, as the badge does.

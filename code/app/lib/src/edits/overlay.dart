@@ -263,6 +263,15 @@ class Edits extends ChangeNotifier {
     return v == null ? PassageState.none : PassageState(verified: v.last);
   }
 
+  /// Every edit waiting to be sent (drafts alone are not), for the Progress screen.
+  Iterable<TextEdit> get waitingEdits => _waiting.values;
+
+  /// Every passage the app's own text has a verification of: (kind, edition, place, part).
+  Iterable<(String, String, String, String)> get verifiedPassages => _verified.keys.map((k) {
+    final p = k.split('|');
+    return (p[0], p[1], p[2], p[3]);
+  });
+
   /// The edit waiting for this passage (null: none, or only a draft).
   TextEdit? waiting(String kind, String editionId, int surah, int ayah, [String part = '']) =>
       _waiting[_key(kind, editionId, '$surah:$ayah', part)];

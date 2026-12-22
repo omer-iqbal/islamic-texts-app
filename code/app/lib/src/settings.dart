@@ -10,6 +10,7 @@ import 'edits/verifier.dart';
 import 'mushaf_choice/chooser.dart';
 import 'mushaf_choice/edition.dart';
 import 'notes/translation_choice.dart';
+import 'words/progress.dart';
 
 /// The reader's settings (plan section 9.1): theme and two text sizes,
 /// kept in shared preferences. Screens read them with [Settings.of], so a
@@ -256,7 +257,14 @@ class SettingsScreen extends StatelessWidget {
                   ContextTranslationsControl(source: source),
                 ],
               ),
-            if (Edits.current.canEdit) const SettingsSection(title: 'Verifying', children: [VerifierControl()]),
+            if (Edits.current.canEdit)
+              SettingsSection(
+                title: 'Verifying',
+                children: [
+                  const VerifierControl(),
+                  if (content != null) ProgressTile(content: content!),
+                ],
+              ),
             SettingsSection(
               title: 'Appearance',
               children: [
