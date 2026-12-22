@@ -81080,7 +81080,8 @@ bukhari:2172,32,2,28564,headword,1
 bukhari:2172,34,1,48028,verb_form,1
 bukhari:2172,35,2,44479,verb_form,1
 bukhari:2172,37,1,32543,verb_form,1
-bukhari:2172,39,2,32123,verb_form,1
+bukhari:2172,39,1,8323,headword,1
+bukhari:2172,42,2,32123,verb_form,1
 bukhari:2173,1,1,35427,verb_form,1
 bukhari:2173,2,2,9892,verb_form,1
 bukhari:2173,3,1,48034,headword,1
@@ -105154,6 +105155,7 @@ bukhari:2731,1698,2,11925,verb_form,1
 bukhari:2731,1699,2,36217,headword,1
 bukhari:2731,1701,1,23224,verb_form,1
 bukhari:2731,1702,1,11925,participle_verb_form,1
+bukhari:2731,1703,1,8323,headword,1
 bukhari:2733,1,2,35427,verb_form,1
 bukhari:2733,5,1,35427,verb_form,1
 bukhari:2733,6,1,6789,headword,1
@@ -114844,6 +114846,8 @@ bukhari:2976,179,1,4112,headword,1
 bukhari:2976,181,2,40847,verb_form,1
 bukhari:2976,183,1,37886,verb_form,1
 bukhari:2976,184,2,38632,headword,1
+bukhari:2976,185,1,8323,headword,1
+bukhari:2976,188,1,8323,headword,1
 bukhari:2977,1,1,9892,verb_form,1
 bukhari:2977,5,1,9892,verb_form,1
 bukhari:2977,19,1,37118,verb_form,1
@@ -131657,6 +131661,7 @@ bukhari:3360,60,2,4112,headword,1
 bukhari:3360,62,2,791,headword,1
 bukhari:3360,63,2,16053,headword,1
 bukhari:3360,64,1,7651,headword,1
+bukhari:3360,65,1,8323,headword,1
 bukhari:3361,1,1,9892,verb_form,1
 bukhari:3361,7,1,9892,verb_form,1
 bukhari:3361,19,1,37118,verb_form,1
@@ -133115,6 +133120,8 @@ bukhari:3381,36,1,17719,verb_form,1
 bukhari:3381,38,1,14152,verb_form,1
 bukhari:3381,39,1,30804,headword,1
 bukhari:3381,41,1,14152,verb_form,1
+bukhari:3381,42,1,8323,headword,1
+bukhari:3381,45,1,8323,headword,1
 bukhari:3383,1,1,9892,verb_form,1
 bukhari:3383,11,1,35427,verb_form,1
 bukhari:3383,12,1,44596,verb_form,1
@@ -136652,12 +136659,13 @@ bukhari:3463,65,1,5637,headword,1
 bukhari:3463,66,2,32363,headword,1
 bukhari:3463,67,1,10369,verb_form,1
 bukhari:3463,69,2,26790,headword,1
-bukhari:3463,70,1,9906,headword,1
-bukhari:3463,71,1,16843,verb_form,1
-bukhari:3463,72,2,8642,verb_form,1
-bukhari:3463,73,2,35152,verb_form,1
-bukhari:3463,75,1,18014,headword,1
-bukhari:3463,75,1,18015,headword,2
+bukhari:3463,70,1,8323,headword,1
+bukhari:3463,73,1,9906,headword,1
+bukhari:3463,74,1,16843,verb_form,1
+bukhari:3463,75,2,8642,verb_form,1
+bukhari:3463,76,2,35152,verb_form,1
+bukhari:3463,78,1,18014,headword,1
+bukhari:3463,78,1,18015,headword,2
 bukhari:3464,1,1,9892,verb_form,1
 bukhari:3464,5,1,9892,verb_form,1
 bukhari:3464,9,1,9892,verb_form,1
@@ -138820,6 +138828,8 @@ bukhari:3528,36,1,35427,verb_form,1
 bukhari:3528,37,1,15886,headword,1
 bukhari:3528,40,1,3701,headword,1
 bukhari:3528,41,2,42289,headword,1
+bukhari:3528,44,1,8323,headword,1
+bukhari:3528,47,1,8323,headword,1
 bukhari:3529,1,1,9892,verb_form,1
 bukhari:3529,5,1,9892,verb_form,1
 bukhari:3529,17,1,3047,verb_form,1
@@ -195446,6 +195456,7 @@ bukhari:4673,69,2,42370,in_passage_text,1
 bukhari:4673,71,1,35430,headword,1
 bukhari:4673,72,2,21302,headword,1
 bukhari:4673,73,2,17606,headword,1
+bukhari:4673,74,1,8323,headword,1
 bukhari:4674,1,1,9892,verb_form,1
 bukhari:4674,6,1,9892,verb_form,1
 bukhari:4674,10,1,9892,verb_form,1
@@ -215359,6 +215370,7 @@ bukhari:4940,62,1,38875,participle_verb_form,1
 bukhari:4940,63,1,41169,headword,1
 bukhari:4940,64,1,35627,headword,1
 bukhari:4940,65,2,8456,headword,1
+bukhari:4940,66,1,8323,headword,1
 bukhari:4941,1,1,9892,verb_form,1
 bukhari:4941,3,1,35427,verb_form,1
 bukhari:4941,4,1,44596,verb_form,1
@@ -216144,6 +216156,7 @@ bukhari:4950,81,1,18015,headword,2
 bukhari:4950,82,1,5702,headword,1
 bukhari:4950,84,1,42094,verb_form,1
 bukhari:4950,86,1,17535,in_passage_text,1
+bukhari:4950,87,1,8323,headword,1
 bukhari:4951,1,1,9892,verb_form,1
 bukhari:4951,2,1,11752,headword,1
 bukhari:4951,3,1,18014,headword,1
