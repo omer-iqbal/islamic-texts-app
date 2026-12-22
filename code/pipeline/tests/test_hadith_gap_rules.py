@@ -84,7 +84,8 @@ class WordList(unittest.TestCase):
         self.assertIsNone(err)
         e = entries[YAZAL]
         self.assertEqual((e.pos, e.lemma_bw, e.root_bw, e.features), ("V", "zaAla", "zwl", ["IMPF"]))
-        self.assertTrue(all(e.root_bw or e.pos in ("COND", "P") for e in entries.values()))
+        # a row without a root is a particle, pronoun or demonstrative (no Lane link, as in the Quran)
+        self.assertTrue(all(e.root_bw or e.pos in ("COND", "P", "ACC", "AMD", "DEM") for e in entries.values()))
 
     def test_repeated_row_is_an_error(self):
         with tempfile.TemporaryDirectory() as d:

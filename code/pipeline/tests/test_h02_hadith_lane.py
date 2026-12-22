@@ -42,6 +42,52 @@ class Norm(unittest.TestCase):
         self.assertEqual(h02.hlr.norm(A("0628 0650 0647 0656")), h02.hlr.norm(A("0628 0650 0647 0650")))
 
 
+def stem(pos: str, lemma: str, root: str | None = None) -> tuple:
+    """A STEM segment as load_quran reads it."""
+    return (1, "STEM", pos, "", lemma, root, "")
+
+
+class UsableForms(unittest.TestCase):
+    """Step 1: a hadith function word written without the Quran's dagger alif (v1.10; farahidi
+    read haadhaa as a verb of root h*w in 10,113 tokens)."""
+    HADHAA_Q = A("0647 064E 0670 0630 064E 0627")          # haadhaa with the dagger alif
+    HADHAA = A("0647 064E 0630 064E 0627")                 # haadhaa as the hadith write it
+    WA_HADHAA_Q = A("0648 064E 0647 064E 0670 0630 064E 0627")
+    RAHMAAN_Q = A("0631 064E 062D 0652 0645 064E 0670 0646")
+    RAHMAN = A("0631 064E 062D 0652 0645 064E 0646")
+    INNA = A("0625 0650 0646 0651 064E")
+
+    def test_function_word_found_without_the_dagger_alif(self):
+        usable, defective = h02.usable_forms([(1, self.HADHAA_Q, [stem("DEM", "ha`*aA")], ((),)),
+                                              (2, self.WA_HADHAA_Q, [stem("DEM", "ha`*aA")], ((),))])
+        self.assertNotIn(h02.hlr.norm(self.HADHAA), usable)
+        self.assertEqual(defective.get(h02.hlr.norm(self.HADHAA)), 1)
+
+    def test_not_for_a_noun_or_verb(self):
+        _, defective = h02.usable_forms([(1, self.RAHMAAN_Q, [stem("N", "r~aHoma`n", "rHm")], ((5,),))])
+        self.assertNotIn(h02.hlr.norm(self.RAHMAN), defective)
+
+    def test_not_where_the_spelling_is_a_quran_form(self):
+        words = [(1, self.HADHAA_Q, [stem("DEM", "ha`*aA")], ((),)),
+                 (2, self.HADHAA, [stem("V", "ha*aA", "h*w")], ((9,),))]
+        usable, defective = h02.usable_forms(words)
+        self.assertEqual(defective, {})
+        self.assertEqual(usable[h02.hlr.norm(self.HADHAA)], 2)   # the Quran word's own form wins
+
+    def test_two_analyses_not_usable(self):
+        """inna: QAC's lemma is <in~ for 608 words but >an~ at 4:116:1, so the form is not used
+        (the word list takes it instead)."""
+        usable, _ = h02.usable_forms([(1, self.INNA, [stem("ACC", "<in~")], ((),)),
+                                      (2, self.INNA, [stem("ACC", ">an~")], ((),))])
+        self.assertNotIn(h02.hlr.norm(self.INNA), usable)
+
+    def test_word_list_has_inna(self):
+        entries, err = h02.gr.word_list()
+        self.assertIsNone(err)
+        e = entries[h02.fr.nfc(self.INNA)]
+        self.assertEqual((e.pos, e.lemma_bw, e.root_bw), ("ACC", "<in~", None))
+
+
 class Caseless(unittest.TestCase):
     def test_final_vowel_or_tanween_dropped(self):
         self.assertEqual(h02.caseless(A("0643 064E 0644 0650 0645 064C")), A("0643 064E 0644 0650 0645"))

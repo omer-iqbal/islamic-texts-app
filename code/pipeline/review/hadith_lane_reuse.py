@@ -54,6 +54,14 @@ def norm(s: str, letters_only: bool = False) -> str:
     return s
 
 
+def defective(s: str) -> str:
+    """norm() of a Quran word with each dagger alif after a vowel mark left out: the long a that
+    standard spelling does not write in a few function words (haadhaa, dhaalika, haadhihi,
+    laakin, ulaa'ika). h02 uses it only for words whose stems are all particles, pronouns or
+    demonstratives, and only where the result is no Quran word's own form."""
+    return norm(re.sub("(?<=[\u064B-\u0652])\u0670", "", unicodedata.normalize("NFD", s or "")))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     db_argument(ap)
