@@ -79,8 +79,8 @@ The user asked for the next step on 2026-12-20: the passages in the database, li
   - `tafsir_passage`: key, order, surah, first and last ayah, first and last page of the print, and the text as in the file.
   - `tafsir_ayah`: each ayah's passages, copied from `links.csv`.
   - `tafsir_margin`.
-  - **Every ayah is linked in all four works.** An ayah in no passage's range (Ibn Kathir 115, the Kashshaf 10, al-Razi 6) is linked to the passage before it in its surah, or after it at a surah's start, marked `nearby`.
-- **The links are in `data/text`, not decided by the database (2026-12-21).** The user's rule (CLAUDE.md): the database is rebuilt from `data/text/` alone and never matches or links. So `t01_tafsir_import.py` writes `data/text/tafsir/<edition>/links.csv` (`surah, ayah, place, how`): every ayah with each passage that explains it, `passage` or `nearby`, all listed rather than left for the database to read from the keys. `t02_tafsir_db.py` only copies it and checks it: every place is a passage of the edition, every ayah of the Quran has a link, each `passage` link is inside its key's range and every ayah of every range is listed, and `nearby` only where no range has the ayah. It stops on any failure. Rows: al-Tabari 6,236; Ibn Kathir 6,236 (115 nearby); the Kashshaf 6,261 (10 nearby, 25 ayahs in two passages); al-Razi 6,236 (6 nearby).
+  - **Every ayah is linked in all four works.** An ayah in no passage's range (Ibn Kathir 115, the Kashshaf 10, al-Razi 6, 0 since 2026-12-23) is linked to the passage before it in its surah, or after it at a surah's start, marked `nearby`.
+- **The links are in `data/text`, not decided by the database (2026-12-21).** The user's rule (CLAUDE.md): the database is rebuilt from `data/text/` alone and never matches or links. So `t01_tafsir_import.py` writes `data/text/tafsir/<edition>/links.csv` (`surah, ayah, place, how`): every ayah with each passage that explains it, `passage` or `nearby`, all listed rather than left for the database to read from the keys. `t02_tafsir_db.py` only copies it and checks it: every place is a passage of the edition, every ayah of the Quran has a link, each `passage` link is inside its key's range and every ayah of every range is listed, and `nearby` only where no range has the ayah. It stops on any failure. Rows: al-Tabari 6,236; Ibn Kathir 6,236 (115 nearby); the Kashshaf 6,261 (10 nearby, 25 ayahs in two passages); al-Razi 6,236 (6 nearby; 0 since 2026-12-23, below).
 - **Decided once.** A run of `t01` that would change or remove a text or links file already in `data/text/tafsir/` stops; `--replace` overrides it, and only with the user's yes. A link can be corrected by hand in `links.csv` (Git shows it), and `t02` checks the correction. `edition.json` is a description and is rewritten on every run.
 
 ### What the app tells readers: `edition.json` (2026-12-21)
@@ -175,6 +175,66 @@ The pages left out at the start are new in `t01` 0.7: an edition's `start` ("V:P
   - A two-word phrase in round brackets that is not Quran can still match the one ayah that has it: a hadith's "(tasaddaq bihi)" was linked to 5:45. There are 82 such two-word links.
   - He sets many quotations in " ", and a reference after the closing mark is not read. So "wa in ta'uddu ni'mata Allahi la tuhsuha" [Ibrahim: 34] is linked to 16:18, the ayah whose spelling it has; the words are the same.
 - **Size:** `tafsir.sqlite` 167.9 MB to 264.9 MB.
+
+### Al-Razi's voweled headings, and a check by approximate matching (2026-12-23)
+
+- **Al-Razi's six voweled headings** ("ayatan" with its marks: 6:1, 9:64, 24:1, 29:25, 34:1, 35:1)
+  are read since 2026-12-23 (the user's yes; `heading_marks`, t01 0.8; commits 2497d19, f6164b3,
+  d4c6f83). In surahs 6, 24, 34 and 35 the unread heading had been taken as the surah's title, so
+  `S:intro` held the comment on ayah 1 and the real title sat at the end of the surah before. Now
+  3,529 records (3,523) and no ayah linked `nearby` (6). The joined text is the same; only cuts moved.
+- **The check** (a scratch script; report `output/reports/tafsir_approx_check.md`, keys and
+  Buckwalter only): for every link, is the ayah's opening (3 words, letters only) in its passage,
+  exactly or with a spelling difference (difflib ratio 0.8 or more)? If not, is it in a passage
+  nearby? For the heading works, does a title tag, or a bracketed line outside one, read loosely as an
+  ayah heading ("sura ... : aya n", marks and alif forms set aside) without the import reading it?
+  For the text works, where is each ayah the import did not find (best match between its neighbours)?
+
+| Edition | Opening in its passage: exact | with a spelling difference | Not in it |
+| --- | ---: | ---: | ---: |
+| `tabari-hajr-1422` | 5,776 | 143 | 110 |
+| `ibnkathir-tayba-1420` | 5,991 | 36 | 2 |
+| `kashshaf-kitabarabi-1407` | 5,982 | 40 | 7 |
+| `razi-ihya-1420` | 5,990 | 39 | 0 |
+| `baghawi-tayba-1417` | 5,969 | 50 | 10 |
+| `qurtubi-misriyya-1384` | 5,989 | 39 | 1 |
+| `bahr-fikr-1420` | 5,988 | 41 | 0 |
+
+(207 ayahs of one or two words are not tested.)
+
+- **No heading is missed** in the Kashshaf, al-Razi, al-Qurtubi or al-Bahr: every heading-like title
+  tag is read. The one heading-like line outside a title tag is a cross-reference in al-Razi's text.
+  Their ayahs "not in" their passage (Kashshaf 7, al-Qurtubi 1) are `nearby` ayahs the work has no
+  heading for, and they are not printed in the passages around either.
+- **al-Tabari:** 104 are his lemma headings (the ayah's words come in the passage before; known).
+  26:110 and 26:179 repeat 26:108 and are not explained again; 26:28, 73:3 and 96:6 open in the next
+  passage, and 70:11 nowhere near (Shamela's anchors).
+- **Ibn Kathir:** 2:125 is printed split by his comments, in the passage of 2:124; 38:49 in part in
+  38:45-48.
+- **al-Baghawi, refrains:** all 10 sit next to an ayah whose words repeat a few ayahs away:
+  surah 55's refrain (55:22, 35, 37, 58, 60, 62), 77:27 and 77:33, 54:38, and 18:91 (18:89 = 18:92).
+  `find_ayahs` gives a repeated ayah the copy printed for its twin, so a cut lands on the wrong side.
+  **Proposed, waiting for the user's yes:** an ayah with the same words as another within 10 ayahs
+  (64 ayahs, in surahs 2, 18, 26, 37, 54, 55, 77, 84, 109) does not anchor the chain of printings; it
+  is placed afterwards between its neighbours. Dry run: al-Baghawi 2,375 to 2,366 passages, `nearby`
+  51 to 41; 8 of the 10 fixed (surah 55 regrouped as the print groups it, 18:91-94, 77:26-32; also
+  109:4-6); 54:38 and 77:33 stay. Ibn Kathir unchanged. (With any repeat, however far, 37:124-128 and 56:11-16 also changed:
+  hence the 10.)
+- **Spelling differences** between a copy's spelling and the mushaf's: "al-layl" with three lams,
+  "haythuma" and "ba'dama" written as one word, an open ta written as ta marbuta, "ha huna" as two
+  words. The finder misses an ayah printed so, though most fall inside a run of found ayahs (of the
+  ayahs not found, a match scoring 0.9 or more: Ibn Kathir 19 of 27, al-Baghawi 25 of 42). **Proposed, waiting for the user's yes:** an ayah
+  still not found may match at a printed spot with exactly these differences allowed. Dry run: Ibn
+  Kathir 2:144 and 2:148 get passages of their own (`nearby` 10 to 8); al-Baghawi 2:144, 2:150, 2:181
+  and 4:91 (with both rules, 2,370 passages and 37 `nearby`). Different readings (37:130 "Al Yasin")
+  are not matched.
+
+**The surah page** (app, 2026-12-23, `surah_intro.dart`): a tap on a surah's name opens it, from the
+page view's title and the band where a surah starts, and from the ruku view's title and the name over
+a surah's first ayah. It gives the surah's number, names, Meccan or Medinan, ayahs and first page,
+then each work's `S:intro` passage: whole when short (al-Bahr's and al-Tabari's are only the title
+line), else its opening paragraphs (about 600 characters) and "Read on". A tap opens the passage
+screen, whose next passage is the comment on ayah 1. The QUL works have no surah introductions.
 
 ## English and Urdu tafsirs from QUL (imported 2026-12-22)
 
