@@ -8,8 +8,21 @@ import 'surah_art.dart';
 
 /// A chapter (baab) of a book (kitab), as the index lists it.
 class HadithChapter {
-  const HadithChapter(this.chapterNo, this.number, this.titleAr, this.index, this.count, this.first, this.last);
+  const HadithChapter(
+    this.chapterNo,
+    this.number,
+    this.titleAr,
+    this.index,
+    this.count,
+    this.first,
+    this.last, {
+    this.hasText = false,
+  });
   final int chapterNo, count;
+
+  /// The print gives text under its title (hadith_chapter.intro_ar): verses, a statement, an
+  /// introduction. A chapter with text and no hadith opens a page of its own.
+  final bool hasText;
 
   /// Where its first hadith is in the book's hadith (as [Content.hadithKeys] lists them);
   /// null when the chapter has no hadith of its own (a title, a verse or a note only).
@@ -18,9 +31,14 @@ class HadithChapter {
   final String titleAr;
 
   /// [chapters]: (chapter_no, number, title) in the order of the print; [hadith]: the
-  /// book's hadith in reading order as (chapter_no, hadith number or null). A chapter
-  /// gets the position of its first hadith, its count and its number range.
-  static List<HadithChapter> place(List<(int, String?, String)> chapters, List<(int, String?)> hadith) {
+  /// book's hadith in reading order as (chapter_no, hadith number or null); [withText]: the
+  /// chapters with text of their own. A chapter gets the position of its first hadith, its
+  /// count and its number range.
+  static List<HadithChapter> place(
+    List<(int, String?, String)> chapters,
+    List<(int, String?)> hadith, {
+    Set<int> withText = const {},
+  }) {
     final index = <int, int>{}, count = <int, int>{};
     final range = <int, (String, String)>{};
     for (var i = 0; i < hadith.length; i++) {
@@ -31,7 +49,16 @@ class HadithChapter {
     }
     return [
       for (final (c, number, title) in chapters)
-        HadithChapter(c, number, title, index[c], count[c] ?? 0, range[c]?.$1, range[c]?.$2),
+        HadithChapter(
+          c,
+          number,
+          title,
+          index[c],
+          count[c] ?? 0,
+          range[c]?.$1,
+          range[c]?.$2,
+          hasText: withText.contains(c),
+        ),
     ];
   }
 
@@ -52,15 +79,19 @@ class HadithChapter {
         (r['chapter_no'] as int, (r['v'] as String?)?.split('.').first),
     ];
     final withHadith = {for (final (c, _) in hadithRows) c};
-    final chapters = [
-      for (final r in await h.rawQuery(
-        'SELECT chapter_no, book_no, number, title_ar FROM hadith_chapter WHERE collection = ? ORDER BY chapter_no',
-        [collection],
-      ))
-        if (r['book_no'] == bookNo || withHadith.contains(r['chapter_no']))
-          (r['chapter_no'] as int, r['number'] as String?, r['title_ar'] as String),
-    ];
-    return place(chapters, hadithRows);
+    final withText = <int>{};
+    final chapters = <(int, String?, String)>[];
+    for (final r in await h.rawQuery(
+      "SELECT chapter_no, book_no, number, title_ar, intro_ar <> '' has_text FROM hadith_chapter "
+      'WHERE collection = ? ORDER BY chapter_no',
+      [collection],
+    )) {
+      final c = r['chapter_no'] as int;
+      if (r['book_no'] != bookNo && !withHadith.contains(c)) continue;
+      chapters.add((c, r['number'] as String?, r['title_ar'] as String));
+      if (r['has_text'] == 1) withText.add(c);
+    }
+    return place(chapters, hadithRows, withText: withText);
   }
 }
 
@@ -71,14 +102,18 @@ extension HadithIndex on Content {
 }
 
 /// The books of a collection. Tapping a book opens it at its first hadith; its arrow
-/// lists its chapters (baab), and tapping one opens the book at the chapter's first hadith.
+/// lists its chapters (baab), and tapping one opens the book at the chapter's first hadith,
+/// or, for a chapter with text and no hadith of its own, the chapter's own page.
 class BookIndex extends StatefulWidget {
-  const BookIndex({super.key, required this.books, required this.chapters, required this.onOpen});
+  const BookIndex({super.key, required this.books, required this.chapters, required this.onOpen, this.onOpenChapter});
   final List<HadithBook> books;
   final Future<List<HadithChapter>> Function(HadithBook book) chapters;
 
   /// Opens [book] at the hadith at [index] in its list.
   final void Function(HadithBook book, int index) onOpen;
+
+  /// Opens the page of a chapter that has text but no hadith ([HadithChapter.hasText]).
+  final void Function(HadithBook book, HadithChapter chapter)? onOpenChapter;
 
   @override
   State<BookIndex> createState() => _BookIndexState();
@@ -182,10 +217,16 @@ class _BookIndexState extends State<BookIndex> {
     final theme = Theme.of(context).textTheme;
     final ar = Settings.of(context).arabicScale;
     final index = ch.index;
-    final faint = index == null ? Theme.of(context).disabledColor : null;
+    final openText = widget.onOpenChapter;
+    final textOnly = index == null && ch.hasText && openText != null;
+    final faint = index == null && !textOnly ? Theme.of(context).disabledColor : null;
     return InkWell(
       key: ValueKey('chapter_${ch.chapterNo}'),
-      onTap: index == null ? null : () => widget.onOpen(b, index),
+      onTap: index != null
+          ? () => widget.onOpen(b, index)
+          : textOnly
+          ? () => openText(b, ch)
+          : null,
       child: Padding(
         // under the book's title: past its number, and short of its arrow
         padding: const EdgeInsetsDirectional.only(start: 64, top: 8, bottom: 8, end: 50),
@@ -204,7 +245,11 @@ class _BookIndexState extends State<BookIndex> {
               [
                 if (ch.number != null && ch.number!.isNotEmpty) 'Baab ${ch.number}',
                 if (after != null) 'Unnumbered, after Baab $after',
-                index == null ? 'no hadith of its own' : _count(ch.count, ch.first, ch.last),
+                index != null
+                    ? _count(ch.count, ch.first, ch.last)
+                    : ch.hasText
+                    ? 'Text only, no hadith'
+                    : 'no hadith of its own',
               ].join(' \u00B7 '),
             ], theme),
           ],

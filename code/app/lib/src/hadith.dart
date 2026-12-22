@@ -4,6 +4,7 @@ import 'app.dart';
 import 'commentary.dart';
 import 'content.dart';
 import 'edits/own.dart';
+import 'hadith_chapter.dart';
 import 'hadith_index.dart';
 import 'lookup.dart';
 import 'pinch.dart';
@@ -69,6 +70,18 @@ class _CollectionScreenState extends State<CollectionScreen> {
     );
   }
 
+  Future<void> _openChapter(HadithBook b, HadithChapter ch) async {
+    final name = widget.collection.nameEn.replaceFirst('Sahih ', '');
+    await Navigator.of(context).push(
+      SlideFromRight(
+        (_) => HadithChapterScreen(
+          title: ch.number != null && ch.number!.isNotEmpty ? '$name \u00B7 Baab ${ch.number}' : name,
+          load: () => widget.content.hadithChapterText(widget.collection.id, ch.chapterNo),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final books = _books;
@@ -86,6 +99,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
               books: books,
               chapters: (b) => widget.content.hadithChapters(widget.collection.id, b.bookNo),
               onOpen: _open,
+              onOpenChapter: _openChapter,
             ),
     );
   }

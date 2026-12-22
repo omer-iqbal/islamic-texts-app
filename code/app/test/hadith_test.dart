@@ -2,6 +2,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mushaf_study/src/content.dart';
 
 void main() {
+  test("the header's number: printed, else sunnah.com's Abd al-Baqi (labelled), else the in-book number", () {
+    expect(hadithDisplayNumber('muslim', [('print_number', '3'), ('abd_al_baqi', '17')]), '17');
+    expect(
+      hadithDisplayNumber('muslim', [
+        ('print_number', '3'),
+        ('abd_al_baqi_fawaz', '8.01'),
+        ('abd_al_baqi_fawaz', '8.02'),
+      ]),
+      '8 (sunnah.com)',
+    );
+    expect(hadithDisplayNumber('muslim', [('print_number', '3')]), 'in book 3');
+    expect(hadithDisplayNumber('muslim', [('sunnah_com', '9')]), '');
+    expect(hadithDisplayNumber('bukhari', [('print_number', '1'), ('sunnah_com', '1')]), '1');
+    expect(hadithDisplayNumber('malik', [('abd_al_baqi_fawaz', '4')]), '');
+  });
+
   test('hadith word: packed fields', () {
     final w = HadithWord.parse(3, '\u0642\u0627\u0644\t"\t:\ti\t42');
     expect((w.position, w.text, w.pre, w.post, w.part, w.analysis), (3, '\u0642\u0627\u0644', '"', ':', 'isnad', 42));

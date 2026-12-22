@@ -113,6 +113,23 @@ class WordData {
 /// Sunan by the number printed at each hadith (the same as sunnah.com's).
 String hadithNumberScheme(String collection) => collection == 'muslim' ? 'abd_al_baqi' : 'print_number';
 
+/// The number a hadith's header shows, from its [refs] (scheme, value) in order: the printed
+/// number of [hadithNumberScheme]; for a Muslim hadith whose print gives no Abd al-Baqi number,
+/// sunnah.com's, labelled (its sub-number dropped: 8.01 is 8), else the printed number in its
+/// book, labelled; empty when there is none.
+String hadithDisplayNumber(String collection, List<(String, String)> refs) {
+  String ref(String scheme) => refs.firstWhere((r) => r.$1 == scheme, orElse: () => ('', '')).$2;
+  final printed = ref(hadithNumberScheme(collection));
+  if (printed.isNotEmpty) return printed;
+  if (collection == 'muslim') {
+    final sunnah = ref('abd_al_baqi_fawaz').split('.').first;
+    if (sunnah.isNotEmpty) return '$sunnah (sunnah.com)';
+    final inBook = ref('print_number');
+    return inBook.isEmpty ? '' : 'in book $inBook';
+  }
+  return ref('print_number');
+}
+
 /// A word key of a hadith token: the hadith key, `#` and the position, e.g. "bukhari:1#5".
 bool isHadithWord(String key) => key.contains('#');
 
@@ -768,11 +785,8 @@ class Content {
       ]))
         (r['scheme'] as String, r['value'] as String),
     ];
-    String ref(String scheme) => refs.firstWhere((r) => r.$1 == scheme, orElse: () => ('', '')).$2;
     final collection = x['collection'] as String;
-    final number = ref(hadithNumberScheme(collection)).isNotEmpty
-        ? ref(hadithNumberScheme(collection))
-        : ref('print_number');
+    final number = hadithDisplayNumber(collection, refs);
     return HadithData(
       key: key,
       collection: collection,

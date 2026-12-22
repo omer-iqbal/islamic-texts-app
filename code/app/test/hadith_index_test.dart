@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
+import 'package:mushaf_study/src/hadith_chapter.dart';
 import 'package:mushaf_study/src/hadith_index.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,15 +33,18 @@ void main() {
     await db.execute('CREATE TABLE hadith (key TEXT, collection TEXT, book_no INT, chapter_no INT, seq INT)');
     await db.execute('CREATE TABLE hadith_ref (hadith_key TEXT, scheme TEXT, value TEXT)');
     await db.execute(
-      'CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, book_no INT, number TEXT, title_ar TEXT)',
+      'CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, book_no INT, number TEXT, title_ar TEXT, '
+      'intro_ar TEXT)',
     );
-    for (final (c, n, t) in [(1, '1', 'a'), (2, null, 'b'), (3, '2', 'c')]) {
+    // chapter 4: text and no hadith (Muslim's introduction, Malik's statements)
+    for (final (c, n, t, intro) in [(1, '1', 'a', ''), (2, null, 'b', ''), (3, '2', 'c', 'x'), (4, '3', 'd', 'y')]) {
       await db.insert('hadith_chapter', {
         'collection': 'muslim',
         'chapter_no': c,
         'book_no': 5,
         'number': n,
         'title_ar': t,
+        'intro_ar': intro,
       });
     }
     // hadith 1-2 in chapter 1, 3 in chapter 2, 4 in chapter 3; hadith 2 has two fawazahmed0 numbers
@@ -59,9 +63,17 @@ void main() {
 
     final chapters = await HadithChapter.query(db, 'abd_al_baqi', 'muslim', 5);
     expect(
-      [for (final c in chapters) (c.chapterNo, c.index, c.count, c.first, c.last)],
-      [(1, 0, 2, '11', '12'), (2, 2, 1, '13', '13'), (3, 3, 1, '14', '14')],
+      [for (final c in chapters) (c.chapterNo, c.index, c.count, c.first, c.last, c.hasText)],
+      [
+        (1, 0, 2, '11', '12', false),
+        (2, 2, 1, '13', '13', false),
+        (3, 3, 1, '14', '14', true),
+        (4, null, 0, null, null, true),
+      ],
     );
+    final text = await HadithChapterText.query(db, 'muslim', 4);
+    expect((text?.titleAr, text?.textAr), ('d', 'y'));
+    expect(await HadithChapterText.query(db, 'muslim', 9), isNull);
   });
 
   testWidgets('a book opens at its start; its arrow lists the chapters, which open at theirs', (tester) async {
@@ -73,6 +85,7 @@ void main() {
     ];
     final asked = <int>[];
     final opened = <(int, int)>[];
+    final openedText = <(int, int)>[];
     await tester.pumpWidget(
       MaterialApp(
         theme: themeFor(Palette.light, Brightness.light),
@@ -87,9 +100,11 @@ void main() {
                   HadithChapter(5, null, '$_bab a', 0, 4, '1', '4'),
                   HadithChapter(6, null, '$_bab b', null, 0, null, null),
                   HadithChapter(7, null, '$_bab c', 4, 3, '5', '7'),
+                  HadithChapter(8, null, '$_bab d', null, 0, null, null, hasText: true),
                 ];
               },
               onOpen: (b, i) => opened.add((b.bookNo, i)),
+              onOpenChapter: (b, ch) => openedText.add((b.bookNo, ch.chapterNo)),
             ),
           ),
         ),
@@ -108,7 +123,19 @@ void main() {
     expect(find.textContaining('Unnumbered'), findsNothing); // no chapter has a number (Bukhari)
 
     await tester.tap(find.byKey(const ValueKey('chapter_7')));
-    await tester.tap(find.byKey(const ValueKey('chapter_6'))); // no hadith: nothing to open
+    await tester.tap(find.byKey(const ValueKey('chapter_6'))); // no hadith, no text: nothing to open
+    expect(opened, [(2, 0), (1, 4)]);
+    expect(openedText, isEmpty);
+    // text and no hadith: its own page
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('chapter_8')),
+        matching: find.textContaining('Text only, no hadith'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('chapter_8')));
+    expect(openedText, [(1, 8)]);
     expect(opened, [(2, 0), (1, 4)]);
 
     // closing hides the chapters; opening again uses the ones already loaded
@@ -158,5 +185,25 @@ void main() {
       find.descendant(of: find.byKey(const ValueKey('chapter_4')), matching: find.textContaining('Baab 12')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a chapter page shows the title and text of the chapter', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await Settings.load();
+    const intro = '\u0642\u0627\u0644 \u0645\u0627\u0644\u0643';
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeFor(Palette.light, Brightness.light),
+        home: SettingsScope(
+          settings: settings,
+          child: HadithChapterScreen(title: 'Malik', load: () async => const HadithChapterText('$_bab a', intro)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Malik'), findsOneWidget);
+    expect(find.byKey(const ValueKey('hadith_chapter_title')), findsOneWidget);
+    expect(find.textContaining(intro, findRichText: true), findsOneWidget);
+    expect(find.textContaining('$_bab a', findRichText: true), findsOneWidget);
   });
 }
