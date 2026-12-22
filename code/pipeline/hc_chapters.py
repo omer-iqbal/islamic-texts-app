@@ -10,6 +10,8 @@ next record: a kitab (one of our books) or a bab (one of our chapters), sometime
 The copy gives no number of ours, so each heading is matched, in the book's order:
 
 1. Books: the headings whose title starts with the word kitab, aligned in order with our books.
+   Where most of our books are titled "abwab ..." (Tirmidhi), headings starting with abwab count
+   as book headings too, their title words all kept.
    A book of ours left without one (some are titled "bab ..." or "abwab ...") takes the first other
    heading between the headings of the books around it whose title words are all the book's and
    whose hadith after it are in that book.
@@ -68,12 +70,13 @@ from hc_db import edition_files  # noqa: E402
 from hc_import import edition_dir, read_records, rel  # noqa: E402
 from hc_place import same_word, tokens_of  # noqa: E402
 
-VERSION = "0.4"
+VERSION = "0.5"
 FIELDS = ["place", "record", "collection", "book_no", "chapter_no", "title_dice", "hadith"]
 TITLE_AGREES = 0.5
 TITLE_OPEN = re.compile(r"<span data-type=['\"]title['\"][^>]*>")
 KITAB = chr(0x643) + chr(0x62A) + chr(0x627) + chr(0x628)
 BAB = chr(0x628) + chr(0x627) + chr(0x628)
+ABWAB = chr(0x623) + chr(0x628) + chr(0x648) + chr(0x627) + chr(0x628)
 
 
 def words(s: str) -> list[str]:
@@ -107,8 +110,12 @@ def title_tags(text: str) -> list[tuple[str, str]]:
 
 # ---------------------------------------------------------------- matching (tested)
 
-def kind_and_title(ws: list[str]) -> tuple[str, frozenset[str]]:
-    """('kitab' | 'bab' | 'other', the title's words without that first word)."""
+def kind_and_title(ws: list[str], book_first: tuple[str, ...] = ()) -> tuple[str, frozenset[str]]:
+    """('kitab' | 'bab' | 'other', the title's words without that first word). A title whose first
+    word is in book_first (the collection's own word for a book, e.g. abwab in Tirmidhi) is a book
+    heading too: kind 'kitab', its words all kept."""
+    if ws[:1] and ws[0] in book_first:
+        return "kitab", frozenset(ws)
     for k, w in FIRST.items():
         if ws[:1] == [w]:
             return k, frozenset(ws[1:])
@@ -224,7 +231,7 @@ def match(heads: list[dict], books: list[tuple[int, frozenset[str]]],
 
 
 def headings(records: list[tuple[str, str]], hadith_of: dict[str, str],
-             where: dict[str, tuple[int, int]]) -> list[dict]:
+             where: dict[str, tuple[int, int]], book_first: tuple[str, ...] = ()) -> list[dict]:
     """The heading records with their kind, title words, and where the hadith after them are.
     records: (place, text) in order; hadith_of: place -> hadith key; where: hadith key ->
     (book_no, chapter_no).
@@ -234,7 +241,7 @@ def headings(records: list[tuple[str, str]], hadith_of: dict[str, str],
     for place, text in records:
         if place.startswith("head:"):
             tags = title_tags(text)
-            info.append(("head",) + kind_and_title(words(tags[0][1]) if tags else []))
+            info.append(("head",) + kind_and_title(words(tags[0][1]) if tags else [], book_first))
         else:
             info.append(("vol" if place.startswith("vol:") else "rec", None, None))
     out = []
@@ -275,6 +282,14 @@ def with_merged(records: list[tuple[str, str]], links: list[dict]) -> list[tuple
             out.append((h, spans[n] if n < len(spans) else "", place))
         out.append((place, text, place))
     return out
+
+
+def book_words(book_titles: list[tuple[int, str]]) -> tuple[str, ...]:
+    """The collection's own word for a book, when most of our books' titles start with abwab
+    (Tirmidhi: all 49) rather than kitab: headings that start with it are book headings too."""
+    abwab = words(ABWAB)[0]
+    firsts = [words(t)[:1] for _b, t in book_titles]
+    return (abwab,) if sum(f == [abwab] for f in firsts) * 2 > len(firsts) else ()
 
 
 DECIDED_FIELDS = ["place", "book_no", "decided_by", "decided_on", "note"]
@@ -324,15 +339,16 @@ def main(argv: list[str] | None = None) -> int:
     try:
         where = {k: (b, c) for k, b, c in con.execute(
             "SELECT key, book_no, chapter_no FROM hadith WHERE collection = ?", (coll,))}
-        books = [(b, kind_and_title(words(t))[1]) for b, t in con.execute(
-            "SELECT book_no, title_ar FROM hadith_book WHERE collection = ? ORDER BY book_no", (coll,))]
+        book_titles = list(con.execute(
+            "SELECT book_no, title_ar FROM hadith_book WHERE collection = ? ORDER BY book_no", (coll,)))
+        books = [(b, kind_and_title(words(t))[1]) for b, t in book_titles]
         chapters: dict[int, list] = {}
         for c, b, t in con.execute("SELECT chapter_no, book_no, title_ar FROM hadith_chapter WHERE collection = ? "
                                    "ORDER BY chapter_no", (coll,)):
             chapters.setdefault(b, []).append((c, kind_and_title(words(t))[1]))
     finally:
         con.close()
-    heads = headings(records, hadith_of, where)
+    heads = headings(records, hadith_of, where, book_words(book_titles))
     decided = read_decided(folder / "books-decided.csv")
     rows = [{**r, "record": record_of[r["place"]]} for r in match(heads, books, chapters, decided)]
     content = csv_text(coll, rows)

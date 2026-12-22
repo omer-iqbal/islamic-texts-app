@@ -14,7 +14,8 @@ end of "Log" as they happen.
 | Ibn Raslan, *Sharh Sunan Abi Dawud* (Abu Dawud) | `ibn-raslan:dar-al-falah-1437` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
 | al-Sindi, *Kifayat al-Hajah* (Ibn Majah) | `kifayat-al-hajah:dar-al-jil` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
 | al-Zurqani, *Sharh* on the Muwatta (Malik) | `zurqani-muwatta:thaqafa-diniyya-1424` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
-| The other 19 shortlisted works | decided when each is imported | no | no | no |
+| al-Mubarakfuri, *Tuhfat al-Ahwadhi* (Tirmidhi) | `tuhfat-al-ahwadhi:dar-al-kutub-al-ilmiyya` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
+| The other 18 shortlisted works | decided when each is imported | no | no | no |
 
 The shortlist is `data/overrides/hadith_commentary_shortlist.csv`. Its `key` column holds a work's
 book:edition once the user has said yes to importing it, and `hc_import.py` refuses a copy that
@@ -748,3 +749,59 @@ alone (it is not theirs).
   of them with hadith); 728 headings linked (was 681). Only rows were added (47), none changed:
   the chapters inside the four books now line up too.
 - **App bundle:** `commentary.sqlite` 147.4 MB (8,879 heading links).
+
+### 2026-12-22: *Tuhfat al-Ahwadhi* on Tirmidhi into data/text and the database
+
+**The user's go-ahead** (2026-12-22): "Go ahead with Tuhfat al-Ahwadhi for Tirmidhi next"; the key
+`tuhfat-al-ahwadhi:dar-al-kutub-al-ilmiyya`, chosen by the user. The copy is Shamela 4 book 21662
+(`shamela4-5801`), after Dar al-Kutub al-Ilmiyya, Beirut, 10 vols, undated. It does not print the
+hadith. Shortlist: title "Tuhfat al-Ahwadhi bi-Sharh Jami' al-Tirmidhi", author "Muhammad Abd
+al-Rahman al-Mubarakfuri (d. 1353 AH)".
+
+**Caution for the user:** the copy's hadith numbers in brackets were added by Shamela, not printed
+(see `hadith-commentaries.md`). They agree with ours, which is how the records are linked, and a
+record's place is that number (`tuhfat-al-ahwadhi:dar-al-kutub-al-ilmiyya:249`). The page markers
+are the print's.
+
+```
+python code/pipeline/hc_import.py --copy shamela4-5801
+python code/pipeline/hc_chapters.py --edition tuhfat-al-ahwadhi:dar-al-kutub-al-ilmiyya
+python code/pipeline/hc_db.py
+python code/pipeline/app_bundle.py
+```
+
+**The source:** 4,874 Shamela pages (4,873 printed pages), none empty, 10 volumes; 1,841 heading
+tags; no editor footnotes; no pictures. **Added:** 4,874 page markers and the record headings; CR
+written as LF (38,898). **Proof passed.** 20.9 MB of text files.
+
+**Records:** 4,169: hadith 2,327, headings 1,840, volume openings 2; 1 heading tag shared a
+hadith's line. Hadith records by link: number and text 2,112, number between confirmed 104,
+number only 20, text only 22, weak 16, conflict 53 (listed in `output/reports/hc_db.md`; two of
+them, 2657 and 2658, on one page, 7:348).
+
+**Database:** 2,374 of our 3,937 hadith have a record (1,563 without), the weakest so far: the
+copy does not print the hadith, and it explains some books only in part. The most without a
+record: book 47 (tafsir) 297, book 2 163, book 27 136, book 43 120, book 49 104, book 48 91.
+Records over several pages: 2,388; none over two volumes.
+
+**A fix in `hc_chapters.py` v0.5 (tested):** our Tirmidhi books are all titled "abwab ..." (49 of
+49; e.g. "abwab al-tahara 'an rasul Allah ..."), and so are the copy's book headings ("abwab
+al-tahara"). Step 1 took only kitab headings, so the first run linked 24 of 49 books and 883
+chapters. Now, where most of our books in a collection are titled "abwab", a heading starting with
+abwab is a book heading too, its title words all kept. Only Tirmidhi qualifies (Bukhari has 11
+such books of 97), and the other five editions rerun unchanged.
+
+**Headings (`chapters.csv`):** 1,841 headings (book-level 52, bab 1,780, other 9); 1,777 linked.
+
+- **Books:** 48 of 49. Book 30 ("abwab al-wasaya", 9 hadith) has no heading in the copy and none
+  of its hadith has a record. Books 31, 44 and 46 are linked by title (Dice 0.50 to 0.57; ours
+  adds "'an rasul Allah ..."); their `hadith` reads "differ" because none of their hadith has a
+  record here.
+- **Chapters:** 1,729 of 2,268 have a heading (539 without, 481 of them with hadith).
+- **Evidence:** title and hadith agree 1,256; title only 454; hadith only 43; title, with the next
+  hadith elsewhere 24. Dice 0.9 or more: 1,295; under 0.1: 15. Not linked: 64 headings.
+
+**App bundle:** `commentary.sqlite` 147.4 MB to 172.7 MB.
+
+**Open:** checking Tirmidhi's Commentary section on the phone; the user verifies the links and the
+53 conflicts.

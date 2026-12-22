@@ -35,6 +35,17 @@ class Titles(unittest.TestCase):
         self.assertEqual(hc.kind_and_title(hc.words(hc.BAB))[0:2], ("bab", frozenset()))
         self.assertEqual(hc.kind_and_title(hc.words(ws(3)))[0], "other")
 
+    def test_abwab_is_a_book_heading_where_our_books_are_titled_so(self):
+        # Tuhfat al-Ahwadhi (2026-12-22): Tirmidhi's 49 books are all "abwab ..."
+        abwab = hc.words(hc.ABWAB)[0]
+        title = hc.words(hc.ABWAB + " " + ws(1))
+        self.assertEqual(hc.kind_and_title(title)[0], "other")
+        self.assertEqual(hc.kind_and_title(title, (abwab,)), ("kitab", frozenset(title)))
+        self.assertEqual(hc.book_words([(1, hc.ABWAB + " " + ws(1)), (2, hc.ABWAB + " " + ws(2)),
+                                        (3, hc.KITAB + " " + ws(3))]), (abwab,))
+        self.assertEqual(hc.book_words([(1, hc.ABWAB + " " + ws(1)), (2, hc.KITAB + " " + ws(2)),
+                                        (3, hc.KITAB + " " + ws(3))]), ())
+
     def test_a_title_tag_left_open_ends_at_its_line(self):
         # al-Minhaj (2026-12-22): some tags open a book and close only after the next record starts
         closed = head(ws(1, 2))
