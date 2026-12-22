@@ -1,6 +1,6 @@
 # Arabic Quran commentaries (tafsir): sources and plan (2026-12-19)
 
-Research for importing the classical Arabic tafsir, done the way `hadith-commentaries.md` did the hadith commentaries. The user's copy for comments is the Claude Doc https://claude.ai/artifact/D38eJyUiqXrRgm59aZ526B ; this file is the same text (as of 2026-12-19) plus the method and measurements at the end. **Imported 2026-12-20:** four works, as they are; see "Imported" below. Linking to the ayahs and the schema are decided with the user.
+Research for importing the classical Arabic tafsir, done the way `hadith-commentaries.md` did the hadith commentaries. The user's copy for comments is the Claude Doc https://claude.ai/artifact/D38eJyUiqXrRgm59aZ526B ; this file is the same text (as of 2026-12-19) plus the method and measurements at the end. **Imported 2026-12-20:** four works, as they are; see "Imported" below. **2026-12-22:** al-Baghawi, al-Qurtubi and Abu Hayyan's *al-Bahr al-Muhit* too. Linking to the ayahs and the schema are decided with the user.
 
 
 ## Imported (2026-12-20)
@@ -125,6 +125,56 @@ The 1947 print's corrector, Mustafa Husayn Ahmad, has no known death date, so th
 - Shamela's `<span>` title tags and ayah anchors;
 - the footnote markers in the text, also where their footnotes are left out;
 - Shamela's "[.....]".
+
+### al-Baghawi, al-Qurtubi and Abu Hayyan (imported 2026-12-22)
+
+The user's word (2026-12-22): "Skip jalalayn. Import al Bahr al Muhit, Qurtubi and baghawi." Each one is imported as it is, from the same Shamela 4 export, with the same proof, passages, links and quotations as the four above. Their prints, from each copy's print card (`book_metadata.json`, read in Buckwalter):
+
+- **al-Baghawi (d. 516), *Ma'alim al-Tanzil*:** `baghawi-tayba-1417`, Shamela 41 (export 36). Edited, with its hadith traced, by al-Nimr, Damiriyya and al-Harsh; Dar Tayba, Riyadh, 4th printing 1417/1997, 8 vols. The card gives his death as 510; Shamela's author record and most sources give 516, which the app shows.
+- **al-Qurtubi (d. 671), *al-Jami' li-Ahkam al-Qur'an*:** `qurtubi-misriyya-1384`, Shamela 20855 (export 5614). Edited by al-Barduni and Atfayyish; Dar al-Kutub al-Misriyya, Cairo, 2nd printing 1384/1964, 20 parts in 10 vols.
+- **Abu Hayyan (d. 745), *al-Bahr al-Muhit*:** `bahr-fikr-1420`, Shamela 23591 (export 6083). Prepared by Sidqi Jamil al-'Attar (vols. 1 and 10), Zuhayr Ju'ayd (2-7) and 'Irfan Hassuna (8-10); Dar al-Fikr, Beirut, 1420/2000. The card notes that the printing was set from the Cairo printing of Maktabat al-Sa'ada, not from manuscripts (the publisher, 1:6), and that the cover's death date, 754, should be 745.
+
+| Edition | Pages kept | Left out | File MB |
+| --- | ---: | --- | ---: |
+| `baghawi-tayba-1417` | 3,526 | the editors' introduction (vol. 1, pp. 5-32: 27 pages); all footnotes (1.05 M chars) | 14.2 |
+| `qurtubi-misriyya-1384` | 7,447 | the editors' introduction to the second printing and their life of al-Qurtubi (6 pages, Shamela's introduction part); all footnotes (0.85 M chars) | 33.1 |
+| `bahr-fikr-1420` | 6,205 | the publisher's introduction (vol. 1, pp. 3-8: 5 pages); all footnotes (0.17 M chars) | 34.8 |
+
+The pages left out at the start are new in `t01` 0.7: an edition's `start` ("V:P") is its first page kept, and the proof checks that nothing before it comes back.
+
+**Passages.**
+
+| Edition | How the ayahs are found | Passages on ayahs | On one ayah | Surah openings | Ayahs in no passage's range | In two |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `baghawi-tayba-1417` | no marks: each ayah found where the copy prints it (as Ibn Kathir) | 2,266 | 810 | 108 | 51 | 0 |
+| `qurtubi-misriyya-1384` | the copy's headings "[Sura (n): ayah a]" | 3,259 | 2,099 | 113 | 6 | 2 |
+| `bahr-fikr-1420` | the same headings, over long groups of ayahs | 342 | 21 | 114 | 0 | 0 |
+
+- **Headings with vowel marks.** A few headings are voweled ("ayatan"): 23 in al-Qurtubi, 8 in al-Bahr. `tafsir_places.heading_cuts(marks_aside=True)` reads them with the marks set aside (the edition option `heading_marks`). Without it, 24 of al-Qurtubi's ayahs and all 88 of al-Bahr's "nearby" ayahs had no passage of their own.
+- **Al-Baghawi's surah titles** are plain lines, often a page's first line, not title tags: `sura_line_cuts` takes the last line opening with "sura" before a surah's first passage, a page marker counting as a line start (`sura_by: "line"`).
+- **Al-Baghawi's short openings.** In 9 surahs (37, 55, 74, 77, 79, 83, 89, 100, 106) the opening ayahs are too short to be found by their words ("al-Rahman (1) 'allama al-Qur'an (2)"), so they fell into the last passage of the surah before. `printed_openings` cuts at the bracket that prints them with their numbers "(1) ... (k)", when its words before "(1)" are ayah 1's.
+- **Al-Qurtubi's surah titles** are title tags, but in surahs 51 and 78 a plain line (`sura_by: "title+line"`). In al-Fatiha, Shamela's heading for 1:1 stands at the basmala, before "tafsir surat al-Fatiha", so the surah's opening is inside the passage `1:1`; there is no `1:intro`.
+- **Kept as the copy has them (al-Qurtubi):** 2:196 is headed twice (`2:196#2`), and 19:54-56 overlaps 19:56-57.
+- **Al-Bahr's passages are long:** Abu Hayyan explains a group of ayahs word by word (its rare words first), then ayah by ayah. The median passage has 3,219 words; the longest has 25,616 (4:11-14); the widest covers 123 ayahs (33:1-73). A finer cut, at the ayah each part explains, would need marks the copy does not have.
+- **Check of the cuts** (as above: an ayah's opening, 3 words, letters only, in the passage its link gives): al-Baghawi 6,098 of 6,132; al-Qurtubi 6,153 of 6,177; al-Bahr 6,154 of 6,181 (Ibn Kathir 6,152 of 6,173). The control, the same test on the passage after, finds 3-5%.
+- **Not yet compared with other digital copies** (OpenITI, Quranpedia): `edition.json` says so.
+
+**Quran quotations** (`t03` 0.3):
+
+| Edition | How the copy marks them | Quotations linked | Ayahs quoted | Outside the passage's own ayahs |
+| --- | --- | ---: | ---: | ---: |
+| `baghawi-tayba-1417` | ﴿ ﴾ | 23,547 | 5,990 | 771 |
+| `qurtubi-misriyya-1384` | voweled ( ), and unmarked | 29,304 | 6,007 | 3,926 |
+| `bahr-fikr-1420` | no marks | 18,665 | 5,654 | 2,212 |
+
+- **Checked by reading** a sample of 60 (CLAUDE.md's excerpt limits). Three faults became rules:
+  - al-Baghawi's round brackets hold his references, "(Al 'Imran - 28)", so only his ﴿ ﴾ are read;
+  - Abu Hayyan's hold "(qultu)" ("I say"), so only his unmarked runs are read;
+  - a round bracket that holds only a surah's name names the surah. al-Qurtubi's "(Al 'Imran)" is not 3:33: it is linked only by the passage's own ayahs or a reference. This removed 29 links, and none in the four works before.
+- **Known limits (al-Qurtubi):**
+  - A two-word phrase in round brackets that is not Quran can still match the one ayah that has it: a hadith's "(tasaddaq bihi)" was linked to 5:45. There are 82 such two-word links.
+  - He sets many quotations in " ", and a reference after the closing mark is not read. So "wa in ta'uddu ni'mata Allahi la tuhsuha" [Ibrahim: 34] is linked to 16:18, the ayah whose spelling it has; the words are the same.
+- **Size:** `tafsir.sqlite` 167.9 MB to 264.9 MB.
 
 ## English and Urdu tafsirs from QUL (imported 2026-12-22)
 
@@ -372,10 +422,10 @@ All of these are on Shamela’s tafsir shelf with a print card and the print’s
 
 | Work | Author (d. AH) | Shamela copy: print | Note |
 | --- | --- | --- | --- |
-| *al-Jami’ li-Ahkam al-Qur’an* | al-Qurtubi (671) | 20855: Dar al-Kutub al-Misriyya, 2nd 1384/1964, ed. al-Barduni and Atfayyish, 20 parts | The commentary on law; next after the five |
+| *al-Jami’ li-Ahkam al-Qur’an* | al-Qurtubi (671) | 20855: Dar al-Kutub al-Misriyya, 2nd 1384/1964, ed. al-Barduni and Atfayyish, 20 parts | The commentary on law. **Imported 2026-12-22** (`qurtubi-misriyya-1384`) |
 | *Anwar al-Tanzil* | al-Baydawi (685) | 23588: Dar Ihya’ al-Turath 1418, ed. al-Mar’ashli | The school textbook, largely an abridged Kashshaf; glosses by al-Shihab (1535) and al-Suyuti on the shelf |
-| *Ma’alim al-Tanzil* | al-Baghawi (516) | 41: Dar Tayba, 4th 1417/1997, ed. al-Nimr and others, 8 vols; also 12217 (Ihya’ 1420) | Reports, short; Tayba edition preferred |
-| *al-Bahr al-Muhit* | Abu Hayyan (745) | 23591: Dar al-Fikr 1420/2000, 11 vols | The card says it was reset from the old al-Sa’ada print, not from manuscripts; grammar |
+| *Ma’alim al-Tanzil* | al-Baghawi (516) | 41: Dar Tayba, 4th 1417/1997, ed. al-Nimr and others, 8 vols; also 12217 (Ihya’ 1420) | Reports, short. **Imported 2026-12-22** (`baghawi-tayba-1417`) |
+| *al-Bahr al-Muhit* | Abu Hayyan (745) | 23591: Dar al-Fikr 1420/2000, 11 vols | The card says it was reset from the old al-Sa’ada print, not from manuscripts; grammar. **Imported 2026-12-22** (`bahr-fikr-1420`) |
 | *Ruh al-Ma’ani* | al-Alusi (1270) | 22835: Dar al-Kutub al-‘Ilmiyya 1415/1994, 16 vols | The last great classical commentary |
 | *al-Muharrar al-Wajiz* | Ibn ‘Atiyya (542) | 23632: ‘Ilmiyya 1422, ed. ‘Abd al-Salam ‘Abd al-Shafi | Andalusian; much used by al-Qurtubi and Abu Hayyan |
 | *Tafsir Ibn Abi Hatim* | Ibn Abi Hatim (327) | 8658: Nizar al-Baz, 3rd 1419 | Reports with chains. The card warns that only al-Fatiha–al-Ra’d and al-Mu’minun–al-‘Ankabut survive; the editor filled the rest from Ibn Kathir and al-Durr al-Manthur |
