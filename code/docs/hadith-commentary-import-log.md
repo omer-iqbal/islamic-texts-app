@@ -618,7 +618,7 @@ al-Sindi (d. 1138 AH)".
 
 **A fix first (`hc_import.py` v0.4, tested):** this copy splits each printed page into several
 Shamela pages: 5,204 Shamela pages for 1,246 printed pages (2 to 9 each, always consecutive). The
-headings' places (`head:V:P`, `-2`, `-3`) were numbered per Shamela page, so 440 or so places
+headings' places (`head:V:P`, `-2`, `-3`) were numbered per Shamela page, so hundreds of places
 repeated and the proof stopped the run ("a place is used twice"; nothing was committed). They are
 now numbered per printed page. The other three copies have one Shamela page per printed page and
 rerun "unchanged".
