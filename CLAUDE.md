@@ -18,15 +18,28 @@ the `main` branch. These rules keep them from breaking each other's work.
   `data/overrides/` and `data/text/` are tracked.
 - **`data/text/` is the text** of the Quran translations and their notes:
   the database is copied from it by `14_text.py`. After running 08 or 13,
-  run 14 before `app_bundle.py`. Never print or diff these files.
+  run 14 before `app_bundle.py`. Never print or diff these files (excerpts:
+  see below).
 - **The plan** is a Claude Doc:
   https://claude.ai/artifact/SMfdZPEMfLQ9DvVSnbpQFj
 
 ## Source text and the console (always)
 
-- Read only `data/samples/`, code, and count-only reports. Never read or
-  print raw source text: write scripts that print counts, keys, Buckwalter
-  and code points.
+- Read `data/samples/`, code, and count-only reports freely. Start with
+  counts: scripts that print counts, keys, Buckwalter and code points.
+- **Excerpts of source text may be read** (the user, 2026-12-22), to judge a
+  rule or check a result: fewer rounds of fixing cost less than the reading.
+  The limits keep the token use small:
+  - a script writes the excerpts to a UTF-8 file (scratchpad or
+    `output/reports/`), and the file is read with the Read tool, never
+    printed to the console;
+  - at most 600 characters of source text per excerpt, 100 excerpts and
+    30,000 characters per file, and 3 such files per task before reporting
+    to the user;
+  - never a whole file of `data/text/` or `data/raw/`, a whole work, entry or
+    passage longer than these limits, unless the user asks for that one;
+  - an excerpt is read, never copied into code, tests or docs (a test
+    builds its own made-up text).
 - Never print Arabic. The Windows console is cp1252. Write Arabic constants
   in code as `\u` escapes or `chr()`, never as literal Arabic.
 - Run Python with the project venv, `.venv\Scripts\python.exe -I`. Install
