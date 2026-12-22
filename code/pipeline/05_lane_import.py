@@ -1,29 +1,52 @@
-"""05 - Lane's Lexicon import (plan section 5, script 05; linking is 07).
+"""05 - Lane's Lexicon import into data/text (plan section 5, script 05; linking is 07).
 
-Reads Perseus's TEI XML of Lane, An Arabic-English Lexicon, and stores each
-root as a dictionary entry and each headword sub-entry (<entryFree>) as a
-segment, with its text as safe HTML. Nothing is interpreted beyond:
-    - Arabic in Perseus's Buckwalter is converted with the mapping that
-      lane_docs.py extracted from the Lane's Lexicon project's parser
-      (data/reference/lane_transliteration.json), applied in the parser's
-      order: root-letter digits, substitutions, then characters;
-    - root keys that list several roots ("$Sw and $SY", "Quasi ...") are
-      split at those English words only;
-    - the lone "*" Perseus puts after each main headword is kept as a hidden
-      marker (the parser's table would turn it into the letter dhal).
-The original Buckwalter of every Arabic span stays in a data-bw attribute,
-so any conversion can be checked against the source.
+Reads Perseus's TEI XML of Lane, An Arabic-English Lexicon, and writes the text to
+data/text/dictionaries/lane/perseus/ (dict_text.py): each root article is an entry, each
+headword sub-entry (<entryFree>) a passage with its text as safe HTML. lane_salmone_db.py copies
+the folder into the database (CLAUDE.md: the dictionaries are rebuilt from data/text alone).
+
+The text is never changed
+    Every character of the source is stored. An Arabic span keeps the source's transliteration in
+    data-bw. What the reader should not see is marked hidden, not left out:
+      - the lone "*" Perseus puts after each main headword (the parser's table would make it the
+        letter dhal): <span class="star" data-bw="*" hidden></span>;
+      - the U+2015 bar Perseus puts before every b-type sense marker ("-b2-"), likely Lane's dash
+        between meanings: <span class="bar" hidden>U+2015</span>; the app starts the sense on a new
+        line with its label instead (the user's decision, 2026-12-23; until v2.0 it was deleted).
+    Text in a root article outside its passages (definitions, Lane's notes; and the whole of 40
+    articles that have no <entryFree>) is stored as passages of its own, in their place, with no
+    headword (until v2.0 it was dropped). The article's <head> is its root key (entries.csv).
+    A page break between passages turns the page of the passages after it (until v2.0 only page
+    breaks inside a passage did: 48 passages in 8 entries had the page before).
+    The run proves it: each passage's stored text is the source's, each article's text is its
+    head and its passages', each file's is its letter heading and its articles' (whitespace aside);
+    any difference stops the run and nothing is written.
+
+Interpreted, nothing more:
+    - Arabic in Perseus's Buckwalter is converted with the mapping that lane_docs.py extracted
+      from the Lane's Lexicon project's parser (data/reference/lane_transliteration.json), applied
+      in the parser's order: root-letter digits, substitutions, then characters;
+    - root keys that list several roots ("$Sw and $SY", "Quasi ...") are split at those English
+      words only.
+
+Ids: a passage keeps the id the database gave it before v2.0 (its order among the <entryFree>
+of all files); the passages of text outside <entryFree> come after them (48101 on). Overrides and
+links name passages by these ids.
 
 Reads
     data/raw/Perseus/Lane/*.xml (not Perseus_text_2002.02.0050.xml, a copy of
     18 roots that are also in _Y0.xml/_Y1.xml)
     data/reference/lane_transliteration.json
 
-Writes (into content.sqlite, replacing earlier Lane rows)
-    dictionary(id, title, language, author, edition, license, source_url, attribution)
-    dict_entry(id, dictionary_id, root_key, root_ar, source_ref, page)
-    dict_entry_root(entry_id, root_bw, root_ar, is_quasi)     one row per root the key lists
-    dict_segment(id, entry_id, seq, headword_bw, headword_ar, itype, source_ref, page, body_html)
+Writes (data/text/dictionaries/lane/perseus/; a different file already there stops the run
+unless --replace, the user's yes: it may hold the user's corrections)
+    edition.json     the dictionary's title, edition, licence and attribution; each source file
+                     with its SHA-256, its letter heading and its text file; the mapping's SHA-256
+    entries.csv      entry_id, root_key, root_ar, source_ref, page, source_file
+    entry-roots.csv  entry_id, root_bw, root_ar, is_quasi (one row per root the key lists)
+    passages.csv     segment_id, entry_id, seq, headword_bw, headword_ar, itype, source_ref, page,
+                     text_file
+    text-NN.md       the passages' HTML, one file per source file
 
 Reports
     output/reports/05_lane_import.md     counts and codes only
@@ -31,9 +54,9 @@ Reports
                                          pages (A_, A= and A^ samples) and every
                                          span that did not convert cleanly
 
-Usage (from the project root, after 01)
-    python code/pipeline/05_lane_import.py
-    python code/pipeline/05_lane_import.py --samples
+Usage (from the project root; then lane_salmone_db.py)
+    python code/pipeline/05_lane_import.py [--replace]
+    python code/pipeline/05_lane_import.py --samples      (into tmp/sample-build/)
 """
 
 from __future__ import annotations
@@ -51,9 +74,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import dict_text as dt  # noqa: E402
+from dict_text import LANE_DIR as LANE_TEXT_DIR, csv_bytes, json_bytes, source_text, stored_text, write_files, write_records  # noqa: E402,E501
 
 SCRIPT = "05_lane_import.py"
-VERSION = "1.1"
+VERSION = "2.0"
 
 LANE_DIR = Path("Perseus/Lane")
 SKIP_FILES = {"Perseus_text_2002.02.0050.xml"}
@@ -155,9 +180,10 @@ class Renderer:
     def text(self, s: str | None) -> str:
         if not s:
             return ""
-        s = html.escape(s.replace(BAR, ""), quote=False)
-        return self.lane.sense.sub(
+        s = html.escape(s, quote=False)
+        s = self.lane.sense.sub(
             lambda m: f'<span class="sense" data-type="{m.group(1)}" data-n="{m.group(2)}">{m.group(0)}</span>', s)
+        return s.replace(BAR, f'<span class="bar" hidden>{BAR}</span>')   # kept, hidden (the user, 2026-12-23)
 
     def arabic(self, el: ET.Element, cls: str) -> str:
         bw = (el.text or "").strip()
@@ -230,31 +256,124 @@ def headword(entry: ET.Element) -> tuple[str, str]:
     return (entry.get("key") or "").strip(), itype
 
 
-def parse_file(path: Path, lane: Lane, stats: Stats):
+@dataclass
+class Passage:
+    entry_free: bool        # an <entryFree>; else text of the article outside its passages
+    headword_bw: str
+    headword_ar: str
+    itype: str
+    source_ref: str
+    page: str | None
+    body: str
+    source: str             # the source's text, whitespace removed (for the proof)
+
+
+@dataclass
+class Article:
+    key: str
+    page: str | None
+    ref: str
+    head: str               # the <head>, whitespace removed ("" if none)
+    source: str             # the whole article's text, whitespace removed
+    variants: list
+    passages: list[Passage]
+
+
+@dataclass
+class SourceFile:
+    path: Path
+    heading: str            # the letter heading (<div1><head>)
+    articles: list[Article]
+    outside: str            # text of the body outside its heading and articles (none expected)
+
+
+def article(div2: ET.Element, fname: str, lane: Lane, stats: Stats, page: list) -> Article:
+    """One root article: its passages in order, text outside <entryFree> as passages of its own."""
+    key = (div2.get("n") or "").strip()
+    entry_page = page[0]
+    passages: list[Passage] = []
+    pieces: list[str] = []
+    piece_page = [None]
+    outside_no = [0]
+
+    def outside(html_: str) -> None:
+        if not "".join(pieces).strip():
+            piece_page[0] = page[0]   # the page where the text starts
+        pieces.append(html_)
+
+    def flush() -> None:
+        body = "".join(pieces).strip()
+        if stored_text(body):
+            outside_no[0] += 1
+            passages.append(Passage(False, "", "", "", f"{fname}#{key}:outside:{outside_no[0]}", piece_page[0],
+                                    body, stored_text(body)))
+            stats.counts["passages of text outside <entryFree>"] += 1
+        pieces.clear()
+
+    r = Renderer(lane, stats, key, page, f"{fname}#{key}")
+    head = ""
+    outside(r.text(div2.text))
+    for ch in div2:
+        if ch.tag == "head":
+            head = source_text(ch)
+        elif ch.tag == "entryFree":
+            flush()
+            hw_bw, itype = headword(ch)
+            ref = ch.get("id") or f"{fname}#{key}:{len(passages) + 1}"
+            seg_page = page[0]
+            re_ = Renderer(lane, stats, key, page, ref)
+            body = (re_.text(ch.text) + "".join(re_.element(c) + re_.text(c.tail) for c in ch)).strip()
+            hw_ar = lane.convert(hw_bw, key)[0] if hw_bw else ""
+            passages.append(Passage(True, hw_bw, hw_ar, itype, ref, seg_page, body, source_text(ch)))
+        else:
+            if ch.tag == "pb":
+                stats.counts["page breaks between passages"] += 1
+            outside(r.element(ch))   # a page break turns the page here
+        outside(r.text(ch.tail))
+    flush()
+    variants, ok = lane.root_variants(key)
+    if not ok:
+        stats.counts["root keys only partly read as roots"] += 1
+        stats.review.append(["root key", key, entry_page or "", fname, key, "", "parts that are not roots were left out"])
+    return Article(key, entry_page, f"{fname}#{key}", head, source_text(div2), variants, passages)
+
+
+def parse_file(path: Path, lane: Lane, stats: Stats) -> SourceFile:
     tree = ET.parse(path)
     # <pb n="N"/> marks where page N starts, so text before a file's first
     # page break is on page N - 1.
     first_pb = next((pb.get("n") for pb in tree.iter("pb")), None)
     page = [str(int(first_pb) - 1) if first_pb and first_pb.isdigit() else None]
-    for div2 in tree.iter("div2"):
+    body = tree.getroot().find(".//body")
+    heading, articles, covered = "", [], ""
+    for div1 in body.iter("div1"):
+        h = div1.find("head")
+        heading += source_text(h)
+    for div2 in body.iter("div2"):
         if div2.get("type") != "root":
+            stats.counts["div2 elements that are not a root (not read)"] += 1
             continue
-        key = (div2.get("n") or "").strip()
-        entry_page = page[0]
-        segments = []
-        for seq, ent in enumerate(div2.iter("entryFree"), start=1):
-            hw_bw, itype = headword(ent)
-            ref = ent.get("id") or f"{path.name}#{key}:{seq}"
-            seg_page = page[0]
-            r = Renderer(lane, stats, key, page, ref)
-            body = r.text(ent.text) + "".join(r.element(c) + r.text(c.tail) for c in ent)
-            hw_ar = lane.convert(hw_bw, key)[0] if hw_bw else ""
-            segments.append((seq, hw_bw, hw_ar, itype, ref, seg_page, body.strip()))
-        variants, ok = lane.root_variants(key)
-        if not ok:
-            stats.counts["root keys only partly read as roots"] += 1
-            stats.review.append(["root key", key, entry_page or "", path.name, key, "", "parts that are not roots were left out"])
-        yield key, entry_page, f"{path.name}#{key}", variants, segments
+        articles.append(article(div2, path.name, lane, stats, page))
+    covered = heading + "".join(a.source for a in articles)
+    whole = source_text(body)
+    return SourceFile(path, heading, articles, "" if whole == covered else whole)
+
+
+def prove(files: list[SourceFile]) -> list[str]:
+    """Problems, if the stored text is not the source's."""
+    errors = []
+    for f in files:
+        if f.outside:
+            errors.append(f"{f.path.name}: text outside its letter heading and root articles")
+        for a in f.articles:
+            for p in a.passages:
+                if p.entry_free and stored_text(p.body) != p.source:
+                    errors.append(f"{a.ref} {p.source_ref}: the stored passage is not the source's text")
+            if a.head + "".join(stored_text(p.body) for p in a.passages) != a.source:
+                errors.append(f"{a.ref}: the article's head and passages are not its text")
+            if a.head and a.head != re.sub(r"\s+", "", a.key):
+                errors.append(f"{a.ref}: the head is not the root key")
+    return errors
 
 
 def availability(path: Path) -> str:
@@ -264,101 +383,125 @@ def availability(path: Path) -> str:
     return " ".join((q.text or "").split()) if q is not None else ""
 
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS dictionary (id TEXT PRIMARY KEY, title TEXT NOT NULL, language TEXT NOT NULL,
-    author TEXT, edition TEXT, license TEXT, source_url TEXT, attribution TEXT);
-CREATE TABLE IF NOT EXISTS dict_entry (id INTEGER PRIMARY KEY, dictionary_id TEXT NOT NULL, root_key TEXT NOT NULL,
-    root_ar TEXT, source_ref TEXT NOT NULL, page TEXT);
-CREATE TABLE IF NOT EXISTS dict_entry_root (entry_id INTEGER NOT NULL, root_bw TEXT NOT NULL, root_ar TEXT NOT NULL,
-    is_quasi INTEGER NOT NULL, PRIMARY KEY (entry_id, root_bw));
-CREATE TABLE IF NOT EXISTS dict_segment (id INTEGER PRIMARY KEY, entry_id INTEGER NOT NULL, seq INTEGER NOT NULL,
-    headword_bw TEXT, headword_ar TEXT, itype TEXT, source_ref TEXT NOT NULL, page TEXT, body_html TEXT NOT NULL);
-CREATE INDEX IF NOT EXISTS dict_entry_root_ar ON dict_entry_root(root_ar);
-CREATE INDEX IF NOT EXISTS dict_segment_entry ON dict_segment(entry_id, seq);
-CREATE INDEX IF NOT EXISTS dict_entry_root_bw ON dict_entry_root(root_bw);  -- the app: a QAC root's entries
-"""
+# --------------------------------------------------------------------------
+# Writing data/text
+# --------------------------------------------------------------------------
+
+ENTRY_FIELDS = ["entry_id", "root_key", "root_ar", "source_ref", "page", "source_file"]
+ROOT_FIELDS = ["entry_id", "root_bw", "root_ar", "is_quasi"]
+PASSAGE_FIELDS = ["segment_id", "entry_id", "seq", "headword_bw", "headword_ar", "itype", "source_ref", "page",
+                  "text_file"]
+OWN_FILES = re.compile(r"^(edition\.json|entries\.csv|entry-roots\.csv|passages\.csv|text-\d+\.md)$")
 
 
-def run(raw: Path, db: Path, reports: Path, partial: bool, mapping: Path = MAPPING) -> int:
+def contents(files: list[SourceFile], lane: Lane, mapping: Path) -> tuple[dict[str, bytes], dict[str, list]]:
+    """The folder's files but the text, and the text files' records. Ids: entries in file order; passages of <entryFree> numbered as the
+    database numbered them before v2.0, the passages of text outside them after those."""
+    n_free = sum(1 for f in files for a in f.articles for p in a.passages if p.entry_free)
+    next_free, next_out, eid = 1, n_free + 1, 0
+    entries, roots, passages, sources = [], [], [], []
+    texts: dict[str, list[tuple[str, str]]] = {}
+    for i, f in enumerate(files, 1):
+        text_file = f"text-{i:02d}.md"
+        records = texts.setdefault(text_file, [])
+        sources.append({"file": f.path.name, "sha256": common.sha256_of(f.path), "letter_heading": f.heading,
+                        "text_file": text_file})
+        for a in f.articles:
+            eid += 1
+            root_ar = " / ".join(lane.convert(v, v)[0] for v, _ in a.variants) or None
+            entries.append({"entry_id": eid, "root_key": a.key, "root_ar": root_ar, "source_ref": a.ref,
+                            "page": a.page, "source_file": f.path.name})
+            seen = set()
+            for v, q in a.variants:
+                if v not in seen:
+                    seen.add(v)
+                    roots.append({"entry_id": eid, "root_bw": v, "root_ar": lane.convert(v, v)[0], "is_quasi": int(q)})
+            for seq, p in enumerate(a.passages, 1):
+                if p.entry_free:
+                    sid, next_free = next_free, next_free + 1
+                else:
+                    sid, next_out = next_out, next_out + 1
+                passages.append({"segment_id": sid, "entry_id": eid, "seq": seq, "headword_bw": p.headword_bw,
+                                 "headword_ar": p.headword_ar, "itype": p.itype, "source_ref": p.source_ref,
+                                 "page": p.page, "text_file": text_file})
+                records.append((str(sid), p.body))
+    edition = {
+        "dictionary": {"id": DICT_ID, "title": "An Arabic-English Lexicon", "language": "en",
+                       "author": "Edward William Lane",
+                       "edition": "Williams and Norgate, London, 1863-1893; TEI XML by the Perseus Digital Library",
+                       "license": "CC BY-SA 4.0", "source_url": "https://github.com/PerseusDL/lexica",
+                       "attribution": availability(files[0].path)},
+        "written_by": f"{SCRIPT} {VERSION}",
+        "sources": sources,
+        "mapping": {"file": mapping.relative_to(common.PROJECT_ROOT).as_posix() if mapping.is_relative_to(
+            common.PROJECT_ROOT) else mapping.name, "sha256": common.sha256_of(mapping)},
+        "kept_hidden": ["the lone * after a main headword: <span class=\"star\" data-bw=\"*\" hidden>",
+                        "U+2015 before every -bN- sense marker: <span class=\"bar\" hidden> "
+                        "(omer-Iqbal, 2026-12-23)"],
+    }
+    out = {"edition.json": json_bytes(edition),
+           "entries.csv": csv_bytes(ENTRY_FIELDS, entries),
+           "entry-roots.csv": csv_bytes(ROOT_FIELDS, roots),
+           "passages.csv": csv_bytes(PASSAGE_FIELDS, passages)}
+    return out, texts
+
+
+def run(raw: Path, out_dir: Path, reports: Path, partial: bool, replace: bool = False,
+        mapping: Path = MAPPING) -> int:
     lane_dir = raw / LANE_DIR
     files = sorted(p for p in lane_dir.glob("*.xml") if p.name not in SKIP_FILES)
-    if not db.exists() or not files or not mapping.exists():
-        print(f"Missing input: {db if not db.exists() else lane_dir if not files else mapping}")
+    if not files or not mapping.exists():
+        print(f"Missing input: {lane_dir if not files else mapping}")
         return 1
     lane = Lane(mapping)
     stats = Stats()
-    entries = []
-    for f in files:
-        entries.extend(parse_file(f, lane, stats))
+    parsed = [parse_file(f, lane, stats) for f in files]
+    entries = [a for f in parsed for a in f.articles]
     stats.counts["files"] = len(files)
     stats.counts["roots (entries)"] = len(entries)
-    stats.counts["segments"] = sum(len(e[4]) for e in entries)
-    stats.counts["segments without a page number"] = sum(1 for e in entries for s in e[4] if s[5] is None)
-    stats.counts["quasi-root entries"] = sum(1 for e in entries if any(q for _, q in e[3]))
-    stats.counts["entries listing more than one root"] = sum(1 for e in entries if len(e[3]) > 1)
+    stats.counts["passages"] = sum(len(a.passages) for a in entries)
+    stats.counts["passages of <entryFree>"] = sum(1 for a in entries for p in a.passages if p.entry_free)
+    stats.counts["entries without a passage"] = sum(1 for a in entries if not a.passages)
+    stats.counts["entries whose only passages are text outside <entryFree>"] = sum(
+        1 for a in entries if a.passages and not any(p.entry_free for p in a.passages))
+    stats.counts["passages without a page number"] = sum(1 for a in entries for p in a.passages if p.page is None)
+    stats.counts["quasi-root entries"] = sum(1 for e in entries if any(q for _, q in e.variants))
+    stats.counts["entries listing more than one root"] = sum(1 for e in entries if len(e.variants) > 1)
+    stats.counts["root keys used by more than one entry"] = sum(1 for n in Counter(e.key for e in entries).values() if n > 1)
     for mark, n in stats.marks_seen.items():
         stats.counts[f"Arabic spans containing {mark}"] = n
 
-    errors = []
+    print(f"{SCRIPT} v{VERSION} ({'samples' if partial else 'raw'})")
+    errors = prove(parsed)
     if not partial and len(entries) < 5000:
         errors.append(f"only {len(entries)} roots found, expected about 5,300")
-    keys = Counter(e[0] for e in entries)
-    dup = [k for k, n in keys.items() if n > 1]
-    stats.counts["root keys used by more than one entry"] = len(dup)
-
-    print(f"{SCRIPT} v{VERSION} ({'samples' if partial else 'raw'})")
     if errors:
-        for e in errors:
+        for e in errors[:20]:
             print(f"  FAIL {e}")
+        print(f"  {len(errors)} problems: nothing written")
         return 1
-
-    con = common.connect(db)
-    try:
-        with con:
-            con.executescript(SCHEMA)
-            old = [r[0] for r in con.execute("SELECT id FROM dict_entry WHERE dictionary_id = ?", (DICT_ID,))]
-            con.executemany("DELETE FROM dict_segment WHERE entry_id = ?", [(i,) for i in old])
-            con.executemany("DELETE FROM dict_entry_root WHERE entry_id = ?", [(i,) for i in old])
-            con.execute("DELETE FROM dict_entry WHERE dictionary_id = ?", (DICT_ID,))
-            con.execute("DELETE FROM dictionary WHERE id = ?", (DICT_ID,))
-            con.execute("INSERT INTO dictionary VALUES (?,?,?,?,?,?,?,?)", (
-                DICT_ID, "An Arabic-English Lexicon", "en", "Edward William Lane",
-                "Williams and Norgate, London, 1863-1893; TEI XML by the Perseus Digital Library",
-                "CC BY-SA 4.0", "https://github.com/PerseusDL/lexica", availability(files[0])))
-            for key, page, ref, variants, segments in entries:
-                root_ar = " / ".join(lane.convert(v, v)[0] for v, _ in variants) or None
-                cur = con.execute("INSERT INTO dict_entry (dictionary_id, root_key, root_ar, source_ref, page) "
-                                  "VALUES (?,?,?,?,?)", (DICT_ID, key, root_ar, ref, page))
-                eid = cur.lastrowid
-                con.executemany("INSERT OR IGNORE INTO dict_entry_root VALUES (?,?,?,?)",
-                                [(eid, v, lane.convert(v, v)[0], int(q)) for v, q in variants])
-                con.executemany("INSERT INTO dict_segment (entry_id, seq, headword_bw, headword_ar, itype, "
-                                "source_ref, page, body_html) VALUES (?,?,?,?,?,?,?,?)",
-                                [(eid, *s) for s in segments])
-            common.record_provenance(con, ["dictionary", "dict_entry", "dict_entry_root", "dict_segment"],
-                                     files + [mapping], common.PROJECT_ROOT, SCRIPT, VERSION)
-            stats.counts["entry roots matching a QAC root"] = matching_qac_roots(con)
-    finally:
-        con.close()
-
-    write_reports(reports, stats, files, mapping, partial)
+    stats.counts["proof: passages equal to the source's text"] = stats.counts["passages of <entryFree>"]
+    stats.counts["proof: articles equal to their head and passages"] = len(entries)
+    out, texts = contents(parsed, lane, mapping)
+    try:   # the user's corrections are kept; any other difference from data/text stops it
+        texts = dt.with_corrections(out_dir, texts, replace, stats.counts)
+        out.update({name: write_records(records).encode("utf-8") for name, records in texts.items()})
+        written = write_files(out_dir, out, replace, OWN_FILES)
+    except SystemExit as e:
+        print(f"  FAIL {e}")
+        return 1
+    dt.start_corrections(out_dir)
+    write_reports(reports, stats, files, mapping, partial, out_dir, written)
     for k, v in sorted(stats.counts.items()):
         print(f"  {v:7d}  {k}")
     if stats.unconverted:
         print("  unconverted characters: " + " ".join(f"U+{ord(c):04X} x{n}" for c, n in stats.unconverted.most_common()))
-    print(f"Reports: {reports / '05_lane_import.md'}, {reports / '05_lane_review.csv'}")
+    print(f"data/text: {written}. Reports: {reports / '05_lane_import.md'}, {reports / '05_lane_review.csv'}")
     return 0
 
 
-def matching_qac_roots(con) -> int:
-    has_root = con.execute("SELECT count(*) FROM sqlite_master WHERE name = 'root'").fetchone()[0]
-    if not has_root:
-        return 0
-    return con.execute("SELECT count(DISTINCT r.root_ar) FROM dict_entry_root r "
-                       "JOIN root q ON q.root_ar = r.root_ar").fetchone()[0]
-
-
-def write_reports(reports: Path, stats: Stats, files: list[Path], mapping: Path, partial: bool) -> None:
+def write_reports(reports: Path, stats: Stats, files: list[Path], mapping: Path, partial: bool, out_dir: Path,
+                  written: str) -> None:
     reports.mkdir(parents=True, exist_ok=True)
     with (reports / "05_lane_review.csv").open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
@@ -366,13 +509,16 @@ def write_reports(reports: Path, stats: Stats, files: list[Path], mapping: Path,
         for row in stats.review:
             w.writerow(row + [""])
     root = common.PROJECT_ROOT
+    where = out_dir.relative_to(root).as_posix() if out_dir.is_relative_to(root) else out_dir.name
     lines = [
         "# 05 Lane import", "",
-        f"Script `{SCRIPT}` v{VERSION}. " + ("**Sample run** (data/samples)." if partial else "Full run on data/raw."), "",
+        f"Script `{SCRIPT}` v{VERSION}. " + ("**Sample run** (data/samples)." if partial else "Full run on data/raw.")
+        + f" Text in `{where}/` ({written}).", "",
         "Arabic converted with `data/reference/lane_transliteration.json` (from the Lane's Lexicon parser, "
         "lane.pl). Words to check against Lane's printed pages are in `05_lane_review.csv`.", "",
         "## Sources", "", "| File | SHA-256 |", "| --- | --- |",
-        *[f"| `{p.relative_to(root).as_posix()}` | `{common.sha256_of(p)}` |" for p in files + [mapping]], "",
+        *[f"| `{p.relative_to(root).as_posix() if p.is_relative_to(root) else p.name}` | `{common.sha256_of(p)}` |"
+          for p in files + [mapping]], "",
         "## Counts", "", "| Item | Count |", "| --- | ---: |",
         *[f"| {k} | {v:,} |" for k, v in sorted(stats.counts.items())], "",
         "## Unconverted characters (left as they are)", "",
@@ -385,10 +531,11 @@ def write_reports(reports: Path, stats: Stats, files: list[Path], mapping: Path,
 
 def main() -> int:
     common.utf8_console()
+    replace = "--replace" in sys.argv[1:]
     if "--samples" in sys.argv[1:]:
         out = common.SAMPLE_BUILD_DIR
-        return run(common.SAMPLES_DIR, out / "content.sqlite", out / "reports", partial=True)
-    return run(common.RAW_DIR, common.CONTENT_DB, common.REPORTS_DIR, partial=False)
+        return run(common.SAMPLES_DIR, out / "text" / "lane" / "perseus", out / "reports", partial=True, replace=True)
+    return run(common.RAW_DIR, LANE_TEXT_DIR, common.REPORTS_DIR, partial=False, replace=replace)
 
 
 if __name__ == "__main__":

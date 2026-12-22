@@ -109,6 +109,16 @@ own, one commit per pull, a push only on the user's word); the marked-up text be
 Script 08 (Tanzil) changes nothing. The six repairs in row five are shown to the
 user one by one.
 
+Lane (05 v2.0, approved by omer-Iqbal 2026-12-23; details in `lane-salmone-text.md`). The text
+stays complete: each change below adds markup, and the proof in 05 reads the source's text back
+from it.
+
+| Script | Change | Count |
+|---|---|---|
+| 05 | U+2015 before each `-bN-` sense marker kept, in `<span class="bar" hidden>`: the app starts the sense on a new line instead (v1 deleted it) | 41,916 |
+| 05 | the lone `*` after a main headword kept, in `<span class="star" data-bw="*" hidden>` | see 05's report |
+| 05 | Arabic in Perseus's Buckwalter written in Arabic letters, the source's spelling kept in `data-bw` | 390,605 spans |
+
 ## The text: one marked-up text per book (proposed)
 
 > **Superseded 2026-12-19** by `word-matching.md`: every text is a record with a key, in its own

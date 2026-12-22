@@ -33,12 +33,18 @@ FAKE_FONT = b"\x00\x01\x00\x00" + b"\x00" * 60
 def build_content(out: Path) -> Path:
     db = out / "content.sqlite"
     with contextlib.redirect_stdout(io.StringIO()):
-        for script in ("01_text_import.py", "03_qac_morphology.py", "05_lane_import.py", "06_salmone_import.py",
+        for script in ("01_text_import.py", "03_qac_morphology.py", "06_salmone_import.py",
                        "08_translations_import.py", "10_layout.py", "11_divisions.py", "12_indopak_layout.py"):
             load = common.load_script(script)
             code = load.run(common.SAMPLES_DIR, common.OVERRIDES_DIR, db, out / "r", partial=True) \
                 if script == "11_divisions.py" else load.run(common.SAMPLES_DIR, db, out / "r", partial=True)
             assert code == 0, script
+        # Lane's and Salmone's text go to data/text (here out/text/, beside the database); the copy script fills
+        # the tables, and 07, 09 and h02 write their links to the same folders
+        lane_text = out / "text" / "lane" / "perseus"
+        assert common.load_script("05_lane_import.py").run(common.SAMPLES_DIR, lane_text, out / "r", partial=True) == 0
+        assert common.load_script("lane_salmone_db.py").run(db, lane_text, out / "text" / "salmone" / "perseus",
+                                                              out / "r") == 0
         assert common.load_script("07_lane_links.py").run(db, out / "r", partial=True) == 0, "07_lane_links.py"
         assert common.load_script("09_salmone_word_links.py").run(db, out / "r", partial=True) == 0
         h01 = common.load_script("h01_hadith_import.py")
@@ -296,6 +302,33 @@ class Bundle(unittest.TestCase):
                              (0,))
         finally:
             app.close()
+
+    def test_dictionaries_rebuilt_from_data_text_alone(self):
+        """CLAUDE.md: the database script only copies data/text. After 05, 06, 07, 09 and h02 have written
+        their files, lane_salmone_db.py gives every table the rows the scripts themselves stored."""
+        tables = ["dict_entry", "dict_entry_root", "dict_segment", "lane_root_link", "lane_word_link",
+                  "lane_passage_ref", "hadith_lane_root_link", "hadith_lane_word_link", "salmone_entry",
+                  "salmone_segment", "salmone_head", "salmone_root_link", "salmone_word_link"]
+        copy = Path(self.case.name) / "content.sqlite"
+        shutil.copyfile(self.db, copy)
+
+        def rows() -> dict[str, list]:
+            con = sqlite3.connect(copy)
+            try:
+                return {t: sorted(con.execute(f"SELECT * FROM {t}"), key=repr) for t in tables}
+            finally:
+                con.close()
+        before = rows()
+        self.assertTrue(before["hadith_lane_word_link"] and before["lane_word_link"] and before["salmone_word_link"])
+        lane = self.out / "text" / "lane" / "perseus"
+        self.assertTrue(list(lane.glob("hadith-words-*.csv")))
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            code = common.load_script("lane_salmone_db.py").run(copy, lane, self.out / "text" / "salmone" / "perseus",
+                                                                  Path(self.case.name) / "r")
+        self.assertEqual(code, 0, buf.getvalue())
+        after = rows()
+        for t in tables:
+            self.assertEqual(after[t], before[t], t)
 
     def test_no_lane(self):
         make_raw(self.raw, ALL_PAGES)

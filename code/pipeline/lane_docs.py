@@ -14,7 +14,7 @@ Read from lane.pl
     convertVowelling  digits 1, 2, 3 in a word stand for the root's 1st, 2nd,
                       3rd letter (a 2-letter root repeats its 2nd for 3)
     insertSenses      sense markers -A2- / -b2-, and the U+2015 bars before
-                      them that the parser removes
+                      them that the parser removes (05 keeps them, hidden)
 
 Usage (from the project root)
     python code/pipeline/lane_docs.py
@@ -105,7 +105,8 @@ def parse(path: Path) -> dict:
             {"rule": "sense_markers", "line": sline, "pattern": "-([Ab])(\\d+)-",
              "description": "Sense separators -A2-, -b2- (insertSenses)."},
             {"rule": "strip_bar", "line": bline, "character": "U+2015",
-             "description": "Perseus inserted U+2015 before b-type sense separators; the parser removes it."},
+             "description": "Perseus put U+2015 before every b-type sense separator; the parser removes it. "
+                            "05 keeps it, hidden in the app (the user's decision, 2026-12-23)."},
         ],
     }
 

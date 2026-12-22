@@ -62,18 +62,21 @@ Reads
     data/reference/lane_transliteration.json, data/overrides/salmone_entry_roots.csv
     content.sqlite: word_root (03) and, when built, hadith_morph (h02)
 
-Writes (content.sqlite)
-    dictionary          one row, id "salmone" (the table is shared with 05)
-    salmone_entry(id, root_key, root_ar, source_ar, page)     id: source_no
-    salmone_segment(id, entry_id, seq, headword_bw, headword_ar, kind, form, page, body_html)
+Writes (data/text/dictionaries/salmone/perseus/, dict_text.py; a different file already there
+stops the run unless --replace, the user's yes: the text may hold the user's corrections, the
+links may have been reviewed). lane_salmone_db.py copies them into the database.
+    edition.json        the dictionary's title, edition, licence; the source's SHA-256
+    entries.csv         id, root_key, root_ar, source_ar, page        id: source_no
+    passages.csv        id, entry_id, seq, headword_bw, headword_ar, kind, form, page, text_file
                         kind: verb, noun, phrase, or nag/np/nac (the participles and
                         verbal nouns Salmone heads by their verb, "N. Ag." ...);
                         form: the verb form, 1-15, for all but nouns and phrases
-    salmone_head(segment_id, ord, role, form, bw, ar)   every Arabic word of the heading,
+    heads.csv           segment_id, ord, role, form, bw, ar: every Arabic word of the heading,
                         with its own verb form (one entry may list forms V and VIII):
                         head, alt (another spelling), pl, nac (verbal noun)
-    salmone_root_link(root_bw, entry_id, segment_id, rule)    segment_id: only this passage
-    Not 05's dict_* tables: 07, h02 and the headword lookup read those whole, as Lane.
+    roots.csv           root_bw, entry_id, segment_id, rule    segment_id: only this passage
+    text-01.md          the passages' HTML
+    (Until v3.0 06 wrote these into the database itself.)
 
 Checks (any failure: exit code 1, nothing written)
     overrides are current; every text root key uses only QAC letters; every
@@ -84,7 +87,8 @@ Checks (any failure: exit code 1, nothing written)
 Report
     output/reports/06_salmone_import.md    counts and Buckwalter keys only
 
-Usage (from the project root, after 03; again after h02 when its roots change). Run 09 after it.
+Usage (from the project root, after 03; again after h02 when its roots change). Then lane_salmone_db.py
+and 09.
     python code/pipeline/06_salmone_import.py
     python code/pipeline/06_salmone_import.py --samples
 """
@@ -103,11 +107,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import dict_text as dt  # noqa: E402
 
 t05 = common.load_script("05_lane_import.py")
 
 SCRIPT = "06_salmone_import.py"
-VERSION = "2.0"
+VERSION = "3.0"
 SOURCE = Path("Perseus/Salmone/salmone.xml")
 OVERRIDES = common.OVERRIDES_DIR / "salmone_entry_roots.csv"
 DICT_ID = "salmone"
@@ -523,51 +528,16 @@ def text_roots(con) -> dict[str, Counter]:
     return out
 
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS dictionary (id TEXT PRIMARY KEY, title TEXT NOT NULL, language TEXT NOT NULL,
-    author TEXT, edition TEXT, license TEXT, source_url TEXT, attribution TEXT);
-DROP TABLE IF EXISTS salmone_word_link;    -- 09 writes it again, for the new passage ids
-DROP TABLE IF EXISTS salmone_root_link;
-DROP TABLE IF EXISTS salmone_head;
-DROP TABLE IF EXISTS salmone_segment;
-DROP TABLE IF EXISTS salmone_entry;
-CREATE TABLE salmone_entry (
-    id       INTEGER PRIMARY KEY,      -- the article's position in the source
-    root_key TEXT NOT NULL,            -- as the source writes it, misprints included
-    root_ar  TEXT NOT NULL,            -- the reviewed root's letters; the source's key when it is no root
-    source_ar TEXT,                    -- the source's misprinted root, when the review corrected it: the
-                                       -- article's headwords may carry the same misprint
-    page     TEXT);                    -- of the 1889 edition
-CREATE TABLE salmone_segment (
-    id          INTEGER PRIMARY KEY,
-    entry_id    INTEGER NOT NULL REFERENCES salmone_entry(id),
-    seq         INTEGER NOT NULL,
-    headword_bw TEXT NOT NULL,
-    headword_ar TEXT NOT NULL,
-    kind        TEXT NOT NULL CHECK (kind IN ('verb', 'noun', 'phrase', 'nag', 'np', 'nac')),
-    form        INTEGER,               -- verb form, 1-15; NULL for nouns and phrases
-    page        TEXT,
-    body_html   TEXT NOT NULL,         -- the source's whole text; see the script for the marks in it
-    UNIQUE (entry_id, seq));
-CREATE TABLE salmone_head (
-    segment_id INTEGER NOT NULL REFERENCES salmone_segment(id),
-    ord        INTEGER NOT NULL,
-    role       TEXT NOT NULL CHECK (role IN ('head', 'alt', 'pl', 'nac')),
-    form       INTEGER,                -- verb form, of head and alt
-    bw         TEXT NOT NULL,
-    ar         TEXT NOT NULL,
-    PRIMARY KEY (segment_id, ord));
-CREATE TABLE salmone_root_link (
-    root_bw    TEXT NOT NULL,          -- QAC root key, of any text
-    entry_id   INTEGER NOT NULL REFERENCES salmone_entry(id),
-    segment_id INTEGER REFERENCES salmone_segment(id),   -- only this passage; NULL: the whole entry
-    rule       TEXT NOT NULL,          -- exact, reviewed, weak_variant, headword_passage, split_article
-    UNIQUE (root_bw, entry_id, segment_id));
-"""
+ENTRY_FIELDS = ["id", "root_key", "root_ar", "source_ar", "page"]
+PASSAGE_FIELDS = ["id", "entry_id", "seq", "headword_bw", "headword_ar", "kind", "form", "page", "text_file"]
+HEAD_FIELDS = ["segment_id", "ord", "role", "form", "bw", "ar"]
+ROOT_FIELDS = ["root_bw", "entry_id", "segment_id", "rule"]
+OWN_FILES = re.compile(r"^(edition\.json|entries\.csv|passages\.csv|heads\.csv|roots\.csv|text-\d+\.md)$")
+TEXT_FILE = "text-01.md"
 
 
 def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = OVERRIDES,
-        mapping: Path = t05.MAPPING) -> int:
+        mapping: Path = t05.MAPPING, out_dir: Path | None = None, replace: bool = False) -> int:
     print(f"{SCRIPT} v{VERSION} ({'samples' if partial else 'raw'})")
     source = raw / SOURCE
     for p in (db, source, mapping):
@@ -611,39 +581,56 @@ def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = OVE
                 print(f"  FAIL {e}")
             print("Nothing written.")
             return 1
-        with con:
-            con.executescript(SCHEMA)
-            con.execute("DELETE FROM dictionary WHERE id = ?", (DICT_ID,))
-            con.execute("INSERT INTO dictionary VALUES (?,?,?,?,?,?,?,?)", (
-                DICT_ID, "An Advanced Learner's Arabic-English Dictionary", "en", "H. Anthony Salmone",
-                "1889 (reprint Librairie du Liban, Beirut); TEI XML by the Perseus Digital Library",
-                "CC BY-SA 4.0", "https://github.com/PerseusDL/lexica",
-                "Text provided by Perseus Digital Library, with funding from The National Science Foundation."))
-            sid, seg_id = 0, {}
-            for e in entries:
-                own = qac_key(e.key)
-                shown = " / ".join(root_ar(r, conv) for r in e.roots) or conv.convert(e.key)[0]
-                misprint = None if e.no not in ov.roots or own in e.roots else \
-                    root_ar(own, conv) if own else conv.convert(e.key)[0]
-                con.execute("INSERT INTO salmone_entry VALUES (?,?,?,?,?)", (e.no, e.key, shown, misprint, e.page))
-                for seq, s in enumerate(e.segments, 1):
-                    sid += 1
-                    seg_id[(e.no, seq)] = sid
-                    con.execute("INSERT INTO salmone_segment VALUES (?,?,?,?,?,?,?,?,?)",
-                                (sid, e.no, seq, s.headword_bw, s.headword_ar, s.kind, s.form, s.page, s.body))
-                    heads = Renderer(conv, Counter(), Counter(), e.roots[0] if e.roots else "", [None])
-                    con.executemany("INSERT INTO salmone_head VALUES (?,?,?,?,?,?)",
-                                    [(sid, i, role, form, bw, heads.convert(bw)[0])
-                                     for i, (role, form, bw) in enumerate(s.heads, 1)])
-                    stats[f"passages: {s.kind}"] += 1
-            con.executemany("INSERT INTO salmone_root_link VALUES (?,?,?,?)",
-                            [(r, n, seg_id[(n, s)] if s else None, rule) for r, n, s, rule in res.rows])
-            root = common.PROJECT_ROOT if db.resolve().is_relative_to(common.PROJECT_ROOT) else db.parent
-            sources = [p for p in (source, mapping, overrides) if p.exists() and p.resolve().is_relative_to(root)]
-            common.record_provenance(con, ["salmone_entry", "salmone_segment", "salmone_head", "salmone_root_link"],
-                                     sources, root, SCRIPT, VERSION)
     finally:
         con.close()
+    sid, seg_id = 0, {}
+    rows_e, rows_p, rows_h, records = [], [], [], []
+    for e in entries:
+        own = qac_key(e.key)
+        shown = " / ".join(root_ar(r, conv) for r in e.roots) or conv.convert(e.key)[0]
+        misprint = None if e.no not in ov.roots or own in e.roots else \
+            root_ar(own, conv) if own else conv.convert(e.key)[0]
+        rows_e.append({"id": e.no, "root_key": e.key, "root_ar": shown, "source_ar": misprint, "page": e.page})
+        for seq, s in enumerate(e.segments, 1):
+            sid += 1
+            seg_id[(e.no, seq)] = sid
+            rows_p.append({"id": sid, "entry_id": e.no, "seq": seq, "headword_bw": s.headword_bw,
+                           "headword_ar": s.headword_ar, "kind": s.kind, "form": s.form, "page": s.page,
+                           "text_file": TEXT_FILE})
+            records.append((str(sid), s.body))
+            heads = Renderer(conv, Counter(), Counter(), e.roots[0] if e.roots else "", [None])
+            rows_h += [{"segment_id": sid, "ord": i, "role": role, "form": form, "bw": bw, "ar": heads.convert(bw)[0]}
+                       for i, (role, form, bw) in enumerate(s.heads, 1)]
+            stats[f"passages: {s.kind}"] += 1
+    rows_r = [{"root_bw": r, "entry_id": n, "segment_id": seg_id[(n, s)] if s else None, "rule": rule}
+              for r, n, s, rule in res.rows]
+    edition = {
+        "dictionary": {"id": DICT_ID, "title": "An Advanced Learner's Arabic-English Dictionary", "language": "en",
+                       "author": "H. Anthony Salmone",
+                       "edition": "1889 (reprint Librairie du Liban, Beirut); TEI XML by the Perseus Digital Library",
+                       "license": "CC BY-SA 4.0", "source_url": "https://github.com/PerseusDL/lexica",
+                       "attribution": "Text provided by Perseus Digital Library, with funding from The National "
+                                      "Science Foundation."},
+        "written_by": f"{SCRIPT} {VERSION}",
+        "sources": [{"file": source.name, "sha256": common.sha256_of(source), "text_file": TEXT_FILE}],
+        "mapping": {"file": mapping.name, "sha256": common.sha256_of(mapping)},
+        "overrides": {"file": overrides.name, "sha256": common.sha256_of(overrides)} if overrides.exists() else None,
+        "marks": "measure and measure-ref hidden, measure-word and sense-ref added, sense-only hidden: see 06",
+    }
+    out_dir = out_dir or dt.folder_for(db, "salmone")
+    try:   # the user's corrections are kept; any other difference from data/text stops it
+        records = dt.with_corrections(out_dir, {TEXT_FILE: records}, replace, stats)[TEXT_FILE]
+        written = dt.write_files(out_dir, {
+            "edition.json": dt.json_bytes(edition),
+            "entries.csv": dt.csv_bytes(ENTRY_FIELDS, rows_e),
+            "passages.csv": dt.csv_bytes(PASSAGE_FIELDS, rows_p),
+            "heads.csv": dt.csv_bytes(HEAD_FIELDS, rows_h),
+            "roots.csv": dt.csv_bytes(ROOT_FIELDS, rows_r),
+            TEXT_FILE: dt.write_records(records).encode("utf-8")}, replace, OWN_FILES)
+    except SystemExit as e:
+        print(f"  FAIL {e}")
+        return 1
+    dt.start_corrections(out_dir)
 
     stats["entries (root articles)"] = len(entries)
     stats["passages"] = sid
@@ -658,7 +645,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool, overrides: Path = OVE
         hit = [r for r in words if r in res.rule_of]
         print(f"  {name}: {len(hit):,} of {len(words):,} roots linked; "
               f"{sum(words[r] for r in hit):,} of {sum(words.values()):,} words with a root")
-    print(f"Report: {reports / '06_salmone_import.md'}")
+    print(f"data/text: {written}. Report: {reports / '06_salmone_import.md'}")
     return 0
 
 
@@ -710,8 +697,10 @@ def main() -> int:
     common.utf8_console()
     if "--samples" in sys.argv[1:]:
         out = common.SAMPLE_BUILD_DIR
-        return run(common.SAMPLES_DIR, out / "content.sqlite", out / "reports", partial=True)
-    return run(common.RAW_DIR, common.CONTENT_DB, common.REPORTS_DIR, partial=False)
+        return run(common.SAMPLES_DIR, out / "content.sqlite", out / "reports", partial=True,
+                   out_dir=out / "text" / "salmone" / "perseus", replace=True)
+    return run(common.RAW_DIR, common.CONTENT_DB, common.REPORTS_DIR, partial=False,
+               replace="--replace" in sys.argv[1:])
 
 
 if __name__ == "__main__":

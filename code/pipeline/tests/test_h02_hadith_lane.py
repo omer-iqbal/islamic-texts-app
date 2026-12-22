@@ -88,6 +88,21 @@ class UsableForms(unittest.TestCase):
         self.assertEqual((e.pos, e.lemma_bw, e.root_bw), ("ACC", "<in~", None))
 
 
+class LinkFiles(unittest.TestCase):
+    """h02 writes its links to data/text: one file per collection, rows in the collection's order."""
+
+    def test_one_file_per_collection_in_order(self):
+        rows = [("muslim:2", 1, 1, 50, "headword", 1), ("bukhari:10", 2, 1, 7, "verb_form", 1),
+                ("bukhari:9a", 1, 1, 8, "headword", 2), ("bukhari:9a", 1, 1, 9, "headword", 1)]
+        files = h02.link_files([("xyz", 3, None, "exact", "xyz")], rows)
+        self.assertEqual(sorted(files), ["hadith-roots.csv", "hadith-words-bukhari.csv", "hadith-words-muslim.csv"])
+        self.assertTrue(all(h02.LINK_FILES.match(n) for n in files))
+        lines = files["hadith-words-bukhari.csv"].decode("utf-8").splitlines()
+        self.assertEqual(lines, ["hadith_key,position,segment_no,segment_id,rule,rank", "bukhari:9a,1,1,9,headword,1",
+                                 "bukhari:9a,1,1,8,headword,2", "bukhari:10,2,1,7,verb_form,1"])
+        self.assertEqual(files["hadith-roots.csv"].decode("utf-8").splitlines()[1], "xyz,3,,exact,xyz")
+
+
 class Caseless(unittest.TestCase):
     def test_final_vowel_or_tanween_dropped(self):
         self.assertEqual(h02.caseless(A("0643 064E 0644 0650 0645 064C")), A("0643 064E 0644 0650 0645"))

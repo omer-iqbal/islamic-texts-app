@@ -150,7 +150,10 @@ Checks (any failure: exit code 1, nothing written)
               an entry linked to that lemma's root, and a sense its first
               passage has
 
-Writes
+Writes (data/text/dictionaries/lane/perseus/, dict_text.py: roots.csv, words.csv, refs.csv, the
+tables' rows; words.csv names a word by its location s:a:w. A different file already there stops the
+run unless --replace, the user's yes. Then the same rows into the tables, which lane_salmone_db.py
+rebuilds from those files alone.)
     lane_root_link(root_bw, entry_id, segment_id, rule, lane_key)
         one row per linked (QAC root, Lane entry); segment_id is set only
         for bare_root_passage links
@@ -166,8 +169,8 @@ Writes
 Reports
     output/reports/07_lane_links.md    counts and keys only (no text)
 
-Usage (from the project root, after 03 and 05)
-    python code/pipeline/07_lane_links.py
+Usage (from the project root, after 03, 05, 06 and lane_salmone_db.py)
+    python code/pipeline/07_lane_links.py [--replace]
     python code/pipeline/07_lane_links.py --samples
 """
 
@@ -185,10 +188,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import dict_text as dt  # noqa: E402
 from arabic import BUCKWALTER  # noqa: E402
 
 SCRIPT = "07_lane_links.py"
-VERSION = "1.10"
+VERSION = "1.11"
 ENTRY_ROOTS_FILE = common.OVERRIDES_DIR / "lane_entry_roots.csv"
 WORD_OVERRIDES_FILE = common.OVERRIDES_DIR / "lane_word_overrides.csv"
 
@@ -955,7 +959,19 @@ def load(db: Path, overrides: Path = ENTRY_ROOTS_FILE):
     return (used, words, lane, lane_ar, heads, stems, passages, bodies), None
 
 
-def run(db: Path, reports: Path, partial: bool) -> int:
+LINK_FIELDS = {"roots.csv": ["root_bw", "entry_id", "segment_id", "rule", "lane_key"],
+               "words.csv": ["word", "segment_no", "segment_id", "rule", "rank", "sense"],
+               "refs.csv": ["segment_id", "ref_segment_id", "kind", "label", "ord"]}
+
+
+def link_files(res_links: list[tuple], word_rows: list[tuple], ref_rows: list[tuple]) -> dict[str, bytes]:
+    out = {}
+    for (name, fields), rows in zip(LINK_FIELDS.items(), (res_links, word_rows, ref_rows)):
+        out[name] = dt.csv_bytes(fields, [dict(zip(fields, r)) for r in rows])
+    return out
+
+
+def run(db: Path, reports: Path, partial: bool, out_dir: Path | None = None, replace: bool = False) -> int:
     print(f"{SCRIPT} v{VERSION} ({'samples' if partial else 'full'})")
     if not db.exists():
         print(f"  FAIL missing input {db} (run 01, 03 and 05 first)")
@@ -991,7 +1007,15 @@ def run(db: Path, reports: Path, partial: bool) -> int:
                           f"words and passages of their roots, and senses those passages have")
     ref_rows, ref_stats = find_refs(passages, bodies, lane)
     source_hash = common.sha256_of(db)
+    try:   # data/text first: if it holds other links, nothing is written
+        written = dt.write_files(out_dir or dt.folder_for(db, "lane"), link_files(res.links, word_rows, ref_rows),
+                                 replace)
+    except SystemExit as e:
+        print(f"  FAIL {e}")
+        return 1
+    print(f"  data/text: {written}")
     con = common.connect(db)
+    con.execute("PRAGMA busy_timeout = 600000")   # other sessions may be reading
     try:
         with con:
             con.executescript("""
@@ -1116,7 +1140,7 @@ def main() -> int:
     if "--samples" in sys.argv[1:]:
         out = common.SAMPLE_BUILD_DIR
         return run(out / "content.sqlite", out / "reports", partial=True)
-    return run(common.CONTENT_DB, common.REPORTS_DIR, partial=False)
+    return run(common.CONTENT_DB, common.REPORTS_DIR, partial=False, replace="--replace" in sys.argv[1:])
 
 
 if __name__ == "__main__":

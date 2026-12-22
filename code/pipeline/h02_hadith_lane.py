@@ -88,11 +88,16 @@ A per-rule sample for judging by hand is written to the report folder.
 
 Reads (content.sqlite): hadith_word (h01); word, morph, lemma, root (01, 03);
     dict_* and lane_root_link, lane_word_link (05, 07)
-Writes (content.sqlite): hadith_morph, hadith_lane_root_link, hadith_lane_word_link
+Writes
+    data/text/dictionaries/lane/perseus/ (dict_text.py): hadith-roots.csv (hadith_lane_root_link's rows)
+    and hadith-words-<collection>.csv (hadith_lane_word_link's, one file per collection to keep
+    each file small). A different file already there stops the run unless --replace, the user's yes.
+    lane_salmone_db.py rebuilds both tables from these files alone.
+    (content.sqlite): hadith_morph, hadith_lane_root_link, hadith_lane_word_link
     output/reports/h02_hadith_lane.md (counts), h02_link_sample.tsv (Buckwalter)
 
 Usage (from the project root)
-    .venv\\Scripts\\python.exe -I code/pipeline/h02_hadith_lane.py [--workers N] [--db PATH] [--reports DIR]
+    .venv\\Scripts\\python.exe -I code/pipeline/h02_hadith_lane.py [--workers N] [--db PATH] [--reports DIR] [--replace]
     (the project .venv: farahidi 0.4.0, camel-tools 1.6.0, qalsadi 0.5.1)
 """
 
@@ -114,6 +119,7 @@ from pathlib import Path
 PIPELINE = Path(__file__).resolve().parent
 sys.path.insert(0, str(PIPELINE))
 import common  # noqa: E402
+import dict_text  # noqa: E402
 import analyser_vote as av  # noqa: E402
 import form_reuse as fr  # noqa: E402
 import hadith_gap_rules as gr  # noqa: E402
@@ -133,7 +139,7 @@ def _load_path(name: str, path: Path):
 hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
 
 SCRIPT = "h02_hadith_lane.py"
-VERSION = "1.10"
+VERSION = "1.11"
 REPORT = "h02_hadith_lane.md"
 SAMPLE = "h02_link_sample.tsv"
 SEED = 20261211
@@ -547,7 +553,33 @@ def wilson(x: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return c - h, c + h
 
 
-def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR) -> int:
+LINK_FILES = re.compile(r"^hadith-(roots|words-[a-z0-9]+)\.csv$")
+ROOT_FIELDS = ["root_bw", "entry_id", "segment_id", "rule", "lane_key"]
+WORD_FIELDS = ["hadith_key", "position", "segment_no", "segment_id", "rule", "rank"]
+
+
+def link_files(new_links: list[tuple], link_rows: list[tuple]) -> dict[str, bytes]:
+    """hadith-roots.csv, and hadith-words-<collection>.csv for each collection."""
+    out = {"hadith-roots.csv": dict_text.csv_bytes(ROOT_FIELDS, [dict(zip(ROOT_FIELDS, r)) for r in sorted(
+        new_links, key=lambda r: (r[0], r[1], r[2] or 0))])}
+    by_coll: dict[str, list[tuple]] = {}
+    for r in link_rows:
+        by_coll.setdefault(collection(r[0]), []).append(r)
+    for coll, rows in sorted(by_coll.items()):
+        rows.sort(key=lambda r: (hadith_order(r[0]), r[1], r[2], r[5], r[3]))
+        out[f"hadith-words-{coll}.csv"] = dict_text.csv_bytes(WORD_FIELDS, [dict(zip(WORD_FIELDS, r)) for r in rows])
+    return out
+
+
+def hadith_order(key: str) -> tuple:
+    """bukhari:12a -> ('bukhari', 12, 'a'): files in the collection's own order."""
+    coll, _, num = key.partition(":")
+    m = re.match(r"(\d*)(.*)", num)
+    return coll, int(m[1]) if m[1] else -1, m[2]
+
+
+def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR, out_dir: Path | None = None,
+        replace: bool = False) -> int:
     t0 = time.time()
     stats = Counter()
     print(f"{SCRIPT} v{VERSION}")
@@ -843,7 +875,15 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR) -> int:
     agree = check_agreement(hadith, quran_tok, [r for r in q_rows if r[0] in exact], root_links, passages, bodies,
                             set(qroots), lane_roots, ql)
 
-    # ---- write (other sessions may be reading the database: wait for them, up to 10 minutes)
+    # ---- write: data/text first (if it holds other links, nothing is written); then the database, where
+    # other sessions may be reading (wait for them, up to 10 minutes)
+    try:
+        written = dict_text.write_files(out_dir or dict_text.folder_for(db, "lane"), link_files(new_links, link_rows),
+                                        replace, LINK_FILES)
+    except SystemExit as e:
+        print(f"  FAIL {e}")
+        return 1
+    print(f"  data/text: {written}")
     con = common.connect(db)
     con.execute("PRAGMA busy_timeout = 600000")
     try:
@@ -1022,8 +1062,9 @@ def main() -> int:
     ap.add_argument("--db", type=Path, default=common.CONTENT_DB, help="content database (default: the project's)")
     ap.add_argument("--reports", type=Path, default=common.REPORTS_DIR, help="folder for the report and sample")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    ap.add_argument("--replace", action="store_true", help="overwrite different link files (the user's yes)")
     a = ap.parse_args()
-    return run(a.db, a.workers, a.reports)
+    return run(a.db, a.workers, a.reports, replace=a.replace)
 
 
 if __name__ == "__main__":

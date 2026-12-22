@@ -22,9 +22,11 @@ PIPELINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE))
 
 import common  # noqa: E402
+import dict_text as dt  # noqa: E402
 
 t05 = common.load_script("05_lane_import.py")
 t06 = common.load_script("06_salmone_import.py")
+db_script = common.load_script("lane_salmone_db.py")
 
 
 def ar(*cps: int) -> str:
@@ -154,14 +156,42 @@ class Sample(unittest.TestCase):
         con.close()
         cls.out = io.StringIO()
         with contextlib.redirect_stdout(cls.out):
-            for _ in range(2):       # a second run replaces the first
+            for _ in range(2):       # a second run writes the same files again
                 assert t06.run(common.SAMPLES_DIR, cls.db, cls.dir / "r", partial=True) == 0, cls.out.getvalue()
+            # 06 writes data/text (here text/salmone beside the database); the copy script fills the tables
+            assert t05.run(common.SAMPLES_DIR, cls.dir / "text" / "lane" / "perseus", cls.dir / "r", partial=True) == 0
+            assert db_script.run(cls.db, cls.dir / "text" / "lane" / "perseus", cls.dir / "text" / "salmone" / "perseus",
+                                cls.dir / "r") == 0, \
+                cls.out.getvalue()
         cls.con = sqlite3.connect(cls.db)
 
     @classmethod
     def tearDownClass(cls):
         cls.con.close()
         cls.tmp.cleanup()
+
+    def test_a_correction_not_in_the_list_stops_it_and_a_listed_one_is_kept(self):
+        folder = self.dir / "text" / "salmone" / "perseus"
+        f = folder / t06.TEXT_FILE
+        before = f.read_text(encoding="utf-8")
+        recs = dt.read_records(before)
+        sid = recs[0][0]
+        f.write_text(dt.write_records([(k, t + " (fixed)" if k == sid else t) for k, t in recs]), encoding="utf-8",
+                     newline="\n")
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(t06.run(common.SAMPLES_DIR, self.db, self.dir / "r", partial=True), 1)
+            self.assertIn("not in corrections.csv", out.getvalue())
+            row = {"edition_id": "perseus", "at": sid, "note": "", "date": "2026-12-23", "kind": "corrected",
+                   "import_sha256": ""}
+            dt.corrections_path(folder).write_bytes(dt.csv_bytes(dt.CORRECTIONS_FIELDS, [row]))
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(t06.run(common.SAMPLES_DIR, self.db, self.dir / "r", partial=True), 0, out.getvalue())
+            self.assertIn("(fixed)", f.read_text(encoding="utf-8"))
+        finally:
+            f.write_text(before, encoding="utf-8", newline="\n")
+            dt.corrections_path(folder).write_bytes(dt.csv_bytes(dt.CORRECTIONS_FIELDS, []))
 
     def bodies(self) -> list[str]:
         return [r[0] for r in self.con.execute("SELECT body_html FROM salmone_segment ORDER BY seq")]

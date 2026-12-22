@@ -48,7 +48,10 @@ Rules, the first that finds passages (only inside the root's linked articles)
 Reads (content.sqlite)
     morph, lemma (03); hadith_morph (h02, when built); salmone_* (06)
 Writes
-    salmone_word_link(root_bw, lemma_ar, kind, segment_id, rule, rank)
+    data/text/dictionaries/salmone/perseus/words.csv (dict_text.py; a different file already there
+    stops the run unless --replace, the user's yes), then the same rows into
+    salmone_word_link(root_bw, lemma_ar, kind, segment_id, rule, rank), which lane_salmone_db.py
+    rebuilds from that file alone
 
 Checks (any failure: exit code 1, nothing written)
     overrides are current; no verb has a noun entry and no other word a verb
@@ -57,8 +60,8 @@ Checks (any failure: exit code 1, nothing written)
 Report
     output/reports/09_salmone_word_links.md    counts and Buckwalter keys only
 
-Usage (from the project root, after 06 and h02)
-    python code/pipeline/09_salmone_word_links.py
+Usage (from the project root, after 06, lane_salmone_db.py and h02)
+    python code/pipeline/09_salmone_word_links.py [--replace]
 """
 
 from __future__ import annotations
@@ -75,12 +78,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import dict_text as dt  # noqa: E402
 
 t06 = common.load_script("06_salmone_import.py")
 t07 = common.load_script("07_lane_links.py")
 
 SCRIPT = "09_salmone_word_links.py"
-VERSION = "1.2"
+VERSION = "1.3"
 OVERRIDES = common.OVERRIDES_DIR / "salmone_word_links.csv"
 VERB_RULES = {"verbal_noun", "of_verb"}      # a noun explained by a verb's entry
 
@@ -442,7 +446,11 @@ CREATE TABLE salmone_word_link (
 """
 
 
-def run(db: Path, reports: Path, overrides: Path = OVERRIDES, partial: bool = False) -> int:
+WORD_FIELDS = ["root_bw", "lemma_ar", "kind", "segment_id", "rule", "rank"]
+
+
+def run(db: Path, reports: Path, overrides: Path = OVERRIDES, partial: bool = False, out_dir: Path | None = None,
+        replace: bool = False) -> int:
     print(f"{SCRIPT} v{VERSION}")
     if not db.exists():
         print(f"  FAIL missing input {db}")
@@ -474,6 +482,14 @@ def run(db: Path, reports: Path, overrides: Path = OVERRIDES, partial: bool = Fa
         if wrong:
             print(f"  FAIL verbs and nouns mixed: {len(wrong)} {wrong[:10]}\nNothing written.")
             return 1
+        try:   # data/text first: if it holds other links, nothing is written
+            written = dt.write_files(out_dir or dt.folder_for(db, "salmone"), {"words.csv": dt.csv_bytes(
+                WORD_FIELDS, [dict(zip(WORD_FIELDS, (*k, *v))) for k, v in rows.items()])}, replace)
+        except SystemExit as e:
+            print(f"  FAIL {e}")
+            return 1
+        print(f"  data/text: {written}")
+        con.execute("PRAGMA busy_timeout = 600000")   # other sessions may be reading
         with con:
             con.executescript(SCHEMA)
             con.executemany("INSERT INTO salmone_word_link VALUES (?,?,?,?,?,?)", [(*k, *v) for k, v in rows.items()])
@@ -540,7 +556,7 @@ def main() -> int:
     common.utf8_console()
     if "--samples" in sys.argv[1:]:
         return run(common.SAMPLE_BUILD_DIR / "content.sqlite", common.SAMPLE_BUILD_DIR / "reports")
-    return run(common.CONTENT_DB, common.REPORTS_DIR)
+    return run(common.CONTENT_DB, common.REPORTS_DIR, replace="--replace" in sys.argv[1:])
 
 
 if __name__ == "__main__":
