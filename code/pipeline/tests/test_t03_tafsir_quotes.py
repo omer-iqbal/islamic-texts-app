@@ -79,6 +79,9 @@ class Marked(unittest.TestCase):
         spans = t3.marked_spans(text, ("ornate", "paren"))
         self.assertEqual([m for _, _, m in spans], ["ornate", "paren"])   # the number and the unvoweled: no
         self.assertEqual(text[spans[1][0]:spans[1][1]], f"({vowel(ar('Sbr Skr'))})")
+        # a round bracket holding an ornate one is not a quotation of its own: they would overlap
+        text = f"({vowel(ar('Sbr'))} {OPEN}{ar('qrb bEd')}{CLOSE} {vowel(ar('Skr'))})"
+        self.assertEqual([m for _, _, m in t3.marked_spans(text, ("ornate", "paren"))], ["ornate"])
 
     def test_in_the_passages_ayahs_first_then_the_surah_nearest_then_unique(self):
         q = quran()

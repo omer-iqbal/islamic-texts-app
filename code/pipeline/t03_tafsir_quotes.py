@@ -68,7 +68,7 @@ from arabic import rasm  # noqa: E402
 from common import CONTENT_DB, REPORTS_DIR, utf8_console  # noqa: E402
 from t01_tafsir_import import TEXT_DIR, csv_text, parse_place, read_records  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 SCRIPT = "t03_tafsir_quotes.py"
 
 # How each copy marks its quotations (tafsir-sources.md; counted 2026-12-22).
@@ -176,7 +176,7 @@ def voweled(inner: str) -> bool:
 
 def marked_spans(text: str, marks: tuple[str, ...]) -> list[tuple[int, int, str]]:
     """(start, end, mark) of each bracket that may be a quotation, in text order. A round bracket
-    inside an ornate one (an ayah number) is not one."""
+    inside an ornate one (an ayah number), or holding one, is not one."""
     ornate = [(m.start(), m.end()) for m in ORNATE.finditer(text)] if "ornate" in marks else []
     out = [(s, e, "ornate") for s, e in ornate]
     if "paren" in marks:
@@ -184,6 +184,8 @@ def marked_spans(text: str, marks: tuple[str, ...]) -> list[tuple[int, int, str]
         for m in PAREN.finditer(text):
             k = bisect.bisect_right(starts, m.start()) - 1
             if k >= 0 and ornate[k][1] > m.start():
+                continue
+            if k + 1 < len(ornate) and ornate[k + 1][0] < m.end():
                 continue
             if voweled(m[0][1:-1]):
                 out.append((m.start(), m.end(), "paren"))
