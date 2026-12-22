@@ -15,7 +15,7 @@ Research for importing the classical Arabic tafsir, done the way `hadith-comment
 - **Ibn 'Ashur is not imported** (died 1973; not public domain everywhere).
 - **Only public-domain text:** the authors' text, and the notes of authors who are public domain. The editors' introductions and footnotes are left out (their own writing, under copyright).
 - **An import is always unmodified.** Every later change is a Git commit of its own. Line ends: the first commit (`11524c1`) kept Shamela's CR as it is; the second writes LF and nothing else.
-- **Quran quotes and hadith in the text are not looked for now.** Doing it later costs the same: it reads the stored text and adds marks, which need the user's yes anyway.
+- **Quran quotations are linked (2026-12-22, the user's yes):** `quotes.csv` beside the text, found once by `t03_tafsir_quotes.py` (below). **Hadith in the text are not looked for yet.**
 
 **What `code/pipeline/t01_tafsir_import.py` writes** to `data/text/tafsir/<edition>/`:
 
@@ -281,6 +281,39 @@ Bring in al-Tabari first, from al-Turki’s edition: it is the foundation the ot
 - **Why this order:** al-Tabari and Ibn Kathir are the two most used commentaries built on reports from the Prophet, the Companions and their successors; al-Zamakhshari is the classic of language and rhetoric; al-Razi the classic of theology and reasoning; Ibn ‘Ashur the leading modern commentary on language and purpose. Ibn ‘Ashur died in 1973 and his complete text was first printed in 1984; the other four died between 310 and 774 AH.
 - **The vowels are Shamela’s** (fully vowelled only in Razi and Ibn ‘Ashur; 0.13–0.31 marks per letter elsewhere). As with the hadith commentaries, they are probably added by Shamela and not the print’s. They stay in the stored text and can be hidden in the app.
 - **Size:** Tabari 2.8 million words with 0.7 million of footnotes; Razi and Ibn ‘Ashur 2.9 million each; Ibn Kathir 1.5; the Kashshaf 0.76 with 0.34 of margins. All five together are about 11 million words, against 3.5 million for *Fath al-Bari*.
+
+### Check of the cuts (2026-12-22)
+
+The user asked for a spot check of where the passages are cut. For each ayah of 3 words or more, is its opening (4 words, letters only) in the passage its key gives?
+
+| Edition | In its own passage | Not there | Where it is instead |
+| --- | ---: | ---: | --- |
+| `tabari-hajr-1422` | 5,604 | 425 | previous passage 271, elsewhere in the surah 98, next 6, not found 50 |
+| `ibnkathir-tayba-1420` | 5,968 | 43 | not found 43 (spelling) |
+| `kashshaf-kitabarabi-1407` | 5,993 | 51 | not found 51 (spelling) |
+| `razi-ihya-1420` | 5,971 | 52 | not found 52 (spelling) |
+
+- **Kashshaf and Razi:** the cuts are right. The openings not found are spelled otherwise; 80% or more of their first six words are in the passage's first 400.
+- **Tabari:** the cuts are Shamela's anchors, which sit where al-Tabari starts explaining each ayah. His lemma heading often quotes two or three ayahs together, then explains them one by one, so 271 ayahs are quoted in the heading of the passage before their own. Not changed; the quotation links (below) now lead from that heading to the ayah. 26 passages end with "dhikr man qala dhalik" ("those who said so") whose reports open the next passage: left as Shamela's anchors have it.
+- **Ibn Kathir: fixed (the user's yes, 2026-12-22).** A passage that opens by printing short ayahs (Ya Sin, Ta Ha, al-'Adiyat 1-3) left them out of its key, because an ayah of one or two words is not looked for by its words: `36:3-7` for a passage printing 36:1-7. `tafsir_places.widen_to_printed` now gives a passage the ayahs whose numbers "(N)" are printed in its opening bracket when no passage has them. 60 keys changed (t01 v0.5, `--replace`), no text; ayahs linked "nearby" 115 to 10.
+
+### Quran quotations (2026-12-22)
+
+`t03_tafsir_quotes.py` finds every Quran quotation in the passages once and writes `quotes.csv` beside them: `place, start, end, mark, surah, ayah, word, to_surah, to_ayah, to_word, how`, with offsets in the passage's stored text. The text is not changed. `t02` copies the file into `tafsir_quote` and checks it; the app colours each quotation and puts a small label of its ayah after it, which opens that ayah's Verse screen.
+
+| Edition | How the copy marks them | Quotations linked | Ayahs quoted | Outside the passage's own ayahs |
+| --- | --- | ---: | ---: | ---: |
+| `tabari-hajr-1422` | ﴿ ﴾ | 69,895 | 6,161 | 8,776 |
+| `ibnkathir-tayba-1420` | ﴿ ﴾, and voweled ( ) | 27,847 | 5,793 | 6,764 |
+| `kashshaf-kitabarabi-1407` | no marks; its Quran is voweled | 11,678 | 5,623 | 1,382 |
+| `razi-ihya-1420` | no marks | 36,388 | 5,763 | 13,408 |
+
+- **Finding:** words compared by letters only (`tafsir_places.key`). A bracket's words must be a run of Quran words, else its longest opening run of 3 or more (`how` ends `+start`). An unmarked run needs 4 words. The Kashshaf's and Razi's « » hold hadith and sayings, not Quran, and are not used.
+- **Placing, in order:** a reference after the quotation ("[al-Baqara: 43]", read past a footnote marker; the surah by its name, which keeps its long vowels so that al-Nisa' and al-Nas stay apart); the passage's own ayahs; the nearest place in its surah; the only place in the Quran. One bracketed word only by the first two; an unmarked run of fewer than 6 words only by the first two.
+- **Not linked:** about 2,700 (words not Quran, or more than one place). Counts per edition and rule: `output/reports/t03_tafsir_quotes.md`.
+- **Checked by reading:** two samples (53 and 41 quotations, CLAUDE.md's excerpt limits). The faults found became rules: the footnote marker before a reference, the Kashshaf's vowels, 6 words for an unmarked run, a full stop ends a run. No third sample was read after the last rules.
+- **Known limits:** a Quran word with no letters left in the key ("aw", "ya") cannot be compared, so a quotation that opens or ends with one is linked from the word beside it. A reading that differs from Hafs in letters (Ibn 'Abbas's "fa-amti'uhu ... thumma idtarruhu") is linked when its letters still match.
+- **Size:** `tafsir.sqlite` 128.8 MB to 144.9 MB, with an index by ayah for a later "passages that quote this ayah".
 
 ## Other commentaries for later
 
