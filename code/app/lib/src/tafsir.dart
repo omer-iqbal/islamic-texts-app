@@ -3,6 +3,8 @@
 /// The links (tafsir_ayah) are the files' own; an ayah in no passage's range shows the nearest one,
 /// said so. The Quran quotations in a passage (tafsir_quote, found once by t03_tafsir_quotes.py) are
 /// drawn in the accent colour, each with a label of the ayah it quotes that opens that ayah.
+/// The QUL tafsirs in English and Urdu (t04_qul_tafsir_import.py) are QUL's HTML, drawn by
+/// qul_text.dart; their language is in edition.json.
 library;
 
 import 'dart:convert';
@@ -12,14 +14,19 @@ import 'package:sqflite/sqflite.dart';
 
 import 'lookup.dart';
 import 'pinch.dart';
+import 'qul_text.dart';
 import 'settings.dart';
 import 'shamela_text.dart';
+import 'urdu.dart';
 
 /// One tafsir work and what the app tells readers about its text (edition.json).
 class TafsirEdition {
-  const TafsirEdition(this.id, this.title, this.author, this.died, this.print, this.about);
+  const TafsirEdition(this.id, this.title, this.author, this.died, this.print, this.about, {this.language = 'ar'});
   final String id, title, author, died, print;
   final List<String> about;
+
+  /// 'ar' (Shamela's text), or 'en' and 'ur' (QUL's HTML).
+  final String language;
 
   /// The order of the works on the screen: by the author's death.
   int get diedAh => int.tryParse(RegExp(r'\d+').stringMatch(died) ?? '') ?? 9999;
@@ -39,6 +46,7 @@ class TafsirPassage {
     this.text,
     this.kind, {
     this.nearby = false,
+    this.continued = false,
   });
   final String editionId, place, kind, text;
   final int seq, surah, firstAyah, lastAyah;
@@ -46,6 +54,10 @@ class TafsirPassage {
 
   /// The ayah asked for is in no passage's range: this is the nearest passage in its surah.
   final bool nearby;
+
+  /// The ayah asked for opens its surah, and the work comments on it together with the end of the
+  /// surah before (a QUL group that runs on past a surah's end): this is that passage.
+  final bool continued;
 
   /// 'Surah 2, ayahs 255-257', 'Surah 2, introduction'.
   String get ayahs => switch (kind) {
@@ -70,7 +82,7 @@ class TafsirPassage {
   return i < 0 ? ('', page) : (page.substring(0, i), page.substring(i + 1));
 }
 
-TafsirPassage _passage(Map<String, Object?> r, {bool nearby = false}) => TafsirPassage(
+TafsirPassage _passage(Map<String, Object?> r, {bool nearby = false, bool continued = false}) => TafsirPassage(
   r['edition_id'] as String,
   r['place'] as String,
   r['seq'] as int,
@@ -82,6 +94,7 @@ TafsirPassage _passage(Map<String, Object?> r, {bool nearby = false}) => TafsirP
   r['text'] as String,
   r['kind'] as String,
   nearby: nearby,
+  continued: continued,
 );
 
 const _passageColumns =
@@ -102,6 +115,7 @@ Future<List<TafsirEdition>> tafsirEditions(Database db) async {
         work['author_died'] as String? ?? '',
         r['print'] as String,
         [for (final p in about['about'] as List? ?? const []) p as String],
+        language: about['language'] as String? ?? 'ar',
       ),
     );
   }
@@ -119,7 +133,9 @@ Future<Map<String, List<TafsirPassage>>> tafsirFor(Database db, int surah, int a
     'WHERE a.surah = ? AND a.ayah = ? ORDER BY a.edition_id, p.seq',
     [surah, ayah],
   )) {
-    out.putIfAbsent(r['edition_id'] as String, () => []).add(_passage(r, nearby: r['how'] == 'nearby'));
+    out
+        .putIfAbsent(r['edition_id'] as String, () => [])
+        .add(_passage(r, nearby: r['how'] == 'nearby', continued: r['how'] == 'continued'));
   }
   return out;
 }
@@ -235,7 +251,12 @@ class _TafsirSectionState extends State<TafsirSection> {
                 dense: true,
                 title: Text('${e.author} \u00B7 ${e.title}', textDirection: TextDirection.ltr),
                 subtitle: Text(
-                  [p.ayahs, p.pages, if (p.nearby) 'the nearest passage'].where((s) => s.isNotEmpty).join(' \u00B7 '),
+                  [
+                    p.ayahs,
+                    p.pages,
+                    if (p.nearby) 'the nearest passage',
+                    if (p.continued) 'with the end of the surah before',
+                  ].where((s) => s.isNotEmpty).join(' \u00B7 '),
                   textDirection: TextDirection.ltr,
                   style: small,
                 ),
@@ -348,6 +369,17 @@ class _TafsirScreenState extends State<TafsirScreen> {
                       textDirection: TextDirection.ltr,
                       style: small,
                     ),
+                    if (p.continued)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          'This work comments on the first ayahs of this surah together with the end of the surah '
+                          'before; this is that comment.',
+                          key: const ValueKey('tafsir_continued'),
+                          textDirection: TextDirection.ltr,
+                          style: small?.copyWith(fontStyle: FontStyle.italic),
+                        ),
+                      ),
                     if (p.nearby)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
@@ -360,16 +392,28 @@ class _TafsirScreenState extends State<TafsirScreen> {
                   ],
                 ),
               ),
+              if (e.language != 'ar')
+                QulParagraphs(
+                  key: ValueKey('qul_text_${p.place}'),
+                  text: p.text,
+                  style: e.language == 'ur'
+                      ? urduStyle(scale: size.englishScale, color: pal.ink)
+                      : TextStyle(fontSize: 17 * size.englishScale, height: 1.6, color: pal.ink),
+                  accent: pal.accent,
+                  direction: e.language == 'ur' ? TextDirection.rtl : TextDirection.ltr,
+                  onQuote: widget.onAyah == null ? null : (s, a) => widget.onAyah!(context, s, a),
+                )
               // The editors' footnotes were not imported (edition.json, left_out): their markers lead nowhere.
-              ShamelaParagraphs(
-                paragraphs: shamelaParagraphs(p.text),
-                style: text,
-                accent: pal.accent,
-                markers: false,
-                onWord: widget.onWord,
-                quotes: shamelaQuotesBy(p.text, _quotes),
-                onQuote: widget.onAyah == null ? null : (q) => widget.onAyah!(context, q.surah, q.ayah),
-              ),
+              else
+                ShamelaParagraphs(
+                  paragraphs: shamelaParagraphs(p.text),
+                  style: text,
+                  accent: pal.accent,
+                  markers: false,
+                  onWord: widget.onWord,
+                  quotes: shamelaQuotesBy(p.text, _quotes),
+                  onQuote: widget.onAyah == null ? null : (q) => widget.onAyah!(context, q.surah, q.ayah),
+                ),
               if (_margins.isNotEmpty) ...[
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
