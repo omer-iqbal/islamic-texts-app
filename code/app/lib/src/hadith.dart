@@ -11,18 +11,16 @@ import 'settings.dart';
 import 'word.dart';
 
 /// [text] in the Hafs font, except the Arabic comma, semicolon and question mark,
-/// which Hafs lacks (it draws a dotted circle): those in the default font.
+/// which Hafs lacks (it draws a dotted circle): those in the default font. A span that names its own
+/// font loses the theme's backup font (the engine replaces the whole list), so it names that too.
+const hafs = TextStyle(fontFamily: 'Hafs', fontFamilyFallback: [arabicFallback]);
+
 TextSpan hafsSpan(String text, TextStyle style) {
   final out = <TextSpan>[];
   for (final m in RegExp(r'[\u060C\u061B\u061F]+|[^\u060C\u061B\u061F]+').allMatches(text)) {
     final t = m[0]!;
     final punct = RegExp(r'^[\u060C\u061B\u061F]').hasMatch(t);
-    out.add(
-      TextSpan(
-        text: t,
-        style: punct ? null : const TextStyle(fontFamily: 'Hafs'),
-      ),
-    );
+    out.add(TextSpan(text: t, style: punct ? null : hafs));
   }
   return TextSpan(style: style, children: out);
 }

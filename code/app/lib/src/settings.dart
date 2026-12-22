@@ -130,7 +130,8 @@ class Palette extends ThemeExtension<Palette> {
 }
 
 /// The font that draws what the main fonts (Hafs, the system's) lack, such as the honorific
-/// ligatures. Every text style made in the app inherits it from the theme.
+/// ligatures. Text styles inherit it from the theme, except a span that names its own font: the
+/// engine then replaces the whole list, so such a span names this font too (hafsSpan).
 const arabicFallback = 'NotoNaskhArabic';
 
 ThemeData themeFor(Palette p, Brightness b) => ThemeData(

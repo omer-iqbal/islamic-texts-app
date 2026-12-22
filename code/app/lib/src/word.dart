@@ -297,7 +297,11 @@ class _WordBodyState extends State<_WordBody> {
 
   /// "Copied from Lane 1234: the passage above says "see the next paragraph"."
   static TextSpan _copyCaption(LanePassage p, TextStyle? style) {
-    final arabic = (style ?? const TextStyle()).copyWith(fontFamily: 'Hafs', fontSize: 17);
+    final arabic = (style ?? const TextStyle()).copyWith(
+      fontFamily: 'Hafs',
+      fontFamilyFallback: const [arabicFallback],
+      fontSize: 17,
+    );
     final other = p.refKind!.endsWith('_art');
     final List<InlineSpan> what = switch (p.refKind!) {
       'next' => [const TextSpan(text: 'the next paragraph')],
