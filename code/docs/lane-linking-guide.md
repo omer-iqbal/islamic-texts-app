@@ -274,7 +274,7 @@ letter. Uses, as measured:
 
 ### 2.3c What is still unanalysed, and known-form reuse
 
-After h02 v1.4 (86eb1fa), 5,009 tokens that are not names have no analysis (matn 4,229, isnad
+After h02 v1.4 (61685d6), 5,009 tokens that are not names have no analysis (matn 4,229, isnad
 343, other 437; 2,032 forms, 1,193 of them seen once). Grouped by script, first group that fits:
 
 | Group | Tokens | Examples |

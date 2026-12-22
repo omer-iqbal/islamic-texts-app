@@ -2,8 +2,8 @@
 
 **Status:** reviewed by the user on 2026-12-15 in the Claude Doc
 https://claude.ai/artifact/QaPBVecBJXxNFpBna38uA2 (four decisions, below).
-Built on `main` in phases 1-5 (2026-12-15; commits f290c5b, 94ce439,
-08eee75, a6b3f3b): see "Build plan" and its "Progress" note at the end.
+Built on `main` in phases 1-5 (2026-12-15; commits 291eda2, 334e72d,
+77b257f, c24cb7e): see "Build plan" and its "Progress" note at the end.
 The phone check passed on 2026-12-15 (`check.ps1 -Phone`, then by eye: both
 mushafs and their juz headers, the ruku view, the verse and word screens,
 a Lane link, and the user's study plan, which survived the reinstall).
@@ -282,7 +282,7 @@ Each phase also compares the full row counts of every table and every
 pipeline report with the run before, and explains any change in its
 commit message.
 
-**Progress.** Phase 1 is built (commit f290c5b). Phases 2 and 3 were built
+**Progress.** Phase 1 is built (commit 291eda2). Phases 2 and 3 were built
 as one commit: once `word.key` goes, every mushaf query has to be rewritten
 anyway, so moving them separately would have rewritten the app's queries
 twice. The old columns were checked row by row against the new tables

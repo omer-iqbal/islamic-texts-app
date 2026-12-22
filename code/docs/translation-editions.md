@@ -97,7 +97,7 @@ Counts are in `output/reports/13_corpus_editions.md`. What is odd in them:
 ## Phone check
 
 Passed on 2026-12-15 on the Galaxy A16. `check.ps1 -Phone` was run by the Salmone
-session at `31fb576`, which includes the corpus editions (`cb64499`). Then, by eye, at 56:1:
+session at `c5dd204`, which includes the corpus editions (`b6defcd`). Then, by eye, at 56:1:
 
 - the Verse screen's translation list offers all 18, and the choice shows at once;
 - a tap on Yusuf Ali's marker 5222 and on Asad's marker 1 opens the note;

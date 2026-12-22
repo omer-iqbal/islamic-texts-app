@@ -293,17 +293,17 @@ built, after measuring on the phone.
 
 - **Research:** 76 classical commentaries were researched, with authors who died in 1353 AH or
   earlier. Every copy was downloaded (78 Shamela 4 books and 81 OpenITI versions) and checked.
-  Commits `c8467a0`, `89de29d`, `0b65e53`.
+  Commits `baa323d`, `6f1e1e2`, `58adad3`.
 - **Shortlist:** quoted phrases were placed in our hadith, and 24 works were shortlisted, one copy
-  each. Commits `80a3025`, `74e695c`.
-- **Linking:** `hc_link.py` was written (commit `65d828a`). In the Fath, 7,167 records agree by
+  each. Commits `13ba54e`, `a658321`.
+- **Linking:** `hc_link.py` was written (commit `6cf10c3`). In the Fath, 7,167 records agree by
   number and text.
 - **Schema:** the user cancelled pieces joined back into notes. `quran_commentary.parent_seq` and
-  `kind` were dropped (commit `1c80fc8`).
+  `kind` were dropped (commit `d91d01c`).
 
 ### 2026-12-19: trial import of the Fath (output/ only)
 
-- `hc_import.py` v0.1 wrote the trial to `output/` (commit `ee2182c`), and the user reviewed it.
+- `hc_import.py` v0.1 wrote the trial to `output/` (commit `694fec1`), and the user reviewed it.
 
 ### 2026-12-21: the Fath into data/text and the database
 

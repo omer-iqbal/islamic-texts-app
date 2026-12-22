@@ -1,7 +1,7 @@
 # Lane linking review: `07_lane_links.py` v1.5, and v1.6 (2026-12-11)
 
 An independent check of the code that links each Quran word to the passage of Lane's Lexicon
-that explains it (`code/pipeline/07_lane_links.py` v1.5, commit 362ae00), done as the prompt in
+that explains it (`code/pipeline/07_lane_links.py` v1.5, commit c02b941), done as the prompt in
 `code/docs/prompts/lane-linking-review.md` asks. Nothing in the pipeline, its tests, the app or the
 database was changed. Every number below comes from a script run on
 `content.sqlite` copied to a scratch folder (SHA-256 `bcd8a9a0...aef61a5`, identical to the

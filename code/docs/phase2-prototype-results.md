@@ -5,8 +5,8 @@ KFGQPC page fonts, measured on a Samsung Galaxy A16 (SM-A165F).
 APK: `output/app/mushaf-study-prototype.apk` (release, arm64, 95 MB compressed;
 it holds content.sqlite 33 MB, lane.sqlite 88 MB and the 604 page fonts, 92 MB).
 
-Commits: 156d354 and c4d8fb7 (script 10 layout and V1 glyphs), fb78382
-(app_bundle.py), b32b9dd (prototype), 3860a12 (page-turn work, Skia, perf test).
+Commits: 4a5b618 and be1b846 (script 10 layout and V1 glyphs), 045740c
+(app_bundle.py), 37cda96 (prototype), 6fa83d0 (page-turn work, Skia, perf test).
 
 How it was measured: the app writes `PERF` lines to logcat. Frame timings come
 from `flutter drive --profile` with integration_test/perf_test.dart, which

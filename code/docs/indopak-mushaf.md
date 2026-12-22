@@ -258,7 +258,7 @@ For choice B, instead (or as well, to compare the counts):
   - **Not yet edition-aware.** The Contextual view (session A's
     `contextual/`) finds a page's first ayah through `ayah.page`, so a
     "Continue reading" from an IndoPak page lands near, but not exactly
-    on, the right ruku. Session A fixed this in 68e44ed.
+    on, the right ruku. Session A fixed this in 238481c.
 - **Study plans:** `study/layout.dart` (session E) hard-codes 15 lines and
   reads `word.page`/`word.line`. The IndoPak layout also has 15 lines a
   page, on 610 pages, with different page breaks. It needs a source for

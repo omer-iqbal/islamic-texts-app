@@ -32,10 +32,10 @@ committed, so only `data/text/` puts the translations on GitHub.
 
 | What | Where | Commit |
 |---|---|---|
-| `translation_text` renamed `quran_translation_text`, `commentary` renamed `quran_commentary` | `quran_schema.py`, 08 (v2.2), 13 (v1.1), 14, the app | 3b316bf |
-| Who verified: one row per person, per print, per check, with the time (UTC) | see below | 4a9475e |
-| Word matching: tags checked by 14 (v1.5), `word_match`, `apply_edits` (v1.3) | pipeline | 02a2eb9 |
-| Tags never shown; kept through edits; "Colour matched words" | app | ff07d45 |
+| `translation_text` renamed `quran_translation_text`, `commentary` renamed `quran_commentary` | `quran_schema.py`, 08 (v2.2), 13 (v1.1), 14, the app | 7c0efc6 |
+| Who verified: one row per person, per print, per check, with the time (UTC) | see below | 5d375d0 |
+| Word matching: tags checked by 14 (v1.5), `word_match`, `apply_edits` (v1.3) | pipeline | fb767e1 |
+| Tags never shown; kept through edits; "Colour matched words" | app | 2e32365 |
 | "Match words" screen | app | next commit |
 
 ### Who verified
