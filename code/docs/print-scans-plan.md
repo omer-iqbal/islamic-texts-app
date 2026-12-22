@@ -118,6 +118,14 @@ other twelve. Step 1 is mostly searching and asking the user; step 2 is the real
 OCR alignment. **The model at high effort is enough.** No step needs extra or max effort: the hard
 part is checking scans one print at a time, which more effort does not speed up.
 
+## The user's answers (2026-12-22)
+
+- **Question 2:** open the scan in the browser.
+- **Question 3:** a reprint may be used when every checked page matches, labelled "reprint".
+- **Question 4:** any order; first search all thirteen prints for candidates, then choose the best
+  way forward.
+- **Question 1:** explained again; open.
+
 ## Questions for the user
 
 1. Is a separate folder (`data/text/scans/hadith/`) for the hadith prints' scan files acceptable,
