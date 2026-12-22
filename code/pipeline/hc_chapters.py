@@ -26,11 +26,21 @@ A heading tag that shares its line with a hadith's number is inside that hadith'
 (links.csv: merged_into); it is matched too, just before that record, and its row names the
 record that holds it.
 
+The user's own links: books-decided.csv beside the text (place, book_no, decided_by,
+decided_on, note) names headings the user has linked to a book by hand, where the rules above do
+not (2026-12-22: al-Zurqani's bracketed headings for Malik's books 48, 49, 50 and 54, worded
+otherwise than ours). They are applied after step 1's kitab headings and checked: the place is a
+heading, the book is ours and has no heading yet, and the heading lies between the headings of
+the books around it. title_dice and hadith are still computed and written as for any row.
+
 A pair may be linked only if title_dice >= TITLE_AGREES or hadith is agree. The alignment keeps
 the order and takes the pairs with the most evidence (title_dice, plus 1 when hadith agrees).
 
 Usage (from the project root, after hc_import.py)
     python code/pipeline/hc_chapters.py --edition fath-al-bari:salafiyya-1380 [--replace]
+
+Reads, if it is there
+    data/text/hadith-commentary/<book>/<edition>/books-decided.csv   the user's links (above)
 
 Writes
     data/text/hadith-commentary/<book>/<edition>/chapters.csv   place, record (the record that
@@ -58,7 +68,7 @@ from hc_db import edition_files  # noqa: E402
 from hc_import import edition_dir, read_records, rel  # noqa: E402
 from hc_place import same_word, tokens_of  # noqa: E402
 
-VERSION = "0.3"
+VERSION = "0.4"
 FIELDS = ["place", "record", "collection", "book_no", "chapter_no", "title_dice", "hadith"]
 TITLE_AGREES = 0.5
 TITLE_OPEN = re.compile(r"<span data-type=['\"]title['\"][^>]*>")
@@ -145,10 +155,10 @@ def evidence(d: float, after, target) -> tuple[float | None, str]:
 
 
 def match(heads: list[dict], books: list[tuple[int, frozenset[str]]],
-          chapters: dict[int, list[tuple[int, frozenset[str]]]]) -> list[dict]:
+          chapters: dict[int, list[tuple[int, frozenset[str]]]], decided: dict[str, int] | None = None) -> list[dict]:
     """heads: in the book's order, each {place, kind, title, book_after, chapter_after}. books: (book_no,
-    title words) in order; chapters: book_no -> (chapter_no, title words) in order. One row per
-    heading linked."""
+    title words) in order; chapters: book_no -> (chapter_no, title words) in order; decided: the
+    user's links, heading place -> book_no. One row per heading linked."""
     kitabs = [h for h in heads if h["kind"] == "kitab"]
 
     def book_score(i, j):
@@ -161,11 +171,26 @@ def match(heads: list[dict], books: list[tuple[int, frozenset[str]]],
         rows.append({"place": h["place"], "book_no": b, "chapter_no": None, "title_dice": d,
                      "hadith": evidence(d, h["book_after"], b)[1]})
         book_of[h["place"]] = b
+    pos = {h["place"]: k for k, h in enumerate(heads)}
+    index = {b: j for j, (b, _t) in enumerate(books)}
+    by_place = {h["place"]: h for h in heads}
+    for place, b in (decided or {}).items():
+        if place not in by_place or b not in index:
+            raise SystemExit(f"books-decided.csv: {place} is not a heading, or book {b} is not ours")
+        if b in book_of.values() or place in book_of:
+            raise SystemExit(f"books-decided.csv: book {b} or heading {place} is linked already")
+        j = index[b]
+        placed = [(pos[p], index[bb]) for p, bb in book_of.items()]
+        if any(k > pos[place] for k, jj in placed if jj < j) or any(k < pos[place] for k, jj in placed if jj > j):
+            raise SystemExit(f"books-decided.csv: {place} is not between the headings of the books around book {b}")
+        h = by_place[place]
+        d = dice(h["title"], books[j][1])
+        rows.append({"place": place, "book_no": b, "chapter_no": None, "title_dice": d,
+                     "hadith": evidence(d, h["book_after"], b)[1]})
+        book_of[place] = b
     # A book of ours with no kitab heading may be titled otherwise ("bab ...", "abwab ...", as
     # Abu Dawud's books 7, 24 and 30). It takes the first other heading between the headings of the
     # books around it whose title words are the book's and whose hadith after it are in that book.
-    pos = {h["place"]: k for k, h in enumerate(heads)}
-    index = {b: j for j, (b, _t) in enumerate(books)}
     for j, (b, t) in enumerate(books):
         if b in book_of.values() or not t:
             continue
@@ -252,6 +277,21 @@ def with_merged(records: list[tuple[str, str]], links: list[dict]) -> list[tuple
     return out
 
 
+DECIDED_FIELDS = ["place", "book_no", "decided_by", "decided_on", "note"]
+
+
+def read_decided(path: Path) -> dict[str, int]:
+    """The user's links in books-decided.csv, place -> book_no; none if there is no file."""
+    if not path.exists():
+        return {}
+    rows = list(csv.DictReader(io.StringIO(path.read_bytes().decode("utf-8"))))
+    if rows and list(rows[0].keys()) != DECIDED_FIELDS:
+        raise SystemExit(f"{rel(path)}: columns are not {DECIDED_FIELDS}")
+    if any(not r["decided_by"] or not r["decided_on"] for r in rows):
+        raise SystemExit(f"{rel(path)}: every row needs decided_by and decided_on")
+    return {r["place"]: int(r["book_no"]) for r in rows}
+
+
 def csv_text(collection: str, rows: list[dict]) -> bytes:
     out = io.StringIO()
     w = csv.DictWriter(out, FIELDS, lineterminator="\n")
@@ -293,7 +333,8 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         con.close()
     heads = headings(records, hadith_of, where)
-    rows = [{**r, "record": record_of[r["place"]]} for r in match(heads, books, chapters)]
+    decided = read_decided(folder / "books-decided.csv")
+    rows = [{**r, "record": record_of[r["place"]]} for r in match(heads, books, chapters, decided)]
     content = csv_text(coll, rows)
     path = folder / "chapters.csv"
     if path.exists() and path.read_bytes() != content and not args.replace:

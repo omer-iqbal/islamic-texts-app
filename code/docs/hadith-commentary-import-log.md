@@ -708,5 +708,40 @@ no number of ours, so every hadith record is found by its text (place `text:<our
 
 **App bundle:** `commentary.sqlite` 129.7 MB to 147.4 MB (al-Zurqani's text is 15.2 MB of it).
 
-**Open:** checking Malik's Commentary section on the phone; the user verifies the links; books
-48, 49, 50 and 54 (above).
+**Open:** checking Malik's Commentary section on the phone; the user verifies the links. (Books
+48, 49, 50 and 54: linked on the user's yes the same day, below.)
+
+### 2026-12-22: the user's links for Malik's books 48, 49, 50 and 54 (hc_chapters v0.4)
+
+**The user's yes** (2026-12-22): "Yes, link Malik books 48, 49, 50 and 54".
+
+**How it is recorded:** not by a looser rule, which would also decide links in other works
+unseen, but in a file of the user's decisions beside the text:
+`data/text/hadith-commentary/zurqani-muwatta/thaqafa-diniyya-1424/books-decided.csv`, with the
+columns `place, book_no, decided_by, decided_on, note`, one row per heading:
+
+| Heading | Book | Why the rules did not link it |
+|---|---|---|
+| `head:4:422-2` | 48 | "[bab al-malabis]", ours "kitab al-libas": no title word shared |
+| `head:4:440` | 49 | "[bab sifat al-nabi ... wa-qadaya ukhra]": Dice 0.67 |
+| `head:4:505-2` | 50 | "[bab al-'ayn wa-l-marad]": Dice 0.67 |
+| `head:4:575` | 54 | "[bab al-isti'dhan wa-l-suwar wa-l-tamathil ...]": Dice 0.29 |
+
+For 48 and 50 the copy gives the title tag twice; the first (`-2`) is the book, as the rules chose
+for books 47 and 51. `decided_by` is `user`: `people.csv` has no rows yet, and nobody is added to
+it unasked.
+
+**`hc_chapters.py` v0.4 (tested):** reads `books-decided.csv` if there is one and applies it after
+the kitab headings. It stops if a place is not a heading, a book is not ours or already has a
+heading, or the heading is not between the headings of the books around it. The row's
+`title_dice` and `hadith` are computed as for any row. `hc_import.py` and `hc_db.py` leave the file
+alone (it is not theirs).
+
+**Ran:** `hc_chapters.py` on all five editions (al-Zurqani with `--replace`, on the user's yes),
+`hc_db.py`, `app_bundle.py`.
+
+- **The other four:** unchanged.
+- **Al-Zurqani:** books 61 of 61 (was 57); chapters 667 of 763 (was 624; 96 without a heading, 35
+  of them with hadith); 728 headings linked (was 681). Only rows were added (47), none changed:
+  the chapters inside the four books now line up too.
+- **App bundle:** `commentary.sqlite` 147.4 MB (8,879 heading links).

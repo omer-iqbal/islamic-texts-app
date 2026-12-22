@@ -129,6 +129,37 @@ class Match(unittest.TestCase):
             ("head:1:1", 1, None), ("head:1:2", 1, 10), ("head:1:4", 2, None), ("head:1:5", 2, 20),
             ("head:1:6", 3, None), ("head:1:8", 3, 30)])
 
+    def test_the_users_links_name_a_book_heading_and_are_checked(self):
+        # al-Zurqani (2026-12-22): the user linked Malik's books 48, 49, 50, 54 to headings worded otherwise
+        def h(place, kind, title, book_after, chapter_after=None):
+            return {"place": place, "kind": kind, "title": title, "book_after": book_after,
+                    "chapter_after": chapter_after}
+        books = [(1, T(1)), (2, T(5, 6)), (3, T(9))]
+        chapters = {1: [(10, T(2))], 2: [(20, T(7))], 3: [(30, T(10))]}
+        heads = [h("head:1:1", "kitab", T(1), 1), h("head:1:2", "bab", T(2), 1, 10),
+                 h("head:1:4", "bab", T(4), 2),                 # worded otherwise than book 2
+                 h("head:1:5", "bab", T(7), 2, 20), h("head:1:6", "kitab", T(9), 3), h("head:1:8", "bab", T(10), 3, 30)]
+        self.assertNotIn("head:1:4", [r["place"] for r in hc.match(heads, books, chapters)])
+        rows = hc.match(heads, books, chapters, {"head:1:4": 2})
+        self.assertEqual([(r["place"], r["book_no"], r["chapter_no"], r["hadith"]) for r in rows], [
+            ("head:1:1", 1, None, "agree"), ("head:1:2", 1, 10, "agree"), ("head:1:4", 2, None, "agree"),
+            ("head:1:5", 2, 20, "agree"), ("head:1:6", 3, None, "agree"), ("head:1:8", 3, 30, "agree")])
+        self.assertEqual(rows[2]["title_dice"], 0.0)
+        for bad in ({"head:1:9": 2}, {"head:1:4": 7}, {"head:1:4": 1}, {"head:1:8": 2}):
+            with self.assertRaises(SystemExit):           # no heading; not our book; linked already; out of order
+                hc.match(heads, books, chapters, bad)
+
+    def test_the_users_links_file(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "books-decided.csv"
+            self.assertEqual(hc.read_decided(p), {})
+            p.write_bytes(b"place,book_no,decided_by,decided_on,note\nhead:4:440,49,user,2026-12-22,x\n")
+            self.assertEqual(hc.read_decided(p), {"head:4:440": 49})
+            p.write_bytes(b"place,book_no,decided_by,decided_on,note\nhead:4:440,49,,2026-12-22,x\n")
+            with self.assertRaises(SystemExit):
+                hc.read_decided(p)
+
 
 if __name__ == "__main__":
     unittest.main()
