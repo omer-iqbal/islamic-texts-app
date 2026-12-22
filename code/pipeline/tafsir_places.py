@@ -8,7 +8,10 @@ A copy marks its ayahs in one of three ways, and each is read as the copy gives 
              Kashshaf, al-Razi), in its title tags.
     text     no marks (Salama's Ibn Kathir): the copy prints each group of ayahs in full before
              commenting on it, so each ayah is found by its own words, in the Quran's order, after
-             the one before; a run of ayahs printed one after another starts one passage.
+             the one before; a run of ayahs printed one after another starts one passage. A
+             passage's range also takes the ayahs whose numbers "(N)" are printed in its opening
+             bracket when no passage has them (an ayah of one or two words, such as Ya Sin, is not
+             looked for by its words).
 A surah's title (a title tag that opens with "sura" or "tafsir sura") between the last passage of
 one surah and the first of the next starts a passage of its own, keyed S:intro by t01
 (the cut's first ayah is 0).
@@ -122,10 +125,13 @@ def heading_cuts(text: str) -> list[Cut]:
     return out
 
 
+WORD = re.compile(r"[^\s()\[\]{}\u00ab\u00bb\ufd3e\ufd3f<>.,:;!?\u060c\u061b\u061f\"'*-]+")
+
+
 def tokens(text: str) -> tuple[list[str], list[int]]:
     """Each word's key and offset (words without letters left out)."""
     keys, offs = [], []
-    for m in re.finditer(r"[^\s()\[\]{}\u00ab\u00bb\ufd3e\ufd3f<>.,:;!?\u060c\u061b\u061f\"'*-]+", text):
+    for m in WORD.finditer(text):
         k = key(m[0])
         if k:
             keys.append(k)
@@ -240,7 +246,43 @@ def text_cuts(text: str, ayahs: list[tuple[int, int]], ayah_words: list[list[str
         else:
             out.append(Cut(at, s, a, a, "text"))
         run_end = q
-    return out, found
+    return widen_to_printed(text, out), found
+
+
+PRINTED_NUMBER = re.compile("\\(\\s*(" + DIG + ")\\s*\\)")
+
+
+def opening_bracket(text: str, start: int, end: int) -> str | None:
+    """The passage's opening printing: the text of the first bracket (U+FD3F ... U+FD3E) between
+    start and end when nothing but tags and spaces comes before it; else None."""
+    o = text.find("\ufd3f", start, end)
+    if o < 0 or TAG.sub("", text[start:o]).strip():
+        return None
+    c = text.find("\ufd3e", o, end)
+    return text[o + 1:c] if c >= 0 else None
+
+
+def widen_to_printed(text: str, cuts: list[Cut]) -> list[Cut]:
+    """A passage that opens by printing its ayahs, each followed by its number "(N)", takes in the
+    ayahs printed there that no passage's range has (an ayah of one or two words is not looked for
+    by its words, nor one whose words open the ayah before it too). The range must stay unbroken."""
+    covered: dict[int, set[int]] = defaultdict(set)
+    for c in cuts:
+        covered[c.surah].update(range(c.first, c.last + 1))
+    out = []
+    for n, c in enumerate(cuts):
+        end = cuts[n + 1].offset if n + 1 < len(cuts) else len(text)
+        inner = opening_bracket(text, c.offset, end)
+        first, last = c.first, c.last
+        if inner is not None:
+            nums = sorted({number(m[1]) for m in PRINTED_NUMBER.finditer(inner)})
+            new = {a for a in nums if a not in covered[c.surah]}
+            span = set(range(first, last + 1)) | new
+            if new and span == set(range(min(span), max(span) + 1)):
+                first, last = min(span), max(span)
+                covered[c.surah].update(new)
+        out.append(Cut(c.offset, c.surah, first, last, c.how) if (first, last) != (c.first, c.last) else c)
+    return out
 
 
 def _missing_words(ayah_words, ayahs, last, a, s) -> int:

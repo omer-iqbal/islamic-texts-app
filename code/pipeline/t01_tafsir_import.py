@@ -34,6 +34,7 @@ Files, per edition (data/text/tafsir/<edition>/):
     links.csv           surah, ayah, place, how: the passages that explain each ayah (ayah_links:
                         "passage" when the ayah is in the passage's range, "nearby" when no range
                         has it). Decided here once; the database only copies it.
+    quotes.csv          written by t03_tafsir_quotes.py, never by this script (it is left alone here)
 data/text/tafsir/editions.csv   one row per edition: the print, the copy, its checksum, what is left out
 
 Added, and nothing else: the page markers and the passage headings; Shamela's CR is written as LF. The script proves, by reading
@@ -73,7 +74,7 @@ import tafsir_editions  # noqa: E402
 import tafsir_places as tp  # noqa: E402
 from common import CONTENT_DB, PROJECT_ROOT, RAW_DIR, REPORTS_DIR, sha256_of, utf8_console  # noqa: E402
 
-VERSION = "0.4"
+VERSION = "0.5"
 SCRIPT = "t01_tafsir_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 SHAMELA = RAW_DIR / "tafsir" / "shamela4"
@@ -472,13 +473,15 @@ def prove(ed: dict, pages: list[dict], files: dict[str, str]) -> list[str]:
 # ---------------------------------------------------------------- run
 
 KEPT_AS_IS = {"edition.json"}   # a description, rewritten on every import; everything else is guarded
+OTHER_SCRIPTS = {"quotes.csv"}  # written by t03_tafsir_quotes.py: this import leaves it alone
 
 
 def write_folder(folder: Path, files: dict[str, str], replace: bool) -> list[str]:
     """Write the edition's files. The text and the links are decided once: a file already there with
     different content, or one no longer made, is only replaced with --replace (the user's yes).
     Returns the names that changed."""
-    old = {p.name: p.read_bytes() for p in folder.iterdir() if p.name not in KEPT_AS_IS} if folder.exists() else {}
+    old = {p.name: p.read_bytes() for p in folder.iterdir()
+           if p.name not in KEPT_AS_IS | OTHER_SCRIPTS} if folder.exists() else {}
     new = {n: c.encode("utf-8") for n, c in files.items()}
     changed = sorted(n for n in old if old[n] != new.get(n))
     if changed and not replace:
@@ -510,7 +513,8 @@ def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words, replace: bool = F
     folder = out_dir / ed["id"]
     changed = write_folder(folder, files, replace)
     # Read back from disk: the proof again, on the bytes written.
-    back = {p.name: p.read_bytes().decode("utf-8") for p in folder.iterdir() if p.name not in KEPT_AS_IS}
+    back = {p.name: p.read_bytes().decode("utf-8") for p in folder.iterdir()
+            if p.name not in KEPT_AS_IS | OTHER_SCRIPTS}
     errors = prove(ed, pages, back)
     if errors:
         raise SystemExit(f"{ed['id']}: the files on disk fail the proof:\n  " + "\n  ".join(errors[:20]))

@@ -280,4 +280,14 @@ class Guard(unittest.TestCase):
             self.assertEqual((folder / "001.md").read_text(), "a")
             self.assertEqual(t.write_folder(folder, {"001.md": "A", "002.md": "b"}, True), ["001.md", "links.csv"])
             self.assertEqual(sorted(x.name for x in folder.iterdir()), ["001.md", "002.md", "edition.json"])
+
+    def test_the_quotes_file_of_another_script_is_left_alone(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / "ed"
+            t.write_folder(folder, {"001.md": "a"}, False)
+            (folder / "quotes.csv").write_text("q")
+            self.assertEqual(t.write_folder(folder, {"001.md": "a"}, False), [])
+            self.assertEqual(t.write_folder(folder, {"001.md": "A"}, True), ["001.md"])
+            self.assertEqual((folder / "quotes.csv").read_text(), "q")
             self.assertEqual((folder / "001.md").read_text(), "A")

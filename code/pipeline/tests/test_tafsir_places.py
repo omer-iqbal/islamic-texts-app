@@ -119,6 +119,26 @@ class TextFinding(unittest.TestCase):
     def test_short_ayahs_are_not_looked_for(self):
         self.assertEqual(tp.find_ayahs(ar("Alm") + " x", [[ar("Alm")]]), [None])
 
+    def test_a_short_ayah_printed_in_the_opening_bracket_joins_the_range(self):
+        # Ibn Kathir prints "Ya Sin (1) wal-Qur'an ... (2)": ayah 1 is too short to look for by its
+        # words, but its number in the bracket that opens the passage puts it in the passage's range.
+        a1, a2 = (" ".join(w) for w in WORDS[:2])
+        ayahs, words = [(1, 1), (1, 2), (1, 3)], [[ar("ys")], WORDS[0], WORDS[1]]
+        text = f'<page n="1:1"/>{OPEN}{ar("ys")} ({digits(1)}) {a1} ({digits(2)}){CLOSE}\n{FILLER}\n{OPEN}{a2} (3){CLOSE}\nend'
+        cuts, found = tp.text_cuts(text, ayahs, words)
+        self.assertIsNone(found[0])
+        self.assertEqual([(c.first, c.last) for c in cuts], [(1, 2), (3, 3)])
+        self.assertEqual(cuts[0].offset, 0)
+
+    def test_widening_takes_only_ayahs_no_passage_has_and_keeps_the_range_unbroken(self):
+        text = f"{OPEN}x (1) y (2){CLOSE}\nA\n{OPEN}z (4) w (6) v (7){CLOSE}\nB\nC {OPEN}u (9){CLOSE}"
+        cuts = [tp.Cut(0, 1, 2, 2, "text"), tp.Cut(text.index("A") + 2, 1, 7, 7, "text"),
+                tp.Cut(text.index("C"), 1, 8, 8, "text")]
+        got = tp.widen_to_printed(text, cuts)
+        self.assertEqual((got[0].first, got[0].last), (1, 2))   # ayah 1 joins
+        self.assertEqual((got[1].first, got[1].last), (7, 7))   # 4 and 6 would leave 5 out: no change
+        self.assertEqual((got[2].first, got[2].last), (8, 8))   # text before the bracket: not an opening
+
 
 class SuraCuts(unittest.TestCase):
     def test_the_last_sura_title_before_a_surahs_first_passage(self):
