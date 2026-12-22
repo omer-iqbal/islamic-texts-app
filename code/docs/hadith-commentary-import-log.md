@@ -22,6 +22,8 @@ has no key yet.
 
 ## The user's rules for this import
 
+- **The user's decisions are signed `omer-Iqbal`** (the user's GitHub user name, 2026-12-22), in
+  the `decided_by` column of any decisions file, such as `books-decided.csv`.
 - **Keys** (2026-12-21): `book:edition:place`, e.g. `fath-al-bari:salafiyya-1380:52`. Keys are
   permanent.
 - **One complete record per hadith** (2026-12-19), never pieces joined back. No `parent_seq`, no
@@ -728,8 +730,9 @@ columns `place, book_no, decided_by, decided_on, note`, one row per heading:
 | `head:4:575` | 54 | "[bab al-isti'dhan wa-l-suwar wa-l-tamathil ...]": Dice 0.29 |
 
 For 48 and 50 the copy gives the title tag twice; the first (`-2`) is the book, as the rules chose
-for books 47 and 51. `decided_by` is `user`: `people.csv` has no rows yet, and nobody is added to
-it unasked.
+for books 47 and 51. `decided_by` is the user's GitHub user name, `omer-Iqbal` (the user,
+2026-12-22: "Add my github user name ... We will do this for all the future decisions I make").
+It was `user` for the first hour, before the user said so.
 
 **`hc_chapters.py` v0.4 (tested):** reads `books-decided.csv` if there is one and applies it after
 the kitab headings. It stops if a place is not a heading, a book is not ours or already has a
