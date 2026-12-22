@@ -10,4 +10,4 @@ Do not edit files that another line claims. Ask instead.
 
 | Since | Session / task | Files or area claimed |
 |---|---|---|
-| 2026-12-22 | QUL tafsirs (Tazkirul Quran English and Urdu, Maariful Quran English): import and app | `code/pipeline/t04_qul_tafsir_import.py`, `t01_tafsir_import.py`, `t02_tafsir_db.py` and their tests, `data/text/tafsir/` (the three `*-qul` folders, `editions.csv`), `code/app/lib/src/tafsir.dart`, `qul_text.dart`, `test/qul_text_test.dart`, `code/docs/tafsir-sources.md`; then "phone" |
+| 2026-12-22 | QUL tafsirs (Tazkirul Quran English and Urdu, Maariful Quran English): committed (d192bac, a6883e7); only the phone check is left, waiting for the phone | no files; "phone" once it is connected (not held now) |
