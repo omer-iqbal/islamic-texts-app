@@ -1,0 +1,239 @@
+{
+ "dictionary": {
+  "id": "lane",
+  "title": "An Arabic-English Lexicon",
+  "language": "en",
+  "author": "Edward William Lane",
+  "edition": "Williams and Norgate, London, 1863-1893; TEI XML by the Perseus Digital Library",
+  "license": "CC BY-SA 4.0",
+  "source_url": "https://github.com/PerseusDL/lexica",
+  "attribution": "Text provided by Perseus Digital Library, with funding from The U.S. Department of Education and The Max Planck Society."
+ },
+ "written_by": "05_lane_import.py 2.0",
+ "sources": [
+  {
+   "file": "$0.xml",
+   "sha256": "048c699f2490c2bc3c74aadd2f100390389e72f5782d49fc8d57b1f70d95c7d4",
+   "letter_heading": "$",
+   "text_file": "text-01.md"
+  },
+  {
+   "file": "_0.xml",
+   "sha256": "2cd7391dfa33cda289f25839524dbd6b57ff4f056441da1c38b87fc0f38edcd1",
+   "letter_heading": "*",
+   "text_file": "text-02.md"
+  },
+  {
+   "file": "_A0.xml",
+   "sha256": "81d165c885f5de59dae626cc12ccca81fe0448ac7dbd51cfb4e3592e9443fb21",
+   "letter_heading": "A",
+   "text_file": "text-03.md"
+  },
+  {
+   "file": "_D0.xml",
+   "sha256": "816ee9c5adab9ef440a6de9234cb0ed5399a3a95525e5a9835b25a8aef837d18",
+   "letter_heading": "D",
+   "text_file": "text-04.md"
+  },
+  {
+   "file": "_E0.xml",
+   "sha256": "96c6137246bdab39d56db3a106131743782d59eae24aabd4265241e9a64155be",
+   "letter_heading": "E",
+   "text_file": "text-05.md"
+  },
+  {
+   "file": "_H0.xml",
+   "sha256": "13791e333768cb4e341ab79fb4650dfd4b1836ce0646dfefb7c1beda237cc014",
+   "letter_heading": "H",
+   "text_file": "text-06.md"
+  },
+  {
+   "file": "_S0.xml",
+   "sha256": "ef9ebb5fd0aa7440ac99a523cf16d5725cb3a9730c5f46c03fbe12c6eee0d0b2",
+   "letter_heading": "S",
+   "text_file": "text-07.md"
+  },
+  {
+   "file": "_T0.xml",
+   "sha256": "6886eab8f4d3bc5073291a718ecfcbd4b7422e4e982ebd1fc22e9e7ce219e18c",
+   "letter_heading": "T",
+   "text_file": "text-08.md"
+  },
+  {
+   "file": "_Y0.xml",
+   "sha256": "cab837c37b531d96ddc16e26311a58d7cccb367ba8f57187bd98c5dc5a905d2b",
+   "letter_heading": "Y",
+   "text_file": "text-09.md"
+  },
+  {
+   "file": "_Y1.xml",
+   "sha256": "5128b80c344dc9cad4d13886188cc60534e3d9ab41780b0dcfa0ea5773c7c7d8",
+   "letter_heading": "Y",
+   "text_file": "text-10.md"
+  },
+  {
+   "file": "_Z0.xml",
+   "sha256": "9b512df570066b53ac1e5ef26d71ba130eb40cc21bdc059db20f34a121030eb1",
+   "letter_heading": "Z",
+   "text_file": "text-11.md"
+  },
+  {
+   "file": "b0.xml",
+   "sha256": "8ba07e58f2d1dfa20a1232b6a4a9dc024758a705e068e4e8ecfd2b305bb8be5d",
+   "letter_heading": "b",
+   "text_file": "text-12.md"
+  },
+  {
+   "file": "d0.xml",
+   "sha256": "cdf1b0344815b6aa9418058a8c4b1750a861128896661c44ee9bf3f20a0eff10",
+   "letter_heading": "d",
+   "text_file": "text-13.md"
+  },
+  {
+   "file": "f0.xml",
+   "sha256": "5a7f1bad9e0992352fc5f849b273126ee879b0f154886ace10ea9b6242905664",
+   "letter_heading": "f",
+   "text_file": "text-14.md"
+  },
+  {
+   "file": "g0.xml",
+   "sha256": "2c82edb84cb4a9d11321705cd364718b5891639130c67e807f49b63fdabd412e",
+   "letter_heading": "g",
+   "text_file": "text-15.md"
+  },
+  {
+   "file": "h0.xml",
+   "sha256": "55e0f6dc54f6eb55a67f1ad0cc39f86612b572116193779ad2d9c21bb61e0ffe",
+   "letter_heading": "h",
+   "text_file": "text-16.md"
+  },
+  {
+   "file": "h1.xml",
+   "sha256": "d20b9392ae5315ef3d812ad3d9d46a5657246364c7072372a2acda90bebdf666",
+   "letter_heading": "h",
+   "text_file": "text-17.md"
+  },
+  {
+   "file": "j0.xml",
+   "sha256": "32db25baa3e60ac25d00052379e7c6727242fe39f7a75bce770379fc13722a66",
+   "letter_heading": "j",
+   "text_file": "text-18.md"
+  },
+  {
+   "file": "k0.xml",
+   "sha256": "43cbf969a2cb442fbaa725bcb2d2d875bc2c9771f8f5190e71fe9b4d40f79e0b",
+   "letter_heading": "k",
+   "text_file": "text-19.md"
+  },
+  {
+   "file": "k1.xml",
+   "sha256": "63c2148d2030b433929d0d8740a2c10d49af5ac977ceab8d0822e9c1836b23b6",
+   "letter_heading": "k",
+   "text_file": "text-20.md"
+  },
+  {
+   "file": "l0.xml",
+   "sha256": "23095ebf2bd2b9b219a9d65da6b0d560dbc0aade1fff0ddd0241aa07515e6dbd",
+   "letter_heading": "l",
+   "text_file": "text-21.md"
+  },
+  {
+   "file": "l1.xml",
+   "sha256": "b072b5e828b954fe48d992c546f81d1372a91d9655a3f16381bc4544ec5f5028",
+   "letter_heading": "l",
+   "text_file": "text-22.md"
+  },
+  {
+   "file": "m0.xml",
+   "sha256": "65bd998659739d0da3c2d4c3de389dcb37a12883d45a32adb6655f8ed8b0131b",
+   "letter_heading": "m",
+   "text_file": "text-23.md"
+  },
+  {
+   "file": "m1.xml",
+   "sha256": "8ffed706314b625cc36ede2a18fcd6c543ae3c4300b1e9a606ec424acc5fb5ff",
+   "letter_heading": "m",
+   "text_file": "text-24.md"
+  },
+  {
+   "file": "n0.xml",
+   "sha256": "c25486f6ab290c8c566334ca7b42da83ddba2b72e7d06e5904026dee7e3a2ac2",
+   "letter_heading": "n",
+   "text_file": "text-25.md"
+  },
+  {
+   "file": "n1.xml",
+   "sha256": "bc2e2504a7a7246c4e6fb607390a647ed176e4959046d3800698e2694258cf01",
+   "letter_heading": "n",
+   "text_file": "text-26.md"
+  },
+  {
+   "file": "q0.xml",
+   "sha256": "c68b111a9c5e4193df83eec5f81ebc06f87f0ac992fa2d73769b8805a6a91147",
+   "letter_heading": "q",
+   "text_file": "text-27.md"
+  },
+  {
+   "file": "q1.xml",
+   "sha256": "0a4c66643efd96987965f2bad29d567b3bbe0e4b39b48205a08b702f3521c3a6",
+   "letter_heading": "q",
+   "text_file": "text-28.md"
+  },
+  {
+   "file": "r0.xml",
+   "sha256": "ef35ede416c524085698e04ec6fa29ae822510b5b4bddfda507355e5eb5e3b48",
+   "letter_heading": "r",
+   "text_file": "text-29.md"
+  },
+  {
+   "file": "s0.xml",
+   "sha256": "22d6974dae89b273945a7d755fcce38007b0287173777797b41db3192df2b770",
+   "letter_heading": "s",
+   "text_file": "text-30.md"
+  },
+  {
+   "file": "t0.xml",
+   "sha256": "6a56f553b2fd38839dde09ddf4aa8a75cfaa97088a0e730d74c5d62e70b61f2e",
+   "letter_heading": "t",
+   "text_file": "text-31.md"
+  },
+  {
+   "file": "v0.xml",
+   "sha256": "6b9a58f33f1f22586dcf2f7b21465fdf837700f64f1ad86c114b3d9affe93ea5",
+   "letter_heading": "v",
+   "text_file": "text-32.md"
+  },
+  {
+   "file": "w0.xml",
+   "sha256": "6bdaaf0a827d7d79bcb6e38c5f4fcee01f9576d6c8f61a47974571b7d728548e",
+   "letter_heading": "w",
+   "text_file": "text-33.md"
+  },
+  {
+   "file": "w1.xml",
+   "sha256": "d8f6bae9e5d94a7463843ecc66d1eff446477234806a584a2ef3f7174bc14feb",
+   "letter_heading": "w",
+   "text_file": "text-34.md"
+  },
+  {
+   "file": "x0.xml",
+   "sha256": "6d1a5afcc70d0a2bd489cb695af1abf8216341089e119e30f477f33929a5d8e0",
+   "letter_heading": "x",
+   "text_file": "text-35.md"
+  },
+  {
+   "file": "z0.xml",
+   "sha256": "89ef73fb3b102d634397ba615b390f2a2e39c1405c868aca68c586f264f70cf0",
+   "letter_heading": "z",
+   "text_file": "text-36.md"
+  }
+ ],
+ "mapping": {
+  "file": "data/reference/lane_transliteration.json",
+  "sha256": "02404e92547120be0e39efddaa816503583c77f5056cc8d7d1f4e61a06dc686d"
+ },
+ "kept_hidden": [
+  "the lone * after a main headword: <span class=\"star\" data-bw=\"*\" hidden>",
+  "U+2015 before every -bN- sense marker: <span class=\"bar\" hidden> (omer-Iqbal, 2026-12-23)"
+ ]
+}

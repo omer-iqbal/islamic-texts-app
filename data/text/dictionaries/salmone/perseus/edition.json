@@ -1,0 +1,29 @@
+{
+ "dictionary": {
+  "id": "salmone",
+  "title": "An Advanced Learner's Arabic-English Dictionary",
+  "language": "en",
+  "author": "H. Anthony Salmone",
+  "edition": "1889 (reprint Librairie du Liban, Beirut); TEI XML by the Perseus Digital Library",
+  "license": "CC BY-SA 4.0",
+  "source_url": "https://github.com/PerseusDL/lexica",
+  "attribution": "Text provided by Perseus Digital Library, with funding from The National Science Foundation."
+ },
+ "written_by": "06_salmone_import.py 3.0",
+ "sources": [
+  {
+   "file": "salmone.xml",
+   "sha256": "d0986e3819779fbb58cd7fd09d8eb1a2cf4ef7a32a48539d8fd86b0303f25096",
+   "text_file": "text-01.md"
+  }
+ ],
+ "mapping": {
+  "file": "lane_transliteration.json",
+  "sha256": "5153d42a040c90f8cc8b1ba1ddadacbb0d8d063e57750948ca71cd0adeb86900"
+ },
+ "overrides": {
+  "file": "salmone_entry_roots.csv",
+  "sha256": "730f96d8170b168611e5177b8b1459a5a96025fd44408bbf06fc53ee8281cb7c"
+ },
+ "marks": "measure and measure-ref hidden, measure-word and sense-ref added, sense-only hidden: see 06"
+}
