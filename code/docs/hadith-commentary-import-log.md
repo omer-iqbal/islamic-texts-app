@@ -442,8 +442,8 @@ cited by part and page (`<page n="5:40"/>` is part 5, p. 40), as the print numbe
   books 6, 7, 12, 42 and 43, read as empty. Now a tag left open is read to the end of its line; a
   tag alone on its line that holds the next tag is read to the first `</span>`, as before. Tested.
   - For the Fath this changes one row of its `chapters.csv`: `head:4:129`, an unclosed tag, keeps
-    its chapter (1166) and its score goes from 0.00 to 0.24. **The file is left as it was** until
-    the user says yes to rewriting it (`hc_chapters.py --edition fath-al-bari:salafiyya-1380 --replace`).
+    its chapter (1166) and its score goes from 0.00 to 0.24. Rewritten on the user's yes
+    (2026-12-22, below).
 
 **Ran:**
 
@@ -496,6 +496,19 @@ hadith now show Nawawi's records with no app change.
 
 **Open:**
 
-- The Fath's `chapters.csv` row `head:4:129` (above): rewrite on the user's yes.
 - Checking Muslim's Commentary section on the phone (the phone was held by another session).
 - The user verifies the links and the 64 conflicts.
+
+### 2026-12-22: the Fath's chapters.csv rewritten with hc_chapters v0.2
+
+**The user's yes** (2026-12-22): "go ahead and rewrite it. It's version controlled."
+
+```
+python code/pipeline/hc_chapters.py --edition fath-al-bari:salafiyya-1380 --replace
+python code/pipeline/hc_db.py
+python code/pipeline/app_bundle.py
+```
+
+One row changed: `head:4:129` (book 30, chapter 1166, hadith agree), title score 0.00 to 0.24,
+because its title tag, never closed, is now read. Every other row, and every count of `hc_db.py`,
+is the same (3,850 headings linked; 97 books; 3,753 chapters).
