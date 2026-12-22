@@ -190,6 +190,38 @@ Our printing keeps one gap through a volume; another printing drifts every few p
   can check it by eye), al-Zurqani, *Kifayat al-Hajah*, four volumes of *Tuhfat al-Ahwadhi*,
   Tirmidhi vol. 3.
 
+## Step 2 done: scans.csv written (2026-12-23, the user's yes)
+
+`python code/pipeline/scan_map.py` matched every printed page we have (not a sample) to the chosen
+item and wrote, once (a different file needs `--replace` and the user's yes):
+
+| File | Item | Volumes | Pages agreeing on their own |
+|---|---|---|---:|
+| `data/text/hadith-commentary/fath-al-bari/salafiyya-1380/scans.csv` | `08-2029_202601` | 13, gap -1 | 7,442 / 7,508 |
+| `data/text/hadith-commentary/ibn-raslan/dar-al-falah-1437/scans.csv` | `sirsad20` | 19, gap -1 | 12,175 / 12,985 |
+| `data/text/hadith-commentary/minhaj/dar-ihya-1392/scans.csv` | `01_20220913_20220913` | 18, gap -1; part 15 -3 from p. 173 | 4,038 / 4,080 |
+| `data/text/hadith-commentary/tuhfat-al-ahwadhi/dar-al-kutub-al-ilmiyya/scans.csv` | `Tuhfatul-Ahwadhi_Bi_Sharh_Jami-At-Tirmidhi` | all 10, gap -1 | 4,863 / 4,872 |
+| `data/text/scans/hadith/abudawud/scans.csv` | `04-8461-2` | 4, gap -1 | 1,227 / 1,299 |
+| `data/text/scans/hadith/malik/scans.csv` | `16241406` (one PDF) | 2, gaps +31, +30 | 484 / 733 |
+
+Columns: `vol, first_page, last_page, item, file, gap, evidence_first, evidence_last,
+pages_tested, pages_agreeing, how, chosen_by, chosen_on`. Printed page P is scan page P + gap.
+
+- **The link:** `https://archive.org/details/<item>/<file>/page/n<P + gap>`, file and item
+  URL-quoted; `file` is the PDF's name without `.pdf` (with it the viewer finds nothing). When
+  `file` is empty (an item with one PDF) the link is `https://archive.org/details/<item>/page/n<P +
+  gap>`: with the file name such an item opens at its first page.
+- **Checked by eye:** *Fath al-Bari* vol. 1 n99 is printed p. 100; *al-Minhaj* part 15 n177 is
+  p. 180 (the viewer labels it so); Malik n631 opens book 30, which our data puts on p. 601.
+- **Held, not written:** Bukhari, Muslim, Tirmidhi and Ibn Majah. Their scans are our printing
+  (the samples showed one gap), but with every page tested our hadith page data is too uneven:
+  where it says a hadith starts is a page or two off in places (Malik book 29 hadith 108-109:
+  p. 598 in our data, p. 600 in the print). Page-exact stretches cannot be told from data errors.
+  They wait for the hadith page data (the user's hadith work) or two or three anchors per volume
+  read off the scan by the user.
+- **Next:** step 3 (a `print_scan` table copied by the database scripts; the app's "Open the print"
+  link), step 4 (the user checks pages), and the prints not found.
+
 ## The user's answers (2026-12-22)
 
 - **Question 2:** open the scan in the browser.

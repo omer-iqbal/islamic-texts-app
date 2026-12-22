@@ -84,6 +84,22 @@ class Matching(unittest.TestCase):
         left, folded = sa.settle(st[:3] + [{"gap": -2, "first": 95, "last": 99, "points": 3, "alone": 1}])
         self.assertEqual([(r["gap"], r["first"], r["last"], r["points"]) for r in left], [(-2, 1, 99, 36)])
 
+    def test_votes_not_a_gap_nearly_as_good_on_every_page(self):
+        rows = [(page, {-2: 1.0, -1: 0.95}) if page % 4 else (page, {-1: 1.0, -2: 0.2}) for page in range(1, 41)]
+        st = sa.pooled(rows)
+        self.assertEqual([(r["gap"], r["first"], r["last"]) for r in st], [(-2, 1, 40)])
+
+    def test_a_long_stretch_is_not_folded_into_short_neighbours(self):
+        st = [{"gap": -1, "first": 1703, "last": 1705, "points": 3, "alone": 1},
+              {"gap": -2, "first": 1708, "last": 1744, "points": 25, "alone": 20},
+              {"gap": -1, "first": 1745, "last": 1749, "points": 4, "alone": 3},
+              {"gap": -2, "first": 1752, "last": 2299, "points": 200, "alone": 150},
+              {"gap": -4, "first": 2301, "last": 2320, "points": 5, "alone": 3}]
+        left, folded = sa.settle(st)
+        self.assertEqual([(r["gap"], r["first"], r["last"], r["points"]) for r in left],
+                         [(-2, 1703, 2299, 232), (-4, 2301, 2320, 5)])
+        self.assertEqual(folded, 2)
+
     def test_verdict(self):
         def vol(n_stretches, covered=0.99):
             return {"samples": 100, "covered": covered, "stretches": [{}] * n_stretches}

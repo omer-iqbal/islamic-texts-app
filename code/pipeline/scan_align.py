@@ -57,6 +57,7 @@ COMMON = 0.05         # words on more than this share of scan pages are not look
 MAX_FILES = 120       # PDFs read per item
 HEAD = 25            # words taken from the start of the last hadith on a page
 WINDOW = 9            # neighbouring pages pooled when reading a gap
+EDGE = 5              # a stretch shorter than this at a volume's start or end is folded
 REACH = 4             # gaps tried on either side of a volume's most common one
 MAX_LOOKUPS = 40      # catalogue records read per print while looking for items with OCR
 
@@ -165,17 +166,23 @@ def summarize(points: list[dict]) -> list[dict]:
 def pooled(rows: list[tuple[int, dict[int, float]]], window: int = WINDOW, least: int = 3) -> list[dict]:
     """Stretches of one gap from the evidence of neighbouring pages together. rows: (printed page,
     {gap: this page's score at that gap, as a share of its best score}) sorted by page. Each page
-    takes the gap with the highest total over the `window` pages around it, so that a near copy of
-    its text on a neighbouring page does not move it; stretches shorter than `least` are dropped.
+    votes for its own best gap; each page takes the gap most voted for over the `window` pages
+    around it (ties: the higher total score), so that a near copy of its text on a neighbouring
+    page does not move it. Votes, not summed scores: a gap that is nearly as good on every page
+    (text running on to the next page) must not beat the gap that is best on most pages. Where the
+    gap changes, the edge goes where the votes on either side fit best. Stretches shorter than
+    `least` are dropped.
     Each stretch also says how many of its pages had their own best score at its gap."""
     h = window // 2
+    own = [max(sorted(sc), key=lambda g: sc[g]) if sc else None for _, sc in rows]
     gaps = []
     for i in range(len(rows)):
+        votes = Counter(g for g in own[max(0, i - h):i + h + 1] if g is not None)
         total: Counter = Counter()
         for _, sc in rows[max(0, i - h):i + h + 1]:
             total.update(sc)
-        gaps.append(max(sorted(total), key=lambda g: total[g]) if total else None)
-    # Where the gap changes, the pooling blurs the edge: put it where the pages' own scores fit best.
+        gaps.append(max(sorted(votes), key=lambda g: (votes[g], total[g])) if votes else None)
+    # Where the gap changes, the pooling blurs the edge: put it where the pages' own votes fit best.
     for i in range(1, len(gaps)):
         a, b = gaps[i - 1], gaps[i]
         if a == b or a is None or b is None:
@@ -183,15 +190,13 @@ def pooled(rows: list[tuple[int, dict[int, float]]], window: int = WINDOW, least
         lo, hi = max(0, i - h), min(len(gaps), i + h + 1)
         lo = max([lo] + [k + 1 for k in range(lo, i) if gaps[k] != a])
         hi = min([hi] + [k for k in range(i, hi) if gaps[k] != b])
-        fit = lambda j: (sum(rows[k][1].get(a, 0.0) for k in range(lo, j))
-                         + sum(rows[k][1].get(b, 0.0) for k in range(j, hi)))
+        fit = lambda j: sum(own[k] == a for k in range(lo, j)) + sum(own[k] == b for k in range(j, hi))
         j = max(range(lo, hi + 1), key=lambda j: (fit(j), -abs(j - i)))
         gaps[lo:hi] = [a] * (j - lo) + [b] * (hi - j)
     out: list[dict] = []
     for i, (page, _) in enumerate(rows):
         gap = gaps[i]
-        own = rows[i][1]
-        alone = bool(own) and max(own.values()) == own.get(gap, -1)
+        alone = own[i] is not None and own[i] == gap
         if out and out[-1]["gap"] == gap:
             out[-1].update(last=page, points=out[-1]["points"] + 1, alone=out[-1]["alone"] + alone)
         else:
@@ -199,29 +204,38 @@ def pooled(rows: list[tuple[int, dict[int, float]]], window: int = WINDOW, least
     return [r for r in out if r["points"] >= least and r["gap"] is not None]
 
 
-def settle(stretches: list[dict]) -> tuple[list[dict], int]:
+def settle(stretches: list[dict], edge: int = EDGE) -> tuple[list[dict], int]:
     """A scan that drops or adds a page keeps the new gap from there on, so a stretch that returns
-    to the gap it left is not the scan: it is folded into its neighbours. Returns the stretches
-    left and how many were folded."""
-    st: list[dict] = []
-    for r in stretches:                       # neighbours with one gap (a short stretch between them dropped)
-        if st and st[-1]["gap"] == r["gap"]:
-            st[-1].update(last=r["last"], points=st[-1]["points"] + r["points"], alone=st[-1]["alone"] + r["alone"])
-        else:
-            st.append(dict(r))
+    to the gap it left is not the scan but our side: it is folded into its neighbours, if it is
+    smaller than both (the smallest first). A stretch of fewer than `edge` pages at a volume's
+    start or end, smaller than its neighbour, is folded into it too. Returns the stretches left and
+    how many were folded."""
+    st = [dict(r) for r in stretches]
+
+    def join(i: int, j: int) -> None:          # stretch j joins i (neighbours); i keeps its gap
+        lo, hi = min(i, j), max(i, j)
+        st[i].update(first=st[lo]["first"], last=st[hi]["last"], points=st[i]["points"] + st[j]["points"],
+                     alone=st[i]["alone"] + (st[j]["alone"] if st[j]["gap"] == st[i]["gap"] else 0))
+        del st[j]
+
     folded = 0
-    i = 1
-    while i < len(st) - 1:
-        if st[i - 1]["gap"] == st[i + 1]["gap"] != st[i]["gap"]:
-            a, b, c = st[i - 1], st[i], st[i + 1]
-            a.update(last=c["last"], points=a["points"] + b["points"] + c["points"],
-                     alone=a["alone"] + c["alone"])
-            del st[i:i + 2]
-            folded += 1
-            i = max(1, i - 1)
-        else:
-            i += 1
-    return st, folded
+    while True:
+        i = 1
+        while i < len(st):                     # neighbours with one gap (a short stretch between them dropped)
+            if st[i - 1]["gap"] == st[i]["gap"]:
+                join(i - 1, i)
+            else:
+                i += 1
+        cand = [i for i in range(1, len(st) - 1) if st[i - 1]["gap"] == st[i + 1]["gap"]
+                and st[i]["points"] < min(st[i - 1]["points"], st[i + 1]["points"])]
+        if len(st) > 1:
+            cand += [i for i, n in ((0, 1), (len(st) - 1, len(st) - 2))
+                     if st[i]["points"] < edge and st[i]["points"] < st[n]["points"]]
+        if not cand:
+            return st, folded
+        i = min(cand, key=lambda k: (st[k]["points"], k))
+        join(i - 1 if i > 0 else 1, i)
+        folded += 1
 
 
 # ---------------------------------------------------------------- our samples
@@ -318,11 +332,13 @@ def test_item(ident: str, meta: dict, ours: dict[str, list]) -> dict:
 
 
 def pool_volumes(index: Index, kept: list, groups: list[dict]) -> list[dict]:
-    """For each volume: its main PDF (the one most clear matches fall in), and the stretches of one
-    gap read from all its samples pooled (gaps within REACH of its most common one)."""
+    """For each volume: its main PDF, the one where the most clear matches share one gap (a sharp
+    peak; a second copy of some pages in another PDF scatters), and the stretches of one gap read
+    from all its samples pooled (gaps within REACH of that peak)."""
     main: dict[int, dict] = {}
+    peak = lambda g: g["at_gap"] * g["points"]
     for g in groups:
-        if g["vol"] not in main or g["points"] > main[g["vol"]]["points"]:
+        if g["vol"] not in main or peak(g) > peak(main[g["vol"]]):
             main[g["vol"]] = g
     out = []
     for vol, g in sorted(main.items()):
