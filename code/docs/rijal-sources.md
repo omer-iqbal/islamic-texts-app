@@ -3,7 +3,7 @@
 **Status (2026-12-23):** five works downloaded, every copy; Ibn Hajar's *Taqrib al-Tahdhib* chosen
 first and written to `data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/` (`r01_taqrib_import.py`).
 Each entry's name forms and facts are in `names.csv` and `facts.csv` beside it
-(`r02_taqrib_names.py`). The database and the app view follow below as they are built. The plan for linking
+(`r02_taqrib_names.py`); `r03_rijal_db.py` copies it all into the database, and the app shows it (below). The plan for linking
 the narrators of the isnads to the entries is `rijal-isnad-link-plan.md`.
 
 All figures were counted with count-only scripts. Excerpts were read under the limits of
@@ -162,6 +162,29 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   ("al-Hasan ibn ..." is an ism, "al-A'raj" alone a laqab); a nisba without al- is any word of four
   letters or more ending in -i after the ism; two names joined by "or" are both listed. The rules were
   set from counts and one sample of 60 entries (2026-12-23).
+
+## The database and the app
+
+- **`r03_rijal_db.py`** copies every edition folder of `data/text/rijal/` into
+  `output/content/content.sqlite`, with nothing matched or linked: `rijal_edition` (edition.json),
+  `rijal_entry` (one row per record, its text as stored, page markers included), `rijal_name`
+  (names.csv) and `rijal_fact` (facts.csv). It stops, writing nothing, if entries.csv and the records
+  differ, a key is not `<edition>:<place>` or repeats, a name or fact names no record, or the text read
+  back is not the files' text. Report: `output/reports/r03_rijal_db.md` (counts only).
+- **`app_bundle.py`** ships the four tables as `rijal.sqlite` (22 MB), a file of its own, built when the
+  database has them. The app copies it out of the APK the first time it opens it
+  (`code/app/lib/src/rijal/rijal.dart`), not at start.
+- **On screen** (`code/app/lib/src/rijal/rijal_screens.dart`): a home tile for each edition (the Arabic
+  title, "Narrators"); the list of its records in reading order: each entry's name part as printed
+  (`names.csv`), "No. 622 · p. 119", the cross-references, the headings as section titles. A search
+  takes Arabic letters (matched as `match`: letters only, "bin" also found as the copy's "ibn") or an
+  entry number. An entry shows its citation from `cite_as` ("p. 119, no. 622", "pp." over two pages),
+  the note of a likely misprint, then the text: page labels and headings as in the other Shamela
+  texts, and the square brackets kept where they are, drawn smaller and grey; a tap on them says
+  "the reading of Abu al-Ashbal's edition (Dar al-'Asima, 1416 AH), not 'Awwama's", or, for the empty
+  pair that opens a cross-reference, "an entry 'Awwama does not number". Arrows go to the entry or
+  cross-reference before and after. The words are not linked to the dictionaries (narrator names get
+  no dictionary link, `lane-linking-guide.md` 2.3d).
 
 ## Open, for the user
 

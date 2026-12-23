@@ -68,6 +68,7 @@ flutter:
     - assets/hadith.sqlite
     - assets/tafsir.sqlite
     - assets/commentary.sqlite
+    - assets/rijal.sqlite
     - assets/fonts/v1/
 
   # The 604 V1 page fonts are loaded on demand (lib/src/mushaf.dart, PageFonts).

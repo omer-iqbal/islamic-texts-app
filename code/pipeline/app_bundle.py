@@ -18,6 +18,8 @@ the app. Writes into code/app/assets/ (ignored by Git, regenerated):
                        ayah links, margins, Quran quotations, each edition's record; when built
     commentary.sqlite  the hadith commentaries (hc_db.py, from data/text): records,
                        hadith links, editors' notes, chapter links; when built.
+    rijal.sqlite       the rijal books, narrator biographies (r03_rijal_db.py, from
+                       data/text/rijal): records, name forms, facts; when built.
                        Files of their own, so that a new work does not make the
                        phone copy the other databases again
     hadith.sqlite      the hadith collections (h01) with their word analysis (h02),
@@ -148,7 +150,10 @@ COMMENTARY_TABLES: dict[str, list[str] | None] = {
     "hadith_commentary_edition": None, "hadith_commentary": None, "hadith_commentary_link": None,
     "hadith_commentary_editor": None, "hadith_commentary_chapter": None,
 }
-OPTIONAL_DBS = {"tafsir.sqlite": TAFSIR_TABLES, "commentary.sqlite": COMMENTARY_TABLES}
+# rijal.sqlite: the rijal books, narrator biographies (r03_rijal_db.py, from data/text/rijal)
+RIJAL_TABLES: dict[str, list[str] | None] = {"rijal_edition": None, "rijal_entry": None, "rijal_name": None,
+                                             "rijal_fact": None}
+OPTIONAL_DBS = {"tafsir.sqlite": TAFSIR_TABLES, "commentary.sqlite": COMMENTARY_TABLES, "rijal.sqlite": RIJAL_TABLES}
 DB_FILES = ("content.sqlite", "lane.sqlite", "hadith.sqlite", *OPTIONAL_DBS)
 
 def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, int]:

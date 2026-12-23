@@ -1,0 +1,386 @@
+/// The rijal books on screen: a tile on the home screen for each edition, the list of its entries with
+/// a search by name or number, and an entry in the print's text as stored in data/text.
+///
+/// The stored text is complete; only the drawing changes (shamelaSpan): page markers are small page
+/// labels, heading tags headings. The copy's square brackets stay where they are, drawn smaller and
+/// grey: a tap says what they are (the user, 2026-12-23): text in brackets is a reading of Abu
+/// al-Ashbal's edition; an empty pair at the start opens an entry 'Awwama does not number.
+library;
+
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../hadith.dart' show hafs, hafsSpan;
+import '../lisan.dart' show forHafs;
+import '../pinch.dart';
+import '../settings.dart';
+import '../shamela_text.dart';
+import 'rijal.dart';
+
+typedef HomeTile = Widget Function(String key, String ar, String en, VoidCallback onTap);
+
+const variantNote = "In brackets: the reading of Abu al-Ashbal's edition (Dar al-'Asima, 1416 AH), not 'Awwama's.";
+const unnumberedNote = "Empty brackets: an entry 'Awwama does not number (a cross-reference).";
+
+/// A home tile for each rijal book of this build; nothing when it has none.
+class RijalTiles extends StatelessWidget {
+  const RijalTiles({super.key, required this.tile});
+  final HomeTile tile;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<(Rijal, List<RijalEdition>)?>(
+    future: () async {
+      final r = await Rijal.open();
+      return r == null ? null : (r, await r.editions());
+    }(),
+    builder: (context, snap) {
+      final data = snap.data;
+      if (data == null) return const SizedBox.shrink();
+      final (rijal, editions) = data;
+      return Column(
+        children: [
+          for (final e in editions)
+            tile(
+              'home_rijal_${e.book}',
+              e.titleAr,
+              'Narrators',
+              () => Navigator.of(context).push(SlideFromRight((_) => RijalBookScreen(rijal: rijal, edition: e))),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+/// An edition's records in reading order, searched by name (letters only) or by number.
+class RijalBookScreen extends StatefulWidget {
+  const RijalBookScreen({super.key, required this.rijal, required this.edition});
+  final Rijal rijal;
+  final RijalEdition edition;
+
+  @override
+  State<RijalBookScreen> createState() => _RijalBookScreenState();
+}
+
+class _RijalBookScreenState extends State<RijalBookScreen> {
+  List<RijalRow>? _rows;
+  Set<String>? _found; // null: no search
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    widget.rijal.rows(widget.edition.id).then((rows) {
+      if (mounted) setState(() => _rows = rows);
+    });
+  }
+
+  Future<void> _search(String q) async {
+    _query = q;
+    final digits = asciiOnly(q.trim());
+    if (q.trim().isEmpty) {
+      setState(() => _found = null);
+    } else if (RegExp(r'^\d+$').hasMatch(digits)) {
+      setState(
+        () => _found = {
+          for (final r in _rows ?? const <RijalRow>[])
+            if (r.number == digits) r.place,
+        },
+      );
+    } else {
+      final found = await widget.rijal.search(widget.edition.id, q);
+      if (mounted && q == _query) setState(() => _found = found);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Palette.of(context);
+    final size = Settings.of(context);
+    final small = Theme.of(context).textTheme.bodySmall;
+    final rows = [
+      for (final r in _rows ?? const <RijalRow>[])
+        if (_found == null || _found!.contains(r.place)) r,
+    ];
+    final entries = (_rows ?? const []).where((r) => r.kind == 'entry').length;
+    final refs = (_rows ?? const []).where((r) => r.kind == 'ref').length;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.edition.title, textDirection: TextDirection.ltr)),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: TextField(
+              key: const ValueKey('rijal_search'),
+              textDirection: TextDirection.rtl,
+              decoration: const InputDecoration(
+                hintText: 'Name or number',
+                hintTextDirection: TextDirection.ltr,
+                prefixIcon: Icon(Icons.search),
+                isDense: true,
+              ),
+              onChanged: _search,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _rows == null
+                    ? ''
+                    : _found == null
+                    ? '$entries entries, $refs cross-references \u00B7 ${widget.edition.author}, ed. ${widget.edition.editor}'
+                    : '${rows.length} found',
+                key: const ValueKey('rijal_count'),
+                textDirection: TextDirection.ltr,
+                style: small,
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              key: const ValueKey('rijal_list'),
+              itemCount: rows.length,
+              itemBuilder: (context, i) {
+                final r = rows[i];
+                if (!r.opens) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                    child: Text(
+                      r.name,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(fontSize: size.arabicSize * 0.7, color: pal.accent, fontWeight: FontWeight.w600),
+                    ),
+                  );
+                }
+                final what = switch (r.kind) {
+                  'entry' => 'No. ${r.number}',
+                  'ref' => 'Cross-reference',
+                  _ => 'End of the preface',
+                };
+                return ListTile(
+                  key: ValueKey('rijal_${r.place}'),
+                  title: r.name.isEmpty
+                      ? null
+                      : Text.rich(
+                          hafsSpan(forHafs(r.name), TextStyle(fontSize: size.arabicSize * 0.65, color: pal.ink)),
+                          textDirection: TextDirection.rtl,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                  subtitle: Text(
+                    r.page == null ? what : '$what \u00B7 p. ${r.page}',
+                    textDirection: TextDirection.ltr,
+                    style: small,
+                  ),
+                  onTap: () async {
+                    final e = await widget.rijal.entry(widget.edition.id, r.place);
+                    if (e == null || !context.mounted) return;
+                    await Navigator.of(context).push(
+                      SlideFromRight((_) => RijalEntryScreen(rijal: widget.rijal, edition: widget.edition, entry: e)),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ASCII digits for Arabic-Indic ones; anything else kept.
+String asciiOnly(String s) =>
+    s.replaceAllMapped(RegExp('[\u0660-\u0669]'), (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0x0660 + 0x30));
+
+/// One entry in the print's text, with the entries before and after it.
+class RijalEntryScreen extends StatefulWidget {
+  const RijalEntryScreen({super.key, required this.rijal, required this.edition, required this.entry});
+  final Rijal rijal;
+  final RijalEdition edition;
+  final RijalEntry entry;
+
+  @override
+  State<RijalEntryScreen> createState() => _RijalEntryScreenState();
+}
+
+class _RijalEntryScreenState extends State<RijalEntryScreen> {
+  late RijalEntry _e = widget.entry;
+  RijalEntry? _before, _after;
+  final _scroll = ScrollController();
+  final _taps = <TapGestureRecognizer>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _around();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    for (final t in _taps) {
+      t.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _around() async {
+    final e = _e;
+    final before = await widget.rijal.step(widget.edition.id, e.seq, -1);
+    final after = await widget.rijal.step(widget.edition.id, e.seq, 1);
+    if (!mounted || e != _e) return;
+    setState(() {
+      _before = before;
+      _after = after;
+    });
+  }
+
+  void _go(RijalEntry e) {
+    setState(() {
+      _e = e;
+      _before = _after = null;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _around();
+  }
+
+  void _explain(String note) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(note, textDirection: TextDirection.ltr)));
+  }
+
+  /// A paragraph: the copy's brackets drawn as a variant, a tap explaining them; the rest as
+  /// shamelaSpan draws a Shamela text.
+  TextSpan _paragraph(String text, TextStyle style, Color accent, String? page) {
+    final variant = style.copyWith(fontSize: (style.fontSize ?? 20) * 0.8, color: style.color?.withValues(alpha: 0.5));
+    final spans = <InlineSpan>[];
+    var at = 0;
+    for (final m in RegExp(r'\[[^\[\]\n]*\]').allMatches(text)) {
+      if (m.start > at) spans.add(shamelaSpan(text.substring(at, m.start), style, accent, page: page, markers: false));
+      final tap = TapGestureRecognizer()..onTap = () => _explain(m[0] == '[]' ? unnumberedNote : variantNote);
+      _taps.add(tap);
+      final shown = m[0]!.replaceAllMapped(RegExp('<page n=["\']([^"\'<>]*)["\']/>'), (p) => ' \u2039${p[1]}\u203A ');
+      spans.add(
+        TextSpan(text: forHafs(shown.replaceAll(RegExp('<[^<>]*>'), '')), style: variant.merge(hafs), recognizer: tap),
+      );
+      at = m.end;
+    }
+    if (at < text.length) spans.add(shamelaSpan(text.substring(at), style, accent, page: page, markers: false));
+    return TextSpan(style: style, children: spans);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Palette.of(context);
+    final size = Settings.of(context);
+    final e = _e;
+    final text = TextStyle(fontSize: size.arabicSize * 0.75, height: 1.9, color: pal.ink);
+    final small = Theme.of(context).textTheme.bodySmall;
+    final label = Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent);
+    for (final t in _taps) {
+      t.dispose();
+    }
+    _taps.clear();
+    final paragraphs = shamelaParagraphs(e.text);
+    final pages = shamelaStartPages(paragraphs, e.page?.toString());
+    String name(RijalEntry x) => x.number != null ? 'No. ${x.number}' : 'Cross-reference, p. ${x.page}';
+    final note = rijalNote(e.note);
+    return PinchTextSize(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            e.number != null ? 'No. ${e.number}' : (e.kind == 'ref' ? 'Cross-reference' : widget.edition.title),
+            textDirection: TextDirection.ltr,
+          ),
+        ),
+        body: CustomScrollView(
+          key: const ValueKey('rijal_text'),
+          controller: _scroll,
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              sliver: SliverList.list(
+                children: [
+                  Text(
+                    rijalCitation(widget.edition, e),
+                    key: const ValueKey('rijal_citation'),
+                    textDirection: TextDirection.ltr,
+                    style: small,
+                  ),
+                  if (note != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        note,
+                        key: const ValueKey('rijal_note'),
+                        textDirection: TextDirection.ltr,
+                        style: label,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverList.builder(
+                itemCount: paragraphs.length,
+                itemBuilder: (context, i) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text.rich(
+                    _paragraph(paragraphs[i], text, pal.accent, pages[i]),
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.justify,
+                  ),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              sliver: SliverToBoxAdapter(
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _before == null
+                              ? null
+                              : TextButton.icon(
+                                  key: const ValueKey('rijal_before'),
+                                  onPressed: () => _go(_before!),
+                                  icon: const Icon(Icons.chevron_left),
+                                  label: Text(name(_before!), textDirection: TextDirection.ltr),
+                                ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _after == null
+                              ? null
+                              : TextButton.icon(
+                                  key: const ValueKey('rijal_after'),
+                                  onPressed: () => _go(_after!),
+                                  iconAlignment: IconAlignment.end,
+                                  icon: const Icon(Icons.chevron_right),
+                                  label: Text(name(_after!), textDirection: TextDirection.ltr),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

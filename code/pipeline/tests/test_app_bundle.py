@@ -394,6 +394,41 @@ class Bundle(unittest.TestCase):
         finally:
             hc.close()
 
+    def test_rijal_file(self):
+        """Without the rijal tables the file is not built; with them it is a file of its own, the app's
+        lookups (an entry by its place, the next entry, the names) by a key."""
+        make_raw(self.raw, ALL_PAGES)
+        code, out = run(self.raw, self.db, self.assets)
+        self.assertEqual(code, 0, out)
+        self.assertIn("rijal.sqlite: not built", out)
+        db = Path(self.case.name) / "content.sqlite"
+        shutil.copyfile(self.db, db)
+        con = sqlite3.connect(db)
+        try:
+            con.executescript(common.load_script("r03_rijal_db.py").SCHEMA)
+            con.execute("INSERT INTO rijal_edition VALUES ('b:e', 'b', 'e', 'B', 'A', 'E', 'P', '1', 'c', 'x', '{}')")
+            for n in range(1, 301):
+                con.execute("INSERT INTO rijal_entry VALUES (?, 'b:e', ?, ?, 'entry', ?, 1, 1, NULL, NULL, 'x')",
+                            (f"b:e:{n}", str(n), n, str(n)))
+                for k, kind in enumerate(("name", "ism", "nasab", "nisba", "kunya"), 1):   # mixed, as names.csv
+                    con.execute("INSERT INTO rijal_name VALUES ('b:e', ?, ?, 'head', ?, 'x', 'x')", (str(n), k, kind))
+            con.commit()
+        finally:
+            con.close()
+        assets = Path(self.case.name) / "assets2"
+        code, out = run(self.raw, db, assets)
+        self.assertEqual(code, 0, out)
+        self.assertIn("rijal.sqlite", json.loads((assets / "bundle.json").read_text(encoding="utf-8"))["outputs"])
+        rj = sqlite3.connect(assets / "rijal.sqlite")
+        try:
+            self.assertEqual(rj.execute("SELECT count(*) FROM rijal_entry").fetchone(), (300,))
+            self.assertIndexed(rj, "SELECT text FROM rijal_entry WHERE edition_id = 'b:e' AND place = '5'")
+            self.assertIndexed(rj, "SELECT text FROM rijal_entry WHERE edition_id = 'b:e' AND kind IN ('entry', 'ref') "
+                                   "AND seq > 5 ORDER BY seq ASC LIMIT 1")
+            self.assertIndexed(rj, "SELECT place, text FROM rijal_name WHERE edition_id = 'b:e' AND kind = 'name'")
+        finally:
+            rj.close()
+
     def test_print_scan_shipped_when_present(self):
         """scan_db.py's print_scan goes into content.sqlite when the database has it, looked up by its key."""
         make_raw(self.raw, ALL_PAGES)

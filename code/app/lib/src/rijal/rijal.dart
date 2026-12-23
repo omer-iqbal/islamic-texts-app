@@ -1,0 +1,213 @@
+/// The rijal books, narrator biographies (code/docs/rijal-sources.md): rijal.sqlite, which
+/// app_bundle.py builds from r03_rijal_db.py's tables. The app copies it out of the APK the first time
+/// it is opened, as Content copies its other databases, so the home screen does not wait for it.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart';
+
+/// The Arabic title of each book, for the home screen (the edition's record has the English one).
+const rijalTitlesAr = {
+  'taqrib-al-tahdhib': '\u062A\u0642\u0631\u064A\u0628 \u0627\u0644\u062A\u0647\u0630\u064A\u0628',
+};
+
+/// One edition of a rijal book.
+class RijalEdition {
+  const RijalEdition(this.id, this.book, this.title, this.author, this.editor, this.citeAs);
+  final String id, book, title, author, editor;
+
+  /// How to cite a page: `... p. <page>, no. <number>`.
+  final String citeAs;
+
+  String get titleAr => rijalTitlesAr[book] ?? title;
+}
+
+/// One record of an edition, for the list: an entry, a cross-reference, a heading or the preface.
+class RijalRow {
+  const RijalRow(this.place, this.seq, this.kind, this.number, this.page, this.name);
+  final String place, kind;
+  final int seq;
+  final String? number;
+  final int? page;
+
+  /// The name part as printed (names.csv), or a heading's words; '' for the preface.
+  final String name;
+
+  bool get opens => kind == 'entry' || kind == 'ref' || kind == 'intro';
+}
+
+/// One record with its text as stored (page markers included).
+class RijalEntry {
+  const RijalEntry(this.place, this.seq, this.kind, this.number, this.page, this.lastPage, this.note, this.text);
+  final String place, kind, text;
+  final int seq;
+  final String? number, note;
+  final int? page, lastPage;
+}
+
+/// What the stored note of a record says, for a reader.
+String? rijalNote(String? note) => switch (note) {
+  null => null,
+  'number printed again' => 'The copy prints this number twice; this is the second (listed as a likely misprint).',
+  'number without text' => 'The copy has this number but no text.',
+  'in brackets' => "The whole entry is in brackets: a reading of Abu al-Ashbal's edition.",
+  _ => note,
+};
+
+/// The citation of a record: the edition's form with its pages and number filled in.
+String rijalCitation(RijalEdition e, RijalEntry r) {
+  final range = r.page != null && r.lastPage != null && r.lastPage != r.page;
+  var s = e.citeAs.replaceAll('p. <page>', range ? 'pp. ${r.page}\u2013${r.lastPage}' : 'p. ${r.page ?? '?'}');
+  s = r.number == null ? s.replaceAll(', no. <number>', '') : s.replaceAll('<number>', r.number!);
+  return '$s.';
+}
+
+/// The letters of Arabic text for matching, as names.csv's `match` (letters(), hadith_sources_check.py):
+/// hamza seats and alif forms to their letter, no hamza on the line, marks, tatweel, spaces or
+/// anything that is not a letter.
+String rijalMatch(String s) {
+  final out = StringBuffer();
+  for (final c in s.runes) {
+    final l = switch (c) {
+      0x0622 || 0x0623 || 0x0625 || 0x0671 => 0x0627,
+      0x0624 => 0x0648,
+      0x0626 || 0x0649 => 0x064A,
+      _ => c,
+    };
+    if (l >= 0x0622 && l <= 0x064A && l != 0x0640) out.writeCharCode(l);
+  }
+  return out.toString();
+}
+
+final _ibn = '\u0628\u0646';
+
+/// The forms a search looks for: the letters typed, and with every word "bin" written "ibn" as
+/// the Taqrib's copy writes it.
+List<String> rijalSearchForms(String query) {
+  final words = query.trim().split(RegExp(r'\s+'));
+  final a = rijalMatch(query);
+  final b = rijalMatch(words.map((w) => rijalMatch(w) == _ibn ? '\u0627$_ibn' : w).join(' '));
+  return [if (a.isNotEmpty) a, if (b.isNotEmpty && b != a) b];
+}
+
+class Rijal {
+  Rijal(this.db);
+  final Database db;
+
+  static Future<Rijal?>? _opened;
+
+  /// This build's rijal.sqlite, or null when it has none.
+  static Future<Rijal?> open() => _opened ??= _open();
+
+  @visibleForTesting
+  static set debugOpened(Future<Rijal?>? f) => _opened = f;
+
+  static Future<Rijal?> _open() async {
+    final manifest = jsonDecode(await rootBundle.loadString('assets/bundle.json')) as Map<String, dynamic>;
+    final hash = (manifest['outputs'] as Map?)?['rijal.sqlite'] as String?;
+    if (hash == null) return null;
+    final prefs = await SharedPreferences.getInstance();
+    final dir = await getDatabasesPath();
+    final path = p.join(dir, 'rijal.sqlite');
+    if (prefs.getString('copied:rijal.sqlite') != hash || !File(path).existsSync()) {
+      await Directory(dir).create(recursive: true);
+      final data = await rootBundle.load('assets/rijal.sqlite');
+      final tmp = File('$path.tmp');
+      await tmp.writeAsBytes(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), flush: true);
+      await tmp.rename(path);
+      await prefs.setString('copied:rijal.sqlite', hash);
+    }
+    return Rijal(await openDatabase(path, readOnly: true, singleInstance: true));
+  }
+
+  Future<List<RijalEdition>> editions() async => [
+    for (final r in await db.rawQuery(
+      'SELECT edition_id, book, title, author, editor, cite_as FROM rijal_edition ORDER BY edition_id',
+    ))
+      RijalEdition(
+        r['edition_id'] as String,
+        r['book'] as String,
+        r['title'] as String,
+        r['author'] as String,
+        r['editor'] as String,
+        r['cite_as'] as String,
+      ),
+  ];
+
+  /// Every record of an edition in reading order, each with its name as printed.
+  Future<List<RijalRow>> rows(String edition) async {
+    final names = <String, String>{};
+    for (final r in await db.rawQuery(
+      "SELECT place, text FROM rijal_name WHERE edition_id = ? AND kind = 'name' ORDER BY place, n",
+      [edition],
+    )) {
+      names.putIfAbsent(r['place'] as String, () => r['text'] as String);
+    }
+    return [
+      for (final r in await db.rawQuery(
+        "SELECT place, seq, kind, number, page, CASE WHEN kind = 'head' THEN text END head "
+        'FROM rijal_entry WHERE edition_id = ? ORDER BY seq',
+        [edition],
+      ))
+        RijalRow(
+          r['place'] as String,
+          r['seq'] as int,
+          r['kind'] as String,
+          r['number'] as String?,
+          r['page'] as int?,
+          r['kind'] == 'head' ? _words(r['head'] as String) : names[r['place']] ?? '',
+        ),
+    ];
+  }
+
+  /// The places whose name (any form of it: the heading's, another the entry gives, a
+  /// cross-reference's) holds the letters searched for.
+  Future<Set<String>> search(String edition, String query) async {
+    final forms = rijalSearchForms(query);
+    if (forms.isEmpty) return {};
+    return {
+      for (final r in await db.rawQuery(
+        "SELECT DISTINCT place FROM rijal_name WHERE edition_id = ? AND kind = 'name' AND "
+        '(${forms.map((_) => 'match LIKE ?').join(' OR ')})',
+        [edition, for (final f in forms) '%$f%'],
+      ))
+        r['place'] as String,
+    };
+  }
+
+  Future<RijalEntry?> entry(String edition, String place) async =>
+      _one(await db.rawQuery('$_select WHERE edition_id = ? AND place = ?', [edition, place]));
+
+  /// The entry or cross-reference before ([step] -1) or after (1) [seq]; null at either end.
+  Future<RijalEntry?> step(String edition, int seq, int step) async => _one(
+    await db.rawQuery(
+      "$_select WHERE edition_id = ? AND kind IN ('entry', 'ref') AND seq ${step < 0 ? '<' : '>'} ? "
+      'ORDER BY seq ${step < 0 ? 'DESC' : 'ASC'} LIMIT 1',
+      [edition, seq],
+    ),
+  );
+
+  static const _select = 'SELECT place, seq, kind, number, page, last_page, note, text FROM rijal_entry';
+
+  static RijalEntry? _one(List<Map<String, Object?>> rs) => rs.isEmpty
+      ? null
+      : RijalEntry(
+          rs.first['place'] as String,
+          rs.first['seq'] as int,
+          rs.first['kind'] as String,
+          rs.first['number'] as String?,
+          rs.first['page'] as int?,
+          rs.first['last_page'] as int?,
+          rs.first['note'] as String?,
+          rs.first['text'] as String,
+        );
+
+  /// A heading's words: its tags and page markers left out.
+  static String _words(String text) => text.replaceAll(RegExp('<[^<>]*>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+}
