@@ -158,6 +158,7 @@ class _RijalBookScreenState extends State<RijalBookScreen> {
                 final what = switch (r.kind) {
                   'entry' => 'No. ${r.number}',
                   'ref' => 'Cross-reference',
+                  'front' => 'Front matter',
                   _ => 'Preface',
                 };
                 return ListTile(
@@ -230,8 +231,9 @@ class _RijalEntryScreenState extends State<RijalEntryScreen> {
 
   Future<void> _around() async {
     final e = _e;
-    final before = await widget.rijal.step(widget.edition.id, e.seq, -1);
-    final after = await widget.rijal.step(widget.edition.id, e.seq, 1);
+    final front = e.kind == 'front' || e.kind == 'intro';
+    final before = await widget.rijal.step(widget.edition.id, e.seq, -1, front: front);
+    final after = await widget.rijal.step(widget.edition.id, e.seq, 1, front: front);
     if (!mounted || e != _e) return;
     setState(() {
       _before = before;
@@ -288,15 +290,22 @@ class _RijalEntryScreenState extends State<RijalEntryScreen> {
     _taps.clear();
     final paragraphs = shamelaParagraphs(rijalShown(e.text));
     final pages = shamelaStartPages(paragraphs, e.page);
-    String name(RijalEntry x) => x.number != null ? 'No. ${x.number}' : 'Cross-reference, ${rijalPages(x.page)}';
+    String name(RijalEntry x) => switch (x.kind) {
+      _ when x.number != null => 'No. ${x.number}',
+      'front' => 'Front matter, ${rijalPages(x.page)}',
+      'intro' => 'Preface',
+      _ => 'Cross-reference, ${rijalPages(x.page)}',
+    };
     final note = rijalNote(e.note);
     return PinchTextSize(
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            e.number != null ? 'No. ${e.number}' : (e.kind == 'ref' ? 'Cross-reference' : widget.edition.title),
-            textDirection: TextDirection.ltr,
-          ),
+          title: Text(switch (e.kind) {
+            _ when e.number != null => 'No. ${e.number}',
+            'ref' => 'Cross-reference',
+            'front' => 'Front matter',
+            _ => widget.edition.title,
+          }, textDirection: TextDirection.ltr),
         ),
         body: CustomScrollView(
           key: const ValueKey('rijal_text'),

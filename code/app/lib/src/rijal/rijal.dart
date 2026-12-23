@@ -29,7 +29,8 @@ class RijalEdition {
   String get titleAr => rijalTitlesAr[book] ?? title;
 }
 
-/// One record of an edition, for the list: an entry, a cross-reference, a heading or the preface.
+/// One record of an edition, for the list: an entry, a cross-reference, a heading, the preface or a part of the
+/// front matter (an editors' study).
 class RijalRow {
   const RijalRow(this.place, this.seq, this.kind, this.number, this.page, this.name);
   final String place, kind;
@@ -39,10 +40,11 @@ class RijalRow {
   /// As printed: a page (73), or in a book of volumes volume:page (1:189).
   final String? page;
 
-  /// The name part as printed (names.csv), or a heading's words; '' for the preface.
+  /// The name part as printed (names.csv), a heading's words, or the first heading of a part of the front matter;
+  /// '' for the preface.
   final String name;
 
-  bool get opens => kind == 'entry' || kind == 'ref' || kind == 'intro';
+  bool get opens => kind == 'entry' || kind == 'ref' || kind == 'intro' || kind == 'front';
 }
 
 /// One record with its text as stored (page markers included).
@@ -64,6 +66,7 @@ String? rijalNote(String? note) => switch (note) {
   'in brackets' => "The whole entry is in brackets: a reading of Abu al-Ashbal's edition.",
   'inside a line' => 'The copy runs this entry on in the line of the entry before; it starts here, at its number.',
   'page out of order' => 'The copy marks a page here out of its order; the citation leaves it out.',
+  _ when note.startsWith('from shamela4-') => _fromShamela(note),
   _ when note.startsWith('filled from ') => _filled(note.substring('filled from '.length)),
   _ => note,
 };
@@ -95,6 +98,21 @@ String rijalPages(String? page, [String? last]) {
   if (!range) return page;
   final (from, to) = (page.split(':'), last.split(':'));
   return from.length == 2 && to.length == 2 && from[0] == to[0] ? '$page\u2013${to[1]}' : '$page\u2013$last';
+}
+
+/// What a note `from shamela4-<book>: <what>` says: a part the base copy lacks, from Shamela's copy.
+String _fromShamela(String note) {
+  final m = RegExp(r'^from shamela4-(\d+): (.+)$').firstMatch(note);
+  return m == null
+      ? note
+      : "Not in the base copy: ${m[2]}, taken as it is from Shamela's copy of the same print (book ${m[1]}). "
+            'It has no vowel marks.';
+}
+
+/// The words of the first heading of a part of the front matter (Shamela's title tag); '' if it has none.
+String rijalFrontTitle(String text) {
+  final m = RegExp(r"""<span data-type=['"]title['"][^<>]*>(.*?)</span>""", dotAll: true).firstMatch(text);
+  return m == null ? '' : m[1]!.replaceAll(RegExp('<[^<>]*>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
 /// The citation of a record: the edition's form with its pages and number filled in.
@@ -187,7 +205,7 @@ class Rijal {
     }
     return [
       for (final r in await db.rawQuery(
-        "SELECT place, seq, kind, number, page, CASE WHEN kind = 'head' THEN text END head "
+        "SELECT place, seq, kind, number, page, CASE WHEN kind IN ('head', 'front') THEN text END head "
         'FROM rijal_entry WHERE edition_id = ? ORDER BY seq',
         [edition],
       ))
@@ -197,7 +215,11 @@ class Rijal {
           r['kind'] as String,
           r['number'] as String?,
           r['page'] as String?,
-          r['kind'] == 'head' ? _words(r['head'] as String) : names[r['place']] ?? '',
+          switch (r['kind']) {
+            'head' => _words(r['head'] as String),
+            'front' => rijalFrontTitle(r['head'] as String),
+            _ => names[r['place']] ?? '',
+          },
         ),
     ];
   }
@@ -220,10 +242,12 @@ class Rijal {
   Future<RijalEntry?> entry(String edition, String place) async =>
       _one(await db.rawQuery('$_select WHERE edition_id = ? AND place = ?', [edition, place]));
 
-  /// The entry or cross-reference before ([step] -1) or after (1) [seq]; null at either end.
-  Future<RijalEntry?> step(String edition, int seq, int step) async => _one(
+  /// The entry or cross-reference before ([step] -1) or after (1) [seq]; null at either end. With [front], the
+  /// part of the front matter or the preface before or after instead.
+  Future<RijalEntry?> step(String edition, int seq, int step, {bool front = false}) async => _one(
     await db.rawQuery(
-      "$_select WHERE edition_id = ? AND kind IN ('entry', 'ref') AND seq ${step < 0 ? '<' : '>'} ? "
+      "$_select WHERE edition_id = ? AND kind IN (${front ? "'front', 'intro'" : "'entry', 'ref'"}) "
+      "AND seq ${step < 0 ? '<' : '>'} ? "
       'ORDER BY seq ${step < 0 ? 'DESC' : 'ASC'} LIMIT 1',
       [edition, seq],
     ),

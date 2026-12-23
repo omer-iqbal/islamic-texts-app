@@ -249,6 +249,25 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   in another place. JK marks the two words after the preface (the book's title) as a page 1, between
   pp. 187 and 189: the record notes "page out of order", and the citation leaves it out.
 
+## al-Kashif: the editors' study, from Shamela (2026-12-23)
+
+- **`r06_kashif_study.py`** (v0.1) puts Shamela 4's pages of vol. 1 before p. 187 (book 1616, the same
+  print; the file the download manifest pinned) before r05's first record, as they are: 180 pages
+  (pp. 1-185; p. 1 twice, the title page and the study's first page; the print's blank pages are not
+  in the copy), 240,788 letters, no footnotes, no vowel marks. Each page is written as r01 writes a
+  Shamela page: `<page n="1:P"/>` where it starts, the line break (CR) as LF.
+- **Records** `front:1:<p>`: the title page (`front:1:1`), then one per heading (18), up to the next;
+  the note `from shamela4-1616: the editors' study`. The app lists them first as "Front matter", named
+  by their heading, and its arrows step through the front matter and the preface.
+- **The proof:** the new records without our markers are Shamela's pages in order, their markers
+  name Shamela's pages, and r05's records follow unchanged. A second run changes nothing; r05 now
+  stops on this folder, which holds more than JK's text.
+- **`pages.csv`** lists every page marker of the edition in reading order with the copy it comes from:
+  1,209 rows, 180 from `shamela4-1616` and 1,029 from `openiti-JK000111`.
+- **Not added:** vol. 2's title pages (pp. 1, 3, 4), which Shamela's copy has and JK lacks. The marker
+  that opens vol. 2 (p. 5) sits at the end of vol. 1's last record, where JK ends vol. 1, so adding
+  them would mean moving it.
+
 ## The database and the app
 
 - **`r03_rijal_db.py`** copies every edition folder of `data/text/rijal/` into
@@ -278,5 +297,6 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
 - 'Awwama's study (pp. 1-72) is in no copy downloaded.
 - al-Kashif: the 9 page turns JK lacks, which Shamela's copy has (above): to add from Shamela in a
   commit of their own, or to leave.
-- al-Kashif: the editors' study (vol. 1 pp. 1-186) from Shamela's copy, a commit of its own (r06); then
-  the name forms, teachers and students (for linking); then Tahdhib al-Kamal.
+- al-Kashif: vol. 2's title pages (pp. 1, 3, 4) from Shamela, which would move the marker that opens
+  vol. 2: to add, or to leave.
+- Next: al-Kashif's name forms, teachers and students (for linking); then Tahdhib al-Kamal.

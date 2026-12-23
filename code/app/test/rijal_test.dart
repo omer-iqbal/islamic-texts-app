@@ -162,6 +162,40 @@ void main() {
       expect(rijalCitation(e, (await rijal.entry(ed, 'ref:2:1'))!), 'Author X, Book X, p. 6.');
     });
 
+    test("front matter: named by its first heading; a part from Shamela's copy is said in words", () async {
+      expect(
+        rijalFrontTitle('<page n="1:5"/><span data-type=\'title\' id=toc-3>$nafil  $samrad</span>\n$ibn'),
+        '$nafil $samrad',
+      );
+      expect(rijalFrontTitle('<page n="1:1"/>$nafil'), '');
+      expect(
+        rijalNote("from shamela4-1616: the editors' study"),
+        contains(
+          "Not in the base copy: the editors' study, taken as it is from Shamela's copy of the same print (book 1616).",
+        ),
+      );
+      Future<void> front(String place, int seq, String text) => db.insert('rijal_entry', {
+        'key': '$ed:$place',
+        'edition_id': ed,
+        'place': place,
+        'seq': seq,
+        'kind': 'front',
+        'page': '1:1',
+        'last_page': '1:1',
+        'text': text,
+      });
+      await front('front:1:1', -1, '<page n="1:1"/>$nafil');
+      await front('front:1:1-2', 0, "<span data-type='title' id=toc-1>$samrad $ibn</span>\n$nafil");
+      final rows = await rijal.rows(ed);
+      expect(
+        [for (final r in rows.take(3)) (r.place, r.name, r.opens)],
+        [('front:1:1', '', true), ('front:1:1-2', '$samrad $ibn', true), ('head:5', '$ba$alif$ba', false)],
+      );
+      expect((await rijal.step(ed, -1, 1, front: true))?.place, 'front:1:1-2');
+      expect(await rijal.step(ed, 0, 1, front: true), isNull);
+      expect((await rijal.step(ed, 0, 1))?.place, '1');
+    });
+
     test('pages in a book of volumes: volume:page, a range within a volume or across two', () {
       expect(rijalPages('1:189'), '1:189');
       expect(rijalPages('1:189', '1:189'), '1:189');

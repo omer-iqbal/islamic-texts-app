@@ -29,9 +29,10 @@
    "JK's page markers written as ours, <page n=\"v:q\"/>, naming the page that begins there, in the same place",
    "<page n=\"1:187\"/> added at the start",
    "JK's last page marker (the end of the book) left out",
-   "the record headings ## <place>"
+   "the record headings ## <place>",
+   "vol. 1 pp. 1:1-1:185 (the editors' study) added from shamela4-1616 (r06_kashif_study.py; edition.json 'added'; pages.csv)"
   ],
-  "records": "intro, head:<v>:<p>, entries <n> (a number again: <n>-2), ref:<p>:<k>"
+  "records": "intro, head:<v>:<p>, entries <n> (a number again: <n>-2), ref:<p>:<k>; front:1:<p> (the editors' study, from Shamela)"
  },
  "facts": {
   "pages": 1029,
@@ -88,8 +89,30 @@
   "letters": 584325
  },
  "other_copies": {
-  "shamela4-1616": "Shamela 4 book 1616 (= Shamela 2171), the same print with its card; the source of the editors' study (r06). Its typing of the text has faults JK lacks (code/docs/rijal-sources.md)",
+  "shamela4-1616": "Shamela 4 book 1616 (= Shamela 2171), the same print with its card; the source of the editors' study, added by r06. Its typing of the text has faults JK lacks (code/docs/rijal-sources.md)",
   "openiti-Shia003276Vols": "OpenITI's primary version: the same print's pages; numbers missing in many places",
   "openiti-Shamela0002171": "OpenITI's copy of the Shamela book"
- }
+ },
+ "added": [
+  {
+   "copy": "shamela4-1616",
+   "pages": 180,
+   "first_page": "1:1",
+   "last_page": "1:185",
+   "records": 19,
+   "headings": 18,
+   "letters": 240788,
+   "file": {
+    "path": "shamela4/1616/pages.jsonl",
+    "sha256": "4fce530987ea73242de98a3e4170286b514aa162a7d41a0d87700b6f3dc291ef",
+    "revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+    "dataset": "AuthenticIlm/Shamela4_Full_DB"
+   },
+   "decided_by": "omer-Iqbal",
+   "decided_on": "2026-12-23",
+   "script": "r06_kashif_study.py 0.1",
+   "note": "from shamela4-1616: the editors' study",
+   "how": "Shamela's pages as they are, before r05's first record: <page n=\"1:P\"/> where each page starts, its line break (CR) written as LF; records cut at its headings"
+  }
+ ]
 }
