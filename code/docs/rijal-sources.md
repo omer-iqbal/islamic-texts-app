@@ -268,6 +268,36 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   that opens vol. 2 (p. 5) sits at the end of vol. 1's last record, where JK ends vol. 1, so adding
   them would mean moving it.
 
+## al-Kashif: name forms, teachers, students and facts (2026-12-23)
+
+**`r07_kashif_names.py`** (v0.1) reads al-Dhahabi's entries in data/text and writes four lists beside
+them, once (`--replace` only on the user's yes). They are machine-made readings, to be checked; the
+text stays the authority.
+
+- **The pattern:** name, "'an" and teachers, "wa-'anhu" and students ("'anha", "'anhuma" for a woman or
+  two; a companion's "'anhu" without "wa"), a grade or a critic's words, often a death, and last the
+  book symbols (above the name in the print, at the end in JK's typing).
+- **`names.csv`** (r02's columns and rules): 39,075 rows; every entry's name part read (heads 7,151,
+  other forms after "wa-qila" or "huwa" 418, kunya 1,837, nisba 6,152); for the 1,183 unnumbered
+  entries their name, and for the 1,061 that end with a number the entry it points to (kind `see`).
+- **`teachers.csv`, `students.csv`** (place, n, text, match): 10,465 teachers in 6,299 entries and
+  14,159 students in 7,073 entries. A person begins at a list's first word and at each word that
+  starts with "wa", except after ibn, Abu or 'Abd, and except names that themselves start with waw
+  (Waki', Wahb, Wa'il ...). Words for "and others", "a group", "and another" are left out (2,144), as
+  are the eulogies after a name and an aside inside a list ("wa-wa-waththaqahu", 24: the list goes on
+  after it). A list ends at a remark, grade or death word, a word before "al-hadith", "in", "of",
+  "not", "only", a number, or the symbols.
+- **`facts.csv`** (r02's columns; no generation in al-Kashif): grade words in 4,780 entries, a death
+  in 2,166, symbols in 7,136.
+- **Known limits:** relations stay as printed ("his father", "his son Ahmad", "his paternal uncle
+  'Abd Allah"); the link step reads them against the entry's own name. JK types "wa-bnu" for "wa-ibnu"
+  in places, so a person may start with "bn" (Ibn Majah); the match treats them alike as the app's
+  search does. 'Abd ibn Humayd is often just "'Abd". A name part ends at "sahib" (author of) or "la"
+  (not to be confused with) and loses what follows. A spot check of 12 random entries read 10 right
+  and found the two rules fixed since (a title, another form).
+- r03 loads names.csv and facts.csv; teachers.csv and students.csv stay in data/text for the link
+  step (the app shows neither yet).
+
 ## The database and the app
 
 - **`r03_rijal_db.py`** copies every edition folder of `data/text/rijal/` into
@@ -276,7 +306,7 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   (names.csv) and `rijal_fact` (facts.csv). It stops, writing nothing, if entries.csv and the records
   differ, a key is not `<edition>:<place>` or repeats, a name or fact names no record, or the text read
   back is not the files' text. Report: `output/reports/r03_rijal_db.md` (counts only).
-- **`app_bundle.py`** ships the four tables as `rijal.sqlite` (26 MB with al-Kashif), a file of its own, built when the
+- **`app_bundle.py`** ships the four tables as `rijal.sqlite` (36 MB with al-Kashif), a file of its own, built when the
   database has them. The app copies it out of the APK the first time it opens it
   (`code/app/lib/src/rijal/rijal.dart`), not at start.
 - **On screen** (`code/app/lib/src/rijal/rijal_screens.dart`): a home tile for each edition (the Arabic
@@ -299,4 +329,4 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   commit of their own, or to leave.
 - al-Kashif: vol. 2's title pages (pp. 1, 3, 4) from Shamela, which would move the marker that opens
   vol. 2: to add, or to leave.
-- Next: al-Kashif's name forms, teachers and students (for linking); then Tahdhib al-Kamal.
+- Next: Tahdhib al-Kamal (its copy and keys, for the user); then the isnad links.
