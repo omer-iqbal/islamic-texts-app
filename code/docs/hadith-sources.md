@@ -318,6 +318,21 @@ Arabic stays in the word table. It follows `text-corrections.md`.
   | nasai | `maktab-al-matbuat-al-islamiyya-1406` | Maktab al-Matbu'at al-Islamiyya, Aleppo, 2nd ed. 1406 AH, ed. Abd al-Fattah Abu Ghudda |
   | ibnmajah | `dar-al-ihya-al-kutub-al-arabiyya` | Dar Ihya' al-Kutub al-Arabiyya (Faysal Isa al-Babi al-Halabi), Cairo, ed. Abd al-Baqi, no year |
   | malik | `dar-al-ihya-al-turath-al-arabi-1406` | Dar Ihya' al-Turath al-Arabi, Beirut, 1406 AH |
+  | musnad-ahmad | `al-risala-1421` | *Musnad al-Imam Ahmad ibn Hanbal*, Mu'assasat al-Risala, Beirut, 1st ed. 1416-1421 AH / 1995-2001 (the card: 1421 / 2001), ed. Shu'ayb al-Arna'ut, Adil Murshid and others, under Abd Allah ibn Abd al-Muhsin al-Turki, 50 vols (the last 5 indexes). Full name `musnad-ahmad-ibn-hanbal:al-risala-1421` |
+  | sunan-darimi | `dar-al-mughni-1421` | *Musnad al-Darimi*, known as *Sunan al-Darimi*, Dar al-Mughni li-l-Nashr wa-l-Tawzi', Saudi Arabia, 1st ed., ed. Husayn Salim Asad al-Darani, 4 vols. The card says 1412 AH and 2000 CE, which disagree; 2000 CE is 1421, the year in the name. Full name `sunan-al-darimi:dar-al-mughni-1421` |
+
+- **Musnad Ahmad and Sunan al-Darimi** (decided by omer-Iqbal, 2026-12-23): the prints above,
+  chosen from the digitised editions in the survey (Ahmad: al-Risala, Mu'assasat Qurtuba, al-Maknaz,
+  Alam al-Kutub; Shakir's Dar al-Hadith print is digitised in 8 of 18 volumes only. Al-Darimi: Dar
+  al-Mughni, Dar al-Kitab al-Arabi 1407, al-Zahrani 1436, Dar al-Ta'sil 1436). Digital copies: OpenITI
+  `0241IbnHanbal.Musnad.Shamela0025794-ara1` (OpenITI's primary version, the same print as the
+  archive.org scan `musnadahmed` per its reviewer; Shamela 4 copy 6193 is the same digitisation with
+  the print's pages) and `0255CabdAllahDarimi.Sunan.Shamela0021795-ara3` (Shamela 4 copy 5869).
+- **Their keys are `musnad-ahmad:N` and `sunan-darimi:N`** (omer-Iqbal, 2026-12-23), not the
+  short author names: Ahmad ibn Hanbal has other hadith books (al-Zuhd, Fada'il al-Sahaba, al-'Ilal)
+  and "al-Darimi" is also Uthman ibn Sa'id al-Darimi (d. 280), whose books are built from hadith
+  with chains. A key names the book. The seven keep their author keys (`bukhari:12`): renaming them
+  would touch the word links, the commentaries and the edits made on the phone.
 
 - **The app shows the hadith as printed** by default. The quotes stay as printed (the 2026-12-16
   change to guillemets is no longer applied).
