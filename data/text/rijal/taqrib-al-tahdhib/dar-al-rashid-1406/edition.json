@@ -1,0 +1,89 @@
+{
+ "edition": {
+  "id": "taqrib-al-tahdhib:dar-al-rashid-1406",
+  "book": "taqrib-al-tahdhib",
+  "edition": "dar-al-rashid-1406",
+  "title": "Taqrib al-Tahdhib",
+  "author": "Ibn Hajar al-'Asqalani (d. 852 AH)",
+  "editor": "Muhammad 'Awwama",
+  "publisher": "Dar al-Rashid, Aleppo (Syria)",
+  "printing": "1st, 1406 AH / 1986",
+  "pages": "765 in one volume",
+  "cite_as": "Ibn Hajar, Taqrib al-Tahdhib, ed. Muhammad 'Awwama (Aleppo: Dar al-Rashid, 1406 AH), p. <page>, no. <number>",
+  "decided_by": "omer-Iqbal",
+  "decided_on": "2026-12-23"
+ },
+ "copy": {
+  "id": "shamela4-3076",
+  "source": "Shamela 4 export on Hugging Face",
+  "dataset": "AuthenticIlm/Shamela4_Full_DB",
+  "revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+  "book_id": 3076,
+  "shamela_id": 8609,
+  "files": {
+   "shamela4/3076/pages.jsonl": "45c2f611cee35f7394da23f58ded71280fbf18d99be163347d1ad38b8fc824fa",
+   "shamela4/3076/book_metadata.json": "bfa5cb7a35851ce33829cf1b6b137c094ef649216048ce433f7b420621087b88"
+  },
+  "print_card": "الكتاب: تقريب التهذيب\rالمؤلف: أبو الفضل أحمد بن علي بن محمد بن أحمد بن حجر العسقلاني (ت ٨٥٢هـ)\rالمحقق: محمد عوامة\rالناشر: دار الرشيد - سوريا\rالطبعة: الأولى، ١٤٠٦ - ١٩٨٦\rعدد الصفحات: ٧٦٥\r[ترقيم الكتاب موافق للمطبوع]\rاعتمدنا على: نسخة محمد عوَّامة طبعة دار الرشيد بحلب الطبعة: الأولى ١٤٠٦هـ\rأرفقنا الفروقات التي بينها وبين طبعة: أبي الأشبال الباكستاني طبعة دار العاصمة الطبعة الأولى ١٤١٦هـ وذلك بوضعها بين معكوفتين هكذا [] .\r(كذا في مصدر الكتاب: موقع الدرر السنية)",
+  "typed_by": "al-Durar al-Saniyya (dorar.net), as the print card says",
+  "vowels": "none",
+  "footnotes": "none",
+  "brackets": "[text]: a reading of Abu al-Ashbal al-Bakistani's edition (Dar al-'Asima, 1st ed. 1416 AH), as the print card says; [] at a line's start: an entry 'Awwama does not number"
+ },
+ "text": {
+  "added": [
+   "<page n=\"P\"/> where each printed page starts",
+   "the record headings ## <place>",
+   "Shamela's line break (CR) written as LF"
+  ],
+  "records": "entries <n> (a number printed again: <n>-2), ref:<p>:<k>, head:<page>, intro"
+ },
+ "facts": {
+  "pages": 688,
+  "empty_pages": 0,
+  "first_page": 75,
+  "last_page": 765,
+  "pages_the_copy_skips": [
+   616,
+   741,
+   742
+  ],
+  "records": {
+   "entry": 8828,
+   "head": 154,
+   "intro": 1,
+   "ref": 3157
+  },
+  "entries_numbered": 8828,
+  "highest_number": 8826,
+  "numbers_printed_again": [
+   "2518-2",
+   "4391-2",
+   "622-2",
+   "6508-2"
+  ],
+  "numbers_missing": [
+   623,
+   1070
+  ],
+  "numbers_without_text": [
+   "1301"
+  ],
+  "entries_in_brackets": [
+   "7117"
+  ],
+  "headings": 243,
+  "headings_inside_an_entry": 0,
+  "brackets_empty": 3212,
+  "brackets_with_text": 1725,
+  "page_markers": 688,
+  "line_breaks_cr_as_lf": 11672,
+  "vowel_marks": 205
+ },
+ "other_copies": {
+  "openiti-JK000121": "OpenITI's primary version (reviewed, cleaned 2023), the same typing as far as checked; it has the text of entries 1070 and 1301, which this copy lacks",
+  "openiti-Shamela0008609": "OpenITI's copy of this Shamela book, no vowels",
+  "openiti-ShamAY0034607": "another Shamela export",
+  "openiti-Shia003326Vols": "the Shia typing; its numbers differ"
+ }
+}

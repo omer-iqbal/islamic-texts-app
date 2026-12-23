@@ -1,0 +1,122 @@
+# Rijal books (narrator biographies): sources and the Taqrib import (2026-12-23)
+
+**Status (2026-12-23):** five works downloaded, every copy; Ibn Hajar's *Taqrib al-Tahdhib* chosen
+first and written to `data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/` (`r01_taqrib_import.py`).
+The name forms, the database and the app view follow below as they are built. The plan for linking
+the narrators of the isnads to the entries is `rijal-isnad-link-plan.md`.
+
+All figures were counted with count-only scripts. Excerpts were read under the limits of
+`CLAUDE.md`; none is copied here.
+
+## Why these books
+
+The user's approval (2026-12-22): "Start as many sessions needed to import the texts you said will
+help", and "We will also link them in the existing text, eg a narrator name in hadith can link to
+the books of ilm al rijal." This covers the new type of text. Each choice of an import (which book,
+which copy and print, keys) is the user's.
+
+The word-linking research found narrator and scholar names read as ordinary words to be the largest
+group of errors that new texts can fix (about 80 of 337 in 2,145 judged words). Since 2026-12-23 a
+narrator's name gets no dictionary link at all (`lane-linking-guide.md` 2.3d); narrators link to the
+rijal books instead.
+
+## The candidates and their copies
+
+Every copy is in `data/raw/rijal/` (0.68 GB), downloaded by `code/pipeline/r00_rijal_download.py` from
+the copy list `data/overrides/rijal_copies.csv`, each file checked against the server's hash and
+pinned in `data/raw/rijal/manifest.json`: Shamela 4 from the Hugging Face dataset
+`AuthenticIlm/Shamela4_Full_DB` at revision `07554bee488a12955dd5231d08487ae7ce767d1e` (the
+biographies shelf, category 26); OpenITI from repositories `0750AH` and `0875AH`, each at the
+commit master had on 2026-12-23.
+
+| Work | Shamela 4 copies (book id: print) | OpenITI versions | Entries | Shape |
+|---|---|---|---|---|
+| Ibn Hajar (d. 852), *Taqrib al-Tahdhib* | **3076: ed. Muhammad 'Awwama, Dar al-Rashid, Aleppo, 1st ed. 1406, 765 pp.** | JK000121 (OpenITI's primary version, reviewed), Shamela0008609, ShamAY0034607, Shia003326Vols | 8,826 numbered | One paragraph per narrator: name, kunya and nisbas, grade, generation (*tabaqa* 1-12), death year, and symbols for the books that cite him |
+| al-Dhahabi (d. 748), *al-Kashif* | 1616: ed. 'Awwama and al-Khatib, Dar al-Qibla, Jeddah, 1413, 2 vols | JK000111, Shamela0002171, Shia003276Vols | about 7,180 | Short entries with a few teachers and students; no vowel marks, no footnotes |
+| al-Mizzi (d. 742), *Tahdhib al-Kamal* | 1716: ed. Bashshar 'Awwad Ma'ruf, al-Risala, Beirut, 1400-1413, 35 vols | JK000144, Shamela0003722, Shia003241Vols, Sham30K 0003722, 0036601, 0038926 | about 8,045 | Full biographies: every teacher and student, with book symbols; partly vowelled (24 marks per 100 letters); Bashshar's footnotes 5.3 M letters |
+| Ibn Hajar, *Tahdhib al-Tahdhib* | 1689: Da'irat al-Ma'arif al-Nizamiyya, Hyderabad, 1st ed. 1325-1327, 12 vols; 1172: Dar al-Ma'rifa 1417; 1175: al-Risala 1435; 1163: Dar al-Birr, Dubai, 1443 | JK000134, ShamAY0034614, Shamela0003310, Shia003328Vols | about 12,000 headings | Ibn Hajar's abridgement of al-Mizzi, with additions; headings as tags |
+| al-Dhahabi, *Siyar A'lam al-Nubala'* | 3974: al-Risala, 3rd ed. 1405, 25 vols; 5950: Dar al-Hadith, Cairo, 1427 | JK000151, Shamela0010906, Shamela0022669, Sham30K x5, Shia003283Vols | about 6,000 | Scholars of every field; fully vowelled (69); Shamela's card: the entry headings "are not from the print" |
+
+Other rijal works on the same shelf, not downloaded: Ibn Abi Hatim's *al-Jarh wa-l-Ta'dil* (1615),
+al-Dhahabi's *Mizan al-I'tidal* (1465), Ibn Hajar's *Lisan al-Mizan* (4459, 7289), Ibn Hibban's
+*al-Thiqat* (1976), al-Bukhari's *al-Tarikh al-Kabir* (890, 108), Mughultay's *Ikmal* (84, 7361),
+al-Khazraji's *Khulasa* (1997), al-Dhahabi's *Tadhhib* (8463), Ibn Hajar's *Ta'jil al-Manfa'a* (1521)
+and *Tabsir al-Muntabih* (1745), al-Nawawi's *Tahdhib al-Asma' wa-l-Lughat* (3487), Muhammad Tahir's
+*al-Mughni fi Dabt al-Asma'* (337, the vowelling of names), Ibn al-Athir's *al-Lubab* (1960, nisbas).
+
+## The user's decisions (omer-Iqbal, 2026-12-23)
+
+- **Taqrib al-Tahdhib first**, alone: imported fully (data/text, database, app view, phone check),
+  then the next book is decided.
+- **The base text is Shamela 4's copy as it is** (book 3076 = Shamela 8609). The other typings are
+  kept as witnesses. Numbers printed twice are listed as likely misprints, not fixed.
+- **Keys:** `taqrib-al-tahdhib:dar-al-rashid-1406:<place>`, book:edition:place as for Lisan. The
+  place of an entry is 'Awwama's printed number (`...:622`). An entry 'Awwama does not number (a
+  cross-reference) is `ref:<place of the numbered entry before it>:<k>`; a number printed a second
+  time is `<n>-2` (`...:622-2`).
+- **The readings of Abu al-Ashbal's edition** that the copy sets in square brackets stay in the
+  stored text; the app shows them **as a variant**: smaller and grey, and a tap says they are the
+  reading of Abu al-Ashbal's edition (Dar al-'Asima, 1416).
+
+## Taqrib al-Tahdhib: the copy
+
+- **The print** (from the copy's card): *Taqrib al-Tahdhib*, ed. Muhammad 'Awwama, Dar al-Rashid,
+  Syria (Aleppo), 1st ed. 1406 AH / 1986, 765 pages, "the book's numbering matches the print". The
+  card adds that the copy follows 'Awwama's text and sets the differences from Abu al-Ashbal
+  al-Bakistani's edition (Dar al-'Asima, 1st ed. 1416) between square brackets, and that it came from
+  al-Durar al-Saniyya (dorar.net).
+- **Pages:** 688, the print's pages 75-765, read in Shamela's `page_id` order. The copy skips pages
+  616, 741 and 742; the entry numbers run on across each gap, so these are probably blank pages
+  (616 is just before the kunya chapter). Pages 1-74 ('Awwama's study and the start of Ibn Hajar's
+  preface) are not in the copy: it starts with the end of the preface.
+- **No vowel marks** (205 marks in 804,475 letters), **no footnotes.** The Taqrib spells hard names
+  out in words ("with fatha on the first letter"), and these are in the text.
+- **Entries:** each starts a line with 'Awwama's number and a hyphen. 8,828 numbered lines carry
+  8,824 numbers from 1 to 8,826:
+  - **printed again:** 622, 2518, 4391, 6508, each on two narrators. At 622 the second is most
+    likely 623, which is missing; the other three are followed by their next number, so they may be
+    in the print itself. JK's typing has the same four; the Shia typing numbers differently here.
+  - **missing:** 623 (above) and 1070: the copy has no line for 1070 (JK's typing has the entry).
+  - **number without text:** 1301 (JK's typing has the entry).
+  - **in brackets:** 7117 is a whole entry in square brackets, so by the card it is Abu al-Ashbal's.
+- **Cross-references:** 3,157 lines start with an empty `[]`: entries 'Awwama leaves unnumbered,
+  mostly "Ibn X: he is Y" (3,212 `[]` in all; 55 stand inside a line, so their entry stays in the
+  record of that line).
+- **Readings of the other edition:** 1,725 square brackets with text inside.
+- **Headings:** 243 heading tags (letters, the kunya and women's chapters); 154 start a line and are
+  records of their own.
+
+## Taqrib al-Tahdhib: data/text
+
+`r01_taqrib_import.py` (count-only report `output/reports/r01_taqrib_import.md`) writes:
+
+```
+data/text/rijal/taqrib-al-tahdhib/
+    corrections.csv                    the user's corrections (empty; apply_edits.py adds rows)
+    dar-al-rashid-1406/
+        vol-01.md                      the records: "## <place>", a blank line, the text
+        entries.csv                    seq, key, place, kind, number, page, last_page, heads, note, file
+        edition.json                   the edition, the copy (pinned), what was added, what the copy lacks
+```
+
+- **Records** (12,140), each cut at the start of a line: 8,828 entries `<n>` (and `<n>-2`), 3,157
+  cross-references `ref:<p>:<k>`, 154 headings `head:<page>` (`-2`, `-3` on one page), and `intro`
+  (the end of the preface).
+- **Added, and nothing else:** `<page n="P"/>` where each printed page starts (one volume, so the
+  page alone), the record headings, and Shamela's line break (CR) as LF. The proof: the records with
+  the markers removed give back the 688 pages character for character, and the source file is the
+  one the manifest pinned.
+- **`entries.csv`:** `kind` is entry, ref, head or intro; `number` is the printed number in ASCII
+  digits; `page` and `last_page` the print's pages; `heads` the heading tags at the start of the
+  entry's own line; `note` is "number printed again", "number without text" or "in brackets".
+- **Corrections** (`text-corrections.md`): a record may differ from a fresh import only where
+  `corrections.csv` names it. Any other difference stops the run unless `--replace` (the user's yes).
+  A run that would write the same bytes changes nothing.
+
+## Open, for the user
+
+- The text of entries 1070 and 1301, which the copy lacks, could be filled from JK's typing in a
+  commit of its own, as Lisan's gaps were. Not done.
+- The four numbers printed twice (622, 2518, 4391, 6508), to check against the print.
+- 'Awwama's study and the start of Ibn Hajar's preface (pp. 1-74) are not in this copy.
+- The next book: al-Kashif (teachers and students for linking), then Tahdhib al-Kamal.
