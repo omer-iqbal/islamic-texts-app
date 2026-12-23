@@ -106,6 +106,54 @@ class Title(unittest.TestCase):
         self.assertEqual(read_records((self.folder / "vol-02.md").read_text(encoding="utf-8"))[0][0], "front:2:1")
 
 
+class Renumber(unittest.TestCase):
+    GROUPS = {"1:189": ("1:189", "1:190")}       # JK's 1:189 is the print's 1:190, after a page of notes
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.folder = Path(self.tmp.name) / "book" / "ed"
+        files, facts = r05.build(RAW, self.folder, False, Counter())
+        files["edition.json"] = r05.json_bytes(r05.edition_doc(facts, {"repo": "r", "commit": "c", "path": "p",
+                                                                     "sha256": "s"}))
+        r05.write_files(self.folder, files, False, r05.OWN_FILES)
+        r06.run(False, self.folder, STUDY, {"path": "x", "sha256": "y"})
+        self.files = r08.read_folder(self.folder)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_the_marker_becomes_the_notes_page_and_the_prints_page(self):
+        new = r08.renumbered(self.files, self.GROUPS)
+        text = "".join(t for _, t in r08.in_order(new))
+        self.assertIn('<page n="1:189"/><page n="1:190"/>', text)
+        self.assertEqual(r08.prove_renumber(self.files, new, self.GROUPS), [])
+        got = dict(zip([p for p, _ in r08.in_order(new)], r08.record_pages(r08.in_order(new))))
+        self.assertEqual(got["1"], ("1:190", "1:190"))
+
+    def test_a_marker_missing_or_twice_or_a_changed_letter_stops_it(self):
+        with self.assertRaises(ValueError):
+            r08.renumbered(self.files, {"1:188": ("1:188", "1:189")})
+        new = r08.renumbered(self.files, self.GROUPS)
+        bad = {k: [(p, t.replace(N, R)) for p, t in v] for k, v in new.items()}
+        self.assertIn("text without markers", " ".join(r08.prove_renumber(self.files, bad, self.GROUPS)))
+        self.assertIn("not JK's number", " ".join(r08.prove_renumber(self.files, new, {"1:189": ("1:189", "1:191")})))
+
+    def test_run_writes_no_copy_for_the_notes_page_then_changes_nothing(self):
+        r = r08.run_renumber(False, self.folder, self.GROUPS)
+        self.assertEqual((r["written"], r["errors"], r["notes_only"]), ("written", [], ["1:189"]))
+        self.assertEqual([c["place"] for c in r["records_with_other_pages"]], ["1"])
+        rows = {x["place"]: x for x in read_csv(self.folder / "entries.csv")}
+        self.assertEqual((rows["1"]["page"], rows["1"]["last_page"]), ("1:190", "1:190"))
+        copies = {x["page"]: x["copy"] for x in read_csv(self.folder / "pages.csv")}
+        self.assertEqual((copies["1:189"], copies["1:190"]), ("", r06.BASE_COPY))
+        doc = json.loads((self.folder / "edition.json").read_text(encoding="utf-8"))
+        self.assertEqual(doc["print_pages"]["notes_only"], ["1:189"])
+        before = {f.name: f.read_bytes() for f in self.folder.iterdir()}
+        r = r08.run_renumber(False, self.folder, self.GROUPS)
+        self.assertEqual((r["written"], r["errors"]), ("unchanged: renumbered already", []))
+        self.assertEqual({f.name: f.read_bytes() for f in self.folder.iterdir()}, before)
+
+
 class Compare(unittest.TestCase):
     WORDS = [A + B + D, M + N + R, S + A + M, B + R + D, N + S + B, D + M + A, R + A + N, S + D + R]
 
@@ -123,6 +171,10 @@ class Compare(unittest.TestCase):
         self.assertEqual(c["jk_pages_not_in_shamela"], [])
         c = r08.compare(joined, [pages[0], pages[3]], {1: 2})
         self.assertEqual(c["jk_pages_not_in_shamela"], ["1:3"])
+        # renumbered: a notes-only page 1:3 before 1:4 in one place; the page with text is compared
+        fixed = joined.replace('<page n="1:3"/>', '<page n="1:3"/><page n="1:4"/>')
+        c = r08.compare(fixed, pages, {1: 2})
+        self.assertEqual((c["agree"], c["differ"], c["jk_pages_not_in_shamela"]), (3, [], []))
 
 
 if __name__ == "__main__":

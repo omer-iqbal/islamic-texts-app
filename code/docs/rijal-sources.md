@@ -94,7 +94,9 @@ and *Tabsir al-Muntabih* (1745), al-Nawawi's *Tahdhib al-Asma' wa-l-Lughat* (348
   them, and the question went back to the user. Shown the 8 places the copies number differently:
   **"Check a scan of the print"**: JK's numbers stay; a scan of the 1413 print is looked for (the user
   asked before any download: file, source, size), the 8 places checked, and the print's numbers shown
-  to the user before any marker changes.
+  to the user before any marker changes. The OCR of archive.org's `Alkashif_fi_Marifat_Thahabi`
+  (6 files, 1.66 MB, the user's yes) gave Shamela's numbers at all 8, and 9 pages of notes alone:
+  **"Renumber, add the 9 empty pages"** (below).
 - **Tahdhib al-Kamal** (*Tahdhib al-Kamal fi Asma' al-Rijal*, al-Mizzi, ed. Bashshar 'Awwad Ma'ruf,
   Beirut: Mu'assasat al-Risala, 1400-1413 AH / 1980-1992, 35 vols): **"Shamela as is, in the app"**,
   Shamela 4 book 1716 (= Shamela 3722) as it is, the print's vowel marks and Bashshar's footnotes
@@ -277,9 +279,25 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   | 2:220 | 2:221, after a p. 2:220 typed as "blank page" | the same place |
   | 2:292 | 2:293, after a p. 2:292 typed as "blank page" | the same place |
 
-  Only the print can say which numbers are right. Shamela's "blank" pages may be pages that hold only
-  Sibt Ibn al-'Ajami's notes (its footnote field is empty on every page; whether either copy types the
-  notes was not checked). JK's numbers stay until the user decides.
+- **The print's numbers** (2026-12-23): a scan of the print, archive.org item
+  `Alkashif_fi_Marifat_Thahabi` (two PDFs, `kashif1` and `kashif2`), matched by archive.org's OCR
+  (scan_align's rare-word score), has scan leaf = printed page - 1 for 643 of the 649 pages of vol. 1
+  and 497 of the 505 of vol. 2 that matched one leaf clearly. At each of the 8 places the text JK
+  numbers N is on the leaf of Shamela's number, and the leaf before it holds only notes under the rule
+  (4-10% of its OCR words are in our text): 9 such pages, 1:223, 1:323, 1:354, 1:524, 2:179, 2:217,
+  2:218, 2:220, 2:292. Seen on the scan: 1:223 (notes only), 1:224 (entries 198-200), 2:217 (notes
+  only), 2:219 (entries 5150-5152); archive.org's OCR read the printed numbers 180 and 221 on the
+  leaves of JK's 2:179 and 2:220; and JK's text itself notes "@ 324" and "@ 293" after its markers
+  1:323 and 2:292, its only two such notes. **The notes under the rule** (Sibt Ibn al-'Ajami's
+  *Hashiya* and the editors' notes, on most pages) are in neither copy.
+- **Renumbered** by **`r08_kashif_pages.py --renumber`** (v0.2, the user's yes, a commit of its own):
+  each of JK's 8 markers is replaced, where JK put it, by the markers of the notes-only page(s) and
+  then the print's page (JK's 1:223 becomes `<page n="1:223"/><page n="1:224"/>`; 2:217 becomes 2:217,
+  2:218, 2:219). No word changed. 40 records (39 entries and ref:5151:1) are now cited on the print's
+  page; the record that ends before each place keeps JK's last page, as JK's markers stay where JK put
+  them (at 1:224 and 1:324 Shamela's page begins 136 and 213 letters earlier). pages.csv has 1,221 rows,
+  the 9 notes-only pages with no copy; edition.json "print_pages" holds the evidence. `--compare` now
+  finds all 1,029 of Shamela's text pages at a marker of the same number.
 
 ## al-Kashif: the editors' study, from Shamela (2026-12-23)
 
@@ -362,6 +380,6 @@ text stays the authority.
 
 - The four numbers printed twice (622, 2518, 4391, 6508), to check against the print.
 - 'Awwama's study (pp. 1-72) is in no copy downloaded.
-- al-Kashif: the 8 pages the two copies number differently (above): JK's numbers stay; a scan of the
-  print is being looked for (the user's choice).
+- al-Kashif: JK's "@ 324" and "@ 293" (typists' notes of the page) are shown in the app as they are;
+  to hide them, or not.
 - Next: Tahdhib al-Kamal; then the isnad links.

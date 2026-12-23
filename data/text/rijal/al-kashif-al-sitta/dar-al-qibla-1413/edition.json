@@ -31,7 +31,8 @@
    "JK's last page marker (the end of the book) left out",
    "the record headings ## <place>",
    "vol. 1 pp. 1:1-1:185 (the editors' study) added from shamela4-1616 (r06_kashif_study.py; edition.json 'added'; pages.csv)",
-   "vol. 2's title pages (pp. 2:1, 2:3, 2:4) added from shamela4-1616, and the marker that opens vol. 2 moved after them (r08_kashif_pages.py; edition.json 'added'; pages.csv)"
+   "vol. 2's title pages (pp. 2:1, 2:3, 2:4) added from shamela4-1616, and the marker that opens vol. 2 moved after them (r08_kashif_pages.py; edition.json 'added'; pages.csv)",
+   "the print's page numbers at 8 places: JK's markers given the print's numbers, and the print's 9 notes-only pages added as empty pages (r08_kashif_pages.py --renumber; edition.json 'print_pages')"
   ],
   "records": "intro, head:<v>:<p>, entries <n> (a number again: <n>-2), ref:<p>:<k>; front:1:<p> (the editors' study, from Shamela); front:2:1 (vol. 2's title pages, from Shamela)"
  },
@@ -137,5 +138,67 @@
    "note": "from shamela4-1616: vol. 2's title pages",
    "how": "Shamela's pages as they are, as record front:2:1 before vol. 2's first record: <page n=\"2:P\"/> where each page starts, then its text with CR as LF; the marker that opens vol. 2 (<page n=\"2:5\"/>) moved from the end of vol. 1's last record to the end of this record"
   }
- ]
+ ],
+ "print_pages": {
+  "what": "the print's page numbers at 8 places",
+  "scan": {
+   "item": "Alkashif_fi_Marifat_Thahabi",
+   "files": [
+    "kashif1",
+    "kashif2"
+   ],
+   "site": "archive.org"
+  },
+  "markers": {
+   "1:223": [
+    "1:223",
+    "1:224"
+   ],
+   "1:323": [
+    "1:323",
+    "1:324"
+   ],
+   "1:354": [
+    "1:354",
+    "1:355"
+   ],
+   "1:524": [
+    "1:524",
+    "1:525"
+   ],
+   "2:179": [
+    "2:179",
+    "2:180"
+   ],
+   "2:217": [
+    "2:217",
+    "2:218",
+    "2:219"
+   ],
+   "2:220": [
+    "2:220",
+    "2:221"
+   ],
+   "2:292": [
+    "2:292",
+    "2:293"
+   ]
+  },
+  "notes_only": [
+   "1:223",
+   "1:323",
+   "1:354",
+   "1:524",
+   "2:179",
+   "2:217",
+   "2:218",
+   "2:220",
+   "2:292"
+  ],
+  "evidence": "Scan leaf = printed page - 1 for 643 of the 649 pages of vol. 1 and 497 of the 505 of vol. 2 that matched one leaf clearly by their OCR words (scan_align's rare-word score). At each of the 8 places the text JK numbers N is on the leaf of the print's page, and the leaf before it holds notes only (4-10% of its OCR words in our text). Seen on the scan: pp. 1:223 (notes only), 1:224 (entries 198-200), 2:217 (notes only), 2:219 (entries 5150-5152). archive.org's OCR read the printed numbers 180 and 221 on the leaves holding JK's 2:179 and 2:220. JK's own text notes '@ 324' and '@ 293' after its markers 1:323 and 2:292, its only two such notes.",
+  "records_with_other_pages": 40,
+  "decided_by": "omer-Iqbal",
+  "decided_on": "2026-12-23",
+  "script": "r08_kashif_pages.py 0.2"
+ }
 }
