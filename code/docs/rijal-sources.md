@@ -87,6 +87,14 @@ and *Tabsir al-Muntabih* (1745), al-Nawawi's *Tahdhib al-Asma' wa-l-Lughat* (348
 - **Isnad links:** "Books first then links. We discuss the design of the links with transparency in
   the app." The link script may be built and measured along the way; nothing is written to
   data/text until the design (and how the app shows why each link was made) is discussed.
+- **al-Kashif, after the import** (shown the counts): the 9 page turns JK lacks, "Add from Shamela,
+  own commit"; vol. 2's title pages (pp. 1, 3, 4), "Add them, moving the marker" (the marker that
+  opens vol. 2 moves from the end of vol. 1's last entry to after them; its own commit).
+- **Tahdhib al-Kamal** (*Tahdhib al-Kamal fi Asma' al-Rijal*, al-Mizzi, ed. Bashshar 'Awwad Ma'ruf,
+  Beirut: Mu'assasat al-Risala, 1400-1413 AH / 1980-1992, 35 vols): **"Shamela as is, in the app"**,
+  Shamela 4 book 1716 (= Shamela 3722) as it is, the print's vowel marks and Bashshar's footnotes
+  kept, shipped in the APK (an estimated 60-80 MB more). OpenITI's JK000144 has no vowel marks and no
+  footnote text. **Keys:** `tahdhib-al-kamal:al-risala-1400:<no.>` (the year of vol. 1).
 
 ## Taqrib al-Tahdhib: the copy
 
@@ -325,8 +333,5 @@ text stays the authority.
 
 - The four numbers printed twice (622, 2518, 4391, 6508), to check against the print.
 - 'Awwama's study (pp. 1-72) is in no copy downloaded.
-- al-Kashif: the 9 page turns JK lacks, which Shamela's copy has (above): to add from Shamela in a
-  commit of their own, or to leave.
-- al-Kashif: vol. 2's title pages (pp. 1, 3, 4) from Shamela, which would move the marker that opens
-  vol. 2: to add, or to leave.
-- Next: Tahdhib al-Kamal (its copy and keys, for the user); then the isnad links.
+- Next: al-Kashif's 9 page turns and vol. 2's title pages from Shamela; Tahdhib al-Kamal; then the
+  isnad links.
