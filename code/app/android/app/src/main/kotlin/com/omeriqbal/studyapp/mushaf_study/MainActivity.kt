@@ -2,15 +2,17 @@ package com.omeriqbal.studyapp.mushaf_study
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
-// One channel, "mushaf_study/files": pickFile opens the system file picker (any file, e.g. a
+// Two channels. "mushaf_study/files": pickFile opens the system file picker (any file, e.g. a
 // study backup in Downloads), copies the chosen file into the app's cache and returns that
 // copy's path, or null if nothing was picked. After a reinstall the app may read a file in
-// Downloads only this way.
+// Downloads only this way. "mushaf_study/open": openUrl opens a scan of a print on archive.org in
+// the browser (print_scan.dart); any other address is refused. Returns whether it opened.
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
 
@@ -28,6 +30,21 @@ class MainActivity : FlutterActivity() {
                     type = "*/*"
                 }
                 startActivityForResult(intent, PICK_FILE)
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mushaf_study/open").setMethodCallHandler { call, result ->
+            val url = call.arguments as? String
+            if (call.method != "openUrl") {
+                result.notImplemented()
+            } else if (url == null || !url.startsWith("https://archive.org/details/")) {
+                result.success(false)
+            } else {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.success(false)
+                }
             }
         }
     }

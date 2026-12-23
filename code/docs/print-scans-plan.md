@@ -218,9 +218,10 @@ pages_tested, pages_agreeing, how, chosen_by, chosen_on`. Printed page P is scan
   where it says a hadith starts is a page or two off in places (Malik book 29 hadith 108-109:
   p. 598 in our data, p. 600 in the print). Page-exact stretches cannot be told from data errors.
   They wait for the hadith page data (the user's hadith work) or two or three anchors per volume
-  read off the scan by the user.
-- **Next:** step 3 (a `print_scan` table copied by the database scripts; the app's "Open the print"
-  link), step 4 (the user checks pages), and the prints not found. Step 3's table is done (below).
+  read off the scan by the user. Done since by `scan_hadith.py` (below).
+- **Next:** step 4 (the user checks pages: `output/reports/manual-checks.md`), and the prints not
+  found (Nasa'i and its glosses wait for the user's look at `SunanNissa3AbuGuda`; al-Zurqani and
+  Kifayat al-Hajah have no scan). Step 3 and the app link are done (below).
 
 ## Step 3 done: the print_scan table (2026-12-23, the user's yes)
 
@@ -230,8 +231,8 @@ collection), `kind` (`commentary` or `hadith`), then the file's columns. It deci
 writing nothing, if a file's columns are not scan_map's, a row's pages run backwards or overlap
 another row of its volume, its evidence or counts lie outside it, `how` is unknown, or the folder is
 no edition of `editions.csv` or collection of ours; the table is read back and must equal the files.
-`app_bundle.py` ships it in `content.sqlite` (67 rows), so both the hadith and the commentary screens
-can read it.
+`app_bundle.py` shipped it in `content.sqlite` (67 rows); since the held prints were added it ships
+it in `hadith.sqlite` and `commentary.sqlite` instead, the files the screens open (below).
 
 `file` may hold folders (the PDF's path in the item, without `.pdf`): *Fath al-Bari*, Ibn Raslan and
 Abu Dawud keep their PDFs in folders, and *Fath al-Bari*'s link was among those checked by eye.
@@ -245,9 +246,34 @@ Abu Dawud keep their PDFs in folders, and *Fath al-Bari*'s link was among those 
 | Abu Dawud | 4 | 5,274 of 5,274 hadith |
 | Malik | 2 | 1,826 of 1,826 hadith |
 
-The "Open the print" button is app work, left for the screens across sessions. It looks up the row
-whose volume and pages hold the record's first page (or the hadith's page) and builds the link as
-step 2 says.
+## The four held prints, and the link in the app (2026-12-23, the user's request)
+
+The method, for other texts too, is `print-scans-method.md`.
+
+Bukhari, Muslim, Tirmidhi and Ibn Majah were held because our hadith page data is only a bound where
+the copies lack page markers (missing marker pages: Malik 321, Muslim 1,028, Ibn Majah 316,
+Tirmidhi 74; Bukhari's markers are not print pages). `scan_hadith.py` reads each hadith's page off
+the scan where the scan pins it, keeps ours otherwise, and writes `pages.csv` for all six hadith
+prints and `scans.csv` for the four (Malik's and Abu Dawud's were kept; their gaps agree).
+
+| Print | Gaps | Pinned by the scan (ocr) | Our page kept (order) | No page |
+|---|---|---:|---:|---:|
+| Malik | +30, +31 | 448 | 1,377 | 1 |
+| Abu Dawud | -1 | 2,927 | 2,347 | 0 |
+| Bukhari | +6, +183, +369, +571, +782, +964, +1165, +1338, +1517 | 171 | 7,182 | 26 |
+| Muslim | -2 (one PDF) | 649 | 5,704 | 0 |
+| Tirmidhi | +103, +578, +1114, +1802, +2558 | 233 | 3,704 | 0 |
+| Ibn Majah | 0, -720 | 347 | 3,994 | 0 |
+
+"No page": our page is out of the book's order (26 Bukhari hadith say p. 974 to 1,892 in volumes of
+about 200 pages; malik:1584) and the scan did not pin them; they get no link.
+
+`scan_db.py` 0.2 copies `pages.csv` into `print_scan_page` (29,083 rows) and checks each key, volume
+and page against the hadith and the rows. `app_bundle.py` ships `print_scan` (87 rows) in
+`hadith.sqlite` and `commentary.sqlite` and `print_scan_page` in `hadith.sqlite`. The app shows
+"Open the print · vol. V, p. P" above a hadith's commentary list and under each commentary record's
+citation (`lib/src/print_scan.dart`); it opens the browser through MainActivity's `mushaf_study/open`
+channel (archive.org addresses only). The user's checks: `output/reports/manual-checks.md`.
 
 ## The user's answers (2026-12-22)
 

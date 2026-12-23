@@ -1,7 +1,8 @@
 /// The hadith commentaries on the Hadith screen (code/docs/hadith-commentary-import-log.md, "For the
 /// app"): the records linked to a hadith, each labelled with how it was linked, opening the record in
 /// the print's text as stored in data/text; a footnote marker opens the modern editor's note of its
-/// page. A chapter's commentary is shown above the chapter's first hadith.
+/// page. A chapter's commentary is shown above the chapter's first hadith. "Open the print" opens the
+/// scan of the hadith's page, and of each record's first page, on archive.org (print_scan.dart).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'lookup.dart';
 import 'pinch.dart';
+import 'print_scan.dart';
 import 'settings.dart';
 import 'shamela_text.dart';
 
@@ -176,6 +178,7 @@ class CommentarySection extends StatefulWidget {
 
 class _CommentarySectionState extends State<CommentarySection> {
   Database? _db;
+  Future<PrintScan?>? _hadithScan;
   List<CommentaryRecord> _records = const [];
   List<(CommentaryRecord, double)> _chapter = const [];
 
@@ -188,10 +191,11 @@ class _CommentarySectionState extends State<CommentarySection> {
   Future<void> _load() async {
     final db = await widget.db;
     if (db == null) return;
+    final h = await widget.hadith;
+    if (h != null) _hadithScan = hadithScan(h, widget.hadithKey);
     final records = await commentaryFor(db, widget.hadithKey);
     var chapter = const <(CommentaryRecord, double)>[];
     if (widget.firstInChapter) {
-      final h = await widget.hadith;
       final r = await h?.rawQuery('SELECT collection, chapter_no FROM hadith WHERE key = ?', [widget.hadithKey]);
       if (r != null && r.isNotEmpty && r.first['chapter_no'] != null) {
         chapter = [
@@ -236,6 +240,9 @@ class _CommentarySectionState extends State<CommentarySection> {
       key: const ValueKey('commentary'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The hadith's own page in the scan of its print (print_scan.dart).
+        if (_hadithScan != null)
+          PrintScanLink(key: ValueKey('hadith_scan_${widget.hadithKey}'), scan: _hadithScan!, what: 'Open the print'),
         Text(
           'Commentary',
           textDirection: TextDirection.ltr,
@@ -381,6 +388,10 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(r.label, textDirection: TextDirection.ltr, style: label),
                       ),
+                    PrintScanLink(
+                      key: ValueKey('record_scan_${r.editionId}:${r.place}'),
+                      scan: recordScan(widget.db, r.editionId, r.firstPage),
+                    ),
                   ],
                 ),
               ),
