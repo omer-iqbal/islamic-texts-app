@@ -102,6 +102,14 @@ and *Tabsir al-Muntabih* (1745), al-Nawawi's *Tahdhib al-Asma' wa-l-Lughat* (348
   Shamela 4 book 1716 (= Shamela 3722) as it is, the print's vowel marks and Bashshar's footnotes
   kept, shipped in the APK (an estimated 60-80 MB more). OpenITI's JK000144 has no vowel marks and no
   footnote text. **Keys:** `tahdhib-al-kamal:al-risala-1400:<no.>` (the year of vol. 1).
+- **Tahdhib al-Kamal's odd numbers** (each checked against a scan of the print first; table and links:
+  "Tahdhib al-Kamal: the numbers checked against the print", below): the key is **"the number the
+  sequence needs"**, the number between the entries before and after it, "but we need to show somewhere
+  that it differs from the print and has been corrected. That's a principle to apply across all
+  corrections." A number the print gives to a second entry is `<n>-2` ("are the actual entries under
+  these different or are they also duplicates? If entries are different then use -2 for our keys. But
+  either we show the actual number in the app or tell the user that the number has been modified"):
+  each of the 606 pairs names two different narrators, so -2.
 
 ## Taqrib al-Tahdhib: the copy
 
@@ -353,6 +361,64 @@ text stays the authority.
 - r03 loads names.csv and facts.csv; teachers.csv and students.csv stay in data/text for the link
   step (the app shows neither yet).
 
+## Tahdhib al-Kamal: data/text (2026-12-23)
+
+`r09_kamal_import.py` (count-only report `output/reports/r09_kamal_import.md`) writes:
+
+```
+data/text/rijal/tahdhib-al-kamal/
+    corrections.csv                    the user's corrections (empty; apply_edits.py adds rows)
+    al-risala-1400/
+        vol-01.md ... vol-35.md        the records of each volume: "## <place>", a blank line, the text
+        vol-01-editor.md ...           Bashshar's footnotes, one record editor:<v>:<p> per page (17,777)
+        entries.csv                    seq, key, place, kind, number, page, last_page, heads, note, file
+        edition.json                   the edition, the copy (pinned), the keys, the print check, facts
+```
+
+- **The copy:** Shamela 4 book 1716, 19,002 pages in 35 volumes, none empty; the vowel marks (2.37 M
+  in 9.81 M letters) and the footnotes of each page (5.26 M letters; the body cites them "(N)"). The
+  copy skips pages only in vol. 1 (2-4, 8, 50, 72, 110-142, 144, 194) and at 4:308, 5:182, 24:244,
+  24:292, 34:210.
+- **Records** (11,949), each cut at the start of a line, or at an entry's number inside a line:
+  8,650 entries `<n>` (`<n>-2`, `-3`), 2,624 cross-references `ref:<p>:<k>` (a line the copy starts
+  with a bullet, mostly in vols. 33-35: kunyas, women and "X is Y"), 640 headings `head:<v>:<p>`, and 35
+  volume openings `vol:<v>` (vol:1 is the start of Bashshar's introduction; the entries start at
+  1:245). A bullet inside a heading tag opened on an earlier line starts nothing (twice).
+- **Added, and nothing else:** `<page n="V:P"/>` where each page starts, the record headings, and
+  Shamela's line break (CR) as LF. The proof: the records without the markers give back the 19,002
+  pages character for character, the editor files give back every page's footnotes, and the source file
+  is the one the manifest pinned.
+- **Numbers:** every number from 1 to 8,045 has its entry except 2084, which the print skips (vol. 9
+  ends with 2083, vol. 10 starts with 2085). `note` in entries.csv says where our number or key
+  differs from what is printed: "number corrected: the copy types X; the print has N" (19), "number
+  corrected: the print has X, a misprint" (16), "second run of 3400-3999 in the print" (600), "number
+  used again in the print" (6), and "inside a line" (15: 1125, 1659, 1665, 2101, 2717, 4132, 5477,
+  5996, 6022, 6026, 6155, 6658, 6884, 7793, 7897; the print starts a new line there). The text keeps
+  what the copy typed.
+
+## Tahdhib al-Kamal: the numbers checked against the print (2026-12-23)
+
+The scan: archive.org item `tkar01_202105` (the Risala print, 1983 upload, one PDF per volume, tkar01
+.. tkar35); the viewer's leaf is the print's page minus 1
+(`https://archive.org/details/tkar01_202105/tkar<vv>/page/n<p-1>/mode/1up`). Every page below was
+looked at, by eye, in the browser; nothing was downloaded. `r09` pins the results (`PRINT_CHECK`,
+`PRINT_AGAIN`, `SECOND_RUN`) and stops if the copy shows anything else; edition.json repeats them.
+
+- **Typed differently in the copy (19); the print has the number the sequence needs:** 1:526 31 (131),
+  6:287 1295 (1259), 6:465 1320 (1330), 7:194 456 (1456), 8:337 1782 (1728), 13:303 2032 (2932),
+  13:309 2034 (2934), 13:311 2035 (2935), 16:27 3222 (3522), 21:313 4233 (4223), 23:585 4783 (4873),
+  24:469 15060 (5060), 25:485 5448 (5348), 28:281 6069 (6096), 28:392 6410 (6140), 30:105 "652 5"
+  (6525), 32:177 7051 (7015), 32:261 7016 (7061), 35:145 7807 (7808).
+- **Misprinted in the print itself (16); the copy follows it:** 8:29 1956 (1596), 12:430 1721 (2721),
+  12:602 2887 (2787), 16:120 4563 (3563), 16:257 3236 (3636), 16:539 6761 (3761), 17:316 3819 (3919),
+  19:60 3746 (3646), 21:66 1406 (4106), 22:408 5431 (4531), 23:53 4469 (4669), 27:125 2730 (5730),
+  30:320 6620 (6610), 31:415 6885 (6865), 31:524 9614 (6914), 35:245 8798 (7898).
+- **The second run:** after 3999 (18:23) the print starts again at 3400 ("[tamyiz]", 18:25), runs to
+  3999 again (20:239), and 4000 follows (20:240). Its 600 entries are keyed `3400-2` .. `3999-2`
+  (`3487-3`, as 3487 is used twice in the first run).
+- **Used again, marked so by the print:** 1767 (alif, 8:407), 3487 (mukarrar, 15:440), 5636 (ba,
+  26:518), 6123 (ba and jim, 28:353); 2531 twice unmarked (11:454, 12:5).
+
 ## The database and the app
 
 - **`r03_rijal_db.py`** copies every edition folder of `data/text/rijal/` into
@@ -382,4 +448,6 @@ text stays the authority.
 - 'Awwama's study (pp. 1-72) is in no copy downloaded.
 - al-Kashif: JK's "@ 324" and "@ 293" (typists' notes of the page) are shown in the app as they are;
   to hide them, or not.
-- Next: Tahdhib al-Kamal; then the isnad links.
+- Tahdhib al-Kamal: the app shows the corrected numbers and the -2 keys (the user's principle), and
+  Bashshar's footnotes (vol-NN-editor.md), which r03 does not load yet.
+- Next: the isnad links.
