@@ -118,6 +118,7 @@ HADITH_TABLES: dict[str, list[str] | None] = {
     "hadith_ref": None,
     "hadith_translation": None,
     "hadith_translation_text": None,
+    "hadith_translation_place": None,  # where each English record was placed and how much is the same (h01)
 }
 LANE_TABLES: dict[str, list[str] | None] = {
     "dictionary": None,
@@ -157,7 +158,10 @@ def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, i
 
         hadith_text(hadith_key, words)      one row per hadith; words separated by
                                             newlines, each "text TAB pre TAB post TAB
-                                            part (i, m or empty) TAB analysis id"
+                                            part (i, m or empty) TAB analysis id TAB
+                                            the print's form" (empty when it is text:
+                                            text has the sources' vowels, the print's
+                                            form is what the print has)
         hadith_analysis(id, source, segments)
                                             each distinct analysis once; segments by
                                             newlines, each "type TAB pos TAB form TAB
@@ -183,8 +187,9 @@ def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, i
         analysis: dict[tuple[str, str], int] = {}
         link_of: dict[int, tuple] = {}
         texts: dict[str, list[str]] = defaultdict(list)
-        for k, p, text, pre, post, part in con.execute(
-                "SELECT hadith_key, position, text, pre, post, part FROM hadith_word ORDER BY hadith_key, position"):
+        for k, p, text, pre, post, part, printed in con.execute(
+                "SELECT hadith_key, position, text, pre, post, part, text_print FROM hadith_word "
+                "ORDER BY hadith_key, position"):
             aid = ""
             if (k, p) in segs:
                 key = (source[(k, p)], "\n".join(segs[(k, p)]))
@@ -193,7 +198,8 @@ def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, i
                 if link_of.setdefault(a, ls) != ls:
                     raise RuntimeError(f"hadith {k} word {p}: Lane links differ from another token with its analysis")
                 aid = str(a)
-            texts[k].append("\t".join((text, pre, post, {"isnad": "i", "matn": "m"}.get(part or "", ""), aid)))
+            texts[k].append("\t".join((text, pre, post, {"isnad": "i", "matn": "m"}.get(part or "", ""), aid,
+                                       "" if printed == text else printed)))
     finally:
         con.close()
     out = sqlite3.connect(hadith_db)

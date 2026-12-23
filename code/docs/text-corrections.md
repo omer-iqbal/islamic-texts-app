@@ -82,8 +82,9 @@ These are the projects from the audit of 2026-12-22 ("Project audit: the gaps so
   - P6: the hadith commentaries.
 
   Tafsir, the commentaries and Lisan are in `data/text/` already: they need only the list and
-  the check. For the hadith, the form of the user's own translations,
-  `data/text/hadith/<edition_id>/<collection>.md`, may suit the base copies too; P2 decides.
+  the check. The hadith's list is `data/text/hadith/corrections.csv` (2026-12-23); the base
+  copies are `data/text/hadith/<collection>/<print>/<collection>.md` and the English
+  `data/text/hadith/<collection>/<translation id>/<collection>.md` (`hadith-sources.md`).
 - **P9, corrections in the app for every text,** builds the rest:
   - the app's edit kinds, editor and Verified badge for each text;
   - `apply_edits.py` writing to each text's list;

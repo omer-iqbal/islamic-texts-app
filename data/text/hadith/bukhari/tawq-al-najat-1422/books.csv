@@ -1,0 +1,98 @@
+book_no,number,title,name_en,section
+1,1,كيف كان بدء الوحي إلى رسول الله صلى الله عليه وسلم؟,Revelation,1
+2,2,كتاب الإيمان,Belief,2
+3,3,كتاب العلم,Knowledge,3
+4,4,كتاب الوضوء,Ablutions (Wudu'),4
+5,5,كتاب الغسل,Bathing (Ghusl),5
+6,6,كتاب الحيض,Menstrual Periods,6
+7,7,كتاب التيمم,Rubbing hands and feet with dust (Tayammum),7
+8,8,كتاب الصلاة,Prayers (Salat),8
+9,9,كتاب مواقيت الصلاة,Times of the Prayers,9
+10,10,كتاب الأذان,Call to Prayers (Adhaan),10
+11,11,كتاب الجمعة,Friday Prayer,11
+12,12,أبواب صلاة الخوف,Fear Prayer,12
+13,13,كتاب العيدين,The Two Festivals (Eids),13
+14,14,كتاب الوتر,Witr Prayer,14
+15,15,كتاب الاستسقاء,Invoking Allah for Rain (Istisqaa),15
+16,16,كتاب الكسوف,Eclipses,16
+17,17,أبواب سجود القرآن,Prostration During Recital of Qur'an,17
+18,18,أبواب تقصير الصلاة,Shortening the Prayers (At-Taqseer),18
+19,19,أبواب التهجد,Prayer at Night (Tahajjud),19
+20,20,باب فضل الصلاة في مسجد مكة والمدينة,Virtues of Prayer at Masjid Makkah and Madinah,20
+21,21,أبواب العمل في الصلاة,Actions while Praying,21
+22,22,أبواب السهو,Forgetfulness in Prayer,22
+23,23,كتاب الجنائز,Funerals (Al-Janaa'iz),23
+24,24,كتاب الزكاة,Obligatory Charity Tax (Zakat),24
+25,25,كتاب الحج,Hajj (Pilgrimage),25
+26,26,أبواب العمرة,`Umrah (Minor pilgrimage),26
+27,27,أبواب الإحصار وجزاء الصيد,Pilgrims Prevented from Completing the Pilgrimage,27
+28,28,باب جزاء الصيد ونحوه,Penalty of Hunting while on Pilgrimage,28
+29,29,أبواب فضائل المدينة,Virtues of Madinah,29
+30,30,كتاب الصوم,Fasting,30
+31,31,كتاب صلاة التراويح,Praying at Night in Ramadaan (Taraweeh),31
+32,32,باب فضل ليلة القدر,Virtues of the Night of Qadr,32
+33,33,كتاب الاعتكاف,Retiring to a Mosque for Remembrance of Allah (I'tikaf),33
+34,34,كتاب البيوع,Sales and Trade,34
+35,35,كتاب السلم,Sales in which a Price is paid for Goods to be Delivered Later (As-Salam),35
+36,36,كتاب الشفعة,Shuf'a,36
+37,37,كتاب الإجارة,Hiring,37
+38,38,كتاب الحوالات,Transferance of a Debt from One Person to Another (Al-Hawaala),38
+39,39,كتاب الكفالة,Kafalah,39
+40,40,كتاب الوكالة,"Representation, Authorization, Business by Proxy",40
+41,41,كتاب المزارعة,Agriculture,41
+42,42,كتاب المساقاة الشرب,Distribution of Water,42
+43,43,كتاب الاستقراض وأداء الديون والحجر والتفليس,"Loans, Payment of Loans, Freezing of Property, Bankruptcy",43
+44,44,كتاب الخصومات,Khusoomaat,44
+45,45,كتاب في اللقطة,Lost Things Picked up by Someone (Luqatah),45
+46,46,كتاب المظالم,Oppressions,46
+47,47,كتاب الشركة,Partnership,47
+48,48,كتاب الرهن,Mortgaging,48
+49,49,كتاب العتق,Manumission of Slaves,49
+50,50,باب المكاتب، ونجومه في كل سنة نجم,Makaatib,50
+51,51,كتاب الهبة وفضلها,Gifts,51
+52,52,كتاب الشهادات,Witnesses,52
+53,53,كتاب الصلح,Peacemaking,53
+54,54,كتاب الشروط,Conditions,54
+55,55,كتاب الوصايا,Wills and Testaments (Wasaayaa),55
+56,56,كتاب الجهاد والسير,Fighting for the Cause of Allah (Jihaad),56
+57,57,أبواب الخمس,One-fifth of Booty to the Cause of Allah (Khumus),57
+58,58,أبواب الجزية والموادعة,Jizyah and Mawaada'ah,58
+59,59,كتاب بدء الخلق,Beginning of Creation,59
+60,60,كتاب الأنبياء,Prophets,60
+61,61,كتاب المناقب,Virtues and Merits of the Prophet (pbuh) and his Companions,61
+62,62,كتاب فضائل الصحابة,Companions of the Prophet,62
+63,63,باب مناقب الأنصار,Merits of the Helpers in Madinah (Ansaar),63
+64,64,كتاب المغازي,Military Expeditions led by the Prophet (pbuh) (Al-Maghaazi),64
+65,65,كتاب التفسير,Prophetic Commentary on the Qur'an (Tafseer of the Prophet (pbuh)),65
+66,66,كتاب فضائل القرآن,Virtues of the Qur'an,66
+67,67,كتاب النكاح,"Wedlock, Marriage (Nikaah)",67
+68,68,كتاب الطلاق,Divorce,68
+69,69,كتاب النفقات,Supporting the Family,69
+70,70,كتاب الأطعمة,"Food, Meals",70
+71,71,كتاب العقيقة,Sacrifice on Occasion of Birth (`Aqiqa),71
+72,72,كتاب الذبائح والصيد,"Hunting, Slaughtering",72
+73,73,كتاب الأضاحي,Al-Adha Festival Sacrifice (Adaahi),73
+74,74,كتاب الأشربة,Drinks,74
+75,75,كتاب المرضى,Patients,75
+76,76,كتاب الطب,Medicine,76
+77,77,كتاب اللباس,Dress,77
+78,78,كتاب الأدب,Good Manners and Form (Al-Adab),78
+79,79,كتاب الاستئذان,Asking Permission,79
+80,80,كتاب الدعوات,Invocations,80
+81,81,كتاب الرقاق,To make the Heart Tender (Ar-Riqaq),81
+82,82,كتاب القدر,Divine Will (Al-Qadar),82
+83,83,كتاب الأيمان والنذور,Oaths and Vows,83
+84,84,كتاب كفارات الأيمان,Expiation for Unfulfilled Oaths,84
+85,85,كتاب الفرائض,Laws of Inheritance (Al-Faraa'id),85
+86,86,كتاب الحدود,Limits and Punishments set by Allah (Hudood),86
+87,87,كتاب الديات,Blood Money (Ad-Diyat),87
+88,88,كتاب استتابة المرتدين والمعاندين وقتالهم,Apostates,88
+89,89,كتاب الإكراه,(Statements made under) Coercion,89
+90,90,كتاب الحيل,Tricks,90
+91,91,كتاب التعبير,Interpretation of Dreams,91
+92,92,كتاب الفتن,Afflictions and the End of the World,92
+93,93,كتاب الأحكام,Judgments (Ahkaam),93
+94,94,كتاب التمني,Wishes,94
+95,95,باب ما جاء في إجازة خبر الواحد الصدوق في الأذان والصلاة والصوم والفرائض والأحكام,Accepting Information Given by a Truthful Person,95
+96,96,كتاب الاعتصام بالكتاب والسنة,Holding Fast to the Qur'an and Sunnah,96
+97,97,كتاب التوحيد,"Oneness, Uniqueness of Allah (Tawheed)",97

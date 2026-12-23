@@ -9,6 +9,7 @@ from __future__ import annotations
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from collections import Counter
 from pathlib import Path
 
@@ -55,6 +56,21 @@ class Copy(unittest.TestCase):
             copy.write_bytes(raw.read_bytes())
             self.assertEqual(hp.prove_copy("bukhari", raw, copy, {}), {})
 
+    def test_a_correction_passes_only_where_the_list_names_its_hadith(self):
+        with tempfile.TemporaryDirectory() as d:
+            raw = Path(d) / "raw.txt"
+            copy = Path(d) / "copy.txt"
+            raw.write_bytes(f"a\n{QAL}\nb\n{AN}\n".encode("utf-8"))
+            copy.write_bytes(f'<hadith n="1">\na\n{AN}\n</hadith>\n<hadith n="2">\nb\n{AN}\n</hadith>\n'.encode("utf-8"))
+            self.assertEqual(hp.prove_copy("bukhari", raw, copy, {}, {"1"}),
+                             {"corrected in the app (corrections.csv)": 1})
+            with self.assertRaises(SystemExit):     # not listed
+                hp.prove_copy("bukhari", raw, copy, {})
+            with self.assertRaises(SystemExit):     # listed, but the change is in another hadith
+                hp.prove_copy("bukhari", raw, copy, {}, {"2"})
+            with self.assertRaises(SystemExit):     # a listed hadith that is not there
+                hp.prove_copy("bukhari", raw, copy, {}, {"1", "3"})
+
     def test_read_changes(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "changes.csv"
@@ -100,17 +116,18 @@ class Words(unittest.TestCase):
     def test_display_rules(self):
         text = f'{QAL} "{AN}" {COMMA} @QB@{NAFI}@QE@ 5'
         want, used = hp.display_of(text)
-        self.assertEqual(want, f"{QAL} \u00ab{AN}\u00bb{COMMA} {NAFI} 5")
+        self.assertEqual(want, f'{QAL} "{AN}"{COMMA} {NAFI} 5')   # the quotes as printed (2026-12-23)
         self.assertEqual(used["display: space before closing punctuation hidden"], 1)
         self.assertEqual(used["display: Quran markers @QB@/@QE@ hidden"], 2)
-        self.assertEqual(used["Arabic: straight quotes made guillemets (hadith)"], 1)
+        self.assertEqual(set(used), {"display: space before closing punctuation hidden",
+                                     "display: Quran markers @QB@/@QE@ hidden"})
 
     def test_space_kept_before_numbers_dashes_and_openers(self):
         self.assertEqual(hp.hide_space(f"{QAL} 12 - ({AN}) \u00ab{NAFI}\u00bb ."), (f"{QAL} 12 - ({AN}) \u00ab{NAFI}\u00bb.", 1))
 
     def test_build_words_keeps_leading_tokens_and_shows_the_print(self):
         text = f"1162 - 1163 - {QAL} {AN} {COMMA} @QB@{NAFI}@QE@ 5"
-        words = h01.build_words(h01.hm.quotes(text), [], [], "x:1", "x", [], Counter())
+        words = h01.build_words(text, [], [], "x:1", "x", [], Counter())
         self.assertEqual(words[0].pre, "1162 - 1163 - ")
         self.assertEqual(words[1].post, COMMA)
         self.assertEqual((words[2].pre, words[2].post), ("", " 5"))
@@ -125,19 +142,16 @@ class Words(unittest.TestCase):
 
 
 class English(unittest.TestCase):
-    def test_full_stop_only(self):
-        self.assertTrue(hp.prove_english("x:1", "He said.", "He said"))
-        self.assertFalse(hp.prove_english("x:1", "He said?", "He said? "))
-        with self.assertRaises(SystemExit):
-            hp.prove_english("x:1", "He said.", "She said")
+    def test_stored_exactly(self):
+        hp.prove_english("x:1", "He said ", "He said ")
+        with self.assertRaises(SystemExit):     # the full stop is the app's, not stored (2026-12-23)
+            hp.prove_english("x:1", "He said.", "He said")
 
     def test_counts(self):
-        ok = {("bukhari", k[1]): v for k, v in hp.APPROVED.items()}
-        hp.check_counts(ok)
-        bad = dict(ok)
-        bad[("bukhari", "English: final full stop added")] += 1
-        with self.assertRaises(SystemExit):
-            hp.check_counts(bad)
+        with mock.patch.dict(hp.APPROVED, {("all", "a change"): 3}):
+            hp.check_counts({("bukhari", "a change"): 1, ("nasai", "a change"): 2})
+            with self.assertRaises(SystemExit):
+                hp.check_counts({("bukhari", "a change"): 1})
 
 
 class BukhariParse(unittest.TestCase):

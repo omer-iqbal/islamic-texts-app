@@ -224,6 +224,14 @@ class Bundle(unittest.TestCase):
             self.assertEqual(colls, {"bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah", "malik"})
             self.assertEqual(hadith.execute("SELECT count(*) FROM hadith h LEFT JOIN hadith_text t "
                                             "ON t.hadith_key = h.key WHERE t.hadith_key IS NULL").fetchone(), (0,))
+            # each word: the sources' vowels, and the print's own form where it differs (shown by default)
+            fields = [w.split("\t") for (t,) in hadith.execute("SELECT words FROM hadith_text") for w in t.split("\n")]
+            self.assertEqual({len(f) for f in fields}, {6})
+            self.assertTrue(any(f[5] for f in fields) and any(not f[5] for f in fields))
+            # every English text has its placement, which the app marks when less than half is the same
+            self.assertEqual(hadith.execute("SELECT count(*) FROM hadith_translation_text x LEFT JOIN "
+                                            "hadith_translation_place p USING (translation_id, hadith_key, seq) "
+                                            "WHERE p.hadith_key IS NULL").fetchone(), (0,))
             # the word-form index (word_forms.py): all three kinds, looked up by its key
             kinds = {r[0] for r in hadith.execute("SELECT DISTINCT kind FROM word_form")}
             self.assertEqual(kinds, {"v", "b", "s"})

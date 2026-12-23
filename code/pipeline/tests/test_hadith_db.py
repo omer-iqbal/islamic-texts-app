@@ -1,0 +1,194 @@
+"""Tests for hadith_db.py: the hadith tables copied from data/text alone, and what h01 writes there.
+
+h01 runs on the sample data (data/samples) into a temporary folder, writes its text and
+decisions there, and builds the tables from them; h01 itself stops if the copy differs from what
+it decided. These tests then break the files one way at a time.
+"""
+
+from __future__ import annotations
+
+import shutil
+import sqlite3
+import sys
+import tempfile
+import unittest
+from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import common  # noqa: E402
+import hadith_db as hdb  # noqa: E402
+import hadith_text as ht  # noqa: E402
+
+h01 = common.load_script("h01_hadith_import.py")
+
+
+class FromText(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = Path(cls.tmp.name)
+        code = h01.run(common.SAMPLES_DIR, cls.out / "c.sqlite", review_csv=cls.out / "review.csv",
+                       report=cls.out / "r.md")
+        assert code == 0
+        cls.text = cls.out / "hadith-text"
+        cls.colls = [c for c in ht.PRINTS if ht.print_path(c, cls.text).exists()]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def copy(self) -> Path:
+        d = Path(tempfile.mkdtemp(dir=self.out))
+        shutil.copytree(self.text, d / "t")
+        return d / "t"
+
+    def test_the_tables_come_from_the_files_alone(self):
+        self.assertTrue(self.colls)
+        con = sqlite3.connect(self.out / "c.sqlite")
+        try:
+            want = {t: con.execute(f"SELECT * FROM {t}").fetchall() for t in hdb.TABLES}
+        finally:
+            con.close()
+        got = hdb.rows(h01, self.text)
+        for t in hdb.TABLES:   # (a table with a primary key reads back in its key's order)
+            self.assertTrue(sorted(got[t], key=repr) == sorted(want[t], key=repr), t)
+
+    def test_a_vowel_for_a_word_the_print_lacks_stops(self):
+        t = self.copy()
+        p = ht.links_dir(self.colls[0], t) / "vowels.csv"
+        rows = ht.read_csv(p, ht.LINKS["vowels.csv"])
+        rows.append(dict(rows[0], pos="9999"))
+        p.write_text(ht.csv_text(ht.LINKS["vowels.csv"], [list(r.values()) for r in rows]), encoding="utf-8")
+        with self.assertRaises(hdb.DataError):
+            hdb.rows(h01, t)
+
+    def test_a_hadith_missing_from_hadith_csv_stops(self):
+        t = self.copy()
+        p = ht.links_dir(self.colls[0], t) / "hadith.csv"
+        lines = p.read_text(encoding="utf-8").split("\n")
+        p.write_text("\n".join(lines[:1] + lines[2:]), encoding="utf-8")
+        with self.assertRaises(hdb.DataError):
+            hdb.rows(h01, t)
+
+    def test_placement_of_english_the_file_lacks_stops(self):
+        t = self.copy()
+        coll = self.colls[0]
+        p = ht.english_path(coll, h01.TRANSLATIONS[coll][0], t).parent / "placement.csv"
+        rows = ht.read_csv(p, ht.PLACEMENT)
+        rows[0]["n"] = "no-such-number"
+        p.write_text(ht.csv_text(ht.PLACEMENT, [list(r.values()) for r in rows]), encoding="utf-8")
+        with self.assertRaises(hdb.DataError):
+            hdb.rows(h01, t)
+
+    def test_h01_writes_data_text_once(self):
+        t = self.copy()
+        p = ht.links_dir(self.colls[0], t) / "chapters.csv"
+        p.write_text(p.read_text(encoding="utf-8") + "999,1\n", encoding="utf-8")
+        with self.assertRaises(ht.WriteError):
+            ht.write_once(p, "chapter_no,book_no\n")
+        self.assertEqual(ht.write_once(p, "chapter_no,book_no\n", replace=True), "replaced")
+        self.assertEqual(ht.write_once(p, "chapter_no,book_no\n"), "same")
+
+
+def word(*codes: int) -> str:
+    return "".join(chr(c) for c in codes)
+
+
+# made-up words of Arabic letters (no source text)
+A, B, C, D, E, F, G, H, I, J, K = (word(0x628 + i, 0x644, 0x645 + i % 3) for i in range(11))
+
+
+class EnglishPlacement(unittest.TestCase):
+    """h01.place_english: every English record goes to the hadith where its Arabic is found."""
+
+    def unit(self, seq: int, *words: str):
+        return h01.Unit(seq, str(seq), 1, 1, lines=[" ".join(words)])
+
+    def test_each_record_by_its_arabic(self):
+        units = [self.unit(1, A, B, C), self.unit(2, D, E, F, G), self.unit(3, H, A, B, C, D)]
+        ar = [{"hadithnumber": 1, "text": f"{A} {B} {C}"},
+              {"hadithnumber": 2, "text": f"{D} {E}"},          # not placed: inside hadith 2 with 3
+              {"hadithnumber": 3, "text": f"{F} {G}"},
+              {"hadithnumber": 4, "text": " "},                # no Arabic: follows the record before
+              {"hadithnumber": 5, "text": f"{H} {I} {J} {K}"}]  # only a quarter anywhere: marked
+        en = [{"hadithnumber": n, "text": f"e{n}"} for n in (1, 2, 3, 4, 5)] + [{"hadithnumber": 6, "text": ""}]
+        fz_of = {0: [ar[0]], 1: [ar[2]]}
+        st = Counter()
+        got = h01.place_english(units, ar, en, fz_of, {}, True, st)
+        self.assertEqual(dict(got), {0: [("1", 1.0)], 1: [("2", 1.0), ("3", 1.0), ("4", None)], 2: [("5", 0.25)]})
+        self.assertEqual(st["English: placed by content (its Arabic was not placed)"], 2)
+        self.assertEqual(st["English: less than half the same as its hadith (marked)"], 1)
+
+    def test_a_hadith_wholly_inside_a_longer_record_is_the_same(self):
+        units = [self.unit(1, A, B), self.unit(2, C, D, E)]
+        ar = [{"hadithnumber": 1, "text": f"{A} {B} {C} {D} {E}"}]
+        got = h01.place_english(units, ar, [{"hadithnumber": 1, "text": "e"}], {0: [ar[0]]}, {}, True, Counter())
+        self.assertEqual(dict(got), {0: [("1", 1.0)]})
+
+    def test_where_the_number_is_printed_the_record_stays(self):
+        units = [self.unit(1, A, B), self.unit(2, C, D, E)]
+        ar = [{"hadithnumber": 1, "text": f"{C} {D} {E}"}]
+        en = [{"hadithnumber": 1, "text": "e"}]
+        self.assertEqual(dict(h01.place_english(units, ar, en, {0: [ar[0]]}, {}, True, Counter())),
+                         {0: [("1", 0.0)]})
+        # placed by text (Muslim, Malik): it moves to where it is the same
+        self.assertEqual(dict(h01.place_english(units, ar, en, {0: [ar[0]]}, {}, False, Counter())),
+                         {1: [("1", 1.0)]})
+
+
+class Corrections(unittest.TestCase):
+    HEAD = "edition_id,at,note,date,kind,import_sha256\n"
+
+    def read(self, body: str):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "corrections.csv"
+            p.write_text(self.HEAD + body, encoding="utf-8")
+            return ht.read_corrections(p)
+
+    def test_the_list_reads_by_edition(self):
+        self.assertEqual(self.read(""), {})
+        self.assertEqual(self.read("tawq-al-najat-1422,12,,2026-12-23,corrected,x\n"),
+                         {"tawq-al-najat-1422": {"12"}})
+        with self.assertRaises(ht.WriteError):
+            self.read("tawq-al-najat-1422,12,,2026-12-23,fixed,x\n")
+        with self.assertRaises(ht.WriteError):
+            self.read("e,12,,d,corrected,x\ne,12,,d,added,x\n")
+
+    def test_the_committed_list_reads(self):
+        self.assertIsInstance(ht.read_corrections(), dict)
+
+    def test_english_may_differ_only_where_listed(self):
+        rec = lambda n, t: {"n": n, "book": "1", "text": t}  # noqa: E731
+        src = ht.english_md([rec("1", "a"), rec("2", "b")])
+        mine = ht.english_md([rec("1", "a!"), rec("2", "b")])
+        ht.check_english(mine, src, {"1"})
+        with self.assertRaises(ht.WriteError):
+            ht.check_english(mine, src, set())
+        with self.assertRaises(ht.WriteError):
+            ht.check_english(mine, src, {"1", "7"})
+        with self.assertRaises(ht.WriteError):
+            ht.check_english(ht.english_md([rec("1", "a")]), src, {"1"})
+
+
+class EnglishCopy(unittest.TestCase):
+    def test_round_trip_keeps_the_text_exactly(self):
+        recs = [{"n": "1", "arabic": "1", "book": "1", "in-book": "1", "text": " Narrated 'Umar: x. "},
+                {"n": "2.01", "arabic": "", "book": "1", "in-book": "2", "text": ""},
+                {"n": "3", "arabic": "3", "book": "2", "in-book": "1", "text": "a\nb"}]
+        back = ht.read_english(ht.english_md(recs))
+        self.assertEqual([r["text"] for r in back], [r["text"] for r in recs])
+        self.assertEqual([r["n"] for r in back], ["1", "2.01", "3"])
+        self.assertNotIn("arabic", back[1])
+
+    def test_text_like_a_tag_stops(self):
+        with self.assertRaises(ht.TagError):
+            ht.english_md([{"n": "1", "text": "a <hadith n=1> b"}])
+
+    def test_empty_values_are_null(self):
+        self.assertEqual(ht.csv_text(["a", "b"], [(None, 1)]), "a,b\n,1\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

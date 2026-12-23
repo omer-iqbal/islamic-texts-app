@@ -79,15 +79,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import hadith_isnad_split as isp  # noqa: E402
 import hadith_keys as hk  # noqa: E402
-import hadith_marks as hm  # noqa: E402
 import hadith_proof as hp  # noqa: E402
+import hadith_db as hdb  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.14"
+VERSION = "1.15"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -1027,8 +1027,9 @@ class Word:
     f_form: str = ""
 
 
-def build_words(unit_text: str, s_tok: list[tuple[str, str, int, int]], f_tok: list[str],
-                key: str, coll: str, review: list[dict], stats: Counter) -> list[Word]:
+def tokens(unit_text: str, coll: str, key: str, review: list[dict], stats: Counter) -> list[Word]:
+    """A hadith's text split into its words (position, the punctuation before and after, the
+    print's letters): from the text alone, so hadith_db.py splits it as h01 does."""
     toks = unit_text.split()
     words: list[Word] = []
     lead: list[str] = []   # tokens with no letters before the first word: they go before it
@@ -1057,6 +1058,30 @@ def build_words(unit_text: str, s_tok: list[tuple[str, str, int, int]], f_tok: l
             review.append(review_row("character inside a word", coll, key, w, used=w.core_print,
                                      detail="print kept as it is, without vowels; likely misprint"))
             stats["words: a character other than a letter inside (kept, likely misprint)"] += 1
+    return words
+
+
+def mentions(key: str, words: list[Word]) -> list[tuple]:
+    """hadith_narrator rows: each run of words with the same narrator."""
+    out, mention, k = [], 0, 0
+    while k < len(words):
+        if words[k].narrator:
+            j = k
+            while j + 1 < len(words) and words[j + 1].narrator == words[k].narrator:
+                j += 1
+            mention += 1
+            span = words[k:j + 1]
+            out.append((key, mention, words[k].chain, words[k].pos, words[j].pos,
+                        " ".join(x.text for x in span), "".join(chk.letters(x.core_print) for x in span)))
+            k = j + 1
+        else:
+            k += 1
+    return out
+
+
+def build_words(unit_text: str, s_tok: list[tuple[str, str, int, int]], f_tok: list[str],
+                key: str, coll: str, review: list[dict], stats: Counter) -> list[Word]:
+    words = tokens(unit_text, coll, key, review, stats)
     pl = [chk.letters(w.core_print) for w in words]
     s_cores = [split_token(t[0])[1] for t in s_tok]
     f_cores = [split_token(t)[1] for t in f_tok]
@@ -1273,7 +1298,7 @@ SCHEMA = """
 DROP TABLE IF EXISTS hadith_collection; DROP TABLE IF EXISTS hadith_book; DROP TABLE IF EXISTS hadith_chapter;
 DROP TABLE IF EXISTS hadith; DROP TABLE IF EXISTS hadith_ref; DROP TABLE IF EXISTS hadith_word;
 DROP TABLE IF EXISTS hadith_narrator; DROP TABLE IF EXISTS hadith_translation;
-DROP TABLE IF EXISTS hadith_translation_text;
+DROP TABLE IF EXISTS hadith_translation_text; DROP TABLE IF EXISTS hadith_translation_place;
 CREATE TABLE hadith_collection (id TEXT PRIMARY KEY, name_en TEXT NOT NULL, name_ar TEXT NOT NULL,
     compiler TEXT NOT NULL, death_ah INTEGER, edition TEXT NOT NULL, numbering TEXT NOT NULL,
     print_source TEXT NOT NULL);
@@ -1315,6 +1340,10 @@ CREATE TABLE hadith_translation (id TEXT PRIMARY KEY, collection TEXT NOT NULL, 
     attribution TEXT NOT NULL);
 CREATE TABLE hadith_translation_text (translation_id TEXT NOT NULL, hadith_key TEXT NOT NULL, seq INTEGER NOT NULL,
     sunnah_number TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY (translation_id, hadith_key, seq)) WITHOUT ROWID;
+-- where each English record was placed (placement.csv): same = the share of its Arabic record's words
+-- found, in order, in the hadith (NULL: the record has no Arabic); under 0.5 the app shows a mark
+CREATE TABLE hadith_translation_place (translation_id TEXT NOT NULL, hadith_key TEXT NOT NULL, seq INTEGER NOT NULL,
+    sunnah_number TEXT NOT NULL, same REAL, PRIMARY KEY (translation_id, hadith_key, seq)) WITHOUT ROWID;
 """
 
 
@@ -1354,22 +1383,159 @@ def check_key_map(rows_hadith: list[tuple], rows_ref: list[tuple], path: Path, u
     return counts
 
 
+# An English text whose Arabic record is less than half found in the hadith it goes with is
+# shown with a mark (the user, 2026-12-23).
+DOUBT = 0.5
+
+
+def arabic_share(arabic: str, unit_letters: list[str]) -> tuple[float, float]:
+    """How much of a source's Arabic and a print hadith is the same: the words (their letters)
+    the two have in order, as a share of the shorter (a hadith wholly inside a longer record, or
+    a record wholly inside a longer hadith, is 1), and as a share of the record (to break ties)."""
+    a = [x for x in (chk.letters(w) for w in chk.tokens(arabic)) if x]
+    if not a or not unit_letters:
+        return 0.0, 0.0
+    sm = difflib.SequenceMatcher(None, a, unit_letters, autojunk=False)
+    same = sum(b.size for b in sm.get_matching_blocks())
+    return same / min(len(a), len(unit_letters)), same / len(a)
+
+
+def place_english(units: list[Unit], fz_ar: list[dict], fz_en: list[dict], fz_of: dict[int, list[dict]],
+                  fz_best: dict[str, int], by_number: bool, st: Counter) -> dict[int, list[tuple[str, float | None]]]:
+    """Each English record (fawazahmed0, by its own number) -> the print hadith it goes with, by
+    the content of its Arabic record (the same number). Where the hadith's number is printed
+    (Bukhari, the Sunan: sunnah.com's numbers are the print's), the record stays with it. Muslim's
+    and Malik's records, placed by text: a record stays where its Arabic was placed if half of it is
+    the same, else goes to the hadith near it where most is. A record not placed (its number not
+    printed, its text not found) goes to the hadith where most of it is: of the one nearest by text
+    (fz_best), the hadith before the previous record's and the three after. A record with no
+    Arabic text follows the record before it. Every record with text is placed.
+    Returns unit index -> [(number, share the same (arabic_share), rounded; None with no Arabic)],
+    in the source's order; under DOUBT the app shows a mark."""
+    ar = {chk.num_key(h["hadithnumber"]): h["text"] for h in fz_ar if h["text"].strip()}
+    placed = {chk.num_key(h["hadithnumber"]): i for i, hs in fz_of.items() for h in hs}
+    cache: dict[int, list[str]] = {}
+
+    def share(text: str, i: int) -> tuple[float, float]:
+        if i not in cache:
+            cache[i] = [x for x in (chk.letters(w) for w in chk.tokens(units[i].text)) if x]
+        return arabic_share(text, cache[i])
+
+    out: dict[int, list[tuple[str, float | None]]] = defaultdict(list)
+    prev = 0
+    for e in fz_en:
+        if not e["text"].strip():
+            continue
+        n = chk.num_key(e["hadithnumber"])
+        text = ar.get(n)
+        if text is None:
+            out[prev].append((n, None))
+            st["English: no Arabic record to place by; follows the record before (marked)"] += 1
+            continue
+        first = placed.get(n)
+        best, best_s = first, share(text, first) if first is not None else (-1.0, -1.0)
+        if first is None or (not by_number and best_s[0] < DOUBT):
+            cands = [c for c in (fz_best.get(n),) if c is not None] + list(range(max(prev - 1, 0), prev + 4))
+            if first is not None:
+                cands += [first - 1, first + 1]
+            for c in cands:
+                if 0 <= c < len(units) and c != best:
+                    s = share(text, c)
+                    if s > best_s and (first is None or s[0] >= DOUBT):
+                        best, best_s = c, s
+        if first is None:
+            st["English: placed by content (its Arabic was not placed)"] += 1
+        elif best != first:
+            st["English: placed by content in another hadith than its Arabic's"] += 1
+        else:
+            st["English: placed with its Arabic record"] += 1
+        if best_s[0] < DOUBT:
+            st["English: less than half the same as its hadith (marked)"] += 1
+        out[best].append((n, round(best_s[0], 2)))
+        prev = best
+    return out
+
+
+PRINT_SCHEMES = ("print_number", "abd_al_baqi", "print_vol_page")   # read from the print by hadith_db
+
+
+def link_files(coll: str, rows: dict[str, list[tuple]], english: list[dict]) -> dict[str, str]:
+    """What h01 decided for one collection, as the files of hadith_text.LINKS (by name), the
+    English base copy ('english') and its placement ('placement')."""
+    mine = lambda t, i=1: [r for r in rows[t] if r[i] == coll]  # noqa: E731
+    keys = {r[0] for r in mine("hadith")}
+    words = [r for r in rows["hadith_word"] if r[0] in keys]
+    runs, cur = [], None
+    for key, pos, _, _, _, _, _, part, chain, nar in words:
+        val = (part, chain, nar)
+        if cur and cur[0] == key and cur[2] == pos - 1 and cur[3] == val:
+            cur[2] = pos
+        else:
+            cur = [key, pos, pos, val]
+            runs.append(cur)
+    out = {
+        "books.csv": ht.csv_text(ht.LINKS["books.csv"], [r[1:] for r in mine("hadith_book", 0)]),
+        "hadith.csv": ht.csv_text(ht.LINKS["hadith.csv"], [(r[0], r[3], r[11]) for r in mine("hadith")]),
+        "chapters.csv": ht.csv_text(ht.LINKS["chapters.csv"], [(r[1], r[2]) for r in mine("hadith_chapter", 0)]),
+        "refs.csv": ht.csv_text(ht.LINKS["refs.csv"], [r for r in rows["hadith_ref"]
+                                                        if r[0] in keys and r[1] not in PRINT_SCHEMES]),
+        "vowels.csv": ht.csv_text(ht.LINKS["vowels.csv"], [(k, p, t, src) for k, p, t, c, _, _, src, *_ in words
+                                                            if (t, src) != (c, "none")]),
+        "isnad.csv": ht.csv_text(ht.LINKS["isnad.csv"], [(k, a, b, *v) for k, a, b, v in runs
+                                                          if v != (None, 0, 0)]),
+        "placement": ht.csv_text(ht.PLACEMENT, [(r[1], r[2], r[3], r[4]) for r in rows["hadith_translation_place"]
+                                                if r[1] in keys]),
+        "english": ht.english_md([{"n": chk.num_key(h["hadithnumber"]),
+                                   "arabic": chk.num_key(h["arabicnumber"]) if h.get("arabicnumber") is not None else "",
+                                   "book": str((h.get("reference") or {}).get("book", "")),
+                                   "in-book": str((h.get("reference") or {}).get("hadith", "")),
+                                   "text": h["text"]} for h in english]),
+    }
+    return out
+
+
+def write_text(coll: str, files: dict[str, str], root: Path, replace: bool, st: Counter,
+               corrected: dict[str, set[str]]) -> None:
+    """The files into data/text, once: a different file there stops the run (hadith_text.write_once).
+    The English there may differ from its source where corrections.csv lists a record: it is kept."""
+    tid = TRANSLATIONS[coll][0]
+    for name, content in files.items():
+        path = ht.english_path(coll, tid, root) if name == "english" else \
+            ht.english_path(coll, tid, root).parent / "placement.csv" if name == "placement" else \
+            ht.links_dir(coll, root) / name
+        if name == "english" and path.exists() and not replace and ht.read(path) != content:
+            ht.check_english(ht.read(path), content, corrected.get(tid, set()))
+            st[f"data/text: {name} kept with its corrections"] += 1
+            continue
+        st[f"data/text: {name} {ht.write_once(path, content, replace)}"] += 1
+
+
 def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPORT,
-        key_map: Path | None = None, update_key_map: bool = False) -> int:
+        key_map: Path | None = None, update_key_map: bool = False, text_dir: Path | None = None,
+        replace: bool = False) -> int:
     """key_map: the committed map (default: hadith_keys.KEY_MAP for data/raw; the sample data
-    in data/samples is not checked, as its keys are a few of the full set)."""
+    in data/samples is not checked, as its keys are a few of the full set). text_dir: where the
+    text and what h01 decides go (default: data/text/hadith for data/raw; for other data, a
+    folder beside db, rewritten each run). The tables are then copied from it (hadith_db)."""
     full = raw.resolve() == common.RAW_DIR.resolve()
+    if text_dir is None:
+        text_dir = ht.HADITH_DIR if full else db.parent / "hadith-text"
+    if not full:
+        replace = True
+    english: dict[str, list[dict]] = {}
+    tagged: dict[str, str] = {}
     if key_map is None and full:
         key_map = hk.KEY_MAP
     stats: dict[str, Counter] = {}
     found: Counter = Counter()      # (collection, approved change) -> times (hadith_proof.check_counts)
     copy_changes = hp.read_changes(ht.CHANGES)
+    corrected = ht.read_corrections(text_dir / "corrections.csv")
     review: list[dict] = []
     decisions = load_review(review_csv)
     sanad = load_sanadset_rows(raw, list(COLLECTIONS))
     sources: list[Path] = [raw / "hadith" / "sanadset" / "sanadset.csv"]
     rows_hadith, rows_ref, rows_word, rows_nar, rows_book, rows_chap, rows_tr = [], [], [], [], [], [], []
-    rows_coll, rows_trmeta = [], []
+    rows_coll, rows_trmeta, rows_place = [], [], []
     spans: list[tuple[int, int, int]] = []   # per hadith: its row in rows_hadith, its words' rows
 
     for coll, cfg in COLLECTIONS.items():
@@ -1382,7 +1548,7 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
             # the print text is the copy in data/text (every change to it a commit), proved
             # against the download
             copy = ht.print_path(coll)
-            for k, v in hp.prove_copy(coll, ppath, copy, copy_changes).items():
+            for k, v in hp.prove_copy(coll, ppath, copy, copy_changes, corrected.get(ht.PRINTS[coll], set())).items():
                 st[f"copy in data/text: {k}"] = v
             sources.append(copy)
             ppath = copy
@@ -1392,11 +1558,15 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
         if full:
             # the tags in data/text mark where this parse puts each hadith, chapter and book
             ht.check_parsed(coll, ppath, books, chapters, units, outside, ht.place_of(coll, keyed_by_number(coll)))
+        else:
+            tagged[coll] = ht.tag(ht.strip(ht.read(ppath)), books, chapters, units, outside,
+                                  ht.place_of(coll, keyed_by_number(coll)))
         ledger.check(coll)
         st.update(ledger.counts())
         st["hadith units"] = len(units)
         fz_ar = json.loads(fz_ar_path.read_text(encoding="utf-8"))
         fz_en = json.loads(fz_en_path.read_text(encoding="utf-8"))
+        english[coll] = fz_en["hadiths"]
         en_by_num = {chk.num_key(h["hadithnumber"]): h for h in fz_en["hadiths"]}
         fz_recs = [h for h in fz_ar["hadiths"] if h["text"].strip()]
 
@@ -1405,6 +1575,7 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
 
         # ---- fawazahmed0 records -> print units
         fz_of: dict[int, list[dict]] = defaultdict(list)
+        fz_best: dict[str, int] = {}     # Muslim, Malik: the unit each record's text is nearest, however near
         if keyed_by_number(coll):
             by_num = {int(u.num): i for i, u in enumerate(units)}
             for h in fz_recs:
@@ -1421,6 +1592,8 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                     fz_of[i].append(fz_recs[int(n)])
                 else:
                     st["fawaz records not placed in the print"] += 1
+                if i is not None:
+                    fz_best[chk.num_key(fz_recs[int(n)]["hadithnumber"])] = i
         # ---- Books of Bukhari and the Sunan: sunnah.com's, whose hadith numbers are the
         # print's: each hadith goes to the book whose range holds its number. Bukhari's
         # digitisation has no kitab headings (its 50 other headings are empty part breaks):
@@ -1479,6 +1652,9 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                             "private build only; written permission needed before public release",
                             "https://github.com/fawazahmed0/hadith-api", f"Translation: {translator}"))
 
+        # the English: each record placed by its Arabic's content (place_english)
+        en_place = place_english(units, fz_ar["hadiths"], fz_en["hadiths"], fz_of, fz_best, keyed_by_number(coll), st)
+
         # sunnah.com books: section of each unit by its fawaz records
         sections = fz_ar["metadata"].get("sections", {})
         unit_section: dict[int, Counter] = defaultdict(Counter)
@@ -1487,7 +1663,7 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
             key = ukey(u)
             s_tok = [t for (_, txt) in sd_of.get(i, []) for t in tagged_tokens(txt)]
             f_tok = [t for h in fz_of.get(i, []) for t in h["text"].split()]
-            words = build_words(hm.quotes(u.text), s_tok, f_tok, key, coll, review, st)
+            words = build_words(u.text, s_tok, f_tok, key, coll, review, st)
             apply_decisions(words, key, decisions, st)
             for change, n in hp.prove_words(key, u.text, [(w.pre, w.text, w.post) for w in words],
                                             reviewed=any(w.source == "review" for w in words)).items():
@@ -1506,21 +1682,9 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                 rows_word.append((key, w.pos, w.text, w.core_print, w.pre, w.post, w.source,
                                   w.part, w.chain, w.narrator))
             # narrator mentions
-            mention = 0
-            k = 0
-            while k < len(words):
-                if words[k].narrator:
-                    j = k
-                    while j + 1 < len(words) and words[j + 1].narrator == words[k].narrator:
-                        j += 1
-                    mention += 1
-                    span = words[k:j + 1]
-                    rows_nar.append((key, mention, words[k].chain, words[k].pos, words[j].pos,
-                                     " ".join(x.text for x in span), "".join(chk.letters(x.core_print) for x in span)))
-                    k = j + 1
-                else:
-                    k += 1
-            st["narrator mentions"] += mention
+            nar = mentions(key, words)
+            rows_nar += nar
+            st["narrator mentions"] += len(nar)
             # refs
             refs = [("print_number", u.num, "as printed")] if u.num else []
             if u.abd_al_baqi is not None:
@@ -1534,12 +1698,10 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                 if coll == "muslim" and h.get("arabicnumber") is not None:
                     refs.append(("abd_al_baqi_fawaz", str(h["arabicnumber"]), "sunnah.com sub-number"))
                 unit_section[i][r.get("book")] += 1
-                en = en_by_num.get(chk.num_key(h["hadithnumber"]))
-                if en and en["text"].strip():
-                    rows_tr.append((tid, key, n, chk.num_key(h["hadithnumber"]), hm.full_stop(en["text"])))
-                    added = hp.prove_english(key, rows_tr[-1][4], en["text"])
-                    st["English: full stop added"] += added
-                    found[(coll, "English: final full stop added")] += added
+            for seq, (num, same) in enumerate(en_place.get(i, []), 1):
+                rows_tr.append((tid, key, seq, num, en_by_num[num]["text"]))
+                hp.prove_english(key, rows_tr[-1][4], en_by_num[num]["text"])
+                rows_place.append((tid, key, seq, num, same))
             for (num, _) in sd_of.get(i, []):
                 refs.append(("sanadset", num, None))
             rows_ref += [(key, a, b, c) for a, b, c in refs]
@@ -1590,31 +1752,26 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
         stats.setdefault("all", Counter())["key map: not checked (not data/raw)"] = 1
     split_by_model(rows_hadith, rows_word, spans, stats)
 
-    # ---- write
-    con = sqlite3.connect(db)
-    try:
-        with con:
-            con.executescript(SCHEMA)
-            con.executemany("INSERT INTO hadith_collection VALUES (?,?,?,?,?,?,?,?)", rows_coll)
-            con.executemany("INSERT INTO hadith_book VALUES (?,?,?,?,?,?)", rows_book)
-            con.executemany("INSERT INTO hadith_chapter VALUES (?,?,?,?,?,?,?,?)", rows_chap)
-            con.executemany("INSERT INTO hadith VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", rows_hadith)
-            con.executemany("INSERT INTO hadith_ref VALUES (?,?,?,?)", rows_ref)
-            con.executemany("INSERT INTO hadith_word VALUES (?,?,?,?,?,?,?,?,?,?)", rows_word)
-            con.executemany("INSERT INTO hadith_narrator VALUES (?,?,?,?,?,?,?)", rows_nar)
-            con.executemany("INSERT INTO hadith_translation VALUES (?,?,?,?,?,?,?,?)", rows_trmeta)
-            con.executemany("INSERT INTO hadith_translation_text VALUES (?,?,?,?,?)", rows_tr)
-            con.execute("CREATE INDEX hadith_ref_value ON hadith_ref (scheme, value)")
-            con.execute("CREATE INDEX hadith_ref_key ON hadith_ref (hadith_key)")
-            con.execute("CREATE INDEX hadith_chapter_book ON hadith_chapter (collection, book_no)")
-            con.execute("CREATE INDEX hadith_by_chapter ON hadith (collection, chapter_no, seq)")
-            con.execute("CREATE INDEX hadith_by_book ON hadith (collection, book_no, seq)")  # the app: a book's hadith
-            con.execute("CREATE INDEX hadith_translation_text_hadith ON hadith_translation_text (hadith_key)")
-            common.record_provenance(con, ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref",
-                                           "hadith_word", "hadith_narrator", "hadith_translation",
-                                           "hadith_translation_text"], sources, raw.parent.parent, SCRIPT, VERSION)
-    finally:
-        con.close()
+    # ---- what h01 decided goes into data/text once; the tables are copied from there alone
+    rows = {"hadith_collection": rows_coll, "hadith_book": rows_book, "hadith_chapter": rows_chap,
+            "hadith": rows_hadith, "hadith_ref": rows_ref, "hadith_word": rows_word, "hadith_narrator": rows_nar,
+            "hadith_translation": rows_trmeta, "hadith_translation_text": rows_tr,
+            "hadith_translation_place": rows_place}
+    for coll in COLLECTIONS:
+        if coll not in english:
+            continue
+        if not full:
+            ht.write_once(ht.print_path(coll, text_dir), tagged[coll], True)
+        write_text(coll, link_files(coll, rows, english[coll]), text_dir, replace, stats[coll], corrected)
+    if not full and not (text_dir / "corrections.csv").exists():
+        ht.write_once(text_dir / "corrections.csv", ht.csv_text(ht.CORRECTION_COLUMNS, []), True)
+    built = hdb.rows(sys.modules[__name__], text_dir)
+    for t, mine in rows.items():
+        if built[t] != mine:
+            bad = next((i for i, (a, b) in enumerate(zip(built[t], mine)) if a != b), min(len(built[t]), len(mine)))
+            raise hdb.DataError(f"h01: {t}: the tables copied from data/text differ from h01's (row {bad:,} of "
+                                f"{len(mine):,}); nothing written.")
+    hdb.write(sys.modules[__name__], db, built, hdb.sources(sys.modules[__name__], text_dir))
     rv = Counter()
     write_review(review_csv, review, decisions, rv)
     write_report(stats, rv, Counter(r["category"] for r in review), rows_ref, report)
@@ -1648,8 +1805,10 @@ def main() -> int:
     ap.add_argument("--db", type=Path, default=common.CONTENT_DB, help="content database (default: the project's)")
     ap.add_argument("--update-key-map", action="store_true",
                     help="accept key changes: rewrite data/text/hadith-keys.csv (only once they are explained)")
+    ap.add_argument("--replace", action="store_true",
+                    help="replace what h01 wrote in data/text before when it now decides otherwise (the user's yes)")
     a = ap.parse_args()
-    return run(common.RAW_DIR, a.db, update_key_map=a.update_key_map)
+    return run(common.RAW_DIR, a.db, update_key_map=a.update_key_map, replace=a.replace)
 
 
 if __name__ == "__main__":

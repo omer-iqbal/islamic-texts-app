@@ -1,0 +1,179 @@
+"""hadith_db - the hadith tables, copied from data/text/hadith alone (the user, 2026-12-23).
+
+data/text/hadith/<collection>/<print>/ holds each collection's print text, tagged
+(<collection>.md), and what h01 decided once (books.csv, hadith.csv, chapters.csv, refs.csv,
+vowels.csv, isnad.csv: hadith_text.LINKS); data/text/hadith/<collection>/<translation>/ the
+English as its source has it and the hadith each record goes with. This script reads only these
+files: it never reads data/raw and never matches or links. Reading the print's own markup (its
+OpenITI headings, the numbers printed at each hadith, its page markers) is h01's parse_print,
+the same reading h01 does; splitting the text into words is h01's tokens.
+
+Tables (in output/content/content.sqlite; app_bundle.py copies them to hadith.sqlite)
+    hadith_collection, hadith_book, hadith_chapter, hadith, hadith_ref, hadith_word,
+    hadith_narrator, hadith_translation, hadith_translation_text, hadith_translation_place: as
+    h01's SCHEMA describes. The English is copied exactly (the app adds a final full stop).
+
+Checks: every file is there with its columns; every hadith of the print has its row in
+hadith.csv and every row a hadith; every vowelled word, isnad run, reference and English
+placement names a hadith and word that exist; the corrections list reads.
+
+Usage (from the project root; h01 runs it too, after writing data/text)
+    python code/pipeline/hadith_db.py
+"""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common  # noqa: E402
+import hadith_text as ht  # noqa: E402
+
+SCRIPT = "hadith_db.py"
+VERSION = "1.0"
+TABLES = ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
+          "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place"]
+
+
+class DataError(SystemExit):
+    """data/text/hadith does not hold what the tables need: nothing written."""
+
+
+def _none(v: str) -> str | None:
+    return v if v != "" else None
+
+
+def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
+    """Every table's rows, in h01's order, from the files under root."""
+    out: dict[str, list[tuple]] = {t: [] for t in TABLES}
+    ht.read_corrections(root / "corrections.csv")
+    for coll, cfg in h01.COLLECTIONS.items():
+        md = ht.print_path(coll, root)
+        if not md.exists():
+            continue
+        d = ht.links_dir(coll, root)
+        books_p, chapters, units = h01.parse_print(coll, md, Counter())
+        place = ht.place_of(coll, h01.keyed_by_number(coll))
+        links = {name: ht.read_csv(d / name, cols) for name, cols in ht.LINKS.items()}
+        hadith = {r["key"]: r for r in links["hadith.csv"]}
+        keys = [f"{coll}:{place(u)}" for u in units]
+        if set(keys) != set(hadith) or len(keys) != len(hadith):
+            raise DataError(f"hadith_db: {coll}: hadith.csv lists {len(hadith):,} hadith, the print {len(keys):,}.")
+        chap_book = {int(r["chapter_no"]): int(r["book_no"]) for r in links["chapters.csv"]}
+        if set(chap_book) != {c.chapter_no for c in chapters}:
+            raise DataError(f"hadith_db: {coll}: chapters.csv does not list the print's chapters.")
+        vowels = {(r["key"], int(r["pos"])): (r["word"], r["source"]) for r in links["vowels.csv"]}
+        runs: dict[str, list[tuple[int, int, str | None, int, int]]] = defaultdict(list)
+        for r in links["isnad.csv"]:
+            runs[r["key"]].append((int(r["first"]), int(r["last"]), _none(r["part"]), int(r["chain"]),
+                                   int(r["narrator"])))
+        refs: dict[str, list[tuple]] = defaultdict(list)
+        for r in links["refs.csv"]:
+            refs[r["key"]].append((r["scheme"], r["value"], _none(r["note"])))
+        tid, translator = h01.TRANSLATIONS[coll]
+        english = {r["n"]: r["text"] for r in ht.read_english(ht.read(ht.english_path(coll, tid, root)))}
+        placed: dict[str, list[tuple[int, str, float | None]]] = defaultdict(list)
+        for r in ht.read_csv(ht.english_path(coll, tid, root).parent / "placement.csv", ht.PLACEMENT):
+            if r["n"] not in english:
+                raise DataError(f"hadith_db: {coll}: placement.csv names English {r['n']}, which the file lacks.")
+            placed[r["key"]].append((int(r["seq"]), r["n"], float(r["same"]) if r["same"] else None))
+        for name, k in [("vowels.csv", k) for k, _ in vowels] + [("isnad.csv", k) for k in runs] + \
+                       [("refs.csv", k) for k in refs] + [("placement.csv", k) for k in placed]:
+            if k not in hadith:
+                raise DataError(f"hadith_db: {coll}: {name} names {k}, which the print does not have.")
+
+        out["hadith_collection"].append((coll, cfg["name_en"], cfg["name_ar"], cfg["compiler"], cfg["death_ah"],
+                                         cfg["edition"], cfg["numbering"], f"data/raw/hadith/openiti/{cfg['print']}"))
+        out["hadith_translation"].append((tid, coll, "en", translator, "Copyright of the translator/publisher",
+                                          "private build only; written permission needed before public release",
+                                          "https://github.com/fawazahmed0/hadith-api", f"Translation: {translator}"))
+        used = set()
+        for u, key in zip(units, keys):
+            words = h01.tokens(u.text, coll, key, [], Counter())
+            for w in words:
+                w.text, w.source = vowels.get((key, w.pos), (w.core_print, "none"))
+                used.add((key, w.pos))
+            for first, last, part, chain, nar in runs.get(key, []):
+                if not 1 <= first <= last <= len(words):
+                    raise DataError(f"hadith_db: {key}: isnad.csv names words {first}-{last} of {len(words)}.")
+                for w in words[first - 1:last]:
+                    w.part, w.chain, w.narrator = part, chain, nar
+            text = " ".join((w.pre + w.text + w.post).strip() for w in words)
+            vowelled = sum(1 for w in words if h01.has_marks(w.text))
+            out["hadith"].append((key, coll, u.seq, int(hadith[key]["book_no"]), u.chapter_no, u.vol, u.page, text,
+                                  u.text, len(words), vowelled, int(hadith[key]["isnad_split"])))
+            out["hadith_word"] += [(key, w.pos, w.text, w.core_print, w.pre, w.post, w.source, w.part, w.chain,
+                                    w.narrator) for w in words]
+            out["hadith_narrator"] += h01.mentions(key, words)
+            mine = [("print_number", u.num, "as printed")] if u.num else []
+            if u.abd_al_baqi is not None:
+                mine.append(("abd_al_baqi", str(u.abd_al_baqi), "as printed"))
+            if u.vol:
+                mine.append(("print_vol_page", f"{u.vol}:{u.page}", "where the hadith starts"))
+            out["hadith_ref"] += [(key, a, b, c) for a, b, c in mine + refs.get(key, [])]
+            out["hadith_translation_text"] += [(tid, key, seq, n, english[n]) for seq, n, _ in placed[key]]
+            out["hadith_translation_place"] += [(tid, key, seq, n, same) for seq, n, same in placed[key]]
+        missing = set(vowels) - used
+        if missing:
+            raise DataError(f"hadith_db: {coll}: vowels.csv names {len(missing):,} words the print does not have.")
+        for r in links["books.csv"]:
+            out["hadith_book"].append((coll, int(r["book_no"]), _none(r["number"]), r["title"], _none(r["name_en"]),
+                                       int(r["section"]) if r["section"] else None))
+        for c in chapters:
+            out["hadith_chapter"].append((coll, c.chapter_no, chap_book[c.chapter_no], c.number, c.title,
+                                          " ".join(c.intro), c.vol, c.page))
+    return out
+
+
+def sources(h01, root: Path = ht.HADITH_DIR) -> list[Path]:
+    """The files the tables are copied from (their provenance)."""
+    paths = [root / "corrections.csv"]
+    for coll in h01.COLLECTIONS:
+        if ht.print_path(coll, root).exists():
+            tid = h01.TRANSLATIONS[coll][0]
+            paths += [ht.print_path(coll, root)] + [ht.links_dir(coll, root) / n for n in ht.LINKS] + \
+                [ht.english_path(coll, tid, root), ht.english_path(coll, tid, root).parent / "placement.csv"]
+    return paths
+
+
+def write(h01, db: Path, out: dict[str, list[tuple]], paths: list[Path]) -> None:
+    con = sqlite3.connect(db)
+    try:
+        with con:
+            con.executescript(h01.SCHEMA)
+            for t in TABLES:
+                if out[t]:
+                    con.executemany(f"INSERT INTO {t} VALUES ({','.join('?' * len(out[t][0]))})", out[t])
+            con.execute("CREATE INDEX hadith_ref_value ON hadith_ref (scheme, value)")
+            con.execute("CREATE INDEX hadith_ref_key ON hadith_ref (hadith_key)")
+            con.execute("CREATE INDEX hadith_chapter_book ON hadith_chapter (collection, book_no)")
+            con.execute("CREATE INDEX hadith_by_chapter ON hadith (collection, chapter_no, seq)")
+            con.execute("CREATE INDEX hadith_by_book ON hadith (collection, book_no, seq)")  # the app: a book's hadith
+            con.execute("CREATE INDEX hadith_translation_text_hadith ON hadith_translation_text (hadith_key)")
+            root = common.PROJECT_ROOT
+            if not all(p.resolve().is_relative_to(root) for p in paths):    # the sample data's folder
+                root = Path(os.path.commonpath([p.resolve() for p in paths]))
+            common.record_provenance(con, TABLES, paths, root, SCRIPT, VERSION)
+    finally:
+        con.close()
+
+
+def main() -> int:
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--db", type=Path, default=common.CONTENT_DB, help="content database (default: the project's)")
+    a = ap.parse_args()
+    h01 = common.load_script("h01_hadith_import.py")
+    out = rows(h01)
+    write(h01, a.db, out, sources(h01))
+    for t in TABLES:
+        print(f"{t}: {len(out[t]):,}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

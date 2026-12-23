@@ -1,0 +1,44 @@
+book_no,number,title,name_en,section
+1,1,كتاب الطهارة,Purification (Kitab Al-Taharah),1
+2,2,كتاب الصلاة,Prayer (Kitab Al-Salat),2
+3,3,جماع أبواب صلاة الاستسقاء وتفريعها,The Book Of The Prayer For Rain (Kitab al-Istisqa'),3
+4,4,تفريع صلاة السفر,Prayer (Kitab Al-Salat): Detailed Rules of Law about the Prayer during Journey,4
+5,5,باب تفريع أبواب التطوع وركعات السنة,Prayer (Kitab Al-Salat): Voluntary Prayers,5
+6,6,باب تفريع أبواب شهر رمضان,Prayer (Kitab Al-Salat): Detailed Injunctions about Ramadan,6
+7,7,باب تفريع أبواب السجود، وكم سجدة في القرآن,Prayer (Kitab Al-Salat): Prostration while reciting the Qur'an,7
+8,8,باب تفريع أبواب الوتر,Prayer (Kitab Al-Salat): Detailed Injunctions about Witr,8
+9,9,كتاب الزكاة,Zakat (Kitab Al-Zakat),9
+10,10,كتاب اللقطة,The Book of Lost and Found Items,10
+11,11,كتاب المناسك,The Rites of Hajj (Kitab Al-Manasik Wa'l-Hajj),11
+12,12,كتاب النكاح,Marriage (Kitab Al-Nikah),12
+13,13,كتاب الطلاق,Divorce (Kitab Al-Talaq),13
+14,14,كتاب الصوم,Fasting (Kitab Al-Siyam),14
+15,15,كتاب الجهاد,Jihad (Kitab Al-Jihad),15
+16,16,كتاب الضحايا,Sacrifice (Kitab Al-Dahaya),16
+17,17,كتاب الصيد,Game (Kitab Al-Said),17
+18,18,كتاب الوصايا,Wills (Kitab Al-Wasaya),18
+19,19,كتاب الفرائض,Shares of Inheritance (Kitab Al-Fara'id),19
+20,20,كتاب الخراج والإمارة والفيء,"Tribute, Spoils, and Rulership (Kitab Al-Kharaj, Wal-Fai' Wal-Imarah)",20
+21,21,كتاب الجنائز,Funerals (Kitab Al-Jana'iz),21
+22,22,كتاب الأيمان والنذور,Oaths and Vows (Kitab Al-Aiman Wa Al-Nudhur),22
+23,23,كتاب البيوع,Commercial Transactions (Kitab Al-Buyu),23
+24,24,أبواب الإجارة,Wages (Kitab Al-Ijarah),24
+25,25,كتاب الأقضية,The Office of the Judge (Kitab Al-Aqdiyah),25
+26,26,كتاب العلم,Knowledge (Kitab Al-Ilm),26
+27,27,كتاب الأشربة,Drinks (Kitab Al-Ashribah),27
+28,28,كتاب الأطعمة,Foods (Kitab Al-At'imah),28
+29,29,كتاب الطب,Medicine (Kitab Al-Tibb),29
+30,30,باب في الكاهن,Divination and Omens (Kitab Al-Kahanah Wa Al-Tatayyur),30
+31,31,كتاب العتق,The Book of Manumission of Slaves,31
+32,32,كتاب الحروف والقراءات,Dialects and Readings of the Qur'an (Kitab Al-Huruf Wa Al-Qira'at),32
+33,33,كتاب الحمام,Hot Baths (Kitab Al-Hammam),33
+34,34,كتاب اللباس,Clothing (Kitab Al-Libas),34
+35,35,كتاب الترجل,Combing the Hair (Kitab Al-Tarajjul),35
+36,36,كتاب الخاتم,Signet-Rings (Kitab Al-Khatam),36
+37,37,كتاب الفتن والملاحم,Trials and Fierce Battles (Kitab Al-Fitan Wa Al-Malahim),37
+38,38,كتاب المهدي,The Promised Deliverer (Kitab Al-Mahdi),38
+39,39,كتاب الملاحم,Battles (Kitab Al-Malahim),39
+40,40,كتاب الحدود,Prescribed Punishments (Kitab Al-Hudud),40
+41,41,كتاب الديات,Types of Blood-Wit (Kitab Al-Diyat),41
+42,42,كتاب السنة,Model Behavior of the Prophet (Kitab Al-Sunnah),42
+43,43,كتاب الأدب,General Behavior (Kitab Al-Adab),43

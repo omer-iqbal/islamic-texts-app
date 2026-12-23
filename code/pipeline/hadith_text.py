@@ -164,6 +164,166 @@ def tag(text: str, books, chapters, units, outside: list[int], place) -> str:
     return tagged
 
 
+# --------------------------------------------------------------------------
+# What h01 decides, written once beside the print (the user, 2026-12-23): the database is
+# copied from these files and the print text (hadith_db.py), and nothing on the way decides.
+# --------------------------------------------------------------------------
+#
+# In data/text/hadith/<collection>/<print>/:
+#   books.csv    book_no, number, title, name_en, section: the collection's books (sunnah.com's
+#                for Bukhari and the Sunan, named from the print's divisions; the print's own
+#                kitabs for Muslim and Malik)
+#   hadith.csv   key, book_no, isnad_split: each hadith's book, and where its isnad split comes
+#                from (1 Sanadset, 2 the isnad model, 0 none)
+#   chapters.csv chapter_no, book_no: each chapter's book
+#   refs.csv     key, scheme, value, note: the numbers other sources give (sunnah.com, Sanadset);
+#                the print's own numbers are read from the print
+#   vowels.csv   key, pos, word, source: a word's vowelled form and where the vowels come from
+#                (sanadset, fawaz = sunnah.com via fawazahmed0, review); words not listed show the
+#                print's letters only. Not from the print: the app says so.
+#   isnad.csv    key, first, last, part, chain, narrator: runs of words with their part (isnad /
+#                matn), Sanadset's chain and narrator
+# In data/text/hadith/<collection>/<translation>/:
+#   <collection>.md   the English as fawazahmed0 has it, one <hadith n="..."> tag a record, n its
+#                     hadithnumber; the attributes are its other numbers
+#   placement.csv     key, seq, n, same: the hadith each English record goes with, in order, and
+#                     the share of its Arabic record found there (h01.place_english)
+# data/text/hadith/corrections.csv: the corrections made in the app (text-corrections.md).
+
+import csv  # noqa: E402
+import io  # noqa: E402
+
+LINKS = {
+    "books.csv": ["book_no", "number", "title", "name_en", "section"],
+    "hadith.csv": ["key", "book_no", "isnad_split"],
+    "chapters.csv": ["chapter_no", "book_no"],
+    "refs.csv": ["key", "scheme", "value", "note"],
+    "vowels.csv": ["key", "pos", "word", "source"],
+    "isnad.csv": ["key", "first", "last", "part", "chain", "narrator"],
+}
+PLACEMENT = ["key", "seq", "n", "same"]
+CORRECTIONS = HADITH_DIR / "corrections.csv"
+CORRECTION_COLUMNS = ["edition_id", "at", "note", "date", "kind", "import_sha256"]
+ENGLISH_ATTRS = ("n", "arabic", "book", "in-book")
+ENGLISH_TAG = re.compile(r'<hadith( [a-z-]+="[^"<>]*")*>')
+
+
+class WriteError(SystemExit):
+    """data/text already holds something different: written once, replaced only with the user's yes."""
+
+
+def links_dir(coll: str, root: Path = HADITH_DIR) -> Path:
+    return root / coll / PRINTS[coll]
+
+
+def english_path(coll: str, tid: str, root: Path = HADITH_DIR) -> Path:
+    return root / coll / tid / f"{coll}.md"
+
+
+def csv_text(columns: list[str], rows) -> str:
+    out = io.StringIO(newline="")
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(columns)
+    w.writerows(["" if v is None else v for v in r] for r in rows)
+    return out.getvalue()
+
+
+def read_csv(path: Path, columns: list[str]) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as f:
+        r = csv.DictReader(f)
+        if r.fieldnames != columns:
+            raise WriteError(f"hadith_text: {path.name}: columns {r.fieldnames}, expected {columns}.")
+        return list(r)
+
+
+def write_once(path: Path, content: str, replace: bool = False) -> str:
+    """'same', 'written' or 'replaced'; stops on a different file unless replace (the user's yes)."""
+    if path.exists():
+        if read(path) == content:
+            return "same"
+        if not replace:
+            raise WriteError(f"hadith_text: {path.relative_to(path.parents[3])} differs from what h01 decides now; "
+                             "nothing written. Show the user the counts; --replace with their yes.")
+        status = "replaced"
+    else:
+        status = "written"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content.encode("utf-8"))
+    return status
+
+
+def english_md(records: list[dict]) -> str:
+    """The English records as one file: a tag line, the text exactly, a closing line."""
+    out = []
+    for r in records:
+        attrs = "".join(f' {a}="{r[a]}"' for a in ENGLISH_ATTRS if r.get(a) not in (None, ""))
+        if OURS.search(r["text"]):
+            raise TagError(f"hadith_text: English {r['n']} holds text like one of our tags; nothing written.")
+        out += [f"<hadith{attrs}>", r["text"], "</hadith>"]
+    return "\n".join(out) + "\n"
+
+
+def read_english(text: str) -> list[dict]:
+    """english_md read back: [{n, arabic, book, in-book, text}] in the file's order."""
+    out, lines, i = [], text.split("\n"), 0
+    while i < len(lines):
+        if not lines[i]:
+            i += 1
+            continue
+        if not ENGLISH_TAG.fullmatch(lines[i]):
+            raise TagError(f"hadith_text: English line {i + 1} is not a hadith tag.")
+        rec = dict(re.findall(r'([a-z-]+)="([^"]*)"', lines[i]))
+        j = lines.index("</hadith>", i + 1)
+        rec["text"] = "\n".join(lines[i + 1:j])
+        out.append(rec)
+        i = j + 1
+    return out
+
+
+def read_corrections(path: Path = CORRECTIONS) -> dict[str, set[str]]:
+    """The hadith's corrections list (text-corrections.md), by edition: the places corrected in the
+    app. edition_id is a print's name (PRINTS) or a translation's id; at is the hadith's n there
+    (the place in its key, as in the tags), or an English record's number. Empty until P9."""
+    out: dict[str, set[str]] = {}
+    if not path.exists():
+        return out
+    for i, r in enumerate(read_csv(path, CORRECTION_COLUMNS), 2):
+        if not r["edition_id"] or not r["at"] or r["kind"] not in ("corrected", "added"):
+            raise WriteError(f"hadith_text: corrections.csv line {i}: no edition, no place or an unknown kind.")
+        if r["at"] in out.setdefault(r["edition_id"], set()):
+            raise WriteError(f"hadith_text: corrections.csv line {i}: listed twice.")
+        out[r["edition_id"]].add(r["at"])
+    return out
+
+
+def hadith_of_lines(tagged: str) -> list[str | None]:
+    """For each line of strip(tagged), the n of the hadith it is in (None outside any)."""
+    out, cur = [], None
+    for line in tagged.split("\n"):
+        m = re.fullmatch(TAG_LINE, line)
+        if m:
+            if m.group(1) == "hadith":
+                cur = None if line.startswith("</") else re.search(r'\bn="([^"]*)"', line).group(1)
+            continue
+        out.append(cur)
+    return out
+
+
+def check_english(old: str, new: str, listed: set[str]) -> None:
+    """The English in data/text (old) against the source's now (new): a record may differ only if
+    the corrections list names it; the records and their numbers are the same."""
+    a, b = read_english(old), read_english(new)
+    if [r["n"] for r in a] != [r["n"] for r in b]:
+        raise WriteError("hadith_text: the English in data/text has other records than its source; nothing written.")
+    for x, y in zip(a, b):
+        if x != y and x["n"] not in listed:
+            raise WriteError(f"hadith_text: English {x['n']} differs from its source and corrections.csv does "
+                             "not list it; nothing written.")
+    missing = listed - {r["n"] for r in a}
+    if missing:
+        raise WriteError(f"hadith_text: corrections.csv lists English {sorted(missing)[:3]}, which is not there.")
+
+
 def counts(text: str) -> dict[str, int]:
     """How many of each tag a tagged file holds."""
     c: dict[str, int] = {}

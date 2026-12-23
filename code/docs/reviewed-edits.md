@@ -99,12 +99,12 @@ own, one commit per pull, a push only on the user's word); the marked-up text be
 
 | Script | Change | Count |
 |---|---|---|
-| h01 (`hm.full_stop`) | final full stop added to hadith English | 31,711 texts |
+| h01 (`hm.full_stop`) | final full stop added to hadith English: since 2026-12-23 not stored; the app adds it when it shows the text | 31,711 texts |
 | 13 (`clean`, `parse`) | `{{N}}` written `[^N]` | 6,077 |
 | 13 | HTML entities decoded | 2,034 |
 | 13 | spaces at line ends 653, `<br/>` 6, markdown backslashes 7 | 666 |
 | 13 | typed markers repaired 3, typed notes split off 3 | 6 |
-| h01 (`hm.quotes`) | Arabic: straight quotes to guillemets | 6,314 hadith |
+| h01 (`hm.quotes`) | Arabic: straight quotes to guillemets: no longer made (2026-12-23: the quotes show as printed) | 6,314 hadith |
 
 Script 08 (Tanzil) changes nothing. The six repairs in row five are shown to the
 user one by one.

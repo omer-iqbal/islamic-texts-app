@@ -29,7 +29,6 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-import hadith_marks as hm
 import hadith_text as ht
 
 INDIC_DIGITS = str.maketrans("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669", "0123456789")
@@ -42,10 +41,10 @@ QURAN_MARKERS = re.compile(r"@Q[BE]@")
 CLOSING = "\u060c.:,\u061b\u061f!"   # Arabic comma, full stop, colon, comma, semicolon, question mark, !
 
 # counts the user approved, as code/docs/reviewed-edits.md lists them: (collection or "all", change) -> count
-APPROVED: dict[tuple[str, str], int] = {
-    ("all", "English: final full stop added"): 31_711,
-    ("all", "Arabic: straight quotes made guillemets (hadith)"): 6_314,
-}
+# Changes made to the stored text, with the times each occurs. None now (the user, 2026-12-23):
+# the English is stored as its source has it (the app adds a final full stop when it shows it),
+# and the quotes show as printed (the guillemets of 2026-12-16 are no longer made).
+APPROVED: dict[tuple[str, str], int] = {}
 
 
 class ProofError(SystemExit):
@@ -78,18 +77,31 @@ def line_change(old: str, new: str) -> str | None:
     return None
 
 
-def prove_copy(coll: str, raw: Path, copy: Path, approved: dict[tuple[str, str], int]) -> Counter:
+def prove_copy(coll: str, raw: Path, copy: Path, approved: dict[tuple[str, str], int],
+               corrected: set[str] = frozenset()) -> Counter:
     """Counts of each kind of change from raw to copy; raises ProofError on any other change
-    or on a count the changes file does not list. The copy's tags (hadith_text) are left out."""
-    a, b = raw.read_bytes(), ht.strip(copy.read_bytes().decode("utf-8")).encode("utf-8")
+    or on a count the changes file does not list. The copy's tags (hadith_text) are left out.
+    corrected: the hadith (their n) the corrections list names: their lines may differ."""
+    tagged = copy.read_bytes().decode("utf-8")
+    a, b = raw.read_bytes(), ht.strip(tagged).encode("utf-8")
     found: Counter = Counter()
+    where = ht.hadith_of_lines(tagged)
+    missing = set(corrected) - set(where)
+    if missing:
+        raise ProofError(f"h01: {coll}: corrections.csv lists hadith {sorted(missing)[:3]}, which the copy "
+                         "does not have; nothing written.")
     if a != b:
         old, new = a.decode("utf-8").split("\n"), b.decode("utf-8").split("\n")
         problems = 0
         for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
             if tag == "equal":
                 continue
-            if tag == "replace" and i2 - i1 == j2 - j1:
+            # the copy's lines here, or for lines it lacks, the lines on either side
+            span = range(j1, j2) if j2 > j1 else [j for j in (j1 - 1, j1) if 0 <= j < len(where)]
+            inside = {where[j] for j in span}
+            if inside and None not in inside and inside <= set(corrected):
+                found["corrected in the app (corrections.csv)"] += max(i2 - i1, j2 - j1)
+            elif tag == "replace" and i2 - i1 == j2 - j1:
                 for o, n in zip(old[i1:i2], new[j1:j2]):
                     kind = line_change(o, n)
                     if kind in CHANGE_KINDS:
@@ -102,7 +114,7 @@ def prove_copy(coll: str, raw: Path, copy: Path, approved: dict[tuple[str, str],
             raise ProofError(f"h01: {coll}: the copy in data/text differs from data/raw in {problems:,} lines "
                              "that changes.csv does not cover; nothing written.")
     want = {k: v for (c, k), v in approved.items() if c == coll}
-    if dict(found) != want:
+    if {k: v for k, v in found.items() if k in CHANGE_KINDS} != want:
         raise ProofError(f"h01: {coll}: changes from data/raw {dict(found)} but changes.csv lists {want}; "
                          "nothing written.")
     return found
@@ -174,9 +186,7 @@ def hide_space(text: str) -> tuple[str, int]:
 def display_of(text_print: str) -> tuple[str, Counter]:
     """What the app should show of a print text, unvowelled, with the counts of each rule used."""
     used: Counter = Counter()
-    q = hm.quotes(text_print)
-    used["Arabic: straight quotes made guillemets (hadith)"] += q != text_print
-    t, n = QURAN_MARKERS.subn(" ", q)
+    t, n = QURAN_MARKERS.subn(" ", text_print)
     used["display: Quran markers @QB@/@QE@ hidden"] += n
     t = " ".join(t.split())
     t, n = hide_space(t)
@@ -207,11 +217,10 @@ def prove_words(key: str, text_print: str, words, reviewed: bool) -> Counter:
 # 4. The English
 # --------------------------------------------------------------------------
 
-def prove_english(key: str, stored: str, source: str) -> bool:
-    """True if a full stop was added; raises ProofError if stored is not the source."""
-    if stored != hm.full_stop(source):
+def prove_english(key: str, stored: str, source: str) -> None:
+    """Raises ProofError if the stored English is not exactly its source's."""
+    if stored != source:
         raise ProofError(f"h01: {key}: stored English differs from its source; nothing written.")
-    return stored != source.rstrip()
 
 
 # --------------------------------------------------------------------------

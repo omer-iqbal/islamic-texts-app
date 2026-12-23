@@ -212,6 +212,64 @@ Arabic stays in the word table. It follows `text-corrections.md`.
 - **Then the English** is placed against the hadith (audit H1), the English kept exactly as the
   source has it, under its own numbers, the final full stop added only when shown.
 
+#### The files, and the database built from them alone (2026-12-23)
+
+h01 reads the downloads and decides; what it decides is written into `data/text/hadith/` once,
+and `hadith_db.py` copies the tables from those files alone (it never reads `data/raw`, never
+matches or links). h01 runs `hadith_db` itself and stops if the copy differs from what it decided.
+A file already there that h01 would now write differently stops the run: `--replace` only with
+the user's yes. The columns are in `hadith_text.LINKS`.
+
+- **Beside each print** (`data/text/hadith/<collection>/<print>/`):
+  - `books.csv`, `chapters.csv`, `hadith.csv`: each hadith's and chapter's book (sunnah.com's for
+    Bukhari and the Sunan), the books' names, and where each hadith's isnad split comes from;
+  - `refs.csv`: the numbers other sources give (sunnah.com, Sanadset). The print's own numbers,
+    volume and page are read from the print itself;
+  - `vowels.csv`: a word's vowelled form and its source (`sanadset`, `fawaz` or `review`), by key
+    and word position. A word not listed has the print's letters only. These vowels are not from
+    the print;
+  - `isnad.csv`: runs of words with their part (isnad or matn), Sanadset's chain and narrator.
+- **The English** (`data/text/hadith/<collection>/<translation id>/`): `<collection>.md`, every
+  fawazahmed0 record exactly as it is, between `<hadith n="..." arabic="..." book="..." in-book="...">`
+  and `</hadith>` lines (`n` the record's own number); `placement.csv`: the hadith each record goes
+  with. (The translation folder sits under its collection, beside the print.)
+- **Splitting the text into words** is the same function in both scripts (`h01.tokens`), from the
+  text alone, so the word positions the Lane links use do not move.
+- **`data/text/hadith/corrections.csv`**, the corrections made in the app (`text-corrections.md`):
+  `edition_id` is a print's name or a translation's id, `at` the hadith's `n` in that print or the
+  English record's number. Empty for now. The print may differ from the download, and the English
+  from fawazahmed0, only in the hadith and records it lists; any other difference stops h01.
+
+#### The English placed by content (h01 1.15, 2026-12-23, audit H1)
+
+Every fawazahmed0 English record with text is placed against a hadith by its Arabic record (the
+same number); before, the 711 whose Arabic record was not placed were dropped.
+
+- **Where the hadith's number is printed** (Bukhari and the Sunan, whose numbers are sunnah.com's),
+  the record stays with that number.
+- **Muslim and Malik** are placed by text: a record stays where its Arabic was placed if at least
+  half is the same, else it goes to the hadith near it where most is.
+- **A record not placed** (its number not printed: Bukhari 179, Tirmidhi 18, Nasa'i 1; its text
+  not found: Muslim 458, Malik 51) goes to the hadith where most of it is: the one nearest by
+  text, the hadith before the previous record's, or the three after it.
+- **A record with no Arabic** (Tirmidhi 2, Ibn Majah 2) follows the record before it.
+- **"The same"** is the words two texts share in order, as a share of the shorter: a hadith wholly
+  inside a longer record is the same.
+- **The mark.** Under half the same, or no Arabic to compare, the app shows the English with a
+  mark: 87 and 4 (`hadith_translation_place.same`).
+- **Counts.** English texts 35,264 to 35,975; hadith with none 415 to 391.
+
+#### What the app shows (2026-12-23)
+
+- **The hadith as printed:** each word as the print has it. A switch in the header shows the
+  vowels of Sanadset and sunnah.com instead, with a line saying they are not from the print; the
+  choice is kept.
+- **The header** has the print's number only (Muslim: Abd al-Baqi's where printed, else "in book N").
+  The book and chapter ranges use the print's numbers only. The list under the hadith still gives
+  every number the sources have.
+- **Hidden:** Shamela's @QB@/@QE@ in chapter titles and texts. The words already hide them, and
+  the space before closing punctuation.
+
 ### Import (h01, decided 2026-12-11)
 
 `python code/pipeline/h01_hadith_import.py` builds the hadith tables in content.sqlite and the
@@ -267,7 +325,9 @@ review sheet. Rules (your decisions):
   matn start). Words with no part 181,663 -> 18,636 (what is left is after the last tag: chapter notes, Tirmidhi's
   gradings). Sanadset's own split is kept as it is: Muwatta 1's story of 'Umar ibn 'Abd
   al-'Aziz and 'Urwa stays in the isnad up to "fa-qala".
-- Quotes and full stops (v1.9): 6,314 hadith used straight double quotes where the others
+- Quotes and full stops (v1.9; **replaced 2026-12-23**: the quotes show as printed, and the
+  English is stored as its source has it, the app adding the final full stop when it shows it):
+  6,314 hadith used straight double quotes where the others
   use guillemets; they become guillemets (`hadith_marks.quotes`: by their neighbours, counting
   guillemets already open, the text's last mark closing, or alternating where that leaves
   them unbalanced; no space just inside the marks; 1,481 hadith with an odd count keep one
