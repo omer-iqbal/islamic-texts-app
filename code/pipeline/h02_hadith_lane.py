@@ -80,6 +80,13 @@ schema, then each stem with a root is linked to Lane by 07's own functions
       not with tanween or a dual ending), a form seen after a person or tribe
       introducer elsewhere, or a word CAMeL reads only as a proper noun: pos
       PN, no root, no Lane link (`source = 'name 1.0'`).
+2e w/y twin roots (twin_roots.py, v1.13; the user's yes, 2026-12-23, after research fix 2)
+    A machine-analysed stem (farahidi, CAMeL + Qalsadi, or a form reusing one of them; never a
+    Quran form or the word list) whose root has w or y may move to its twin root (w and y
+    swapped): a Form I hollow verb filed under both by the forms that show its middle letter;
+    else by a defective verb's last letter, or when Lane's paragraphs of the root are not headed
+    by the word and one of the twin's is (ma'na "meaning": E-n-y, not E-n-w). The stem keeps its
+    lemma, features and source; every move is listed in the report.
 3 Lane
     Roots: QAC roots reuse lane_root_link; new roots go through t07.link()
     and are stored in hadith_lane_root_link. Stems: t07.link_words(), with
@@ -131,6 +138,7 @@ import analyser_vote as av  # noqa: E402
 import form_reuse as fr  # noqa: E402
 import hadith_gap_rules as gr  # noqa: E402
 import lane_headword_lookup as lhl  # noqa: E402
+import twin_roots as tr  # noqa: E402
 from arabic import BUCKWALTER  # noqa: E402
 
 t07 = common.load_script("07_lane_links.py")
@@ -146,7 +154,7 @@ def _load_path(name: str, path: Path):
 hlr = _load_path("hadith_lane_reuse", PIPELINE / "review" / "hadith_lane_reuse.py")
 
 SCRIPT = "h02_hadith_lane.py"
-VERSION = "1.12"
+VERSION = "1.13"
 REPORT = "h02_hadith_lane.md"
 SAMPLE = "h02_link_sample.tsv"
 SEED = 20261211
@@ -840,6 +848,11 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR, out_dir: Pat
         steps[step][part] += 1
         add(k, p, [("STEM", "PN", text, None, None, None, None, [])], gr.SOURCE_NAME)
 
+    # ---- 2e w/y twin roots of machine-analysed stems
+    print(f"  w/y twin roots ({time.time() - t0:,.0f} s)")
+    twin_moves = twin_roots(morph_rows, word_info, reused_from, {src, av.SOURCE}, passages, headword_ar, root_links,
+                            (lane, lane_ar, heads), qroots, bw, stats)
+
     # ---- 3 Lane: roots
     new_roots = {r[8]: r[9] for r in morph_rows if r[8] and r[8] not in root_links and r[3] == "STEM"}
     res = t07.link(new_roots, lane, lane_ar, heads)
@@ -967,8 +980,44 @@ def run(db: Path, workers: int, reports: Path = common.REPORTS_DIR, out_dir: Pat
     reports.mkdir(parents=True, exist_ok=True)
     write_sample(reports / SAMPLE, link_rows, morph_rows, passages)
     per_coll = Counter(collection(k) for k, _ in word_info)
-    write_report(reports / REPORT, stats, agree, link_rows, morph_rows, steps, replaced, per_coll, time.time() - t0)
+    write_report(reports / REPORT, stats, agree, link_rows, morph_rows, steps, replaced, per_coll, time.time() - t0,
+                 twin_moves)
     return 0
+
+
+def twin_roots(morph_rows: list[tuple], word_info: dict, reused_from: dict, machine: set[str], passages: dict,
+               headword_ar: dict, root_links: dict, lane_data: tuple, qroots: dict, bw, stats: Counter) -> Counter:
+    """Step 2e: machine-analysed stems moved to their w/y twin root, in place in [morph_rows]. Returns
+    (lemma_bw, root, twin, rule) -> tokens."""
+    lane, lane_ar, heads = lane_data
+    cache: dict[str, list] = {}
+
+    def link_root(r: str) -> list:
+        """A root the Quran lacks, linked as step 3 will link it, for the decision only."""
+        if r not in cache:
+            res = t07.link({r: qroots.get(r) or bw_to_ar(r)}, lane, lane_ar, heads)
+            cache[r] = [] if res.errors else [(e, s) for _r, e, s, *_ in res.links]
+        return cache[r]
+
+    def is_machine(row: tuple) -> bool:
+        return row[11] in machine or (row[11] == fr.SOURCE and reused_from.get((row[0], row[1])) in machine)
+
+    hollow, _ = tr.hollow_moves((r[7], r[8], r[9] or "", word_info[(r[0], r[1])][0]) for r in morph_rows
+                                if r[3] == "STEM" and r[4] == "V" and r[7] and r[8])
+    dec = tr.Decider(passages, headword_ar, root_links, link_root, t07.first_verb_passage)
+    moves: Counter = Counter()
+    for i, row in enumerate(morph_rows):
+        k, p, n, st, pos, form, lb, la, rb, ra, f, source = row
+        if st != "STEM" or not rb or not la or not any(c in tr.SWAP for c in rb) or not is_machine(row):
+            continue
+        new, why = (hollow.get((la, rb)), "hollow") if pos == "V" else (None, "")
+        if not new and pos in ("N", "V", "ADJ"):
+            new, why = dec.decide(la, rb, pos == "V", t07.verb_form(f.split("|")), word_info[(k, p)][0])
+        if new:
+            morph_rows[i] = (k, p, n, st, pos, form, lb, la, new, qroots.get(new) or bw_to_ar(new), f, source)
+            moves[(lb or bw(la), rb, new, why)] += 1
+            stats[f"tokens: moved to the w/y twin root ({why})"] += 1
+    return moves
 
 
 def check_agreement(hadith, quran_tok, q_rows, root_links, passages, bodies, qroots, lane_roots, ql):
@@ -1035,7 +1084,7 @@ def collection(hadith_key: str) -> str:
 
 
 def write_report(path: Path, stats: Counter, agree, link_rows, morph_rows, steps, replaced, per_coll: Counter,
-                 secs: float) -> None:
+                 secs: float, twin_moves: Counter | None = None) -> None:
     n, same, same_entry, linked = agree
     lo, hi = wilson(same, n)
     lo2, hi2 = wilson(same_entry, n)
@@ -1078,6 +1127,12 @@ def write_report(path: Path, stats: Counter, agree, link_rows, morph_rows, steps
               "|---|---|---|---:|"]
     for (form, old, new), v in sorted(replaced.items(), key=lambda x: (-x[1], x[0])):
         lines.append(f"| {form.replace('|', '/')} | {old} | {new} | {v:,} |")
+    twin_moves = twin_moves or Counter()
+    lines += ["", f"## Step 2e: stems moved to the w/y twin root, {len(twin_moves):,} (lemma, root) pairs, "
+                  f"{sum(twin_moves.values()):,} tokens", "", "| lemma (Buckwalter) | root | twin | rule | tokens |",
+              "|---|---|---|---|---:|"]
+    for (lemma, old, new, why), v in sorted(twin_moves.items(), key=lambda x: (-x[1], x[0])):
+        lines.append(f"| {lemma.replace('|', '/')} | {old} | {new} | {why} | {v:,} |")
     lines += ["", f"- tokens with a Lane passage: {tokens_linked:,} of {stats['tokens']:,} "
                   f"({100 * tokens_linked / max(1, stats['tokens']):.1f}%)", "",
               "## Check: farahidi path against the Quran analysis", "",

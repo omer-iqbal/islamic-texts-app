@@ -77,6 +77,65 @@ class Place(unittest.TestCase):
         self.assertEqual(d.usual_spelling(A("ra'aA")), A("ra>aY"))
 
 
+class Fixes(unittest.TestCase):
+    """v1.1's four rules, and 1.0's places when they are off (the Quran's words)."""
+
+    def place(self, text: str, lemma: str, pos: str = "N", fixes: bool = True) -> tuple[str, str] | None:
+        p = d.place_of(A(text), A(lemma), pos, "", fixes)
+        return None if p is None else (p[1], p[2])
+
+    def at(self, text: str, lemma: str, pos: str = "N", fixes: bool = True) -> int:
+        return d.place_of(A(text), A(lemma), pos, "", fixes)[0]
+
+    def test_a_name_is_tried_last(self):
+        text = "Elm: wAlEilomu: Aisomu rajulK.\nwAlEilomu: AlmaEorifapu."
+        self.assertEqual(self.at(text, "Eilom"), A(text).rindex(A("wAlEilomu")))
+        self.assertEqual(self.place(text, "Eilom")[1], "head")
+        self.assertEqual(self.at(text, "Eilom", fixes=False), A(text).index(A("wAlEilomu")))
+        self.assertEqual(self.at(text, "Eilom", pos="PN"), A(text).index(A("wAlEilomu")))  # a proper noun: kept
+        self.assertEqual(self.place("Elm: wAlEilomu: Aisomu rajulK.", "Eilom"), (A("wAlEilomu"), "name"))
+
+    def test_what_is_a_name(self):
+        def name(meaning: str) -> bool:
+            text = A("Elm: wAlEilomu: " + meaning)
+            return d.is_name(text, text.index(":", 6))
+        self.assertTrue(name("Aisomu rajulK."))
+        self.assertTrue(name("Aisom."))
+        self.assertTrue(name("mawoDiEN biAlbaAdiyapi."))
+        self.assertTrue(name("laqabN."))
+        self.assertFalse(name("Aisomu likul~i $ayo'K."))     # ism li-: a meaning
+        self.assertFalse(name("mawoDiEu Alsuju_wdi."))       # the place of ...: a meaning
+        self.assertFalse(name("AlmaEorifapu."))
+
+    def test_the_vowelled_root_label(self):
+        text = "Eilom: kadaA.\nwAlEilomu: AlmaEorifapu."
+        self.assertEqual(self.place(text, "Eilom"), (A("wAlEilomu"), "head"))
+        self.assertEqual(self.place(text, "Eilom", fixes=False), (A("Eilom"), "head"))
+
+    def test_a_noun_is_not_placed_at_a_perfect_verb(self):
+        text = "qwE: qaAEa: maAla.\nwAlqaAEu: AlmikoyaAlu."
+        self.assertEqual(self.place(text, "qaAE"), (A("wAlqaAEu"), "head"))
+        self.assertEqual(self.place(text, "qaAE", fixes=False), (A("qaAEa"), "head"))
+        self.assertEqual(self.place(text, "qaAE", pos="LOC"), (A("qaAEa"), "head"))  # an adverb: kept
+        self.assertEqual(self.place("End: Einoda: kadaA.", "Einod"), (A("Einoda"), "head"))  # built on a fatha
+        # a genitive with the article after it: a construct, not a verb
+        self.assertEqual(self.place("qwE: qaAEa Alqawomi: jamaAEatuhumo.", "qaAE"), (A("qaAEa"), "head"))
+        self.assertTrue(d.perfect_like(A("qaAEa")))
+        self.assertFalse(d.perfect_like(A("qaAEapa")))  # ta marbuta
+        self.assertFalse(d.perfect_like(A("qaAEFA")))   # tanween
+        self.assertFalse(d.perfect_like(A("AlqaAEa")))  # the article
+
+    def test_the_dagger_alif_read_as_an_alif_first(self):
+        records = [("mlk", A("mlk: wAlmaliku: Alsul~oTaAnu.\nwAlmaAliku: Alra~ab~u."))]
+        text = records[0][1]
+        hit = d.choose(records, A("ma`lik"))
+        self.assertEqual((hit[0], hit[1], hit[3]), ("mlk", text.index(A("wAlmaAliku")), "head"))
+        self.assertEqual(d.choose(records, A("ma`lik"), fixes=False)[1], text.index(A("wAlmaliku")))
+        # the reading without it, when the alif reading has no reliable place
+        records = [("mlk", A("mlk: wAlmaliku: Alsul~oTaAnu."))]
+        self.assertEqual(d.choose(records, A("ma`lik"))[1], records[0][1].index(A("wAlmaliku")))
+
+
 class Run(unittest.TestCase):
     def db(self, tmp: Path) -> Path:
         path = tmp / "c.sqlite"
@@ -121,6 +180,28 @@ class Run(unittest.TestCase):
             self.assertEqual((tmp / "words.csv").read_bytes(), b"different\n")
             self.assertEqual(d.run(db, tmp / "reports", tmp, check_only=True)["written"], "not written (--check)")
             self.assertEqual(d.run(db, tmp / "reports", tmp, replace=True)["written"], "written")
+
+    def test_the_quran_words_keep_the_places_of_1_0(self):
+        # the same record for a Quran word and a hadith-only word: the root label (vowelled) is a place
+        # only under 1.0's rules
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            db = self.db(tmp)
+            con = sqlite3.connect(db)
+            for root, lemma in (("Hkm", "Hukom"), ("Hlm", "Hulom")):
+                con.execute("INSERT INTO lisan_root_link VALUES (?, 1, ?, 'exact')", (root, root))
+                con.execute("INSERT INTO lisan_record VALUES (?, ?)",
+                            (root, A(f"{lemma}: kadaA.\nwAl{lemma}u: AlEaqolu.")))
+            con.execute("INSERT INTO morph VALUES ('STEM', 'Hkm', 'Hukom', 'N')")
+            con.execute("INSERT INTO lemma VALUES ('Hukom', ?)", (A("Hukom"),))
+            con.execute("INSERT INTO hadith_morph VALUES ('STEM', 'Hlm', ?, 'N', ?)", (A("Hulom"), A("H l m")))
+            con.commit()
+            con.close()
+            r = d.run(db, tmp / "reports", tmp)
+            words = (tmp / "words.csv").read_bytes().decode("utf-8").splitlines()
+            self.assertIn(f"Hkm,{A('Hukom')},Hkm,1,{A('Hukom')},head", words)        # the Quran's: 1.0
+            self.assertIn(f"Hlm,{A('Hulom')},Hlm,1,{A('wAlHulomu')},head", words)     # hadith only: v1.1
+            self.assertIn("4 of the 5 lemmas are the Quran's: placed by the rules of 1.0.", r["lines"])
 
 
 if __name__ == "__main__":

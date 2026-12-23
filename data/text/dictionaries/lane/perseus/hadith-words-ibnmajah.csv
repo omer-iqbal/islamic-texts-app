@@ -536,6 +536,7 @@ ibnmajah:18,30,1,13842,verb_form,1
 ibnmajah:18,31,1,4112,headword,1
 ibnmajah:18,33,2,40847,verb_form,1
 ibnmajah:18,34,1,23086,verb_form,1
+ibnmajah:18,36,1,8959,headword,1
 ibnmajah:18,37,1,3537,headword,1
 ibnmajah:18,39,2,32123,verb_form,1
 ibnmajah:18,41,2,32909,headword,1
@@ -566,6 +567,7 @@ ibnmajah:18,73,1,48036,headword,1
 ibnmajah:18,74,1,18338,headword,1
 ibnmajah:18,76,1,32133,headword,1
 ibnmajah:18,77,2,35427,verb_form,1
+ibnmajah:18,79,1,8959,headword,1
 ibnmajah:18,81,1,3047,verb_form,1
 ibnmajah:18,82,2,44056,headword,1
 ibnmajah:18,84,1,35583,verb_form,1
@@ -610,6 +612,7 @@ ibnmajah:18,146,1,3537,headword,1
 ibnmajah:18,147,1,29412,verb_form,1
 ibnmajah:18,149,2,30805,headword,1
 ibnmajah:18,150,2,27432,verb_form,1
+ibnmajah:18,152,1,8959,headword,1
 ibnmajah:18,154,1,4208,headword,1
 ibnmajah:18,157,2,11866,verb_form,1
 ibnmajah:18,158,2,32909,headword,1
@@ -1907,7 +1910,7 @@ ibnmajah:60,147,1,28549,verb_form,1
 ibnmajah:60,148,1,10638,headword,1
 ibnmajah:60,149,1,5141,verb_form,1
 ibnmajah:60,150,2,3101,verb_form,1
-ibnmajah:60,152,1,20032,verb_form,1
+ibnmajah:60,152,1,20115,verb_form,1
 ibnmajah:60,153,1,3216,headword,1
 ibnmajah:60,154,1,7651,headword,1
 ibnmajah:61,1,1,9892,verb_form,1
@@ -3855,7 +3858,7 @@ ibnmajah:113,96,1,4112,headword,1
 ibnmajah:113,98,2,40847,verb_form,1
 ibnmajah:113,99,1,8898,verb_form,1
 ibnmajah:113,101,1,8905,headword,1
-ibnmajah:113,103,1,14211,participle_verb_form,1
+ibnmajah:113,103,1,14395,headword,1
 ibnmajah:113,105,2,35427,verb_form,1
 ibnmajah:113,106,1,8444,headword,1
 ibnmajah:113,108,1,9906,headword,1
@@ -4074,6 +4077,7 @@ ibnmajah:121,9,1,35427,verb_form,1
 ibnmajah:121,10,1,9892,verb_form,1
 ibnmajah:121,25,1,35427,verb_form,1
 ibnmajah:121,26,1,35109,verb_form,1
+ibnmajah:121,27,1,8959,headword,1
 ibnmajah:121,29,1,17492,headword,1
 ibnmajah:121,30,1,9679,headword,1
 ibnmajah:121,31,2,18706,verb_form,1
@@ -5571,7 +5575,7 @@ ibnmajah:176,29,1,4442,headword,1
 ibnmajah:176,30,2,32890,headword,1
 ibnmajah:176,32,1,28549,verb_form,1
 ibnmajah:176,34,1,40878,headword,1
-ibnmajah:176,35,2,14211,verb_form,1
+ibnmajah:176,35,2,14384,verb_form,1
 ibnmajah:176,36,1,27985,headword,1
 ibnmajah:176,37,1,35427,verb_form,1
 ibnmajah:176,39,1,3047,verb_form,1
@@ -6116,7 +6120,7 @@ ibnmajah:190,79,1,35427,verb_form,1
 ibnmajah:190,81,1,17171,verb_form,1
 ibnmajah:190,83,1,29612,verb_form,1
 ibnmajah:190,84,1,4112,headword,1
-ibnmajah:190,86,1,3057,participle_verb_form,1
+ibnmajah:190,86,1,3055,headword,1
 ibnmajah:190,87,1,35427,verb_form,1
 ibnmajah:190,90,1,36816,headword,1
 ibnmajah:190,91,1,4112,headword,1
@@ -6128,7 +6132,7 @@ ibnmajah:190,97,1,34337,headword,2
 ibnmajah:190,97,1,34339,headword,3
 ibnmajah:190,100,1,44268,in_passage_text,1
 ibnmajah:190,101,1,9711,headword,1
-ibnmajah:190,103,1,3057,participle_verb_form,1
+ibnmajah:190,103,1,3055,headword,1
 ibnmajah:190,104,1,27962,participle_verb_form,1
 ibnmajah:190,105,2,35427,verb_form,1
 ibnmajah:190,107,1,5637,headword,1
@@ -8177,6 +8181,7 @@ ibnmajah:248,80,1,8357,verb_form,1
 ibnmajah:248,82,1,17462,headword,1
 ibnmajah:248,84,1,28549,verb_form,1
 ibnmajah:248,85,1,2792,verb_form,1
+ibnmajah:248,87,2,26389,verb_form,1
 ibnmajah:249,1,1,9892,verb_form,1
 ibnmajah:249,5,1,35427,verb_form,1
 ibnmajah:249,6,1,9892,verb_form,1
@@ -8427,6 +8432,7 @@ ibnmajah:256,118,1,35427,verb_form,1
 ibnmajah:256,119,1,9892,verb_form,1
 ibnmajah:256,120,1,18014,headword,1
 ibnmajah:256,120,1,18015,headword,2
+ibnmajah:256,123,1,8959,headword,1
 ibnmajah:256,125,2,28549,verb_form,1
 ibnmajah:256,126,1,44165,headword,1
 ibnmajah:256,128,1,2587,verb_form,1
@@ -10316,7 +10322,7 @@ ibnmajah:324,63,1,5637,headword,1
 ibnmajah:324,64,2,6835,headword,1
 ibnmajah:324,65,1,18014,headword,1
 ibnmajah:324,65,1,18015,headword,2
-ibnmajah:324,66,2,24057,participle_verb_form,1
+ibnmajah:324,66,2,23957,headword,1
 ibnmajah:324,75,1,30804,headword,1
 ibnmajah:325,1,1,9892,verb_form,1
 ibnmajah:325,5,1,35427,verb_form,1
@@ -12108,7 +12114,7 @@ ibnmajah:398,29,1,41042,verb_form,1
 ibnmajah:398,30,1,25467,headword,1
 ibnmajah:398,35,1,2587,verb_form,1
 ibnmajah:398,37,1,41042,verb_form,1
-ibnmajah:398,38,1,3057,participle_verb_form,1
+ibnmajah:398,38,1,3055,headword,1
 ibnmajah:398,42,1,35427,verb_form,1
 ibnmajah:398,43,1,35427,verb_form,1
 ibnmajah:398,44,1,36816,headword,1
@@ -14736,7 +14742,7 @@ ibnmajah:520,21,1,9892,verb_form,1
 ibnmajah:520,27,1,35427,verb_form,1
 ibnmajah:520,28,1,33375,verb_form,1
 ibnmajah:520,30,1,22750,headword,1
-ibnmajah:520,33,1,27161,participle_verb_form,1
+ibnmajah:520,33,1,27275,headword,1
 ibnmajah:520,34,1,11772,headword,1
 ibnmajah:520,35,1,35427,verb_form,1
 ibnmajah:520,36,2,28443,verb_form,1
@@ -14911,11 +14917,11 @@ ibnmajah:525,115,1,46208,verb_form,1
 ibnmajah:525,116,1,12368,participle_verb_form,1
 ibnmajah:525,118,1,5269,headword,1
 ibnmajah:525,119,2,34259,headword,1
-ibnmajah:525,120,2,14211,verb_form,1
+ibnmajah:525,120,2,14384,verb_form,1
 ibnmajah:525,121,1,18235,headword,1
 ibnmajah:525,122,2,23605,headword,1
 ibnmajah:525,125,2,15735,headword,1
-ibnmajah:525,126,2,14211,verb_form,1
+ibnmajah:525,126,2,14384,verb_form,1
 ibnmajah:525,127,1,18235,headword,1
 ibnmajah:525,128,2,25992,headword,1
 ibnmajah:525,130,2,29493,in_passage_text,1
@@ -15457,7 +15463,7 @@ ibnmajah:544,23,1,35427,verb_form,1
 ibnmajah:544,24,1,9892,verb_form,1
 ibnmajah:544,28,2,18014,headword,1
 ibnmajah:544,28,2,18015,headword,2
-ibnmajah:544,30,1,47903,participle_verb_form,1
+ibnmajah:544,30,1,48037,headword,1
 ibnmajah:544,31,1,26725,headword,1
 ibnmajah:544,36,1,44133,participle_verb_form,1
 ibnmajah:544,40,1,36816,headword,1
@@ -23535,7 +23541,7 @@ ibnmajah:835,17,1,9892,verb_form,1
 ibnmajah:835,18,1,18014,headword,1
 ibnmajah:835,18,1,18015,headword,2
 ibnmajah:835,19,1,3051,headword,1
-ibnmajah:835,20,1,47903,participle_verb_form,1
+ibnmajah:835,20,1,48037,headword,1
 ibnmajah:835,21,1,26725,headword,1
 ibnmajah:835,23,1,40098,headword,1
 ibnmajah:835,26,1,18014,headword,1
@@ -25099,6 +25105,7 @@ ibnmajah:894,24,1,4112,headword,1
 ibnmajah:894,25,1,13842,verb_form,1
 ibnmajah:894,26,1,4112,headword,1
 ibnmajah:894,28,2,40847,verb_form,1
+ibnmajah:894,30,1,35308,verb_form,1
 ibnmajah:894,31,1,18338,headword,1
 ibnmajah:894,32,2,39141,headword,1
 ibnmajah:895,1,1,9892,verb_form,1
@@ -25112,6 +25119,7 @@ ibnmajah:895,31,1,13842,verb_form,1
 ibnmajah:895,32,1,4112,headword,1
 ibnmajah:895,34,2,40847,verb_form,1
 ibnmajah:895,36,1,8444,headword,1
+ibnmajah:895,38,1,35308,verb_form,1
 ibnmajah:895,40,2,28024,headword,1
 ibnmajah:896,1,1,9892,verb_form,1
 ibnmajah:896,7,1,35427,verb_form,1
@@ -25130,6 +25138,8 @@ ibnmajah:896,31,1,37531,verb_form,1
 ibnmajah:896,32,1,35534,headword,1
 ibnmajah:896,32,1,35546,headword,2
 ibnmajah:896,34,2,39139,in_passage_text,1
+ibnmajah:896,36,1,35308,verb_form,1
+ibnmajah:896,38,1,35308,verb_form,1
 ibnmajah:896,39,2,28024,headword,1
 ibnmajah:896,40,1,44357,verb_form,1
 ibnmajah:896,41,1,4140,headword,1
@@ -32065,6 +32075,7 @@ ibnmajah:1159,7,1,35427,verb_form,1
 ibnmajah:1159,8,1,9892,verb_form,1
 ibnmajah:1159,23,1,35427,verb_form,1
 ibnmajah:1159,24,1,36805,verb_form,1
+ibnmajah:1159,25,1,8959,headword,1
 ibnmajah:1159,27,1,4163,headword,1
 ibnmajah:1159,29,2,15188,verb_form,1
 ibnmajah:1159,31,2,36816,headword,1
@@ -35856,7 +35867,7 @@ ibnmajah:1269,67,1,38695,participle_verb_form,1
 ibnmajah:1269,68,1,14536,headword,1
 ibnmajah:1269,69,1,6092,headword,1
 ibnmajah:1269,70,1,24061,headword,1
-ibnmajah:1269,71,1,38384,participle_verb_form,1
+ibnmajah:1269,71,1,38662,headword,1
 ibnmajah:1269,72,1,33273,participle_verb_form,1
 ibnmajah:1269,73,1,24061,headword,1
 ibnmajah:1269,74,1,4970,headword,1
@@ -35919,7 +35930,7 @@ ibnmajah:1270,68,1,38695,participle_verb_form,1
 ibnmajah:1270,69,1,22773,headword,1
 ibnmajah:1270,70,1,6092,headword,1
 ibnmajah:1270,71,1,24061,headword,1
-ibnmajah:1270,72,1,38384,participle_verb_form,1
+ibnmajah:1270,72,1,38662,headword,1
 ibnmajah:1270,74,1,33113,verb_form,1
 ibnmajah:1270,76,1,3098,verb_form,1
 ibnmajah:1270,77,1,3278,headword,1
@@ -37768,7 +37779,7 @@ ibnmajah:1345,41,2,40847,verb_form,1
 ibnmajah:1345,43,1,43830,headword,1
 ibnmajah:1345,44,1,42774,headword,1
 ibnmajah:1345,46,2,11541,headword,1
-ibnmajah:1345,48,2,24057,participle_verb_form,1
+ibnmajah:1345,48,2,23957,headword,1
 ibnmajah:1345,49,1,18014,headword,1
 ibnmajah:1345,49,1,18015,headword,2
 ibnmajah:1345,50,1,1017,headword,1
@@ -39603,6 +39614,7 @@ ibnmajah:1396,28,2,22275,verb_form,1
 ibnmajah:1396,29,2,23086,participle_verb_form,1
 ibnmajah:1396,30,2,35772,verb_form,1
 ibnmajah:1396,32,1,36163,verb_form,1
+ibnmajah:1396,34,1,8959,headword,1
 ibnmajah:1396,35,2,8760,headword,1
 ibnmajah:1396,36,1,3051,headword,1
 ibnmajah:1396,38,2,7816,headword,1
@@ -44216,7 +44228,7 @@ ibnmajah:1568,38,1,18015,headword,2
 ibnmajah:1568,41,1,33318,verb_form,1
 ibnmajah:1568,43,1,4112,headword,1
 ibnmajah:1568,44,1,12602,verb_form,1
-ibnmajah:1568,45,1,30688,in_passage_text,1
+ibnmajah:1568,45,1,31080,verb_form,1
 ibnmajah:1568,46,1,36816,headword,1
 ibnmajah:1568,47,1,4112,headword,1
 ibnmajah:1568,48,2,35427,verb_form,1
@@ -49937,6 +49949,7 @@ ibnmajah:1775,44,1,35427,verb_form,1
 ibnmajah:1775,45,2,3291,verb_form,1
 ibnmajah:1775,46,2,10868,headword,1
 ibnmajah:1775,47,2,15844,headword,1
+ibnmajah:1775,48,2,33051,verb_form,1
 ibnmajah:1775,50,1,33062,headword,1
 ibnmajah:1775,51,2,33442,headword,1
 ibnmajah:1775,53,1,15156,verb_form,1
@@ -51727,6 +51740,7 @@ ibnmajah:1829,51,1,14239,headword,1
 ibnmajah:1829,53,1,46807,headword,1
 ibnmajah:1829,55,1,33113,verb_form,1
 ibnmajah:1829,58,1,35109,verb_form,1
+ibnmajah:1829,60,1,8959,headword,1
 ibnmajah:1829,62,2,28549,verb_form,1
 ibnmajah:1829,66,2,32909,headword,1
 ibnmajah:1829,68,1,35427,verb_form,1
@@ -52617,7 +52631,9 @@ ibnmajah:1860,41,1,25259,headword,1
 ibnmajah:1860,42,1,35427,verb_form,1
 ibnmajah:1860,44,1,35427,verb_form,1
 ibnmajah:1860,45,2,17694,headword,1
+ibnmajah:1860,47,1,43041,headword,1
 ibnmajah:1860,48,1,35427,verb_form,1
+ibnmajah:1860,49,1,43041,headword,1
 ibnmajah:1860,50,1,35427,verb_form,1
 ibnmajah:1860,52,1,17694,headword,1
 ibnmajah:1860,53,1,28984,verb_form,1
@@ -52839,6 +52855,7 @@ ibnmajah:1869,40,1,11419,verb_form,1
 ibnmajah:1869,41,2,3435,verb_form,1
 ibnmajah:1869,42,2,3435,verb_form,1
 ibnmajah:1869,43,2,45772,participle_verb_form,1
+ibnmajah:1869,44,1,8959,headword,1
 ibnmajah:1869,45,2,3051,headword,1
 ibnmajah:1869,46,2,27028,headword,1
 ibnmajah:1869,47,1,18014,headword,1
@@ -52852,6 +52869,7 @@ ibnmajah:1869,54,1,4112,headword,1
 ibnmajah:1869,55,1,13842,verb_form,1
 ibnmajah:1869,56,1,4112,headword,1
 ibnmajah:1869,58,2,40847,verb_form,1
+ibnmajah:1869,60,1,8959,headword,1
 ibnmajah:1869,61,2,36217,headword,1
 ibnmajah:1869,62,1,42013,headword,1
 ibnmajah:1869,64,1,31071,headword,1
@@ -52914,6 +52932,7 @@ ibnmajah:1871,30,1,4112,headword,1
 ibnmajah:1871,32,2,40847,verb_form,1
 ibnmajah:1871,33,1,35427,verb_form,1
 ibnmajah:1871,35,1,32623,verb_form,1
+ibnmajah:1871,36,2,43041,headword,1
 ibnmajah:1871,38,1,4206,verb_form,1
 ibnmajah:1871,40,2,17694,headword,1
 ibnmajah:1871,42,1,3437,verb_form,1
@@ -52930,6 +52949,7 @@ ibnmajah:1872,30,1,4112,headword,1
 ibnmajah:1872,31,1,13842,verb_form,1
 ibnmajah:1872,32,1,4112,headword,1
 ibnmajah:1872,34,2,40847,verb_form,1
+ibnmajah:1872,35,2,43041,headword,1
 ibnmajah:1872,36,1,6428,verb_form,1
 ibnmajah:1872,38,1,32363,headword,1
 ibnmajah:1872,39,2,17694,headword,1
@@ -52967,6 +52987,7 @@ ibnmajah:1873,59,1,5637,headword,1
 ibnmajah:1873,60,2,31675,headword,1
 ibnmajah:1873,61,2,2587,verb_form,1
 ibnmajah:1873,64,1,28549,verb_form,1
+ibnmajah:1873,65,1,43041,headword,1
 ibnmajah:1874,1,1,9892,verb_form,1
 ibnmajah:1874,5,1,35427,verb_form,1
 ibnmajah:1874,6,1,9892,verb_form,1
@@ -53012,7 +53033,7 @@ ibnmajah:1875,31,1,13842,verb_form,1
 ibnmajah:1875,32,1,4112,headword,1
 ibnmajah:1875,34,2,40847,verb_form,1
 ibnmajah:1875,35,2,2587,verb_form,1
-ibnmajah:1875,38,1,3057,participle_verb_form,1
+ibnmajah:1875,38,1,3055,headword,1
 ibnmajah:1875,39,1,47889,verb_form,1
 ibnmajah:1875,41,1,28398,headword,1
 ibnmajah:1875,42,2,46664,verb_form,1
@@ -54139,6 +54160,7 @@ ibnmajah:1916,24,1,4112,headword,1
 ibnmajah:1916,25,1,13842,verb_form,1
 ibnmajah:1916,26,1,4112,headword,1
 ibnmajah:1916,28,2,40847,verb_form,1
+ibnmajah:1916,30,2,43041,headword,1
 ibnmajah:1916,31,1,42852,headword,1
 ibnmajah:1916,32,2,17694,headword,1
 ibnmajah:1916,33,1,38965,headword,1
@@ -55159,10 +55181,10 @@ ibnmajah:1957,6,1,9892,verb_form,1
 ibnmajah:1957,10,1,35427,verb_form,1
 ibnmajah:1957,11,1,9892,verb_form,1
 ibnmajah:1957,17,1,35427,verb_form,1
-ibnmajah:1957,18,1,14211,verb_form,1
+ibnmajah:1957,18,1,14384,verb_form,1
 ibnmajah:1957,19,1,13562,headword,1
 ibnmajah:1957,20,2,18692,headword,1
-ibnmajah:1957,23,1,14211,verb_form,1
+ibnmajah:1957,23,1,14384,verb_form,1
 ibnmajah:1957,24,2,36816,headword,1
 ibnmajah:1957,25,1,4112,headword,1
 ibnmajah:1957,26,1,13842,verb_form,1
@@ -56254,7 +56276,7 @@ ibnmajah:1998,34,1,18014,headword,1
 ibnmajah:1998,34,1,18015,headword,2
 ibnmajah:1998,36,1,18014,headword,1
 ibnmajah:1998,36,1,18015,headword,2
-ibnmajah:1998,37,2,24057,participle_verb_form,1
+ibnmajah:1998,37,2,23957,headword,1
 ibnmajah:1998,38,1,3437,verb_form,1
 ibnmajah:1998,40,1,32625,verb_form,1
 ibnmajah:1998,41,1,18014,headword,1
@@ -58386,7 +58408,7 @@ ibnmajah:2066,132,1,4112,headword,1
 ibnmajah:2066,133,1,13842,verb_form,1
 ibnmajah:2066,134,1,4112,headword,1
 ibnmajah:2066,136,2,40847,verb_form,1
-ibnmajah:2066,137,2,14211,verb_form,1
+ibnmajah:2066,137,2,14384,verb_form,1
 ibnmajah:2066,138,1,41186,headword,1
 ibnmajah:2066,142,1,35427,verb_form,1
 ibnmajah:2066,143,2,31141,in_passage_text,1
@@ -60103,7 +60125,7 @@ ibnmajah:2131,1,1,9892,verb_form,1
 ibnmajah:2131,7,1,35427,verb_form,1
 ibnmajah:2131,8,1,9892,verb_form,1
 ibnmajah:2131,18,2,15556,headword,1
-ibnmajah:2131,25,1,3057,participle_verb_form,1
+ibnmajah:2131,25,1,3055,headword,1
 ibnmajah:2131,26,1,29612,verb_form,1
 ibnmajah:2131,27,2,31141,in_passage_text,1
 ibnmajah:2131,28,1,13842,verb_form,1
@@ -61068,6 +61090,7 @@ ibnmajah:2168,39,2,40847,verb_form,1
 ibnmajah:2168,41,1,18316,headword,1
 ibnmajah:2168,42,2,23886,listed_in_text,1
 ibnmajah:2168,46,1,27778,headword,1
+ibnmajah:2168,48,1,28492,verb_form,1
 ibnmajah:2168,49,1,42962,headword,1
 ibnmajah:2169,1,1,9892,verb_form,1
 ibnmajah:2169,7,1,35427,verb_form,1
@@ -61788,7 +61811,9 @@ ibnmajah:2199,24,1,4112,headword,1
 ibnmajah:2199,25,1,13842,verb_form,1
 ibnmajah:2199,26,1,4112,headword,1
 ibnmajah:2199,28,2,40847,verb_form,1
+ibnmajah:2199,30,1,35489,verb_form,1
 ibnmajah:2199,31,1,40878,headword,1
+ibnmajah:2199,32,1,35489,verb_form,1
 ibnmajah:2199,33,1,4112,headword,1
 ibnmajah:2199,34,1,5894,headword,1
 ibnmajah:2199,35,1,15886,headword,1
@@ -63162,6 +63187,7 @@ ibnmajah:2254,45,1,18338,headword,1
 ibnmajah:2254,47,1,18014,headword,1
 ibnmajah:2254,47,1,18015,headword,2
 ibnmajah:2254,48,2,13905,headword,1
+ibnmajah:2254,49,2,8959,headword,1
 ibnmajah:2254,52,1,28195,headword,1
 ibnmajah:2254,55,1,18318,headword,1
 ibnmajah:2254,56,2,9892,verb_form,1
@@ -63641,9 +63667,11 @@ ibnmajah:2269,31,1,4112,headword,1
 ibnmajah:2269,33,2,40847,verb_form,1
 ibnmajah:2269,34,1,36428,verb_form,1
 ibnmajah:2269,36,1,18316,headword,1
+ibnmajah:2269,37,2,6792,headword,1
 ibnmajah:2269,38,2,45091,participle_verb_form,1
 ibnmajah:2269,39,1,42307,headword,1
 ibnmajah:2269,40,1,35427,verb_form,1
+ibnmajah:2269,42,2,6792,headword,1
 ibnmajah:2269,44,1,836,verb_form,1
 ibnmajah:2269,45,2,36217,headword,1
 ibnmajah:2269,46,1,42924,headword,1
@@ -64366,7 +64394,7 @@ ibnmajah:2297,1,1,9892,verb_form,1
 ibnmajah:2297,7,1,35427,verb_form,1
 ibnmajah:2297,8,1,9892,verb_form,1
 ibnmajah:2297,18,1,44490,headword,1
-ibnmajah:2297,19,1,3047,participle_verb_form,1
+ibnmajah:2297,19,1,3067,headword,1
 ibnmajah:2297,20,2,29493,in_passage_text,1
 ibnmajah:2297,21,1,35427,verb_form,1
 ibnmajah:2297,22,1,28549,verb_form,1
@@ -67383,7 +67411,7 @@ ibnmajah:2409,32,1,13842,verb_form,1
 ibnmajah:2409,33,1,4112,headword,1
 ibnmajah:2409,35,2,40847,verb_form,1
 ibnmajah:2409,37,1,4112,headword,1
-ibnmajah:2409,39,2,20032,participle_verb_form,1
+ibnmajah:2409,39,2,20129,headword,1
 ibnmajah:2409,41,1,35252,verb_form,1
 ibnmajah:2409,42,1,20123,headword,1
 ibnmajah:2409,45,1,28549,verb_form,1
@@ -69314,7 +69342,7 @@ ibnmajah:2471,40,2,35427,verb_form,1
 ibnmajah:2471,43,1,21664,verb_form,1
 ibnmajah:2471,44,2,13731,verb_form,1
 ibnmajah:2471,46,1,2955,verb_form,1
-ibnmajah:2471,48,2,14211,verb_form,1
+ibnmajah:2471,48,2,14384,verb_form,1
 ibnmajah:2471,50,2,2587,verb_form,1
 ibnmajah:2471,52,3,31141,in_passage_text,1
 ibnmajah:2471,53,1,13842,verb_form,1
@@ -69465,6 +69493,7 @@ ibnmajah:2475,93,1,11891,headword,1
 ibnmajah:2475,95,1,35272,headword,1
 ibnmajah:2475,97,2,30495,headword,1
 ibnmajah:2475,98,2,35427,verb_form,1
+ibnmajah:2475,100,1,35489,verb_form,1
 ibnmajah:2475,104,1,26302,verb_form,1
 ibnmajah:2475,106,1,12994,headword,1
 ibnmajah:2475,107,2,35427,verb_form,1
@@ -69495,6 +69524,7 @@ ibnmajah:2475,144,1,27161,headword,1
 ibnmajah:2475,145,1,38478,headword,1
 ibnmajah:2475,146,1,28554,in_passage_text,1
 ibnmajah:2475,147,1,12540,headword,1
+ibnmajah:2475,148,1,35489,verb_form,1
 ibnmajah:2476,1,1,9892,verb_form,1
 ibnmajah:2476,7,1,35427,verb_form,1
 ibnmajah:2476,8,1,9892,verb_form,1
@@ -71028,6 +71058,7 @@ ibnmajah:2534,52,1,42857,headword,1
 ibnmajah:2534,53,1,32332,headword,1
 ibnmajah:2534,54,2,32363,headword,1
 ibnmajah:2534,55,3,32363,headword,1
+ibnmajah:2534,56,2,43041,headword,1
 ibnmajah:2534,57,2,47813,headword,1
 ibnmajah:2534,58,2,42094,participle_verb_form,1
 ibnmajah:2534,59,2,20124,headword,1
@@ -71571,6 +71602,8 @@ ibnmajah:2550,51,1,26506,headword,1
 ibnmajah:2550,53,2,22856,participle_verb_form,1
 ibnmajah:2550,54,1,41349,headword,1
 ibnmajah:2550,54,1,41350,headword,2
+ibnmajah:2550,55,2,43041,headword,1
+ibnmajah:2550,56,2,43041,headword,1
 ibnmajah:2550,57,1,26506,headword,1
 ibnmajah:2550,59,2,36263,headword,1
 ibnmajah:2551,1,1,9892,verb_form,1
@@ -76183,9 +76216,9 @@ ibnmajah:2706,88,1,31055,verb_form,1
 ibnmajah:2706,91,1,17861,verb_form,1
 ibnmajah:2706,92,1,32363,headword,1
 ibnmajah:2706,94,1,35427,verb_form,1
-ibnmajah:2706,95,1,31071,in_passage_text,1
+ibnmajah:2706,95,1,31085,verb_form,1
 ibnmajah:2706,96,2,22085,headword,1
-ibnmajah:2706,97,2,31071,in_passage_text,1
+ibnmajah:2706,97,2,31085,verb_form,1
 ibnmajah:2706,98,2,22085,headword,1
 ibnmajah:2706,102,1,28391,verb_form,1
 ibnmajah:2707,1,1,9892,verb_form,1
@@ -76824,7 +76857,7 @@ ibnmajah:2724,139,1,28549,verb_form,1
 ibnmajah:2724,140,2,35259,headword,1
 ibnmajah:2724,142,1,35252,verb_form,1
 ibnmajah:2724,145,2,24061,headword,1
-ibnmajah:2724,148,2,47903,participle_verb_form,1
+ibnmajah:2724,148,2,48037,headword,1
 ibnmajah:2724,150,2,20984,headword,1
 ibnmajah:2724,151,1,2096,headword,1
 ibnmajah:2724,155,2,39575,headword,1
@@ -77745,7 +77778,7 @@ ibnmajah:2753,51,2,26790,headword,1
 ibnmajah:2753,53,1,36163,verb_form,1
 ibnmajah:2753,55,1,40579,headword,1
 ibnmajah:2753,57,1,45009,verb_form,1
-ibnmajah:2753,59,1,33419,participle_verb_form,1
+ibnmajah:2753,59,1,33398,headword,1
 ibnmajah:2753,61,1,33419,verb_form,1
 ibnmajah:2753,63,1,3216,headword,1
 ibnmajah:2753,65,1,23854,headword,1
@@ -78455,6 +78488,7 @@ ibnmajah:2776,105,1,4521,headword,1
 ibnmajah:2776,107,1,37847,verb_form,1
 ibnmajah:2776,108,2,40878,headword,1
 ibnmajah:2776,109,2,16381,headword,1
+ibnmajah:2776,111,1,8959,headword,1
 ibnmajah:2776,112,1,18014,headword,1
 ibnmajah:2776,112,1,18015,headword,2
 ibnmajah:2776,113,1,3051,headword,1
@@ -79319,7 +79353,7 @@ ibnmajah:2800,57,1,4112,headword,1
 ibnmajah:2800,58,1,3278,headword,1
 ibnmajah:2800,61,1,44268,in_passage_text,1
 ibnmajah:2800,62,1,9711,headword,1
-ibnmajah:2800,64,1,3057,participle_verb_form,1
+ibnmajah:2800,64,1,3055,headword,1
 ibnmajah:2800,65,1,27962,participle_verb_form,1
 ibnmajah:2800,66,2,35427,verb_form,1
 ibnmajah:2800,68,1,5637,headword,1
@@ -80739,7 +80773,7 @@ ibnmajah:2855,9,1,9892,verb_form,1
 ibnmajah:2855,21,1,35427,verb_form,1
 ibnmajah:2855,22,1,41042,verb_form,1
 ibnmajah:2855,24,1,44490,headword,1
-ibnmajah:2855,25,1,3047,participle_verb_form,1
+ibnmajah:2855,25,1,3067,headword,1
 ibnmajah:2855,26,2,29493,in_passage_text,1
 ibnmajah:2855,27,1,35427,verb_form,1
 ibnmajah:2855,29,1,28549,verb_form,1
@@ -84262,6 +84296,7 @@ ibnmajah:2970,45,1,18015,headword,2
 ibnmajah:2970,48,1,25068,verb_form,1
 ibnmajah:2970,50,1,26725,headword,1
 ibnmajah:2970,52,2,35427,verb_form,1
+ibnmajah:2970,53,2,25018,verb_form,1
 ibnmajah:2970,54,1,5232,in_passage_text,1
 ibnmajah:2970,56,1,17482,headword,1
 ibnmajah:2970,58,1,11878,headword,1
@@ -87494,6 +87529,7 @@ ibnmajah:3074,374,1,16494,verb_form,1
 ibnmajah:3074,376,1,16494,verb_form,1
 ibnmajah:3074,377,1,4112,headword,1
 ibnmajah:3074,379,2,16494,verb_form,1
+ibnmajah:3074,380,2,13552,headword,1
 ibnmajah:3074,381,2,37806,verb_form,1
 ibnmajah:3074,384,1,35583,verb_form,1
 ibnmajah:3074,385,2,18268,headword,1
@@ -89992,7 +90028,7 @@ ibnmajah:3147,60,2,3974,verb_form,1
 ibnmajah:3147,61,2,14932,verb_form,1
 ibnmajah:3147,63,1,18126,verb_form,1
 ibnmajah:3147,64,2,32909,headword,1
-ibnmajah:3147,65,2,14211,verb_form,1
+ibnmajah:3147,65,2,14384,verb_form,1
 ibnmajah:3147,67,1,35583,verb_form,1
 ibnmajah:3148,1,1,9892,verb_form,1
 ibnmajah:3148,5,1,35427,verb_form,1
@@ -91987,7 +92023,7 @@ ibnmajah:3231,8,1,9892,verb_form,1
 ibnmajah:3231,21,2,21892,headword,1
 ibnmajah:3231,22,1,18014,headword,1
 ibnmajah:3231,22,1,18015,headword,2
-ibnmajah:3231,23,2,24057,participle_verb_form,1
+ibnmajah:3231,23,2,23957,headword,1
 ibnmajah:3231,25,1,18706,verb_form,1
 ibnmajah:3231,28,2,35583,verb_headword,1
 ibnmajah:3231,30,1,18268,headword,1
@@ -92040,6 +92076,7 @@ ibnmajah:3232,22,1,13842,verb_form,1
 ibnmajah:3232,23,1,4112,headword,1
 ibnmajah:3232,25,2,40847,verb_form,1
 ibnmajah:3232,26,1,33373,verb_form,1
+ibnmajah:3232,28,1,28492,verb_form,1
 ibnmajah:3232,29,1,28472,headword,1
 ibnmajah:3232,31,1,32951,headword,1
 ibnmajah:3232,33,2,38965,headword,1
@@ -92075,6 +92112,7 @@ ibnmajah:3234,31,1,13842,verb_form,1
 ibnmajah:3234,32,1,4112,headword,1
 ibnmajah:3234,34,2,40847,verb_form,1
 ibnmajah:3234,35,1,15886,headword,1
+ibnmajah:3234,38,1,28492,verb_form,1
 ibnmajah:3234,39,1,28472,headword,1
 ibnmajah:3234,41,1,32951,headword,1
 ibnmajah:3234,43,2,38965,headword,1
@@ -92532,6 +92570,7 @@ ibnmajah:3250,22,1,4112,headword,1
 ibnmajah:3250,23,1,13842,verb_form,1
 ibnmajah:3250,24,1,4112,headword,1
 ibnmajah:3250,26,2,40847,verb_form,1
+ibnmajah:3250,28,1,28492,verb_form,1
 ibnmajah:3250,29,2,24467,participle_verb_form,1
 ibnmajah:3250,30,2,42962,headword,1
 ibnmajah:3251,1,1,9892,verb_form,1
@@ -93333,7 +93372,7 @@ ibnmajah:3280,34,1,27509,headword,1
 ibnmajah:3280,36,1,28505,verb_form,1
 ibnmajah:3280,41,1,18014,headword,1
 ibnmajah:3280,41,1,18015,headword,2
-ibnmajah:3280,43,2,3778,listed_in_text,1
+ibnmajah:3280,43,2,3785,headword,1
 ibnmajah:3280,47,1,21543,headword,1
 ibnmajah:3280,48,1,9290,headword,1
 ibnmajah:3280,51,2,21543,headword,1
@@ -95335,7 +95374,7 @@ ibnmajah:3361,65,1,15103,verb_form,1
 ibnmajah:3361,66,2,41132,headword,1
 ibnmajah:3361,67,2,836,verb_form,1
 ibnmajah:3361,68,2,43300,verb_form,1
-ibnmajah:3361,69,1,23641,participle_verb_form,1
+ibnmajah:3361,69,1,23635,headword,1
 ibnmajah:3361,70,2,836,verb_form,1
 ibnmajah:3361,71,2,18978,headword,1
 ibnmajah:3361,73,2,25041,headword,1
@@ -95461,6 +95500,7 @@ ibnmajah:3365,37,2,27682,headword,1
 ibnmajah:3365,38,2,35427,verb_form,1
 ibnmajah:3365,40,1,28549,verb_form,1
 ibnmajah:3365,41,1,33373,verb_form,1
+ibnmajah:3365,43,1,28492,verb_form,1
 ibnmajah:3365,45,2,276,in_passage_text,1
 ibnmajah:3365,47,2,31003,headword,1
 ibnmajah:3365,48,1,3461,verb_form,1
@@ -97515,6 +97555,7 @@ ibnmajah:3455,32,2,28091,participle_verb_form,1
 ibnmajah:3455,33,2,35427,verb_form,1
 ibnmajah:3455,35,1,25525,headword,1
 ibnmajah:3455,36,2,3537,headword,1
+ibnmajah:3455,37,2,33359,verb_form,1
 ibnmajah:3455,38,2,9906,headword,1
 ibnmajah:3455,40,1,36816,headword,1
 ibnmajah:3455,41,1,4112,headword,1
@@ -97831,7 +97872,7 @@ ibnmajah:3464,58,1,3291,verb_form,1
 ibnmajah:3464,59,1,35270,headword,1
 ibnmajah:3464,60,1,10868,headword,1
 ibnmajah:3464,61,2,10319,verb_form,1
-ibnmajah:3464,64,1,14211,verb_form,1
+ibnmajah:3464,64,1,14384,verb_form,1
 ibnmajah:3464,65,1,38024,headword,1
 ibnmajah:3464,65,1,38027,headword,2
 ibnmajah:3464,66,1,29524,verb_form,1
@@ -99007,6 +99048,7 @@ ibnmajah:3515,26,1,4512,headword,1
 ibnmajah:3515,28,1,18014,headword,1
 ibnmajah:3515,28,1,18015,headword,2
 ibnmajah:3515,29,1,10493,headword,1
+ibnmajah:3515,30,1,37806,verb_form,1
 ibnmajah:3515,33,2,28549,verb_form,1
 ibnmajah:3515,34,1,36816,headword,1
 ibnmajah:3515,35,1,4112,headword,1
@@ -99143,7 +99185,7 @@ ibnmajah:3521,29,2,41169,headword,1
 ibnmajah:3521,30,1,4112,headword,1
 ibnmajah:3521,31,1,42014,headword,1
 ibnmajah:3521,32,1,3537,headword,1
-ibnmajah:3521,33,2,38537,participle_verb_form,1
+ibnmajah:3521,33,2,38735,headword,1
 ibnmajah:3521,34,1,17492,headword,1
 ibnmajah:3521,35,2,1270,verb_form,1
 ibnmajah:3521,36,1,40424,headword,1
@@ -100871,6 +100913,7 @@ ibnmajah:3578,36,2,15207,headword,1
 ibnmajah:3578,37,1,35427,verb_form,1
 ibnmajah:3578,38,1,6789,headword,1
 ibnmajah:3578,40,1,35583,verb_form,1
+ibnmajah:3578,41,1,8959,headword,1
 ibnmajah:3578,43,1,18014,headword,1
 ibnmajah:3578,43,1,18015,headword,2
 ibnmajah:3578,45,1,233,headword,1
@@ -101786,6 +101829,7 @@ ibnmajah:3625,38,1,4112,headword,1
 ibnmajah:3625,40,2,40847,verb_form,1
 ibnmajah:3625,42,1,10648,headword,1
 ibnmajah:3625,44,1,45626,verb_form,1
+ibnmajah:3625,46,2,25018,verb_form,1
 ibnmajah:3625,47,2,41531,headword,1
 ibnmajah:3625,48,1,37337,verb_form,1
 ibnmajah:3625,54,1,12922,headword,1
@@ -102429,7 +102473,7 @@ ibnmajah:3658,33,1,35427,verb_form,1
 ibnmajah:3658,34,1,4163,headword,1
 ibnmajah:3658,35,1,35427,verb_form,1
 ibnmajah:3658,38,1,35427,verb_form,1
-ibnmajah:3658,39,1,3057,participle_verb_form,1
+ibnmajah:3658,39,1,3055,headword,1
 ibnmajah:3658,40,1,35427,verb_form,1
 ibnmajah:3658,43,1,35427,verb_form,1
 ibnmajah:3658,44,2,19762,headword,1
@@ -106344,7 +106388,7 @@ ibnmajah:3821,50,1,2461,headword,1
 ibnmajah:3821,52,1,33835,verb_form,1
 ibnmajah:3821,54,1,2461,headword,1
 ibnmajah:3821,55,1,33835,verb_form,1
-ibnmajah:3821,57,1,18309,in_passage_text,1
+ibnmajah:3821,57,1,18213,headword,1
 ibnmajah:3821,59,1,3098,verb_form,1
 ibnmajah:3821,60,1,30918,verb_form,1
 ibnmajah:3821,61,1,3098,verb_form,1
@@ -108717,6 +108761,7 @@ ibnmajah:3888,51,2,4442,headword,1
 ibnmajah:3888,52,2,31071,headword,1
 ibnmajah:3888,53,2,48028,verb_form,1
 ibnmajah:3888,54,1,3051,headword,1
+ibnmajah:3888,55,1,8959,headword,1
 ibnmajah:3888,57,1,36163,verb_form,1
 ibnmajah:3888,58,1,35427,verb_form,1
 ibnmajah:3888,59,1,30804,headword,1
@@ -112652,8 +112697,8 @@ ibnmajah:3994,30,2,41910,verb_form,1
 ibnmajah:3994,31,1,41186,headword,1
 ibnmajah:3994,33,1,28549,verb_form,1
 ibnmajah:3994,34,1,35058,headword,1
-ibnmajah:3994,35,1,18309,in_passage_text,1
-ibnmajah:3994,36,2,18309,in_passage_text,1
+ibnmajah:3994,35,1,18213,headword,1
+ibnmajah:3994,36,2,18213,headword,1
 ibnmajah:3994,37,2,2461,headword,1
 ibnmajah:3994,38,2,2461,headword,1
 ibnmajah:3994,39,2,98,headword,1
@@ -113646,7 +113691,7 @@ ibnmajah:4015,70,2,8365,headword,1
 ibnmajah:4015,72,1,36650,headword,1
 ibnmajah:4015,73,1,35427,verb_form,1
 ibnmajah:4015,75,1,21288,participle_verb_form,1
-ibnmajah:4015,76,1,8861,participle_verb_form,1
+ibnmajah:4015,76,1,8888,headword,1
 ibnmajah:4015,77,1,35430,headword,1
 ibnmajah:4015,78,2,31141,in_passage_text,1
 ibnmajah:4015,79,1,13842,verb_form,1
@@ -114277,7 +114322,7 @@ ibnmajah:4030,154,2,30200,headword,1
 ibnmajah:4030,155,2,35427,verb_form,1
 ibnmajah:4030,156,1,42149,headword,1
 ibnmajah:4030,158,2,44596,verb_form,1
-ibnmajah:4030,159,1,3057,participle_verb_form,1
+ibnmajah:4030,159,1,3055,headword,1
 ibnmajah:4030,160,2,28549,verb_form,1
 ibnmajah:4030,161,2,29966,participle_verb_form,1
 ibnmajah:4030,162,1,18014,headword,1
@@ -115570,7 +115615,7 @@ ibnmajah:4066,37,2,18386,participle_verb_form,1
 ibnmajah:4066,39,1,44731,in_passage_text,1
 ibnmajah:4066,41,1,18014,headword,1
 ibnmajah:4066,41,1,18015,headword,2
-ibnmajah:4066,43,2,7336,verb_form,1
+ibnmajah:4066,43,2,7327,verb_form,1
 ibnmajah:4066,45,1,18014,headword,1
 ibnmajah:4066,45,1,18015,headword,2
 ibnmajah:4066,48,2,40865,headword,1
@@ -115596,7 +115641,7 @@ ibnmajah:4066,73,2,35287,participle_verb_form,1
 ibnmajah:4066,74,1,9892,verb_form,1
 ibnmajah:4066,76,1,18014,headword,1
 ibnmajah:4066,76,1,18015,headword,2
-ibnmajah:4066,77,1,14211,verb_form,1
+ibnmajah:4066,77,1,14384,verb_form,1
 ibnmajah:4066,78,1,35427,verb_form,1
 ibnmajah:4066,79,1,9892,verb_form,1
 ibnmajah:4066,81,1,18014,headword,1
@@ -116512,7 +116557,7 @@ ibnmajah:4077,203,1,35427,verb_form,1
 ibnmajah:4077,204,2,6465,headword,1
 ibnmajah:4077,205,2,35583,verb_form,1
 ibnmajah:4077,207,1,17429,verb_form,1
-ibnmajah:4077,209,1,3057,participle_verb_form,1
+ibnmajah:4077,209,1,3055,headword,1
 ibnmajah:4077,210,2,4163,headword,1
 ibnmajah:4077,211,2,1815,verb_form,1
 ibnmajah:4077,213,1,35627,headword,1
@@ -117560,7 +117605,7 @@ ibnmajah:4089,20,1,28347,participle_verb_form,1
 ibnmajah:4089,21,2,18014,headword,1
 ibnmajah:4089,21,2,18015,headword,2
 ibnmajah:4089,22,1,3051,headword,1
-ibnmajah:4089,28,2,31071,in_passage_text,1
+ibnmajah:4089,28,2,31085,verb_form,1
 ibnmajah:4089,30,2,9892,verb_form,1
 ibnmajah:4089,35,1,35427,verb_form,1
 ibnmajah:4089,36,1,35427,verb_form,1
@@ -118039,9 +118084,11 @@ ibnmajah:4103,25,1,18014,headword,1
 ibnmajah:4103,25,1,18015,headword,2
 ibnmajah:4103,28,1,14966,headword,1
 ibnmajah:4103,29,2,3098,verb_form,1
+ibnmajah:4103,30,1,8959,headword,1
 ibnmajah:4103,31,1,8976,verb_form,1
 ibnmajah:4103,32,2,17717,verb_form,1
 ibnmajah:4103,35,2,35427,verb_form,1
+ibnmajah:4103,36,1,8959,headword,1
 ibnmajah:4103,38,1,17720,verb_form,1
 ibnmajah:4103,40,1,46249,verb_form,1
 ibnmajah:4103,41,1,44175,in_passage_text,1
@@ -118659,6 +118706,7 @@ ibnmajah:4120,110,2,31141,in_passage_text,1
 ibnmajah:4120,111,1,13842,verb_form,1
 ibnmajah:4120,112,1,4112,headword,1
 ibnmajah:4120,114,2,40847,verb_form,1
+ibnmajah:4120,115,2,25018,verb_form,1
 ibnmajah:4120,116,1,46671,headword,1
 ibnmajah:4120,118,1,30452,headword,1
 ibnmajah:4120,119,2,3537,headword,1
@@ -119415,6 +119463,7 @@ ibnmajah:4142,42,1,33251,headword,1
 ibnmajah:4142,43,1,4112,headword,1
 ibnmajah:4142,44,1,35427,verb_form,1
 ibnmajah:4142,45,1,3051,headword,1
+ibnmajah:4142,46,1,8959,headword,1
 ibnmajah:4142,48,1,9899,headword,1
 ibnmajah:4143,4,1,35427,verb_form,1
 ibnmajah:4143,5,1,9892,verb_form,1
@@ -122727,7 +122776,7 @@ ibnmajah:4260,31,1,13842,verb_form,1
 ibnmajah:4260,32,1,4112,headword,1
 ibnmajah:4260,34,2,40847,verb_form,1
 ibnmajah:4260,35,1,28312,headword,1
-ibnmajah:4260,37,1,20032,verb_form,1
+ibnmajah:4260,37,1,20115,verb_form,1
 ibnmajah:4260,38,1,32363,headword,1
 ibnmajah:4260,39,2,8594,verb_form,1
 ibnmajah:4260,41,1,17462,headword,1
@@ -124639,7 +124688,7 @@ ibnmajah:4307,36,1,44550,verb_form,1
 ibnmajah:4307,37,1,19100,headword,1
 ibnmajah:4307,38,1,1231,in_passage_text,1
 ibnmajah:4307,39,2,4166,headword,1
-ibnmajah:4307,41,1,33419,participle_verb_form,1
+ibnmajah:4307,41,1,33398,headword,1
 ibnmajah:4307,43,1,30640,verb_form,1
 ibnmajah:4307,46,1,787,verb_form,1
 ibnmajah:4307,47,2,4112,headword,1

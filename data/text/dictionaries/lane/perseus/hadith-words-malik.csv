@@ -2263,7 +2263,7 @@ malik:72,34,2,32656,verb_form,1
 malik:72,37,2,35427,verb_form,1
 malik:72,39,1,40053,headword,1
 malik:72,40,1,38785,verb_form,1
-malik:72,41,1,3057,participle_verb_form,1
+malik:72,41,1,3055,headword,1
 malik:72,43,1,35109,verb_form,1
 malik:72,45,2,35109,verb_form,1
 malik:72,46,1,5637,headword,1
@@ -2275,7 +2275,7 @@ malik:72,55,1,35109,verb_form,1
 malik:72,56,1,40053,headword,1
 malik:72,57,2,35427,verb_form,1
 malik:72,58,2,38785,verb_form,1
-malik:72,59,1,3057,participle_verb_form,1
+malik:72,59,1,3055,headword,1
 malik:72,60,2,35427,verb_form,1
 malik:72,62,2,38785,verb_form,1
 malik:72,63,1,5637,headword,1
@@ -5224,7 +5224,7 @@ malik:170,69,1,34571,headword,1
 malik:170,70,1,17462,headword,1
 malik:170,72,1,25006,verb_form,1
 malik:170,73,2,44088,verb_form,1
-malik:170,76,1,20032,verb_form,1
+malik:170,76,1,20115,verb_form,1
 malik:170,77,1,36388,headword,1
 malik:170,80,2,44097,headword,1
 malik:170,81,1,4512,headword,1
@@ -10894,6 +10894,7 @@ malik:351,69,1,35427,verb_form,1
 malik:351,70,1,3051,headword,1
 malik:351,71,2,32074,headword,1
 malik:351,73,1,18985,verb_form,1
+malik:351,74,1,35489,verb_form,1
 malik:351,75,1,35820,headword,1
 malik:351,76,1,15886,headword,1
 malik:351,78,1,1841,headword,1
@@ -15256,6 +15257,7 @@ malik:489,15,1,35427,verb_form,1
 malik:489,16,1,27235,verb_form,1
 malik:489,22,1,18014,headword,1
 malik:489,22,1,18015,headword,2
+malik:489,23,1,8959,headword,1
 malik:489,25,1,35197,headword,1
 malik:489,27,1,35197,headword,1
 malik:489,29,2,35427,verb_form,1
@@ -17403,6 +17405,7 @@ malik:567,9,1,4521,headword,1
 malik:567,11,1,3291,verb_form,1
 malik:567,13,2,7608,headword,1
 malik:567,14,2,47443,headword,1
+malik:567,15,1,8959,headword,1
 malik:567,16,1,18014,headword,1
 malik:567,16,1,18015,headword,2
 malik:567,17,1,3051,headword,1
@@ -19423,7 +19426,7 @@ malik:587,100,1,2096,headword,1
 malik:587,102,1,25075,verb_form,1
 malik:587,103,1,30918,participle_verb_form,1
 malik:587,104,1,28472,headword,1
-malik:587,106,1,14211,verb_form,1
+malik:587,106,1,14384,verb_form,1
 malik:587,110,1,27046,verb_form,1
 malik:587,112,2,12995,headword,1
 malik:587,113,2,4289,verb_form,1
@@ -20482,7 +20485,7 @@ malik:598,48,2,36708,verb_form,1
 malik:598,49,1,37665,headword,1
 malik:598,50,1,35427,verb_form,1
 malik:598,51,1,31071,headword,1
-malik:598,52,1,8861,participle_verb_form,1
+malik:598,52,1,8888,headword,1
 malik:598,53,1,35430,headword,1
 malik:598,54,1,36377,verb_form,1
 malik:598,55,1,4112,headword,1
@@ -22657,7 +22660,7 @@ malik:658,110,1,30804,headword,1
 malik:658,113,2,4207,headword,1
 malik:658,114,2,43277,headword,1
 malik:658,118,1,10953,verb_form,1
-malik:658,120,2,14211,verb_form,1
+malik:658,120,2,14384,verb_form,1
 malik:658,121,2,31071,headword,1
 malik:658,122,2,43458,headword,1
 malik:658,123,1,41149,verb_form,1
@@ -24831,6 +24834,7 @@ malik:711,21,2,35427,verb_form,1
 malik:711,23,1,38410,headword,1
 malik:711,25,2,15651,headword,1
 malik:711,26,2,35427,verb_form,1
+malik:711,27,1,8959,headword,1
 malik:711,28,1,18014,headword,1
 malik:711,28,1,18015,headword,2
 malik:711,29,1,3051,headword,1
@@ -24840,6 +24844,7 @@ malik:711,35,2,35427,verb_form,1
 malik:711,37,2,8544,headword,1
 malik:711,38,1,4112,headword,1
 malik:711,39,2,35427,verb_form,1
+malik:711,40,1,8959,headword,1
 malik:711,42,1,4163,headword,1
 malik:711,43,1,9403,headword,1
 malik:711,44,1,15644,verb_form,1
@@ -25286,6 +25291,7 @@ malik:727,35,2,10387,headword,1
 malik:727,36,2,39150,headword,1
 malik:727,38,2,4289,verb_form,1
 malik:727,39,1,37531,verb_form,1
+malik:727,40,1,14149,headword,1
 malik:727,42,1,35427,verb_form,1
 malik:727,43,1,31071,headword,1
 malik:727,44,1,41042,verb_form,1
@@ -26188,6 +26194,7 @@ malik:752,31,1,9153,headword,1
 malik:752,31,1,9160,headword,2
 malik:752,31,1,9162,headword,3
 malik:752,32,1,9670,verb_form,1
+malik:752,33,1,8959,headword,1
 malik:752,34,1,18014,headword,1
 malik:752,34,1,18015,headword,2
 malik:752,35,1,3051,headword,1
@@ -27226,6 +27233,7 @@ malik:777,61,2,38785,verb_form,1
 malik:777,62,1,31007,headword,1
 malik:777,64,2,36217,headword,1
 malik:777,65,1,4955,verb_form,1
+malik:777,67,1,28492,verb_form,1
 malik:777,68,2,30655,listed_in_text,1
 malik:777,70,1,10395,headword,1
 malik:777,71,2,14358,verb_form,1
@@ -27241,6 +27249,7 @@ malik:777,84,1,16919,verb_form,1
 malik:777,85,2,8411,verb_form,1
 malik:777,87,1,36427,verb_form,1
 malik:777,88,2,10395,headword,1
+malik:777,90,1,28492,verb_form,1
 malik:777,91,2,14364,headword,1
 malik:777,94,1,3297,headword,1
 malik:777,96,1,12308,headword,1
@@ -28841,6 +28850,7 @@ malik:818,37,1,16494,verb_form,1
 malik:818,39,1,16494,verb_form,1
 malik:818,40,1,4112,headword,1
 malik:818,42,2,16494,verb_form,1
+malik:818,43,2,13552,headword,1
 malik:819,1,2,9892,verb_form,1
 malik:819,3,1,31007,headword,1
 malik:819,11,1,3051,headword,1
@@ -30606,7 +30616,7 @@ malik:863,13,1,4112,headword,1
 malik:863,14,1,18014,headword,1
 malik:863,14,1,18015,headword,2
 malik:863,15,1,8549,listed_in_text,1
-malik:863,17,1,3057,participle_verb_form,1
+malik:863,17,1,3055,headword,1
 malik:863,22,1,28549,verb_form,1
 malik:863,23,1,35110,verb_form,1
 malik:863,24,1,4442,headword,1
@@ -31866,6 +31876,7 @@ malik:907,18,1,2804,headword,1
 malik:907,19,2,36187,headword,1
 malik:907,20,2,4521,headword,1
 malik:907,22,1,37847,verb_form,1
+malik:907,23,1,8959,headword,1
 malik:907,24,1,18014,headword,1
 malik:907,24,1,18015,headword,2
 malik:907,25,1,3051,headword,1
@@ -34285,7 +34296,7 @@ malik:964,136,1,41533,headword,1
 malik:964,138,1,20677,verb_form,1
 malik:964,140,1,44217,verb_form,1
 malik:964,142,1,35583,verb_form,1
-malik:964,144,1,14211,verb_form,1
+malik:964,144,1,14384,verb_form,1
 malik:964,147,1,37654,verb_form,1
 malik:964,149,1,11425,verb_form,1
 malik:964,150,1,20766,headword,1
@@ -35481,6 +35492,7 @@ malik:986,164,1,35427,verb_form,1
 malik:986,165,2,37847,verb_form,1
 malik:986,166,2,16381,headword,1
 malik:986,168,1,47692,headword,1
+malik:986,169,1,8959,headword,1
 malik:986,170,2,13188,verb_form,1
 malik:986,172,1,18386,participle_verb_form,1
 malik:986,173,1,12540,headword,1
@@ -36318,7 +36330,7 @@ malik:1005,39,1,35427,verb_form,1
 malik:1005,41,2,41042,verb_form,1
 malik:1005,42,1,31007,headword,1
 malik:1005,43,1,35427,verb_form,1
-malik:1005,44,1,8861,participle_verb_form,1
+malik:1005,44,1,8888,headword,1
 malik:1005,45,1,35430,headword,1
 malik:1005,46,1,36816,headword,1
 malik:1005,47,1,4112,headword,1
@@ -36946,6 +36958,7 @@ malik:1020,17,1,13842,verb_form,1
 malik:1020,18,1,4112,headword,1
 malik:1020,20,2,40847,verb_form,1
 malik:1020,21,1,33373,verb_form,1
+malik:1020,23,1,28492,verb_form,1
 malik:1020,24,1,29493,in_passage_text,1
 malik:1020,25,2,4918,headword,1
 malik:1020,26,1,17462,headword,1
@@ -36966,6 +36979,7 @@ malik:1021,19,1,4112,headword,1
 malik:1021,20,1,13842,verb_form,1
 malik:1021,21,1,4112,headword,1
 malik:1021,23,2,40847,verb_form,1
+malik:1021,25,1,28492,verb_form,1
 malik:1021,26,1,29493,in_passage_text,1
 malik:1021,27,2,4918,headword,1
 malik:1021,28,1,17462,headword,1
@@ -37154,7 +37168,7 @@ malik:1024,28,1,18268,headword,1
 malik:1024,30,1,18126,verb_form,1
 malik:1024,31,2,32909,headword,1
 malik:1024,32,1,17462,headword,1
-malik:1024,33,2,14211,verb_form,1
+malik:1024,33,2,14384,verb_form,1
 malik:1024,34,1,18124,participle_verb_form,1
 malik:1024,35,1,35427,verb_form,1
 malik:1024,36,1,31071,headword,1
@@ -37808,6 +37822,7 @@ malik:1045,13,1,38785,verb_form,1
 malik:1045,19,1,29091,verb_form,1
 malik:1045,20,2,16381,headword,1
 malik:1045,21,2,33373,verb_form,1
+malik:1045,23,1,28492,verb_form,1
 malik:1045,24,1,35427,verb_form,1
 malik:1045,25,1,33273,participle_verb_form,1
 malik:1045,27,1,34570,verb_form,1
@@ -38333,6 +38348,7 @@ malik:1062,93,1,19683,headword,2
 malik:1063,1,1,9892,verb_form,1
 malik:1063,4,1,31007,headword,1
 malik:1063,10,1,17861,verb_form,1
+malik:1063,12,1,8959,headword,1
 malik:1063,13,1,18014,headword,1
 malik:1063,13,1,18015,headword,2
 malik:1063,14,1,3051,headword,1
@@ -38711,7 +38727,7 @@ malik:1066,109,1,28549,verb_form,1
 malik:1066,110,2,35259,headword,1
 malik:1066,112,1,35252,verb_form,1
 malik:1066,115,2,24061,headword,1
-malik:1066,118,2,47903,participle_verb_form,1
+malik:1066,118,2,48037,headword,1
 malik:1066,120,2,20984,headword,1
 malik:1066,121,1,2096,headword,1
 malik:1066,124,2,39575,headword,1
@@ -38845,7 +38861,7 @@ malik:1068,171,1,18014,headword,1
 malik:1068,171,1,18015,headword,2
 malik:1068,172,2,45788,headword,1
 malik:1068,173,2,35427,verb_form,1
-malik:1068,177,2,47903,participle_verb_form,1
+malik:1068,177,2,48037,headword,1
 malik:1068,179,2,20984,headword,1
 malik:1068,180,1,2096,headword,1
 malik:1068,182,1,26714,verb_form,1
@@ -40078,6 +40094,7 @@ malik:1093,12,1,28549,verb_form,1
 malik:1093,13,1,35427,verb_form,1
 malik:1093,14,2,17694,headword,1
 malik:1093,15,1,38965,headword,1
+malik:1093,16,2,43041,headword,1
 malik:1093,17,1,42852,headword,1
 malik:1093,18,1,35427,verb_form,1
 malik:1093,19,1,31007,headword,1
@@ -40447,8 +40464,9 @@ malik:1103,17,1,18014,headword,1
 malik:1103,17,1,18015,headword,2
 malik:1103,18,1,25992,headword,1
 malik:1103,19,2,31998,headword,1
-malik:1103,26,1,3057,participle_verb_form,1
+malik:1103,26,1,3055,headword,1
 malik:1103,27,1,47889,verb_form,1
+malik:1103,29,1,43041,headword,1
 malik:1103,30,2,28391,verb_form,1
 malik:1103,32,2,3098,verb_form,1
 malik:1103,33,1,36816,headword,1
@@ -41012,6 +41030,7 @@ malik:1119,35,2,40847,verb_form,1
 malik:1119,36,1,33373,verb_form,1
 malik:1119,38,1,30787,headword,1
 malik:1119,40,1,15886,headword,1
+malik:1119,43,1,28492,verb_form,1
 malik:1119,44,1,29493,in_passage_text,1
 malik:1119,45,2,11772,headword,1
 malik:1119,46,2,4341,headword,1
@@ -41136,7 +41155,7 @@ malik:1122,29,1,18015,headword,2
 malik:1122,30,2,44056,headword,1
 malik:1122,31,1,18014,headword,1
 malik:1122,31,1,18015,headword,2
-malik:1122,32,2,24057,participle_verb_form,1
+malik:1122,32,2,23957,headword,1
 malik:1122,33,2,28549,verb_form,1
 malik:1122,34,1,41969,headword,1
 malik:1122,35,1,13552,listed_in_text,1
@@ -43745,6 +43764,7 @@ malik:1174,116,1,35427,verb_form,1
 malik:1174,117,1,31007,headword,1
 malik:1174,120,2,4207,headword,1
 malik:1174,121,1,8760,headword,1
+malik:1174,122,2,43041,headword,1
 malik:1174,124,1,30995,verb_form,1
 malik:1174,125,2,36217,headword,1
 malik:1174,127,1,18706,verb_form,1
@@ -43889,6 +43909,7 @@ malik:1179,42,2,30626,headword,1
 malik:1179,43,1,28472,headword,1
 malik:1179,44,2,43460,headword,1
 malik:1179,45,2,17694,headword,1
+malik:1179,46,2,43041,headword,1
 malik:1179,49,1,8760,headword,1
 malik:1179,50,1,41726,headword,1
 malik:1180,1,1,9892,verb_form,1
@@ -44269,6 +44290,7 @@ malik:1191,24,2,42866,headword,1
 malik:1191,26,1,28549,verb_form,1
 malik:1191,27,1,15185,verb_form,1
 malik:1191,28,2,27432,verb_form,1
+malik:1191,29,1,8959,headword,1
 malik:1191,30,1,18014,headword,1
 malik:1191,30,1,18015,headword,2
 malik:1191,31,1,3051,headword,1
@@ -44598,6 +44620,7 @@ malik:1202,92,2,3435,verb_form,1
 malik:1202,93,1,35427,verb_form,1
 malik:1202,95,1,11419,verb_form,1
 malik:1202,96,1,2587,verb_form,1
+malik:1202,99,1,8959,headword,1
 malik:1202,100,1,18014,headword,1
 malik:1202,100,1,18015,headword,2
 malik:1202,101,1,3051,headword,1
@@ -44617,6 +44640,7 @@ malik:1202,117,1,27028,headword,1
 malik:1202,119,1,44357,verb_form,1
 malik:1202,120,1,7333,headword,1
 malik:1202,122,1,5822,headword,1
+malik:1202,124,1,8959,headword,1
 malik:1202,125,2,13374,headword,1
 malik:1202,127,1,31071,headword,1
 malik:1202,129,1,32623,verb_form,1
@@ -44683,7 +44707,7 @@ malik:1204,32,1,36175,headword,1
 malik:1204,34,1,33309,verb_form,1
 malik:1204,35,1,8976,verb_form,1
 malik:1204,36,1,35427,verb_form,1
-malik:1204,37,1,31071,in_passage_text,1
+malik:1204,37,1,31085,verb_form,1
 malik:1204,38,2,30804,headword,1
 malik:1204,40,2,9849,headword,1
 malik:1204,41,1,44410,verb_form,1
@@ -47328,6 +47352,7 @@ malik:1262,228,1,33080,verb_form,1
 malik:1262,229,2,18323,headword,1
 malik:1262,230,2,38785,verb_form,1
 malik:1262,231,2,18326,headword,1
+malik:1262,233,1,35489,verb_form,1
 malik:1262,234,2,7122,headword,1
 malik:1262,235,1,19717,headword,1
 malik:1262,236,1,19203,verb_form,1
@@ -47343,6 +47368,7 @@ malik:1262,254,1,33080,verb_form,1
 malik:1262,255,2,18326,headword,1
 malik:1262,256,2,38785,verb_form,1
 malik:1262,257,2,18323,headword,1
+malik:1262,259,1,35489,verb_form,1
 malik:1262,261,2,25992,headword,1
 malik:1262,263,2,5637,headword,1
 malik:1262,264,2,48028,verb_form,1
@@ -47420,7 +47446,7 @@ malik:1262,378,1,41350,headword,2
 malik:1262,381,1,33174,in_passage_text,1
 malik:1262,382,1,41349,headword,1
 malik:1262,382,1,41350,headword,2
-malik:1262,383,2,14211,verb_form,1
+malik:1262,383,2,14384,verb_form,1
 malik:1262,385,1,36163,verb_form,1
 malik:1262,387,1,40766,headword,1
 malik:1262,388,2,9359,headword,1
@@ -47780,6 +47806,7 @@ malik:1265,306,1,17694,headword,1
 malik:1265,309,1,32543,verb_form,1
 malik:1265,311,1,42962,headword,1
 malik:1265,313,1,28549,verb_form,1
+malik:1265,314,1,43041,headword,1
 malik:1265,315,2,29412,verb_form,1
 malik:1265,318,1,14152,participle_verb_form,1
 malik:1265,320,1,2096,headword,1
@@ -48237,6 +48264,7 @@ malik:1275,20,1,4112,headword,1
 malik:1275,22,2,40847,verb_form,1
 malik:1275,23,1,36428,verb_form,1
 malik:1275,24,2,12765,headword,1
+malik:1275,25,2,6792,headword,1
 malik:1275,27,1,18309,verb_form,1
 malik:1275,28,2,45091,participle_verb_form,1
 malik:1275,29,2,9892,verb_form,1
@@ -48316,6 +48344,7 @@ malik:1276,40,2,38785,verb_form,1
 malik:1276,41,1,35627,headword,1
 malik:1276,42,2,12258,headword,1
 malik:1276,44,1,44357,verb_form,1
+malik:1276,48,1,35489,verb_form,1
 malik:1276,49,2,11534,verb_form,1
 malik:1276,52,1,21664,verb_form,1
 malik:1276,53,2,2792,verb_form,1
@@ -49597,6 +49626,7 @@ malik:1293,30,2,18978,headword,1
 malik:1293,31,2,18978,headword,1
 malik:1294,1,2,9892,verb_form,1
 malik:1294,3,1,31007,headword,1
+malik:1294,13,1,8959,headword,1
 malik:1294,14,1,18014,headword,1
 malik:1294,14,1,18015,headword,2
 malik:1294,15,1,3051,headword,1
@@ -49618,11 +49648,13 @@ malik:1294,38,1,30804,headword,1
 malik:1294,41,1,30804,headword,1
 malik:1294,42,2,30804,headword,1
 malik:1294,43,2,35427,verb_form,1
+malik:1294,45,1,8959,headword,1
 malik:1294,47,1,35583,verb_form,1
 malik:1294,48,2,30804,headword,1
 malik:1294,50,1,16192,headword,1
 malik:1294,51,2,35427,verb_form,1
 malik:1294,55,1,6315,verb_form,1
+malik:1294,57,1,8959,headword,1
 malik:1294,59,1,44596,verb_form,1
 malik:1294,61,1,36816,headword,1
 malik:1294,62,1,4112,headword,1
@@ -49646,6 +49678,7 @@ malik:1294,87,1,8549,listed_in_text,1
 malik:1294,88,1,18014,headword,1
 malik:1294,88,1,18015,headword,2
 malik:1294,89,2,45788,headword,1
+malik:1294,91,1,8959,headword,1
 malik:1294,94,1,18309,verb_form,1
 malik:1294,97,1,30804,headword,1
 malik:1294,98,2,30804,headword,1
@@ -50695,6 +50728,7 @@ malik:1310,58,2,18326,headword,1
 malik:1310,59,1,8760,headword,1
 malik:1310,60,2,18323,headword,1
 malik:1310,63,1,18314,verb_form,1
+malik:1310,65,2,35489,verb_form,1
 malik:1310,68,1,17570,verb_form,1
 malik:1310,71,1,3291,verb_form,1
 malik:1310,74,1,44248,headword,1
@@ -50751,6 +50785,7 @@ malik:1310,159,2,854,headword,1
 malik:1310,161,2,18323,headword,1
 malik:1310,162,1,3317,verb_form,1
 malik:1310,164,1,11235,headword,1
+malik:1310,167,1,35489,verb_form,1
 malik:1310,168,2,28549,verb_form,1
 malik:1310,170,1,18316,headword,1
 malik:1310,171,2,14943,headword,1
@@ -50803,7 +50838,7 @@ malik:1310,252,1,18706,verb_form,1
 malik:1310,254,1,48036,headword,1
 malik:1310,256,1,32551,headword,1
 malik:1310,258,1,32134,headword,1
-malik:1310,259,1,14211,verb_form,1
+malik:1310,259,1,14384,verb_form,1
 malik:1310,260,1,18316,headword,1
 malik:1310,261,1,11421,in_passage_text,1
 malik:1310,263,1,11421,in_passage_text,1
@@ -51575,7 +51610,7 @@ malik:1316,189,1,20036,headword,1
 malik:1316,190,2,4289,verb_form,1
 malik:1316,191,1,48028,verb_form,1
 malik:1316,193,2,42849,headword,1
-malik:1316,194,1,14211,verb_form,1
+malik:1316,194,1,14384,verb_form,1
 malik:1316,197,2,46904,participle_verb_form,1
 malik:1316,200,1,28391,verb_form,1
 malik:1316,202,1,17570,verb_form,1
@@ -52266,7 +52301,7 @@ malik:1331,120,1,33506,verb_form,1
 malik:1331,122,1,40780,verb_form,1
 malik:1331,127,1,21664,verb_form,1
 malik:1331,129,2,35891,headword,1
-malik:1331,130,1,14211,verb_form,1
+malik:1331,130,1,14384,verb_form,1
 malik:1331,131,2,854,headword,1
 malik:1331,133,1,7600,verb_form,1
 malik:1331,135,1,18309,verb_form,1
@@ -52281,7 +52316,7 @@ malik:1331,148,1,18309,verb_form,1
 malik:1331,150,1,12765,headword,1
 malik:1331,151,2,27514,headword,1
 malik:1331,153,1,40780,verb_form,1
-malik:1331,155,2,14211,verb_form,1
+malik:1331,155,2,14384,verb_form,1
 malik:1331,157,1,36482,verb_form,1
 malik:1331,160,1,40780,verb_form,1
 malik:1331,161,2,48028,verb_form,1
@@ -53210,7 +53245,7 @@ malik:1338,152,1,35703,participle_verb_form,1
 malik:1338,154,1,13214,headword,1
 malik:1338,154,1,13222,headword,2
 malik:1338,156,2,15886,headword,1
-malik:1338,158,1,18309,in_passage_text,1
+malik:1338,158,1,18213,headword,1
 malik:1338,160,2,4289,verb_form,1
 malik:1338,162,1,28549,verb_form,1
 malik:1338,163,1,18314,verb_form,1
@@ -53449,7 +53484,7 @@ malik:1339,118,1,29529,headword,1
 malik:1339,119,1,44479,verb_form,1
 malik:1339,121,1,28549,verb_form,1
 malik:1339,122,1,44398,participle_verb_form,1
-malik:1339,125,1,18309,in_passage_text,1
+malik:1339,125,1,18213,headword,1
 malik:1339,127,1,35427,verb_form,1
 malik:1339,128,1,31071,headword,1
 malik:1339,130,2,4207,headword,1
@@ -54031,7 +54066,7 @@ malik:1347,88,1,3317,participle_verb_form,1
 malik:1347,89,1,31022,headword,1
 malik:1347,90,2,9981,verb_form,1
 malik:1347,91,1,33370,participle_verb_form,1
-malik:1347,92,1,14211,verb_form,1
+malik:1347,92,1,14384,verb_form,1
 malik:1347,93,1,18316,headword,1
 malik:1347,94,1,11419,verb_form,1
 malik:1347,96,1,11419,verb_form,1
@@ -55531,7 +55566,7 @@ malik:1368,87,2,4289,verb_form,1
 malik:1368,88,1,18706,verb_form,1
 malik:1368,89,2,33950,participle_verb_form,1
 malik:1368,90,1,2096,headword,1
-malik:1368,93,1,14211,verb_form,1
+malik:1368,93,1,14384,verb_form,1
 malik:1368,94,1,3211,participle_verb_form,1
 malik:1368,96,1,13731,verb_form,1
 malik:1368,97,2,3211,participle_verb_form,1
@@ -55616,7 +55651,7 @@ malik:1368,223,2,28549,verb_form,1
 malik:1368,224,1,19203,verb_form,1
 malik:1368,225,1,35627,headword,1
 malik:1368,226,2,31071,headword,1
-malik:1368,227,1,31071,in_passage_text,1
+malik:1368,227,1,31085,verb_form,1
 malik:1368,230,1,8594,verb_form,1
 malik:1368,231,2,44517,verb_form,1
 malik:1368,233,2,4289,verb_form,1
@@ -56085,7 +56120,7 @@ malik:1371,104,1,3291,verb_form,1
 malik:1371,105,2,35252,verb_form,1
 malik:1371,107,1,40782,verb_form,1
 malik:1371,109,2,4289,verb_form,1
-malik:1371,110,1,3057,participle_verb_form,1
+malik:1371,110,1,3055,headword,1
 malik:1371,111,1,28549,verb_form,1
 malik:1371,113,1,801,headword,1
 malik:1371,114,1,44479,verb_form,1
@@ -56326,7 +56361,7 @@ malik:1373,67,2,4289,verb_form,1
 malik:1373,68,1,11420,verb_form,1
 malik:1373,71,1,16192,headword,1
 malik:1373,73,2,4289,verb_form,1
-malik:1373,74,1,3057,participle_verb_form,1
+malik:1373,74,1,3055,headword,1
 malik:1373,76,1,11419,verb_form,1
 malik:1373,79,1,27927,verb_form,1
 malik:1373,80,2,30804,headword,1
@@ -57020,7 +57055,7 @@ malik:1378,345,1,41350,headword,2
 malik:1378,346,2,33950,participle_verb_form,1
 malik:1378,347,2,4521,headword,1
 malik:1378,348,2,4289,verb_form,1
-malik:1378,349,1,3057,participle_verb_form,1
+malik:1378,349,1,3055,headword,1
 malik:1378,350,1,28549,verb_form,1
 malik:1378,351,2,40766,headword,1
 malik:1378,352,2,8617,headword,1
@@ -57732,7 +57767,7 @@ malik:1380,1009,1,18706,verb_form,1
 malik:1380,1010,2,48036,headword,1
 malik:1380,1012,2,40432,headword,1
 malik:1380,1014,2,33952,participle_verb_form,1
-malik:1380,1015,1,14211,verb_form,1
+malik:1380,1015,1,14384,verb_form,1
 malik:1380,1016,1,3211,participle_verb_form,1
 malik:1380,1018,1,18706,verb_form,1
 malik:1380,1019,2,3211,participle_verb_form,1
@@ -58433,6 +58468,7 @@ malik:1389,423,1,3291,verb_form,1
 malik:1389,424,2,1237,headword,1
 malik:1389,425,1,35491,verb_form,1
 malik:1389,426,2,854,headword,1
+malik:1389,427,2,35489,verb_form,1
 malik:1389,428,1,35427,verb_form,1
 malik:1389,429,1,29412,verb_form,1
 malik:1389,432,2,1240,headword,1
@@ -59246,7 +59282,7 @@ malik:1397,444,1,5637,headword,1
 malik:1397,445,1,31014,headword,1
 malik:1397,446,2,44357,verb_form,1
 malik:1397,448,2,9849,headword,1
-malik:1397,450,2,21188,participle_verb_form,1
+malik:1397,450,2,21181,headword,1
 malik:1397,451,1,17462,headword,1
 malik:1397,453,1,44410,verb_form,1
 malik:1397,455,2,1825,headword,1
@@ -59675,6 +59711,7 @@ malik:1404,31,1,23198,verb_form,1
 malik:1404,32,2,29966,participle_verb_form,1
 malik:1404,33,1,17694,headword,1
 malik:1404,34,1,28549,verb_form,1
+malik:1404,36,1,43041,headword,1
 malik:1404,39,1,28549,verb_form,1
 malik:1404,40,1,10104,headword,1
 malik:1404,42,1,12997,headword,1
@@ -59706,7 +59743,7 @@ malik:1405,18,1,24055,verb_form,1
 malik:1405,19,1,20124,headword,1
 malik:1405,20,2,4981,verb_form,1
 malik:1405,21,1,8831,headword,1
-malik:1405,22,2,8861,participle_verb_form,1
+malik:1405,22,2,8888,headword,1
 malik:1405,23,1,35430,headword,1
 malik:1405,24,2,31141,in_passage_text,1
 malik:1405,25,1,13842,verb_form,1
@@ -59864,6 +59901,7 @@ malik:1408,23,1,36217,headword,1
 malik:1408,24,2,35084,verb_form,1
 malik:1408,26,1,35084,verb_form,1
 malik:1408,28,2,1444,verb_form,1
+malik:1408,30,1,8959,headword,1
 malik:1408,31,1,18014,headword,1
 malik:1408,31,1,18015,headword,2
 malik:1408,32,1,3051,headword,1
@@ -59890,6 +59928,7 @@ malik:1408,67,1,6916,verb_form,1
 malik:1408,70,2,35427,verb_form,1
 malik:1408,72,1,3051,headword,1
 malik:1408,74,1,27432,verb_form,1
+malik:1408,76,1,8959,headword,1
 malik:1408,77,1,18014,headword,1
 malik:1408,77,1,18015,headword,2
 malik:1408,78,1,3051,headword,1
@@ -61853,7 +61892,7 @@ malik:1452,48,2,4263,headword,1
 malik:1452,50,1,35427,verb_form,1
 malik:1452,51,1,39003,verb_form,1
 malik:1452,52,2,9687,headword,1
-malik:1452,56,1,20032,verb_form,1
+malik:1452,56,1,20115,verb_form,1
 malik:1452,57,1,6617,headword,1
 malik:1452,58,2,12602,verb_form,1
 malik:1452,60,1,44261,verb_form,1
@@ -62027,7 +62066,7 @@ malik:1454,161,1,5814,verb_form,1
 malik:1454,163,1,17662,verb_form,1
 malik:1454,165,2,5637,headword,1
 malik:1454,167,1,31071,headword,1
-malik:1454,169,1,14211,verb_form,1
+malik:1454,169,1,14384,verb_form,1
 malik:1454,170,2,24061,headword,1
 malik:1454,172,1,5814,verb_form,1
 malik:1454,174,1,17662,verb_form,1
@@ -63012,7 +63051,7 @@ malik:1474,94,1,7966,verb_form,1
 malik:1474,97,1,6631,verb_form,1
 malik:1474,99,1,3051,headword,1
 malik:1474,100,1,29483,verb_form,1
-malik:1474,102,2,14211,verb_form,1
+malik:1474,102,2,14384,verb_form,1
 malik:1474,103,1,44486,headword,1
 malik:1474,105,1,44490,headword,1
 malik:1474,106,1,3051,headword,1
@@ -63029,7 +63068,7 @@ malik:1474,121,2,6441,headword,1
 malik:1474,123,1,6631,verb_form,1
 malik:1474,124,1,47896,headword,1
 malik:1474,127,2,44052,headword,1
-malik:1474,128,1,14211,verb_form,1
+malik:1474,128,1,14384,verb_form,1
 malik:1474,129,2,30804,headword,1
 malik:1474,131,2,33124,headword,1
 malik:1474,134,1,17674,headword,1
@@ -63055,7 +63094,7 @@ malik:1474,163,1,31755,headword,1
 malik:1474,165,1,7212,headword,1
 malik:1474,167,1,42502,verb_form,1
 malik:1474,168,1,31755,headword,1
-malik:1474,169,1,14211,verb_form,1
+malik:1474,169,1,14384,verb_form,1
 malik:1474,171,1,7212,headword,1
 malik:1474,172,1,35427,verb_form,1
 malik:1474,173,1,31071,headword,1
@@ -63173,7 +63212,7 @@ malik:1475,1,1,9892,verb_form,1
 malik:1475,2,1,31007,headword,1
 malik:1475,29,1,3051,headword,1
 malik:1475,31,1,44596,verb_form,1
-malik:1475,33,2,7327,participle_verb_form,1
+malik:1475,33,2,7344,headword,1
 malik:1475,34,1,18014,headword,1
 malik:1475,34,1,18015,headword,2
 malik:1475,36,1,25075,verb_form,1
@@ -64002,7 +64041,7 @@ malik:1482,153,1,3421,verb_form,1
 malik:1482,155,1,5815,verb_form,1
 malik:1482,156,2,4289,verb_form,1
 malik:1482,157,1,30640,verb_form,1
-malik:1482,160,1,20032,verb_form,1
+malik:1482,160,1,20115,verb_form,1
 malik:1482,162,1,12468,verb_form,1
 malik:1482,163,2,23015,headword,1
 malik:1482,164,1,41533,headword,1
@@ -64518,7 +64557,7 @@ malik:1484,64,1,7966,verb_form,1
 malik:1484,66,2,25798,headword,1
 malik:1484,67,1,21670,headword,1
 malik:1484,69,1,23605,headword,1
-malik:1484,70,2,14211,verb_form,1
+malik:1484,70,2,14384,verb_form,1
 malik:1484,71,1,5637,headword,1
 malik:1484,72,1,31014,headword,1
 malik:1484,74,1,2092,verb_form,1
@@ -64949,7 +64988,7 @@ malik:1485,339,1,24061,headword,1
 malik:1485,340,1,4163,headword,1
 malik:1485,341,1,3421,verb_form,1
 malik:1485,342,1,44387,verb_form,1
-malik:1485,345,1,3057,participle_verb_form,1
+malik:1485,345,1,3055,headword,1
 malik:1485,346,1,28549,verb_form,1
 malik:1485,348,1,31033,verb_form,1
 malik:1485,349,1,18316,headword,1
@@ -65931,7 +65970,7 @@ malik:1493,116,2,30656,headword,2
 malik:1493,119,1,17662,verb_form,1
 malik:1493,121,1,31022,headword,1
 malik:1493,122,1,27443,headword,1
-malik:1493,123,2,14211,verb_form,1
+malik:1493,123,2,14384,verb_form,1
 malik:1493,124,1,44356,headword,1
 malik:1493,125,1,44353,verb_form,1
 malik:1493,127,1,35427,verb_form,1
@@ -65955,7 +65994,7 @@ malik:1493,153,1,10559,verb_form,1
 malik:1493,154,2,44517,verb_form,1
 malik:1493,156,1,42849,headword,1
 malik:1493,157,1,41533,headword,1
-malik:1493,158,2,14211,verb_form,1
+malik:1493,158,2,14384,verb_form,1
 malik:1493,159,1,10104,headword,1
 malik:1493,161,1,35427,verb_form,1
 malik:1493,162,1,31071,headword,1
@@ -66042,7 +66081,7 @@ malik:1493,272,1,4442,headword,1
 malik:1493,273,2,44356,headword,1
 malik:1493,275,2,44504,verb_form,1
 malik:1493,277,2,42849,headword,1
-malik:1493,278,1,14211,verb_form,1
+malik:1493,278,1,14384,verb_form,1
 malik:1493,282,1,28472,headword,1
 malik:1493,283,1,44356,headword,1
 malik:1493,284,1,44353,verb_form,1
@@ -66289,6 +66328,7 @@ malik:1493,626,2,3243,headword,1
 malik:1493,627,2,3317,participle_verb_form,1
 malik:1493,630,1,3319,verb_form,1
 malik:1493,633,1,28549,verb_form,1
+malik:1493,634,1,35489,verb_form,1
 malik:1493,636,2,35450,headword,1
 malik:1493,637,1,42895,verb_form,1
 malik:1493,638,1,44357,verb_form,1
@@ -66593,7 +66633,7 @@ malik:1495,43,1,31071,headword,1
 malik:1495,44,1,42505,verb_form,1
 malik:1495,45,1,44479,verb_form,1
 malik:1495,46,2,5814,participle_verb_form,1
-malik:1495,47,2,14211,verb_form,1
+malik:1495,47,2,14384,verb_form,1
 malik:1495,48,2,46338,headword,1
 malik:1495,49,1,19717,headword,1
 malik:1495,50,1,20123,headword,1
@@ -67675,7 +67715,9 @@ malik:1503,143,1,13842,verb_form,1
 malik:1503,144,1,4112,headword,1
 malik:1503,146,2,40847,verb_form,1
 malik:1503,147,2,17694,headword,1
+malik:1503,149,1,43041,headword,1
 malik:1503,150,2,35427,verb_form,1
+malik:1503,152,1,43041,headword,1
 malik:1503,154,1,36816,headword,1
 malik:1503,155,1,4112,headword,1
 malik:1503,156,2,4199,verb_form,1
@@ -68077,6 +68119,7 @@ malik:1511,153,1,35430,headword,1
 malik:1511,154,2,2135,headword,1
 malik:1511,155,2,2136,headword,1
 malik:1511,156,1,8876,verb_form,1
+malik:1511,157,2,43041,headword,1
 malik:1511,159,2,36256,verb_form,1
 malik:1512,1,2,9892,verb_form,1
 malik:1512,2,1,31071,headword,1
@@ -68193,7 +68236,7 @@ malik:1513,58,2,40847,verb_form,1
 malik:1513,59,2,26499,verb_form,1
 malik:1513,61,1,35427,verb_form,1
 malik:1513,63,2,32909,headword,1
-malik:1513,65,1,4537,headword,1
+malik:1513,65,1,4651,headword,1
 malik:1513,68,1,33375,verb_form,1
 malik:1513,70,1,9849,headword,1
 malik:1513,71,1,4112,headword,1
@@ -70183,6 +70226,7 @@ malik:1554,10,1,18014,headword,1
 malik:1554,10,1,18015,headword,2
 malik:1554,11,2,11398,headword,1
 malik:1554,12,1,27432,verb_form,1
+malik:1554,14,1,8959,headword,1
 malik:1554,15,1,18014,headword,1
 malik:1554,15,1,18015,headword,2
 malik:1554,16,1,3051,headword,1
@@ -70577,6 +70621,7 @@ malik:1558,52,2,5052,headword,1
 malik:1558,53,2,17482,headword,1
 malik:1558,54,1,17482,headword,1
 malik:1558,55,2,35252,verb_form,1
+malik:1558,56,1,8959,headword,1
 malik:1558,57,1,18014,headword,1
 malik:1558,57,1,18015,headword,2
 malik:1558,58,1,3051,headword,1
@@ -70596,6 +70641,7 @@ malik:1558,75,1,18015,headword,2
 malik:1558,76,2,45788,headword,1
 malik:1558,77,2,48028,verb_form,1
 malik:1558,79,1,35259,headword,1
+malik:1558,80,1,8959,headword,1
 malik:1558,82,1,28549,verb_form,1
 malik:1558,84,2,26302,verb_form,1
 malik:1558,86,2,5052,headword,1
@@ -72164,6 +72210,7 @@ malik:1577,45,1,28549,verb_form,1
 malik:1577,46,2,42924,listed_in_text,1
 malik:1577,48,2,47692,headword,1
 malik:1577,49,1,35427,verb_form,1
+malik:1577,50,2,7771,headword,1
 malik:1577,51,2,15700,headword,1
 malik:1577,52,2,38965,headword,1
 malik:1578,1,2,9892,verb_form,1
@@ -72481,6 +72528,7 @@ malik:1588,59,2,9522,headword,1
 malik:1588,60,2,34873,verb_form,1
 malik:1588,62,1,7600,verb_form,1
 malik:1588,63,2,35450,headword,1
+malik:1588,64,2,26610,headword,1
 malik:1589,1,2,9892,verb_form,1
 malik:1589,3,1,31007,headword,1
 malik:1589,9,1,3051,headword,1
@@ -73124,6 +73172,7 @@ malik:1603,45,1,46671,headword,1
 malik:1603,46,1,21844,verb_form,1
 malik:1603,48,2,20124,headword,1
 malik:1603,50,1,35427,verb_form,1
+malik:1603,51,1,8959,headword,1
 malik:1603,52,1,41042,verb_form,1
 malik:1603,54,2,28487,headword,1
 malik:1603,56,1,36816,headword,1
@@ -75088,6 +75137,7 @@ malik:1668,18,2,40847,verb_form,1
 malik:1668,19,1,35086,verb_form,1
 malik:1668,20,1,4112,headword,1
 malik:1668,22,1,33373,verb_form,1
+malik:1668,24,1,28492,verb_form,1
 malik:1668,25,2,388,headword,1
 malik:1668,26,2,18309,verb_form,1
 malik:1668,27,2,3974,verb_form,1

@@ -498,7 +498,7 @@ tirmidhi:8,121,1,3051,headword,1
 tirmidhi:8,122,1,5637,headword,1
 tirmidhi:8,123,1,4112,headword,1
 tirmidhi:8,124,2,1233,in_passage_text,1
-tirmidhi:8,126,1,8861,participle_verb_form,1
+tirmidhi:8,126,1,8888,headword,1
 tirmidhi:8,127,1,35430,headword,1
 tirmidhi:8,128,2,31141,in_passage_text,1
 tirmidhi:8,129,1,13842,verb_form,1
@@ -707,7 +707,7 @@ tirmidhi:12,124,2,28383,headword,1
 tirmidhi:12,125,2,9906,headword,1
 tirmidhi:12,129,1,24061,headword,1
 tirmidhi:12,130,1,11180,headword,1
-tirmidhi:12,131,2,8861,participle_verb_form,1
+tirmidhi:12,131,2,8888,headword,1
 tirmidhi:12,132,2,33376,in_passage_text,1
 tirmidhi:12,134,2,18235,headword,1
 tirmidhi:12,135,1,35458,headword,1
@@ -777,7 +777,7 @@ tirmidhi:13,91,1,3051,headword,1
 tirmidhi:13,93,2,7321,headword,1
 tirmidhi:13,94,1,18014,headword,1
 tirmidhi:13,94,1,18015,headword,2
-tirmidhi:13,100,2,24057,participle_verb_form,1
+tirmidhi:13,100,2,23957,headword,1
 tirmidhi:13,101,1,18014,headword,1
 tirmidhi:13,101,1,18015,headword,2
 tirmidhi:13,102,1,1017,headword,1
@@ -1028,7 +1028,7 @@ tirmidhi:17,92,2,38590,verb_form,1
 tirmidhi:17,94,1,18014,headword,1
 tirmidhi:17,94,1,18015,headword,2
 tirmidhi:17,95,1,3051,headword,1
-tirmidhi:17,96,1,47903,participle_verb_form,1
+tirmidhi:17,96,1,48037,headword,1
 tirmidhi:17,101,1,5637,headword,1
 tirmidhi:17,102,2,36392,headword,1
 tirmidhi:17,103,1,18014,headword,1
@@ -1145,7 +1145,7 @@ tirmidhi:17,280,1,11979,headword,1
 tirmidhi:17,281,1,35427,verb_form,1
 tirmidhi:17,283,1,41042,verb_form,1
 tirmidhi:17,284,2,9906,headword,1
-tirmidhi:17,286,1,47903,participle_verb_form,1
+tirmidhi:17,286,1,48037,headword,1
 tirmidhi:17,289,1,17929,verb_form,1
 tirmidhi:17,292,1,41042,verb_form,1
 tirmidhi:17,294,1,24061,headword,1
@@ -2126,6 +2126,7 @@ tirmidhi:32,56,1,16494,verb_form,1
 tirmidhi:32,59,1,23111,verb_form,1
 tirmidhi:32,60,1,36215,headword,1
 tirmidhi:32,62,2,18161,headword,1
+tirmidhi:32,64,1,8959,headword,1
 tirmidhi:32,66,1,18014,headword,1
 tirmidhi:32,66,1,18015,headword,2
 tirmidhi:32,67,1,30328,participle_verb_form,1
@@ -2720,6 +2721,7 @@ tirmidhi:44,42,2,5637,headword,1
 tirmidhi:44,43,1,4112,headword,1
 tirmidhi:44,44,1,18014,headword,1
 tirmidhi:44,44,1,18015,headword,2
+tirmidhi:44,46,2,8959,headword,1
 tirmidhi:44,47,2,3051,headword,1
 tirmidhi:44,48,1,24470,in_passage_text,1
 tirmidhi:44,49,2,25259,headword,1
@@ -2968,7 +2970,7 @@ tirmidhi:49,41,1,39347,participle_verb_form,1
 tirmidhi:49,46,2,5637,headword,1
 tirmidhi:49,48,2,10153,participle_verb_form,1
 tirmidhi:49,52,1,38590,verb_form,1
-tirmidhi:49,53,1,47903,participle_verb_form,1
+tirmidhi:49,53,1,48037,headword,1
 tirmidhi:49,54,1,18014,headword,1
 tirmidhi:49,54,1,18015,headword,2
 tirmidhi:49,56,2,24061,headword,1
@@ -3388,7 +3390,7 @@ tirmidhi:56,58,2,35427,verb_form,1
 tirmidhi:56,59,2,1233,in_passage_text,1
 tirmidhi:56,61,2,39347,participle_verb_form,1
 tirmidhi:56,62,1,29412,verb_form,1
-tirmidhi:56,63,1,8861,participle_verb_form,1
+tirmidhi:56,63,1,8888,headword,1
 tirmidhi:56,65,2,9906,headword,1
 tirmidhi:56,67,2,43882,participle_verb_form,1
 tirmidhi:56,70,1,27119,verb_form,1
@@ -4289,7 +4291,7 @@ tirmidhi:73,46,2,2135,headword,1
 tirmidhi:73,48,1,48028,verb_form,1
 tirmidhi:73,49,1,18014,headword,1
 tirmidhi:73,49,1,18015,headword,2
-tirmidhi:73,52,1,8861,participle_verb_form,1
+tirmidhi:73,52,1,8888,headword,1
 tirmidhi:73,53,1,35430,headword,1
 tirmidhi:73,54,3,25798,in_passage_text,1
 tirmidhi:73,55,1,34178,headword,1
@@ -4414,7 +4416,7 @@ tirmidhi:76,37,1,9906,headword,1
 tirmidhi:76,38,1,10634,headword,1
 tirmidhi:76,39,1,12745,headword,1
 tirmidhi:77,1,1,9892,verb_form,1
-tirmidhi:77,10,2,8861,participle_verb_form,1
+tirmidhi:77,10,2,8888,headword,1
 tirmidhi:77,11,1,43357,headword,1
 tirmidhi:77,12,1,35427,verb_form,1
 tirmidhi:77,13,1,9892,verb_form,1
@@ -5620,7 +5622,7 @@ tirmidhi:93,52,2,30727,headword,1
 tirmidhi:93,54,2,18161,headword,1
 tirmidhi:93,56,1,8549,listed_in_text,1
 tirmidhi:93,57,2,8444,headword,1
-tirmidhi:93,59,2,24057,participle_verb_form,1
+tirmidhi:93,59,2,23957,headword,1
 tirmidhi:93,60,2,17749,headword,1
 tirmidhi:93,61,2,40053,headword,1
 tirmidhi:93,62,2,3051,headword,1
@@ -5839,7 +5841,7 @@ tirmidhi:96,88,1,4112,headword,1
 tirmidhi:96,90,1,9906,headword,1
 tirmidhi:96,91,2,30148,headword,1
 tirmidhi:96,92,2,35427,verb_form,1
-tirmidhi:96,93,1,47903,participle_verb_form,1
+tirmidhi:96,93,1,48037,headword,1
 tirmidhi:96,95,1,31999,headword,1
 tirmidhi:96,96,1,28549,verb_form,1
 tirmidhi:96,98,1,9731,headword,1
@@ -5983,7 +5985,7 @@ tirmidhi:98,29,1,30142,verb_form,1
 tirmidhi:98,31,2,45886,headword,1
 tirmidhi:98,33,1,16148,headword,1
 tirmidhi:98,34,1,9906,headword,1
-tirmidhi:98,35,2,24057,participle_verb_form,1
+tirmidhi:98,35,2,23957,headword,1
 tirmidhi:98,36,1,9906,headword,1
 tirmidhi:98,37,1,10634,headword,1
 tirmidhi:98,39,1,9906,headword,1
@@ -5994,12 +5996,12 @@ tirmidhi:98,42,1,18015,headword,2
 tirmidhi:98,43,1,3051,headword,1
 tirmidhi:98,46,1,3051,headword,1
 tirmidhi:98,48,1,6789,headword,1
-tirmidhi:98,50,2,24057,participle_verb_form,1
+tirmidhi:98,50,2,23957,headword,1
 tirmidhi:98,52,1,8356,verb_form,1
 tirmidhi:98,53,1,3278,headword,1
 tirmidhi:98,54,1,2587,verb_form,1
 tirmidhi:98,56,1,6789,headword,1
-tirmidhi:98,58,2,24057,participle_verb_form,1
+tirmidhi:98,58,2,23957,headword,1
 tirmidhi:98,60,1,16148,headword,1
 tirmidhi:98,61,1,24061,headword,1
 tirmidhi:98,63,1,35430,headword,1
@@ -6070,7 +6072,7 @@ tirmidhi:100,41,1,17692,headword,1
 tirmidhi:100,43,1,41042,verb_form,1
 tirmidhi:100,45,1,18014,headword,1
 tirmidhi:100,45,1,18015,headword,2
-tirmidhi:100,46,2,24057,participle_verb_form,1
+tirmidhi:100,46,2,23957,headword,1
 tirmidhi:100,47,2,2587,verb_form,1
 tirmidhi:100,53,2,9906,headword,1
 tirmidhi:100,55,1,44365,in_passage_text,1
@@ -6082,7 +6084,7 @@ tirmidhi:100,63,1,38590,verb_form,1
 tirmidhi:100,65,2,9906,headword,1
 tirmidhi:100,67,1,24061,headword,1
 tirmidhi:100,68,1,44187,headword,1
-tirmidhi:100,70,2,24057,participle_verb_form,1
+tirmidhi:100,70,2,23957,headword,1
 tirmidhi:100,71,1,18014,headword,1
 tirmidhi:100,71,1,18015,headword,2
 tirmidhi:100,72,1,1017,headword,1
@@ -6115,7 +6117,7 @@ tirmidhi:100,105,1,18014,headword,1
 tirmidhi:100,105,1,18015,headword,2
 tirmidhi:100,109,2,3051,headword,1
 tirmidhi:100,111,1,9906,headword,1
-tirmidhi:100,112,2,24057,participle_verb_form,1
+tirmidhi:100,112,2,23957,headword,1
 tirmidhi:100,113,1,18014,headword,1
 tirmidhi:100,113,1,18015,headword,2
 tirmidhi:100,114,1,1017,headword,1
@@ -7327,6 +7329,7 @@ tirmidhi:125,56,2,19683,headword,2
 tirmidhi:125,57,2,13842,verb_form,1
 tirmidhi:125,58,1,35427,verb_form,1
 tirmidhi:125,59,1,3051,headword,1
+tirmidhi:125,60,1,8959,headword,1
 tirmidhi:125,62,1,9906,headword,1
 tirmidhi:125,63,2,35427,verb_form,1
 tirmidhi:125,64,1,43653,verb_form,1
@@ -8101,7 +8104,7 @@ tirmidhi:135,55,2,9906,headword,1
 tirmidhi:135,58,1,9906,headword,1
 tirmidhi:135,62,1,3051,headword,1
 tirmidhi:135,63,1,42289,headword,1
-tirmidhi:135,69,1,8861,participle_verb_form,1
+tirmidhi:135,69,1,8888,headword,1
 tirmidhi:135,71,1,8760,headword,1
 tirmidhi:135,72,1,4442,headword,1
 tirmidhi:135,73,2,8365,headword,1
@@ -9375,7 +9378,7 @@ tirmidhi:151,155,1,18015,headword,2
 tirmidhi:151,159,1,33056,headword,1
 tirmidhi:151,160,2,30958,headword,1
 tirmidhi:152,1,1,9892,verb_form,1
-tirmidhi:152,14,2,8861,participle_verb_form,1
+tirmidhi:152,14,2,8888,headword,1
 tirmidhi:152,15,1,43357,headword,1
 tirmidhi:152,16,1,35427,verb_form,1
 tirmidhi:152,17,1,9892,verb_form,1
@@ -9579,13 +9582,13 @@ tirmidhi:154,92,1,35427,verb_form,1
 tirmidhi:154,95,2,35427,verb_form,1
 tirmidhi:154,96,2,1233,in_passage_text,1
 tirmidhi:154,98,2,39347,participle_verb_form,1
-tirmidhi:154,99,1,8861,participle_verb_form,1
+tirmidhi:154,99,1,8888,headword,1
 tirmidhi:154,100,2,40218,participle_verb_form,1
 tirmidhi:154,102,1,43664,verb_form,1
 tirmidhi:154,103,2,20415,headword,1
 tirmidhi:154,105,1,1383,verb_form,1
 tirmidhi:154,108,1,35583,verb_form,1
-tirmidhi:154,110,1,8861,participle_verb_form,1
+tirmidhi:154,110,1,8888,headword,1
 tirmidhi:154,111,2,40218,participle_verb_form,1
 tirmidhi:154,112,1,3317,participle_verb_form,1
 tirmidhi:154,113,2,13845,headword,1
@@ -9663,7 +9666,7 @@ tirmidhi:155,108,2,32909,headword,1
 tirmidhi:155,111,1,23865,verb_form,1
 tirmidhi:155,112,1,35427,verb_form,1
 tirmidhi:155,114,2,38590,verb_form,1
-tirmidhi:155,117,2,47903,participle_verb_form,1
+tirmidhi:155,117,2,48037,headword,1
 tirmidhi:155,119,1,35583,verb_form,1
 tirmidhi:155,121,2,9906,headword,1
 tirmidhi:155,122,1,16192,headword,1
@@ -9724,7 +9727,7 @@ tirmidhi:157,44,1,2388,headword,1
 tirmidhi:157,45,2,18014,headword,1
 tirmidhi:157,45,2,18015,headword,2
 tirmidhi:157,46,1,8549,listed_in_text,1
-tirmidhi:157,47,2,24057,participle_verb_form,1
+tirmidhi:157,47,2,23957,headword,1
 tirmidhi:157,48,2,35209,participle_verb_form,1
 tirmidhi:157,49,1,18014,headword,1
 tirmidhi:157,49,1,18015,headword,2
@@ -9783,7 +9786,7 @@ tirmidhi:157,122,2,13845,headword,1
 tirmidhi:157,124,1,467,headword,1
 tirmidhi:157,125,2,10103,headword,1
 tirmidhi:157,125,2,10096,headword,2
-tirmidhi:157,126,2,8861,participle_verb_form,1
+tirmidhi:157,126,2,8888,headword,1
 tirmidhi:157,128,1,2792,verb_form,1
 tirmidhi:157,130,1,3317,participle_verb_form,1
 tirmidhi:157,131,2,16134,headword,1
@@ -9836,7 +9839,7 @@ tirmidhi:157,199,2,1233,in_passage_text,1
 tirmidhi:157,201,1,28549,verb_form,1
 tirmidhi:157,202,2,16771,participle_verb_form,1
 tirmidhi:157,205,2,43884,headword,1
-tirmidhi:157,206,1,8861,participle_verb_form,1
+tirmidhi:157,206,1,8888,headword,1
 tirmidhi:157,207,2,26714,participle_verb_form,1
 tirmidhi:157,209,2,40225,headword,1
 tirmidhi:157,210,2,28549,verb_form,1
@@ -10392,7 +10395,7 @@ tirmidhi:169,116,2,7181,headword,1
 tirmidhi:169,117,2,36427,verb_form,1
 tirmidhi:169,118,1,17492,headword,1
 tirmidhi:169,120,1,28549,verb_form,1
-tirmidhi:169,122,1,8861,participle_verb_form,1
+tirmidhi:169,122,1,8888,headword,1
 tirmidhi:169,123,2,8365,headword,1
 tirmidhi:169,126,1,16474,headword,1
 tirmidhi:169,129,2,12152,headword,1
@@ -10604,6 +10607,7 @@ tirmidhi:175,25,2,31071,headword,1
 tirmidhi:175,27,2,18161,headword,1
 tirmidhi:175,31,1,18014,headword,1
 tirmidhi:175,31,1,18015,headword,2
+tirmidhi:175,32,1,8959,headword,1
 tirmidhi:175,33,1,9906,headword,1
 tirmidhi:175,36,1,9906,headword,1
 tirmidhi:175,37,1,10634,headword,1
@@ -11151,6 +11155,7 @@ tirmidhi:183,111,1,18015,headword,2
 tirmidhi:183,113,2,8411,verb_form,1
 tirmidhi:183,114,1,18014,headword,1
 tirmidhi:183,114,1,18015,headword,2
+tirmidhi:183,116,2,8959,headword,1
 tirmidhi:183,117,1,9906,headword,1
 tirmidhi:183,121,1,8549,listed_in_text,1
 tirmidhi:183,122,1,9906,headword,1
@@ -11484,7 +11489,7 @@ tirmidhi:186,71,1,35427,verb_form,1
 tirmidhi:186,72,1,12765,headword,1
 tirmidhi:186,73,2,1233,in_passage_text,1
 tirmidhi:186,75,2,39347,participle_verb_form,1
-tirmidhi:186,76,2,8861,participle_verb_form,1
+tirmidhi:186,76,2,8888,headword,1
 tirmidhi:186,78,2,9906,headword,1
 tirmidhi:186,79,1,8760,headword,1
 tirmidhi:186,80,2,12765,headword,1
@@ -12049,6 +12054,7 @@ tirmidhi:195,49,2,35459,headword,1
 tirmidhi:195,50,1,33712,headword,1
 tirmidhi:195,52,1,21044,verb_form,1
 tirmidhi:195,53,2,4000,headword,1
+tirmidhi:195,55,1,28492,verb_form,1
 tirmidhi:195,56,2,608,headword,1
 tirmidhi:195,58,1,590,headword,1
 tirmidhi:195,59,2,7273,headword,1
@@ -12666,7 +12672,7 @@ tirmidhi:203,213,1,11749,headword,1
 tirmidhi:203,214,1,12745,headword,1
 tirmidhi:203,216,1,28549,verb_form,1
 tirmidhi:203,218,2,9906,headword,1
-tirmidhi:203,219,1,8861,participle_verb_form,1
+tirmidhi:203,219,1,8888,headword,1
 tirmidhi:203,221,1,35427,verb_form,1
 tirmidhi:203,222,1,36816,headword,1
 tirmidhi:203,223,1,4112,headword,1
@@ -12850,6 +12856,7 @@ tirmidhi:206,37,2,32890,headword,1
 tirmidhi:206,39,2,18161,headword,1
 tirmidhi:206,41,1,17990,verb_form,1
 tirmidhi:206,42,1,40071,headword,1
+tirmidhi:206,44,2,8959,headword,1
 tirmidhi:206,45,2,4339,headword,1
 tirmidhi:206,46,2,3051,headword,1
 tirmidhi:206,47,1,24470,in_passage_text,1
@@ -13024,6 +13031,7 @@ tirmidhi:208,60,2,9290,headword,1
 tirmidhi:208,62,1,18014,headword,1
 tirmidhi:208,62,1,18015,headword,2
 tirmidhi:208,63,1,4339,headword,1
+tirmidhi:208,64,2,8959,headword,1
 tirmidhi:208,65,1,9906,headword,1
 tirmidhi:208,68,1,9906,headword,1
 tirmidhi:208,69,1,10634,headword,1
@@ -13465,7 +13473,7 @@ tirmidhi:218,20,2,32890,headword,1
 tirmidhi:218,21,1,9892,verb_form,1
 tirmidhi:218,24,1,35427,verb_form,1
 tirmidhi:218,25,1,9892,verb_form,1
-tirmidhi:218,31,2,8861,participle_verb_form,1
+tirmidhi:218,31,2,8888,headword,1
 tirmidhi:218,32,2,9906,headword,1
 tirmidhi:218,35,1,1815,verb_form,1
 tirmidhi:218,36,2,26726,headword,1
@@ -15226,7 +15234,7 @@ tirmidhi:246,54,1,35627,headword,1
 tirmidhi:246,55,2,8382,headword,1
 tirmidhi:246,56,1,35427,verb_form,1
 tirmidhi:246,57,2,1233,in_passage_text,1
-tirmidhi:246,59,1,8861,participle_verb_form,1
+tirmidhi:246,59,1,8888,headword,1
 tirmidhi:246,61,2,9906,headword,1
 tirmidhi:246,63,2,31141,in_passage_text,1
 tirmidhi:246,64,1,13842,verb_form,1
@@ -17180,6 +17188,7 @@ tirmidhi:281,53,2,40847,verb_form,1
 tirmidhi:281,54,2,39139,verb_form,1
 tirmidhi:281,56,2,18161,headword,1
 tirmidhi:281,58,1,4339,headword,1
+tirmidhi:281,59,2,8959,headword,1
 tirmidhi:281,60,2,18014,headword,1
 tirmidhi:281,60,2,18015,headword,2
 tirmidhi:281,62,1,12765,headword,1
@@ -17227,6 +17236,7 @@ tirmidhi:282,38,2,32363,headword,1
 tirmidhi:282,39,2,28391,verb_form,1
 tirmidhi:282,42,1,28391,verb_form,1
 tirmidhi:282,43,2,32363,headword,1
+tirmidhi:282,45,1,35308,verb_form,1
 tirmidhi:282,46,1,18338,headword,1
 tirmidhi:282,47,2,39141,headword,1
 tirmidhi:282,49,1,9906,headword,1
@@ -18029,6 +18039,7 @@ tirmidhi:298,4,1,31041,headword,1
 tirmidhi:298,5,1,35427,verb_form,1
 tirmidhi:298,6,1,9892,verb_form,1
 tirmidhi:298,7,1,3051,headword,1
+tirmidhi:298,8,1,8959,headword,1
 tirmidhi:298,10,1,7321,headword,1
 tirmidhi:298,11,2,12337,headword,1
 tirmidhi:298,13,1,5637,headword,1
@@ -18075,7 +18086,7 @@ tirmidhi:299,30,2,3051,headword,1
 tirmidhi:299,31,1,40061,headword,1
 tirmidhi:299,32,2,3051,headword,1
 tirmidhi:299,33,1,24470,in_passage_text,1
-tirmidhi:299,34,2,24057,participle_verb_form,1
+tirmidhi:299,34,2,23957,headword,1
 tirmidhi:299,35,1,18014,headword,1
 tirmidhi:299,35,1,18015,headword,2
 tirmidhi:299,36,1,1017,headword,1
@@ -18626,7 +18637,7 @@ tirmidhi:304,228,1,40847,verb_form,1
 tirmidhi:304,230,1,9906,headword,1
 tirmidhi:304,231,1,10634,headword,1
 tirmidhi:304,232,1,12745,headword,1
-tirmidhi:304,233,2,8861,participle_verb_form,1
+tirmidhi:304,233,2,8888,headword,1
 tirmidhi:304,234,1,35430,headword,1
 tirmidhi:304,236,1,35438,verb_form,1
 tirmidhi:304,238,2,39141,headword,1
@@ -19417,7 +19428,7 @@ tirmidhi:313,170,1,18014,headword,1
 tirmidhi:313,170,1,18015,headword,2
 tirmidhi:313,171,1,11979,headword,1
 tirmidhi:313,172,2,35427,verb_form,1
-tirmidhi:313,173,1,8861,participle_verb_form,1
+tirmidhi:313,173,1,8888,headword,1
 tirmidhi:313,174,1,35430,headword,1
 tirmidhi:313,175,2,31141,in_passage_text,1
 tirmidhi:313,176,1,13842,verb_form,1
@@ -20494,7 +20505,7 @@ tirmidhi:332,26,1,13842,verb_form,1
 tirmidhi:332,28,1,10868,headword,1
 tirmidhi:332,30,2,18161,headword,1
 tirmidhi:332,32,1,4339,headword,1
-tirmidhi:332,33,2,24057,participle_verb_form,1
+tirmidhi:332,33,2,23957,headword,1
 tirmidhi:332,34,1,18014,headword,1
 tirmidhi:332,34,1,18015,headword,2
 tirmidhi:332,35,1,1017,headword,1
@@ -22102,6 +22113,7 @@ tirmidhi:361,75,2,25259,headword,1
 tirmidhi:361,76,2,18014,headword,1
 tirmidhi:361,76,2,18015,headword,2
 tirmidhi:361,77,1,8549,listed_in_text,1
+tirmidhi:361,78,2,8959,headword,1
 tirmidhi:361,79,2,9906,headword,1
 tirmidhi:361,80,1,4339,headword,1
 tirmidhi:361,82,1,36816,headword,1
@@ -22431,7 +22443,7 @@ tirmidhi:365,61,1,38590,verb_form,1
 tirmidhi:365,63,2,9906,headword,1
 tirmidhi:365,65,1,24061,headword,1
 tirmidhi:365,66,1,44187,headword,1
-tirmidhi:365,68,2,24057,participle_verb_form,1
+tirmidhi:365,68,2,23957,headword,1
 tirmidhi:365,69,1,18014,headword,1
 tirmidhi:365,69,1,18015,headword,2
 tirmidhi:365,70,1,1017,headword,1
@@ -22777,7 +22789,7 @@ tirmidhi:372,77,1,33056,headword,1
 tirmidhi:372,78,1,38604,headword,1
 tirmidhi:372,80,1,18014,headword,1
 tirmidhi:372,80,1,18015,headword,2
-tirmidhi:372,82,2,8861,participle_verb_form,1
+tirmidhi:372,82,2,8888,headword,1
 tirmidhi:372,84,2,9906,headword,1
 tirmidhi:372,85,1,8760,headword,1
 tirmidhi:372,86,1,17492,headword,1
@@ -24121,6 +24133,7 @@ tirmidhi:393,27,2,41457,headword,1
 tirmidhi:393,28,1,17462,headword,1
 tirmidhi:393,29,2,28488,headword,1
 tirmidhi:393,31,2,18161,headword,1
+tirmidhi:393,33,1,8959,headword,1
 tirmidhi:393,34,2,5637,headword,1
 tirmidhi:393,36,1,18014,headword,1
 tirmidhi:393,36,1,18015,headword,2
@@ -24221,6 +24234,7 @@ tirmidhi:395,81,1,18014,headword,1
 tirmidhi:395,81,1,18015,headword,2
 tirmidhi:395,83,2,35427,verb_form,1
 tirmidhi:395,84,1,4626,headword,1
+tirmidhi:395,85,1,8959,headword,1
 tirmidhi:395,86,1,18014,headword,1
 tirmidhi:395,86,1,18015,headword,2
 tirmidhi:395,89,1,38590,verb_form,1
@@ -24523,6 +24537,7 @@ tirmidhi:399,168,2,1233,in_passage_text,1
 tirmidhi:399,169,2,21067,verb_form,1
 tirmidhi:399,171,1,18338,headword,1
 tirmidhi:399,172,2,8514,in_passage_text,1
+tirmidhi:399,175,1,28492,verb_form,1
 tirmidhi:399,176,2,14310,headword,1
 tirmidhi:399,177,2,9906,headword,1
 tirmidhi:399,180,2,35427,verb_form,1
@@ -24563,7 +24578,7 @@ tirmidhi:399,246,2,15886,headword,1
 tirmidhi:399,247,1,29412,verb_form,1
 tirmidhi:399,248,2,3278,headword,1
 tirmidhi:399,250,1,28485,verb_form,1
-tirmidhi:399,252,1,8861,participle_verb_form,1
+tirmidhi:399,252,1,8888,headword,1
 tirmidhi:399,254,1,28485,verb_form,1
 tirmidhi:399,256,2,15844,headword,1
 tirmidhi:399,258,2,20984,headword,1
@@ -24918,6 +24933,7 @@ tirmidhi:405,54,2,28488,headword,1
 tirmidhi:405,56,2,18161,headword,1
 tirmidhi:405,58,1,17990,verb_form,1
 tirmidhi:405,59,1,40071,headword,1
+tirmidhi:405,60,2,8959,headword,1
 tirmidhi:405,61,1,18014,headword,1
 tirmidhi:405,61,1,18015,headword,2
 tirmidhi:405,62,2,11398,headword,1
@@ -25897,7 +25913,7 @@ tirmidhi:419,81,1,15153,in_passage_text,1
 tirmidhi:419,82,2,20415,headword,1
 tirmidhi:419,84,1,37924,headword,1
 tirmidhi:419,85,2,20415,headword,1
-tirmidhi:419,86,2,8861,participle_verb_form,1
+tirmidhi:419,86,2,8888,headword,1
 tirmidhi:419,88,2,9906,headword,1
 tirmidhi:419,90,1,35427,verb_form,1
 tirmidhi:419,92,1,13845,headword,1
@@ -26453,6 +26469,7 @@ tirmidhi:428,92,1,18015,headword,2
 tirmidhi:428,93,1,48028,verb_form,1
 tirmidhi:428,94,1,18014,headword,1
 tirmidhi:428,94,1,18015,headword,2
+tirmidhi:428,95,1,8959,headword,1
 tirmidhi:428,97,1,44165,headword,1
 tirmidhi:428,98,1,21,headword,1
 tirmidhi:428,100,1,12765,headword,1
@@ -26503,7 +26520,7 @@ tirmidhi:429,65,2,7247,headword,1
 tirmidhi:429,66,2,9674,verb_form,1
 tirmidhi:429,68,2,9906,headword,1
 tirmidhi:429,69,2,35427,verb_form,1
-tirmidhi:429,70,2,8861,participle_verb_form,1
+tirmidhi:429,70,2,8888,headword,1
 tirmidhi:429,72,1,21446,verb_form,1
 tirmidhi:429,73,1,18338,headword,1
 tirmidhi:429,74,2,40847,participle_verb_form,1
@@ -27702,7 +27719,7 @@ tirmidhi:457,62,1,35427,verb_form,1
 tirmidhi:457,63,1,39347,participle_verb_form,1
 tirmidhi:457,64,1,18014,headword,1
 tirmidhi:457,64,1,18015,headword,2
-tirmidhi:457,66,1,8861,participle_verb_form,1
+tirmidhi:457,66,1,8888,headword,1
 tirmidhi:457,68,1,38590,verb_form,1
 tirmidhi:457,70,2,31141,in_passage_text,1
 tirmidhi:457,71,1,13842,verb_form,1
@@ -29437,7 +29454,7 @@ tirmidhi:483,71,1,35427,verb_form,1
 tirmidhi:483,72,1,11753,headword,1
 tirmidhi:483,73,1,35427,verb_form,1
 tirmidhi:483,76,2,48028,verb_form,1
-tirmidhi:483,77,1,47903,participle_verb_form,1
+tirmidhi:483,77,1,48037,headword,1
 tirmidhi:483,79,2,8575,headword,1
 tirmidhi:483,81,2,11398,headword,1
 tirmidhi:483,88,1,35427,verb_form,1
@@ -29908,7 +29925,7 @@ tirmidhi:491,154,1,34174,headword,1
 tirmidhi:491,155,1,15598,headword,1
 tirmidhi:491,157,1,9906,headword,1
 tirmidhi:491,158,1,12745,headword,1
-tirmidhi:491,159,2,8861,participle_verb_form,1
+tirmidhi:491,159,2,8888,headword,1
 tirmidhi:491,160,1,35430,headword,1
 tirmidhi:491,161,1,44596,verb_form,1
 tirmidhi:491,164,1,5369,verb_form,1
@@ -33193,7 +33210,7 @@ tirmidhi:550,132,2,8365,headword,1
 tirmidhi:550,134,1,13842,verb_form,1
 tirmidhi:550,135,1,35058,headword,1
 tirmidhi:550,137,1,17462,headword,1
-tirmidhi:550,138,2,8861,participle_verb_form,1
+tirmidhi:550,138,2,8888,headword,1
 tirmidhi:550,141,1,15524,verb_form,1
 tirmidhi:550,143,2,40225,headword,1
 tirmidhi:550,144,1,35065,headword,1
@@ -33517,7 +33534,7 @@ tirmidhi:556,47,1,5702,headword,1
 tirmidhi:556,48,2,3051,headword,1
 tirmidhi:556,49,1,24470,in_passage_text,1
 tirmidhi:556,50,2,4339,headword,1
-tirmidhi:556,51,2,3047,participle_verb_form,1
+tirmidhi:556,51,2,3067,headword,1
 tirmidhi:556,52,2,29493,in_passage_text,1
 tirmidhi:556,53,1,9906,headword,1
 tirmidhi:556,54,1,5637,headword,1
@@ -33709,7 +33726,7 @@ tirmidhi:560,57,1,18015,headword,2
 tirmidhi:560,60,1,18014,headword,1
 tirmidhi:560,60,1,18015,headword,2
 tirmidhi:560,61,1,17186,headword,1
-tirmidhi:560,62,2,24057,participle_verb_form,1
+tirmidhi:560,62,2,23957,headword,1
 tirmidhi:560,63,1,18014,headword,1
 tirmidhi:560,63,1,18015,headword,2
 tirmidhi:560,64,1,1017,headword,1
@@ -36919,7 +36936,7 @@ tirmidhi:620,108,1,28549,verb_form,1
 tirmidhi:620,109,1,38590,verb_form,1
 tirmidhi:620,111,1,26725,headword,1
 tirmidhi:621,1,1,9892,verb_form,1
-tirmidhi:621,15,2,8861,participle_verb_form,1
+tirmidhi:621,15,2,8888,headword,1
 tirmidhi:621,16,1,43357,headword,1
 tirmidhi:621,17,1,35427,verb_form,1
 tirmidhi:621,18,1,9892,verb_form,1
@@ -37741,6 +37758,7 @@ tirmidhi:635,1,1,9892,verb_form,1
 tirmidhi:635,3,1,35427,verb_form,1
 tirmidhi:635,4,1,9892,verb_form,1
 tirmidhi:635,5,1,3051,headword,1
+tirmidhi:635,6,1,8959,headword,1
 tirmidhi:635,8,2,8575,headword,1
 tirmidhi:635,10,1,3051,headword,1
 tirmidhi:635,11,1,44133,participle_verb_form,1
@@ -37797,6 +37815,7 @@ tirmidhi:636,39,1,33056,headword,1
 tirmidhi:636,41,1,12735,in_passage_text,1
 tirmidhi:636,43,1,9906,headword,1
 tirmidhi:636,44,1,3051,headword,1
+tirmidhi:636,45,1,8959,headword,1
 tirmidhi:636,46,2,3051,headword,1
 tirmidhi:636,48,1,44504,verb_form,1
 tirmidhi:636,50,1,9906,headword,1
@@ -38545,7 +38564,7 @@ tirmidhi:650,10,2,35427,verb_form,1
 tirmidhi:650,11,1,8444,headword,1
 tirmidhi:650,12,1,44596,verb_form,1
 tirmidhi:650,13,1,801,headword,1
-tirmidhi:650,14,2,8861,participle_verb_form,1
+tirmidhi:650,14,2,8888,headword,1
 tirmidhi:650,15,1,43357,headword,1
 tirmidhi:650,17,1,11401,headword,1
 tirmidhi:650,18,1,18014,headword,1
@@ -38938,6 +38957,7 @@ tirmidhi:656,107,1,18014,headword,1
 tirmidhi:656,107,1,18015,headword,2
 tirmidhi:656,108,1,11401,headword,1
 tirmidhi:656,109,1,41169,headword,1
+tirmidhi:656,110,1,8959,headword,1
 tirmidhi:656,111,1,18014,headword,1
 tirmidhi:656,111,1,18015,headword,2
 tirmidhi:656,112,1,12436,headword,1
@@ -39343,7 +39363,7 @@ tirmidhi:662,188,1,4112,headword,1
 tirmidhi:662,190,1,46208,verb_form,1
 tirmidhi:662,192,2,15844,headword,1
 tirmidhi:662,193,2,35427,verb_form,1
-tirmidhi:662,195,1,8861,participle_verb_form,1
+tirmidhi:662,195,1,8888,headword,1
 tirmidhi:662,196,2,15844,headword,1
 tirmidhi:662,198,2,35468,in_passage_text,1
 tirmidhi:662,199,2,35427,verb_form,1
@@ -39564,7 +39584,7 @@ tirmidhi:666,134,1,7600,verb_form,1
 tirmidhi:666,135,2,15886,headword,1
 tirmidhi:666,137,2,47443,headword,1
 tirmidhi:666,139,1,30804,headword,1
-tirmidhi:666,141,2,8861,participle_verb_form,1
+tirmidhi:666,141,2,8888,headword,1
 tirmidhi:666,143,1,35430,headword,1
 tirmidhi:666,146,2,4442,headword,1
 tirmidhi:666,148,2,24061,headword,1
@@ -39736,7 +39756,7 @@ tirmidhi:669,80,1,4112,headword,1
 tirmidhi:669,82,2,40847,verb_form,1
 tirmidhi:669,83,1,36823,headword,1
 tirmidhi:669,84,1,35427,verb_form,1
-tirmidhi:669,85,2,8861,participle_verb_form,1
+tirmidhi:669,85,2,8888,headword,1
 tirmidhi:669,86,1,35430,headword,1
 tirmidhi:669,89,1,45158,headword,1
 tirmidhi:669,90,1,8876,verb_form,1
@@ -39892,6 +39912,7 @@ tirmidhi:673,55,1,3955,headword,1
 tirmidhi:673,57,1,33113,verb_form,1
 tirmidhi:673,58,1,45012,verb_form,1
 tirmidhi:673,60,1,35109,verb_form,1
+tirmidhi:673,61,1,8959,headword,1
 tirmidhi:673,63,2,28485,verb_form,1
 tirmidhi:673,64,2,28549,verb_form,1
 tirmidhi:673,68,2,32909,headword,1
@@ -40558,7 +40579,7 @@ tirmidhi:684,95,2,14303,participle_verb_form,1
 tirmidhi:684,96,1,35058,headword,1
 tirmidhi:684,97,1,18706,participle_verb_form,1
 tirmidhi:684,98,1,1841,headword,1
-tirmidhi:684,100,2,8861,participle_verb_form,1
+tirmidhi:684,100,2,8888,headword,1
 tirmidhi:684,103,1,28549,verb_form,1
 tirmidhi:684,104,1,36217,headword,1
 tirmidhi:684,105,1,14303,verb_form,1
@@ -40690,6 +40711,7 @@ tirmidhi:687,41,1,6626,verb_form,1
 tirmidhi:687,42,1,30804,headword,1
 tirmidhi:687,46,1,9906,headword,1
 tirmidhi:687,47,1,3051,headword,1
+tirmidhi:687,48,1,8959,headword,1
 tirmidhi:687,49,2,12745,headword,1
 tirmidhi:687,51,1,38590,verb_form,1
 tirmidhi:687,63,2,31141,in_passage_text,1
@@ -40936,7 +40958,7 @@ tirmidhi:692,55,1,4112,headword,1
 tirmidhi:692,57,2,40847,verb_form,1
 tirmidhi:692,58,1,36823,headword,1
 tirmidhi:692,59,1,35427,verb_form,1
-tirmidhi:692,61,1,8861,participle_verb_form,1
+tirmidhi:692,61,1,8888,headword,1
 tirmidhi:692,63,2,9906,headword,1
 tirmidhi:692,64,1,1841,headword,1
 tirmidhi:692,65,1,8988,headword,1
@@ -40954,7 +40976,7 @@ tirmidhi:692,82,1,42271,verb_form,1
 tirmidhi:692,83,2,3332,headword,1
 tirmidhi:692,84,2,35427,verb_form,1
 tirmidhi:692,85,1,39347,participle_verb_form,1
-tirmidhi:692,86,1,8861,participle_verb_form,1
+tirmidhi:692,86,1,8888,headword,1
 tirmidhi:692,88,1,32543,verb_form,1
 tirmidhi:692,89,1,35427,verb_form,1
 tirmidhi:692,91,1,28549,verb_form,1
@@ -40984,6 +41006,7 @@ tirmidhi:693,22,1,18014,headword,1
 tirmidhi:693,22,1,18015,headword,2
 tirmidhi:693,23,2,10153,participle_verb_form,1
 tirmidhi:693,24,1,17429,verb_form,1
+tirmidhi:693,26,1,8959,headword,1
 tirmidhi:693,28,1,35427,verb_form,1
 tirmidhi:693,29,2,35109,verb_form,1
 tirmidhi:693,31,2,35252,verb_form,1
@@ -41018,6 +41041,7 @@ tirmidhi:693,69,1,35583,verb_form,1
 tirmidhi:693,70,2,32909,headword,1
 tirmidhi:693,71,2,14303,verb_form,1
 tirmidhi:693,72,2,14303,verb_form,1
+tirmidhi:693,73,1,8959,headword,1
 tirmidhi:693,74,1,35427,verb_form,1
 tirmidhi:693,76,1,35583,verb_headword,1
 tirmidhi:693,77,1,29702,headword,1
@@ -41029,6 +41053,7 @@ tirmidhi:693,87,1,35583,verb_headword,1
 tirmidhi:693,88,2,35427,verb_form,1
 tirmidhi:693,90,1,28464,verb_form,1
 tirmidhi:693,91,2,35598,headword,1
+tirmidhi:693,92,1,8959,headword,1
 tirmidhi:693,93,2,14303,participle_verb_form,1
 tirmidhi:693,94,1,35427,verb_form,1
 tirmidhi:693,97,1,4199,verb_form,1
@@ -41228,7 +41253,7 @@ tirmidhi:697,55,1,4442,headword,1
 tirmidhi:697,56,2,8365,headword,1
 tirmidhi:697,58,2,9906,headword,1
 tirmidhi:697,59,2,35427,verb_form,1
-tirmidhi:697,61,1,8861,participle_verb_form,1
+tirmidhi:697,61,1,8888,headword,1
 tirmidhi:697,64,2,14305,headword,1
 tirmidhi:697,65,2,21599,headword,1
 tirmidhi:697,67,2,26726,headword,1
@@ -41241,6 +41266,7 @@ tirmidhi:698,12,2,9891,verb_form,1
 tirmidhi:698,13,1,3051,headword,1
 tirmidhi:698,14,2,38650,headword,1
 tirmidhi:698,16,1,3051,headword,1
+tirmidhi:698,17,1,8959,headword,1
 tirmidhi:698,19,2,9891,verb_form,1
 tirmidhi:698,20,1,11752,headword,1
 tirmidhi:698,21,1,17957,headword,1
@@ -41352,7 +41378,7 @@ tirmidhi:701,8,1,44596,verb_form,1
 tirmidhi:701,9,1,3051,headword,1
 tirmidhi:701,10,1,7321,headword,1
 tirmidhi:701,11,2,3051,headword,1
-tirmidhi:701,12,2,24057,participle_verb_form,1
+tirmidhi:701,12,2,23957,headword,1
 tirmidhi:701,16,2,41275,headword,1
 tirmidhi:701,17,1,33056,headword,1
 tirmidhi:701,19,1,9906,headword,1
@@ -41776,7 +41802,7 @@ tirmidhi:710,175,1,18015,headword,2
 tirmidhi:710,176,2,16943,headword,1
 tirmidhi:710,177,2,35427,verb_form,1
 tirmidhi:710,178,2,1233,in_passage_text,1
-tirmidhi:710,180,1,8861,participle_verb_form,1
+tirmidhi:710,180,1,8888,headword,1
 tirmidhi:710,181,1,35430,headword,1
 tirmidhi:710,182,2,31141,in_passage_text,1
 tirmidhi:710,183,1,13842,verb_form,1
@@ -42387,7 +42413,7 @@ tirmidhi:720,112,1,4112,headword,1
 tirmidhi:720,114,2,40847,verb_form,1
 tirmidhi:720,115,1,34971,verb_form,1
 tirmidhi:720,116,2,21593,verb_form,1
-tirmidhi:720,118,1,8861,participle_verb_form,1
+tirmidhi:720,118,1,8888,headword,1
 tirmidhi:720,121,2,31141,in_passage_text,1
 tirmidhi:720,122,1,13842,verb_form,1
 tirmidhi:720,123,1,4112,headword,1
@@ -42530,7 +42556,7 @@ tirmidhi:723,76,1,6626,verb_form,1
 tirmidhi:723,78,1,24061,headword,1
 tirmidhi:723,80,2,9906,headword,1
 tirmidhi:724,1,1,9892,verb_form,1
-tirmidhi:724,8,2,8861,participle_verb_form,1
+tirmidhi:724,8,2,8888,headword,1
 tirmidhi:724,9,1,43357,headword,1
 tirmidhi:724,10,2,29093,headword,1
 tirmidhi:724,11,1,29093,headword,1
@@ -42944,7 +42970,7 @@ tirmidhi:729,35,2,3051,headword,1
 tirmidhi:729,37,1,41169,headword,1
 tirmidhi:729,39,1,18014,headword,1
 tirmidhi:729,39,1,18015,headword,2
-tirmidhi:729,41,2,8861,participle_verb_form,1
+tirmidhi:729,41,2,8888,headword,1
 tirmidhi:729,42,2,3478,headword,1
 tirmidhi:729,43,2,32363,headword,1
 tirmidhi:730,1,1,9892,verb_form,1
@@ -42982,7 +43008,7 @@ tirmidhi:730,76,1,44432,headword,1
 tirmidhi:730,78,1,8356,verb_form,1
 tirmidhi:730,79,1,3278,headword,1
 tirmidhi:730,80,1,37531,verb_form,1
-tirmidhi:730,86,1,8861,participle_verb_form,1
+tirmidhi:730,86,1,8888,headword,1
 tirmidhi:730,88,1,8760,headword,1
 tirmidhi:730,89,1,17492,headword,1
 tirmidhi:730,90,1,4442,headword,1
@@ -43438,7 +43464,7 @@ tirmidhi:737,95,1,28472,headword,1
 tirmidhi:737,96,2,9906,headword,1
 tirmidhi:737,97,1,44400,participle_verb_form,1
 tirmidhi:737,98,1,35427,verb_form,1
-tirmidhi:737,100,1,8861,participle_verb_form,1
+tirmidhi:737,100,1,8888,headword,1
 tirmidhi:737,102,2,9906,headword,1
 tirmidhi:737,104,1,28549,verb_form,1
 tirmidhi:737,105,1,14303,verb_form,1
@@ -43471,7 +43497,7 @@ tirmidhi:738,39,1,12745,headword,1
 tirmidhi:738,41,1,6626,verb_form,1
 tirmidhi:738,45,2,44187,headword,1
 tirmidhi:738,48,2,29093,headword,1
-tirmidhi:738,49,2,8861,participle_verb_form,1
+tirmidhi:738,49,2,8888,headword,1
 tirmidhi:738,51,2,9906,headword,1
 tirmidhi:738,52,1,8760,headword,1
 tirmidhi:738,53,1,17492,headword,1
@@ -43765,7 +43791,7 @@ tirmidhi:744,50,1,8987,headword,1
 tirmidhi:744,51,1,276,in_passage_text,1
 tirmidhi:744,54,1,9906,headword,1
 tirmidhi:744,55,1,10634,headword,1
-tirmidhi:744,56,2,8861,participle_verb_form,1
+tirmidhi:744,56,2,8888,headword,1
 tirmidhi:744,57,1,28391,participle_verb_form,1
 tirmidhi:744,61,1,45506,verb_form,1
 tirmidhi:744,62,2,36217,headword,1
@@ -44183,6 +44209,7 @@ tirmidhi:753,66,1,18015,headword,2
 tirmidhi:753,68,2,18014,headword,1
 tirmidhi:753,68,2,18015,headword,2
 tirmidhi:753,69,1,8549,listed_in_text,1
+tirmidhi:753,70,2,8959,headword,1
 tirmidhi:753,71,3,8602,headword,1
 tirmidhi:753,72,1,8760,headword,1
 tirmidhi:753,73,1,4442,headword,1
@@ -45446,7 +45473,7 @@ tirmidhi:774,247,1,28549,verb_form,1
 tirmidhi:774,248,1,35430,headword,1
 tirmidhi:774,249,2,1233,in_passage_text,1
 tirmidhi:774,252,2,30251,headword,1
-tirmidhi:774,253,2,31071,in_passage_text,1
+tirmidhi:774,253,2,31085,verb_form,1
 tirmidhi:774,255,2,36434,headword,1
 tirmidhi:774,257,1,35583,verb_form,1
 tirmidhi:774,258,2,9787,in_passage_text,1
@@ -47183,7 +47210,7 @@ tirmidhi:809,167,2,3051,headword,1
 tirmidhi:809,170,1,41169,headword,1
 tirmidhi:809,172,1,18014,headword,1
 tirmidhi:809,172,1,18015,headword,2
-tirmidhi:809,178,2,8861,participle_verb_form,1
+tirmidhi:809,178,2,8888,headword,1
 tirmidhi:809,179,1,35430,headword,1
 tirmidhi:809,181,1,20719,headword,1
 tirmidhi:809,182,2,44980,headword,1
@@ -47850,6 +47877,7 @@ tirmidhi:822,30,2,8549,listed_in_text,1
 tirmidhi:822,31,2,5922,headword,1
 tirmidhi:822,32,2,4521,headword,1
 tirmidhi:822,34,1,33373,verb_form,1
+tirmidhi:822,36,1,8959,headword,1
 tirmidhi:823,1,1,9892,verb_form,1
 tirmidhi:823,20,1,41042,verb_form,1
 tirmidhi:823,21,1,40053,headword,1
@@ -47923,7 +47951,7 @@ tirmidhi:824,44,2,9677,headword,1
 tirmidhi:824,45,2,35427,verb_form,1
 tirmidhi:824,51,1,11436,headword,1
 tirmidhi:824,52,2,35427,verb_form,1
-tirmidhi:824,55,1,3057,participle_verb_form,1
+tirmidhi:824,55,1,3055,headword,1
 tirmidhi:824,57,1,33373,verb_form,1
 tirmidhi:824,59,2,35427,verb_form,1
 tirmidhi:824,64,2,35583,verb_form,1
@@ -49409,6 +49437,7 @@ tirmidhi:851,35,1,3974,verb_form,1
 tirmidhi:851,36,1,35427,verb_form,1
 tirmidhi:851,38,1,35427,verb_form,1
 tirmidhi:851,39,1,35427,verb_form,1
+tirmidhi:851,40,1,35489,verb_form,1
 tirmidhi:851,41,1,36816,headword,1
 tirmidhi:851,42,1,4112,headword,1
 tirmidhi:851,43,1,13842,verb_form,1
@@ -49681,6 +49710,7 @@ tirmidhi:858,20,1,28549,verb_form,1
 tirmidhi:858,22,1,18014,headword,1
 tirmidhi:858,22,1,18015,headword,2
 tirmidhi:858,23,1,5702,headword,1
+tirmidhi:858,24,2,8959,headword,1
 tirmidhi:858,26,1,29935,verb_form,1
 tirmidhi:858,27,2,37952,headword,1
 tirmidhi:858,29,1,40852,verb_form,1
@@ -49697,6 +49727,7 @@ tirmidhi:858,45,2,41541,headword,1
 tirmidhi:858,46,2,37952,headword,1
 tirmidhi:858,47,2,15875,headword,1
 tirmidhi:858,48,2,35427,verb_form,1
+tirmidhi:858,49,1,8959,headword,1
 tirmidhi:858,50,1,29412,verb_form,1
 tirmidhi:858,51,1,2096,headword,1
 tirmidhi:858,53,2,18268,headword,1
@@ -49890,6 +49921,7 @@ tirmidhi:862,46,1,16494,verb_form,1
 tirmidhi:862,48,1,16494,verb_form,1
 tirmidhi:862,49,1,4112,headword,1
 tirmidhi:862,51,2,16494,verb_form,1
+tirmidhi:862,52,2,13552,headword,1
 tirmidhi:862,53,2,33810,verb_form,1
 tirmidhi:862,58,1,1074,listed_in_text,1
 tirmidhi:862,59,1,4112,headword,1
@@ -49902,11 +49934,13 @@ tirmidhi:862,68,1,8760,headword,1
 tirmidhi:862,69,1,4442,headword,1
 tirmidhi:862,70,2,8365,headword,1
 tirmidhi:862,72,1,16494,verb_form,1
+tirmidhi:862,73,2,13552,headword,1
 tirmidhi:862,74,1,35058,headword,1
 tirmidhi:862,77,1,16494,verb_form,1
 tirmidhi:862,79,1,35058,headword,1
 tirmidhi:862,82,1,26117,verb_form,1
 tirmidhi:862,83,2,16494,verb_form,1
+tirmidhi:862,84,2,13552,headword,1
 tirmidhi:862,85,2,46172,verb_form,1
 tirmidhi:862,86,1,4442,headword,1
 tirmidhi:862,87,2,8365,headword,1
@@ -50844,7 +50878,7 @@ tirmidhi:884,53,2,17606,headword,1
 tirmidhi:884,55,1,9906,headword,1
 tirmidhi:884,56,1,10634,headword,1
 tirmidhi:884,57,1,12745,headword,1
-tirmidhi:884,58,2,8861,participle_verb_form,1
+tirmidhi:884,58,2,8888,headword,1
 tirmidhi:884,60,2,9906,headword,1
 tirmidhi:884,62,1,4442,headword,1
 tirmidhi:884,64,1,28549,verb_form,1
@@ -51356,7 +51390,7 @@ tirmidhi:890,24,1,13842,verb_form,1
 tirmidhi:890,25,1,4112,headword,1
 tirmidhi:890,27,2,40847,verb_form,1
 tirmidhi:890,28,1,33056,headword,1
-tirmidhi:890,29,2,8861,participle_verb_form,1
+tirmidhi:890,29,2,8888,headword,1
 tirmidhi:890,30,2,35427,verb_form,1
 tirmidhi:890,34,1,35427,verb_form,1
 tirmidhi:890,36,1,18014,headword,1
@@ -51425,7 +51459,7 @@ tirmidhi:891,16,1,46066,headword,1
 tirmidhi:891,18,1,18014,headword,1
 tirmidhi:891,18,1,18015,headword,2
 tirmidhi:891,19,1,3051,headword,1
-tirmidhi:891,20,1,47903,participle_verb_form,1
+tirmidhi:891,20,1,48037,headword,1
 tirmidhi:891,24,1,6789,headword,1
 tirmidhi:891,25,1,18014,headword,1
 tirmidhi:891,25,1,18015,headword,2
@@ -53446,7 +53480,7 @@ tirmidhi:932,45,1,4112,headword,1
 tirmidhi:932,46,1,9906,headword,1
 tirmidhi:932,49,1,9906,headword,1
 tirmidhi:932,50,1,10634,headword,1
-tirmidhi:932,51,2,8861,participle_verb_form,1
+tirmidhi:932,51,2,8888,headword,1
 tirmidhi:932,53,2,9906,headword,1
 tirmidhi:932,56,1,16192,headword,1
 tirmidhi:932,57,3,8549,headword,1
@@ -53455,7 +53489,7 @@ tirmidhi:932,60,2,9677,headword,1
 tirmidhi:932,62,1,35427,verb_form,1
 tirmidhi:932,63,2,1233,in_passage_text,1
 tirmidhi:932,65,2,39347,participle_verb_form,1
-tirmidhi:932,66,2,8861,participle_verb_form,1
+tirmidhi:932,66,2,8888,headword,1
 tirmidhi:932,68,2,9906,headword,1
 tirmidhi:932,70,1,4442,headword,1
 tirmidhi:932,71,2,27016,headword,1
@@ -53734,7 +53768,7 @@ tirmidhi:939,99,1,6200,verb_form,1
 tirmidhi:939,100,1,9679,headword,1
 tirmidhi:939,101,1,35427,verb_form,1
 tirmidhi:939,102,1,39347,participle_verb_form,1
-tirmidhi:939,103,1,8861,participle_verb_form,1
+tirmidhi:939,103,1,8888,headword,1
 tirmidhi:939,105,2,9906,headword,1
 tirmidhi:939,106,1,30804,headword,1
 tirmidhi:939,108,1,38590,verb_form,1
@@ -53795,6 +53829,7 @@ tirmidhi:940,84,2,14278,headword,1
 tirmidhi:940,85,1,33056,headword,1
 tirmidhi:940,87,2,9906,headword,1
 tirmidhi:940,88,2,38590,verb_form,1
+tirmidhi:940,90,2,8959,headword,1
 tirmidhi:940,91,1,18014,headword,1
 tirmidhi:940,91,1,18015,headword,2
 tirmidhi:940,92,1,40846,participle_verb_form,1
@@ -53825,6 +53860,7 @@ tirmidhi:940,136,1,11752,headword,1
 tirmidhi:940,137,1,35427,verb_form,1
 tirmidhi:940,138,1,38604,headword,1
 tirmidhi:940,139,1,8563,headword,1
+tirmidhi:940,140,2,8959,headword,1
 tirmidhi:940,141,1,18014,headword,1
 tirmidhi:940,141,1,18015,headword,2
 tirmidhi:940,142,1,40846,participle_verb_form,1
@@ -54798,7 +54834,7 @@ tirmidhi:963,42,1,22871,headword,1
 tirmidhi:963,44,1,6626,verb_form,1
 tirmidhi:963,48,2,44187,headword,1
 tirmidhi:964,1,1,9892,verb_form,1
-tirmidhi:964,9,2,8861,participle_verb_form,1
+tirmidhi:964,9,2,8888,headword,1
 tirmidhi:964,10,1,43357,headword,1
 tirmidhi:964,11,1,35427,verb_form,1
 tirmidhi:964,12,1,9892,verb_form,1
@@ -55569,7 +55605,7 @@ tirmidhi:977,150,1,35427,verb_form,1
 tirmidhi:977,151,1,29946,headword,1
 tirmidhi:977,157,1,28485,verb_form,1
 tirmidhi:977,158,2,28488,headword,1
-tirmidhi:977,160,1,8861,participle_verb_form,1
+tirmidhi:977,160,1,8888,headword,1
 tirmidhi:977,161,1,35430,headword,1
 tirmidhi:977,162,1,5637,headword,1
 tirmidhi:977,163,1,4112,headword,1
@@ -55771,7 +55807,7 @@ tirmidhi:984,9,1,18015,headword,2
 tirmidhi:984,10,1,40855,headword,1
 tirmidhi:984,12,1,18014,headword,1
 tirmidhi:984,12,1,18015,headword,2
-tirmidhi:984,13,2,24057,participle_verb_form,1
+tirmidhi:984,13,2,23957,headword,1
 tirmidhi:984,15,1,8726,headword,1
 tirmidhi:984,17,1,3051,headword,1
 tirmidhi:984,18,1,11799,headword,1
@@ -56069,7 +56105,7 @@ tirmidhi:990,220,2,31141,in_passage_text,1
 tirmidhi:990,221,1,13842,verb_form,1
 tirmidhi:990,222,1,4112,headword,1
 tirmidhi:990,224,2,40847,verb_form,1
-tirmidhi:990,228,1,8861,participle_verb_form,1
+tirmidhi:990,228,1,8888,headword,1
 tirmidhi:990,230,1,42852,headword,1
 tirmidhi:990,232,1,46338,headword,1
 tirmidhi:990,236,1,35427,verb_form,1
@@ -56560,7 +56596,7 @@ tirmidhi:1000,88,1,7612,headword,1
 tirmidhi:1000,90,2,3051,headword,1
 tirmidhi:1000,91,1,31007,headword,1
 tirmidhi:1000,93,1,9906,headword,1
-tirmidhi:1000,94,2,24057,participle_verb_form,1
+tirmidhi:1000,94,2,23957,headword,1
 tirmidhi:1000,95,1,9906,headword,1
 tirmidhi:1000,96,1,10634,headword,1
 tirmidhi:1000,97,1,12745,headword,1
@@ -57171,7 +57207,7 @@ tirmidhi:1012,43,1,35116,headword,1
 tirmidhi:1012,46,1,16134,headword,1
 tirmidhi:1012,47,2,18412,headword,1
 tirmidhi:1012,49,2,18161,headword,1
-tirmidhi:1012,51,2,24057,participle_verb_form,1
+tirmidhi:1012,51,2,23957,headword,1
 tirmidhi:1012,52,1,18014,headword,1
 tirmidhi:1012,52,1,18015,headword,2
 tirmidhi:1012,53,1,1017,headword,1
@@ -58182,7 +58218,7 @@ tirmidhi:1030,81,2,35427,verb_form,1
 tirmidhi:1030,82,1,18014,headword,1
 tirmidhi:1030,82,1,18015,headword,2
 tirmidhi:1030,83,2,16943,headword,1
-tirmidhi:1030,84,1,8861,participle_verb_form,1
+tirmidhi:1030,84,1,8888,headword,1
 tirmidhi:1030,86,2,9906,headword,1
 tirmidhi:1030,88,1,33475,verb_form,1
 tirmidhi:1030,90,1,30646,headword,1
@@ -58718,6 +58754,7 @@ tirmidhi:1039,103,2,36392,headword,1
 tirmidhi:1039,104,1,18014,headword,1
 tirmidhi:1039,104,1,18015,headword,2
 tirmidhi:1039,106,2,35427,verb_form,1
+tirmidhi:1039,108,1,8959,headword,1
 tirmidhi:1039,109,1,18014,headword,1
 tirmidhi:1039,109,1,18015,headword,2
 tirmidhi:1040,1,1,9892,verb_form,1
@@ -58984,7 +59021,7 @@ tirmidhi:1044,118,1,35427,verb_form,1
 tirmidhi:1044,119,1,39347,participle_verb_form,1
 tirmidhi:1044,120,1,18014,headword,1
 tirmidhi:1044,120,1,18015,headword,2
-tirmidhi:1044,122,1,8861,participle_verb_form,1
+tirmidhi:1044,122,1,8888,headword,1
 tirmidhi:1044,123,1,35430,headword,1
 tirmidhi:1044,124,1,8444,headword,1
 tirmidhi:1044,125,1,35438,verb_form,1
@@ -60447,6 +60484,7 @@ tirmidhi:1073,55,2,41275,headword,1
 tirmidhi:1073,56,1,30804,headword,1
 tirmidhi:1073,57,1,44432,headword,1
 tirmidhi:1073,59,1,37531,verb_form,1
+tirmidhi:1073,60,2,35489,verb_form,1
 tirmidhi:1073,61,1,27514,headword,1
 tirmidhi:1073,63,1,17930,verb_form,1
 tirmidhi:1073,69,2,9906,headword,1
@@ -60677,7 +60715,7 @@ tirmidhi:1078,7,1,3051,headword,1
 tirmidhi:1078,11,1,18014,headword,1
 tirmidhi:1078,11,1,18015,headword,2
 tirmidhi:1078,12,1,3051,headword,1
-tirmidhi:1078,13,1,47903,participle_verb_form,1
+tirmidhi:1078,13,1,48037,headword,1
 tirmidhi:1078,15,1,40053,headword,1
 tirmidhi:1078,16,1,18014,headword,1
 tirmidhi:1078,16,1,18015,headword,2
@@ -61077,7 +61115,7 @@ tirmidhi:1087,74,1,35583,verb_form,1
 tirmidhi:1087,76,1,10397,headword,1
 tirmidhi:1087,78,1,35430,headword,1
 tirmidhi:1087,80,2,39347,participle_verb_form,1
-tirmidhi:1087,81,2,8861,participle_verb_form,1
+tirmidhi:1087,81,2,8888,headword,1
 tirmidhi:1087,82,1,35430,headword,1
 tirmidhi:1087,83,1,10412,verb_form,1
 tirmidhi:1087,85,1,3390,verb_form,1
@@ -61561,7 +61599,9 @@ tirmidhi:1100,29,1,25259,headword,1
 tirmidhi:1100,30,2,35427,verb_form,1
 tirmidhi:1100,32,2,35427,verb_form,1
 tirmidhi:1100,33,1,17694,headword,1
+tirmidhi:1100,35,1,43041,headword,1
 tirmidhi:1100,36,2,35427,verb_form,1
+tirmidhi:1100,39,1,43041,headword,1
 tirmidhi:1100,40,2,35427,verb_form,1
 tirmidhi:1100,41,1,25070,headword,1
 tirmidhi:1100,42,1,25992,headword,1
@@ -62243,6 +62283,7 @@ tirmidhi:1107,28,1,13842,verb_form,1
 tirmidhi:1107,29,1,4112,headword,1
 tirmidhi:1107,31,2,40847,verb_form,1
 tirmidhi:1107,33,1,32623,verb_form,1
+tirmidhi:1107,34,2,43041,headword,1
 tirmidhi:1107,36,1,4206,verb_form,1
 tirmidhi:1107,38,1,32625,verb_form,1
 tirmidhi:1107,39,2,17694,headword,1
@@ -62267,6 +62308,7 @@ tirmidhi:1107,60,3,8602,headword,1
 tirmidhi:1107,63,1,8760,headword,1
 tirmidhi:1107,64,1,4442,headword,1
 tirmidhi:1107,65,2,8365,headword,1
+tirmidhi:1107,67,2,43041,headword,1
 tirmidhi:1107,69,1,47889,verb_form,1
 tirmidhi:1107,71,1,4206,verb_form,1
 tirmidhi:1107,73,1,47889,verb_form,1
@@ -62378,7 +62420,7 @@ tirmidhi:1108,101,2,40847,verb_form,1
 tirmidhi:1108,102,2,35427,verb_form,1
 tirmidhi:1108,104,1,32623,participle_verb_form,1
 tirmidhi:1108,106,2,44485,headword,1
-tirmidhi:1108,108,1,8861,participle_verb_form,1
+tirmidhi:1108,108,1,8888,headword,1
 tirmidhi:1108,109,1,35430,headword,1
 tirmidhi:1108,110,2,31141,in_passage_text,1
 tirmidhi:1108,111,1,13842,verb_form,1
@@ -62406,6 +62448,7 @@ tirmidhi:1108,138,1,18015,headword,2
 tirmidhi:1108,140,1,12427,headword,1
 tirmidhi:1108,141,1,47889,verb_form,1
 tirmidhi:1108,142,1,3051,headword,1
+tirmidhi:1108,144,1,43041,headword,1
 tirmidhi:1108,145,2,28391,verb_form,1
 tirmidhi:1108,147,2,36490,headword,1
 tirmidhi:1108,148,2,31141,in_passage_text,1
@@ -63497,6 +63540,7 @@ tirmidhi:1123,56,2,18014,headword,1
 tirmidhi:1123,56,2,18015,headword,2
 tirmidhi:1123,57,1,8549,listed_in_text,1
 tirmidhi:1123,58,2,25259,headword,1
+tirmidhi:1123,59,2,8959,headword,1
 tirmidhi:1123,60,2,3051,headword,1
 tirmidhi:1123,61,1,24470,in_passage_text,1
 tirmidhi:1123,62,2,44133,participle_verb_form,1
@@ -64096,7 +64140,7 @@ tirmidhi:1134,62,1,31007,headword,1
 tirmidhi:1134,63,1,18014,headword,1
 tirmidhi:1134,63,1,18015,headword,2
 tirmidhi:1134,64,1,4339,headword,1
-tirmidhi:1134,66,1,8861,participle_verb_form,1
+tirmidhi:1134,66,1,8888,headword,1
 tirmidhi:1134,67,1,28391,participle_verb_form,1
 tirmidhi:1134,69,1,45772,verb_form,1
 tirmidhi:1134,70,2,36217,headword,1
@@ -64112,7 +64156,7 @@ tirmidhi:1134,83,1,45772,verb_form,1
 tirmidhi:1134,85,1,45782,headword,1
 tirmidhi:1134,86,2,35427,verb_form,1
 tirmidhi:1134,87,2,1233,in_passage_text,1
-tirmidhi:1134,88,1,8861,participle_verb_form,1
+tirmidhi:1134,88,1,8888,headword,1
 tirmidhi:1134,90,2,9906,headword,1
 tirmidhi:1134,92,1,45772,verb_form,1
 tirmidhi:1134,93,2,36217,headword,1
@@ -64150,6 +64194,7 @@ tirmidhi:1134,142,1,3047,verb_form,1
 tirmidhi:1134,143,1,27028,headword,1
 tirmidhi:1134,144,1,18014,headword,1
 tirmidhi:1134,144,1,18015,headword,2
+tirmidhi:1134,146,2,8959,headword,1
 tirmidhi:1134,147,1,18014,headword,1
 tirmidhi:1134,147,1,18015,headword,2
 tirmidhi:1134,148,1,3051,headword,1
@@ -64160,10 +64205,11 @@ tirmidhi:1134,154,1,27028,headword,1
 tirmidhi:1134,155,2,36217,headword,1
 tirmidhi:1134,157,1,37531,verb_form,1
 tirmidhi:1134,158,1,7333,headword,1
+tirmidhi:1134,162,1,8959,headword,1
 tirmidhi:1134,163,2,13374,headword,1
 tirmidhi:1134,165,1,31071,headword,1
 tirmidhi:1134,168,1,32623,verb_form,1
-tirmidhi:1134,170,2,8861,participle_verb_form,1
+tirmidhi:1134,170,2,8888,headword,1
 tirmidhi:1134,172,2,9906,headword,1
 tirmidhi:1134,173,1,8760,headword,1
 tirmidhi:1134,174,2,4112,headword,1
@@ -64259,6 +64305,7 @@ tirmidhi:1135,115,1,6169,headword,1
 tirmidhi:1135,116,1,45772,verb_form,1
 tirmidhi:1135,117,1,3051,headword,1
 tirmidhi:1135,118,1,27028,headword,1
+tirmidhi:1135,119,2,8959,headword,1
 tirmidhi:1135,120,1,35427,verb_form,1
 tirmidhi:1135,121,2,3098,verb_form,1
 tirmidhi:1135,122,1,36816,headword,1
@@ -64268,6 +64315,7 @@ tirmidhi:1135,125,1,4112,headword,1
 tirmidhi:1135,127,2,40847,verb_form,1
 tirmidhi:1135,128,2,2587,verb_form,1
 tirmidhi:1135,131,2,35427,verb_form,1
+tirmidhi:1135,133,1,8959,headword,1
 tirmidhi:1135,134,2,36217,headword,1
 tirmidhi:1135,136,1,31071,headword,1
 tirmidhi:1135,139,1,3051,headword,1
@@ -64430,6 +64478,7 @@ tirmidhi:1139,43,1,35441,verb_form,1
 tirmidhi:1139,44,1,8760,headword,1
 tirmidhi:1139,45,1,38965,headword,1
 tirmidhi:1139,47,1,47892,verb_form,1
+tirmidhi:1139,48,2,43041,headword,1
 tirmidhi:1139,50,1,29970,listed_in_text,1
 tirmidhi:1139,51,1,35441,verb_form,1
 tirmidhi:1139,52,1,8760,headword,1
@@ -64462,6 +64511,7 @@ tirmidhi:1139,99,1,18338,headword,1
 tirmidhi:1139,100,1,17462,headword,1
 tirmidhi:1139,101,3,6207,headword,1
 tirmidhi:1139,103,1,47892,verb_form,1
+tirmidhi:1139,104,2,43041,headword,1
 tirmidhi:1139,106,1,29970,listed_in_text,1
 tirmidhi:1139,107,1,35441,verb_form,1
 tirmidhi:1139,108,1,8760,headword,1
@@ -64482,6 +64532,7 @@ tirmidhi:1139,127,1,35441,verb_form,1
 tirmidhi:1139,128,1,8760,headword,1
 tirmidhi:1139,129,1,42852,headword,1
 tirmidhi:1139,131,1,47892,verb_form,1
+tirmidhi:1139,132,2,43041,headword,1
 tirmidhi:1139,133,1,35441,verb_form,1
 tirmidhi:1139,134,1,8760,headword,1
 tirmidhi:1139,135,1,29701,headword,1
@@ -65102,7 +65153,7 @@ tirmidhi:1150,196,1,37089,participle_verb_form,1
 tirmidhi:1150,197,1,8394,headword,1
 tirmidhi:1150,198,2,31783,verb_form,1
 tirmidhi:1150,201,1,46338,headword,1
-tirmidhi:1150,202,2,14211,verb_form,1
+tirmidhi:1150,202,2,14384,verb_form,1
 tirmidhi:1150,204,1,46338,headword,1
 tirmidhi:1150,205,1,37089,participle_verb_form,1
 tirmidhi:1150,206,1,8394,headword,1
@@ -65409,7 +65460,7 @@ tirmidhi:1153,41,1,4166,in_passage_text,1
 tirmidhi:1153,43,1,9906,headword,1
 tirmidhi:1153,44,1,10634,headword,1
 tirmidhi:1153,45,1,12745,headword,1
-tirmidhi:1153,46,2,8861,participle_verb_form,1
+tirmidhi:1153,46,2,8888,headword,1
 tirmidhi:1153,47,1,35430,headword,1
 tirmidhi:1153,49,1,2794,verb_form,1
 tirmidhi:1153,51,1,2710,headword,1
@@ -65614,7 +65665,7 @@ tirmidhi:1156,23,1,5637,headword,1
 tirmidhi:1156,24,1,41541,headword,1
 tirmidhi:1156,25,2,18014,headword,1
 tirmidhi:1156,25,2,18015,headword,2
-tirmidhi:1156,26,2,24057,participle_verb_form,1
+tirmidhi:1156,26,2,23957,headword,1
 tirmidhi:1156,27,1,15886,headword,1
 tirmidhi:1156,28,1,5816,verb_form,1
 tirmidhi:1156,29,1,16701,headword,1
@@ -65935,7 +65986,7 @@ tirmidhi:1163,115,2,14943,headword,1
 tirmidhi:1163,117,1,9906,headword,1
 tirmidhi:1163,118,1,10634,headword,1
 tirmidhi:1163,119,1,12745,headword,1
-tirmidhi:1163,120,2,8861,participle_verb_form,1
+tirmidhi:1163,120,2,8888,headword,1
 tirmidhi:1163,121,1,35430,headword,1
 tirmidhi:1163,122,1,9176,headword,1
 tirmidhi:1163,123,1,8760,headword,1
@@ -66327,7 +66378,7 @@ tirmidhi:1171,50,1,9906,headword,1
 tirmidhi:1171,54,1,9906,headword,1
 tirmidhi:1171,55,1,10634,headword,1
 tirmidhi:1171,56,1,12745,headword,1
-tirmidhi:1171,58,1,8861,participle_verb_form,1
+tirmidhi:1171,58,1,8888,headword,1
 tirmidhi:1171,59,1,28391,participle_verb_form,1
 tirmidhi:1171,60,2,18706,participle_verb_form,1
 tirmidhi:1171,64,1,33056,headword,1
@@ -66343,7 +66394,7 @@ tirmidhi:1171,77,2,29970,listed_in_text,1
 tirmidhi:1171,79,1,28549,verb_form,1
 tirmidhi:1171,80,1,42866,headword,1
 tirmidhi:1171,81,2,956,headword,1
-tirmidhi:1171,82,2,8861,participle_verb_form,1
+tirmidhi:1171,82,2,8888,headword,1
 tirmidhi:1171,83,1,35430,headword,1
 tirmidhi:1171,84,2,11917,headword,1
 tirmidhi:1171,85,1,35427,verb_form,1
@@ -68870,7 +68921,7 @@ tirmidhi:1205,83,1,9891,verb_form,1
 tirmidhi:1205,85,1,44387,verb_form,1
 tirmidhi:1205,87,1,17957,headword,1
 tirmidhi:1205,88,1,3051,headword,1
-tirmidhi:1205,89,1,47903,participle_verb_form,1
+tirmidhi:1205,89,1,48037,headword,1
 tirmidhi:1205,90,1,44387,verb_form,1
 tirmidhi:1205,92,1,44387,verb_form,1
 tirmidhi:1205,93,2,33248,headword,1
@@ -68882,7 +68933,7 @@ tirmidhi:1205,98,1,13842,verb_form,1
 tirmidhi:1205,99,1,4112,headword,1
 tirmidhi:1205,101,2,40847,verb_form,1
 tirmidhi:1205,102,1,33056,headword,1
-tirmidhi:1205,103,2,8861,participle_verb_form,1
+tirmidhi:1205,103,2,8888,headword,1
 tirmidhi:1205,105,1,9906,headword,1
 tirmidhi:1205,106,1,10634,headword,1
 tirmidhi:1205,107,1,12745,headword,1
@@ -70053,7 +70104,7 @@ tirmidhi:1230,73,2,15700,headword,1
 tirmidhi:1230,75,2,41159,headword,1
 tirmidhi:1230,76,2,33056,headword,1
 tirmidhi:1230,79,2,18316,headword,1
-tirmidhi:1230,80,2,8861,participle_verb_form,1
+tirmidhi:1230,80,2,8888,headword,1
 tirmidhi:1230,81,1,18316,headword,1
 tirmidhi:1230,82,2,10934,headword,1
 tirmidhi:1230,84,1,35427,verb_form,1
@@ -70127,7 +70178,7 @@ tirmidhi:1231,84,2,7865,headword,1
 tirmidhi:1231,86,1,3278,headword,1
 tirmidhi:1231,88,1,35427,verb_form,1
 tirmidhi:1231,89,2,1233,in_passage_text,1
-tirmidhi:1231,91,1,8861,participle_verb_form,1
+tirmidhi:1231,91,1,8888,headword,1
 tirmidhi:1231,92,1,33376,in_passage_text,1
 tirmidhi:1231,93,2,31141,in_passage_text,1
 tirmidhi:1231,94,1,13842,verb_form,1
@@ -70299,7 +70350,7 @@ tirmidhi:1234,124,1,18015,headword,2
 tirmidhi:1234,125,1,31999,headword,1
 tirmidhi:1234,126,1,35427,verb_form,1
 tirmidhi:1234,127,2,11735,verb_form,1
-tirmidhi:1234,129,1,8861,participle_verb_form,1
+tirmidhi:1234,129,1,8888,headword,1
 tirmidhi:1234,130,1,33373,verb_form,1
 tirmidhi:1234,132,1,40790,headword,1
 tirmidhi:1234,132,1,40792,headword,2
@@ -71041,7 +71092,7 @@ tirmidhi:1243,87,3,8602,headword,1
 tirmidhi:1243,90,1,8760,headword,1
 tirmidhi:1243,91,1,4442,headword,1
 tirmidhi:1243,92,2,8365,headword,1
-tirmidhi:1243,93,2,8861,participle_verb_form,1
+tirmidhi:1243,93,2,8888,headword,1
 tirmidhi:1243,94,1,35430,headword,1
 tirmidhi:1243,96,1,24869,verb_form,1
 tirmidhi:1243,97,2,24869,verb_form,1
@@ -71239,7 +71290,7 @@ tirmidhi:1245,100,1,35427,verb_form,1
 tirmidhi:1245,101,1,17492,headword,1
 tirmidhi:1245,102,1,4442,headword,1
 tirmidhi:1245,103,2,8365,headword,1
-tirmidhi:1245,104,1,8861,participle_verb_form,1
+tirmidhi:1245,104,1,8888,headword,1
 tirmidhi:1245,105,1,35430,headword,1
 tirmidhi:1245,106,2,31141,in_passage_text,1
 tirmidhi:1245,107,1,13842,verb_form,1
@@ -71261,7 +71312,7 @@ tirmidhi:1245,127,1,13842,verb_form,1
 tirmidhi:1245,128,1,4112,headword,1
 tirmidhi:1245,130,2,40847,verb_form,1
 tirmidhi:1245,132,1,8356,verb_form,1
-tirmidhi:1245,133,2,8861,participle_verb_form,1
+tirmidhi:1245,133,2,8888,headword,1
 tirmidhi:1245,135,1,38590,verb_form,1
 tirmidhi:1245,136,2,38590,verb_form,1
 tirmidhi:1245,139,1,28549,verb_form,1
@@ -71346,7 +71397,7 @@ tirmidhi:1246,129,2,40847,verb_form,1
 tirmidhi:1246,130,1,12745,headword,1
 tirmidhi:1246,131,2,35469,verb_form,1
 tirmidhi:1246,133,2,2805,headword,1
-tirmidhi:1246,134,2,8861,participle_verb_form,1
+tirmidhi:1246,134,2,8888,headword,1
 tirmidhi:1246,135,1,35430,headword,1
 tirmidhi:1246,136,2,31141,in_passage_text,1
 tirmidhi:1246,137,1,13842,verb_form,1
@@ -71411,7 +71462,7 @@ tirmidhi:1247,46,1,45495,in_passage_text,1
 tirmidhi:1247,48,1,35491,verb_form,1
 tirmidhi:1247,50,1,9906,headword,1
 tirmidhi:1247,51,1,10634,headword,1
-tirmidhi:1247,52,2,8861,participle_verb_form,1
+tirmidhi:1247,52,2,8888,headword,1
 tirmidhi:1247,55,1,21068,verb_form,1
 tirmidhi:1247,56,1,17462,headword,1
 tirmidhi:1247,57,2,18316,headword,1
@@ -71426,7 +71477,7 @@ tirmidhi:1247,69,1,17462,headword,1
 tirmidhi:1247,70,2,18316,headword,1
 tirmidhi:1247,72,1,28549,verb_form,1
 tirmidhi:1247,74,2,9906,headword,1
-tirmidhi:1247,75,1,8861,participle_verb_form,1
+tirmidhi:1247,75,1,8888,headword,1
 tirmidhi:1247,76,1,12427,headword,1
 tirmidhi:1247,77,1,35427,verb_form,1
 tirmidhi:1247,78,1,13842,verb_form,1
@@ -71591,7 +71642,7 @@ tirmidhi:1252,52,1,8760,headword,1
 tirmidhi:1252,53,1,12765,headword,1
 tirmidhi:1252,55,2,1233,in_passage_text,1
 tirmidhi:1252,57,2,39347,participle_verb_form,1
-tirmidhi:1252,58,2,8861,participle_verb_form,1
+tirmidhi:1252,58,2,8888,headword,1
 tirmidhi:1252,59,1,35430,headword,1
 tirmidhi:1252,61,1,41021,headword,1
 tirmidhi:1252,62,1,8876,verb_form,1
@@ -72134,7 +72185,7 @@ tirmidhi:1261,36,2,9705,verb_form,1
 tirmidhi:1261,39,1,9906,headword,1
 tirmidhi:1261,40,1,10634,headword,1
 tirmidhi:1261,41,1,12745,headword,1
-tirmidhi:1261,42,2,8861,participle_verb_form,1
+tirmidhi:1261,42,2,8888,headword,1
 tirmidhi:1261,44,2,9906,headword,1
 tirmidhi:1261,45,1,8760,headword,1
 tirmidhi:1261,46,1,4442,headword,1
@@ -72241,7 +72292,7 @@ tirmidhi:1263,89,1,17492,headword,1
 tirmidhi:1263,91,1,46248,verb_form,1
 tirmidhi:1263,92,2,46314,headword,1
 tirmidhi:1263,94,1,43300,verb_form,1
-tirmidhi:1263,96,1,14211,verb_form,1
+tirmidhi:1263,96,1,14384,verb_form,1
 tirmidhi:1263,97,1,45985,headword,1
 tirmidhi:1263,98,1,3051,headword,1
 tirmidhi:1263,100,1,41169,headword,1
@@ -73043,6 +73094,7 @@ tirmidhi:1280,22,2,31141,in_passage_text,1
 tirmidhi:1280,23,1,13842,verb_form,1
 tirmidhi:1280,24,1,4112,headword,1
 tirmidhi:1280,26,2,40847,verb_form,1
+tirmidhi:1280,28,1,28492,verb_form,1
 tirmidhi:1280,29,2,24470,headword,1
 tirmidhi:1280,30,2,42962,headword,1
 tirmidhi:1280,32,1,9906,headword,1
@@ -73337,7 +73389,7 @@ tirmidhi:1287,48,2,37548,headword,1
 tirmidhi:1287,49,1,18014,headword,1
 tirmidhi:1287,49,1,18015,headword,2
 tirmidhi:1287,52,1,44490,headword,1
-tirmidhi:1287,53,1,3047,participle_verb_form,1
+tirmidhi:1287,53,1,3067,headword,1
 tirmidhi:1287,54,2,29493,in_passage_text,1
 tirmidhi:1287,55,2,3051,headword,1
 tirmidhi:1287,56,1,24470,in_passage_text,1
@@ -73357,6 +73409,7 @@ tirmidhi:1287,78,2,8365,headword,1
 tirmidhi:1287,79,2,18014,headword,1
 tirmidhi:1287,79,2,18015,headword,2
 tirmidhi:1287,80,2,39041,headword,1
+tirmidhi:1287,82,1,28492,verb_form,1
 tirmidhi:1287,83,2,42924,listed_in_text,1
 tirmidhi:1287,84,2,28391,verb_form,1
 tirmidhi:1287,85,1,17492,headword,1
@@ -73549,7 +73602,7 @@ tirmidhi:1292,53,1,41690,verb_form,1
 tirmidhi:1292,54,2,36217,headword,1
 tirmidhi:1292,56,1,41698,headword,1
 tirmidhi:1292,57,1,3349,headword,1
-tirmidhi:1292,58,2,8861,participle_verb_form,1
+tirmidhi:1292,58,2,8888,headword,1
 tirmidhi:1292,59,2,18316,headword,1
 tirmidhi:1292,62,2,9906,headword,1
 tirmidhi:1292,64,2,31141,in_passage_text,1
@@ -74016,7 +74069,7 @@ tirmidhi:1302,79,1,836,verb_form,1
 tirmidhi:1302,81,1,20036,headword,1
 tirmidhi:1302,82,1,46338,headword,1
 tirmidhi:1302,83,1,44296,headword,1
-tirmidhi:1302,84,2,8861,participle_verb_form,1
+tirmidhi:1302,84,2,8888,headword,1
 tirmidhi:1302,86,1,8760,headword,1
 tirmidhi:1302,87,1,17492,headword,1
 tirmidhi:1302,88,1,4442,headword,1
@@ -74354,7 +74407,7 @@ tirmidhi:1309,102,1,40878,headword,1
 tirmidhi:1309,103,1,42416,participle_verb_form,1
 tirmidhi:1309,104,1,35427,verb_form,1
 tirmidhi:1309,105,1,39347,participle_verb_form,1
-tirmidhi:1309,106,1,8861,participle_verb_form,1
+tirmidhi:1309,106,1,8888,headword,1
 tirmidhi:1309,108,2,9906,headword,1
 tirmidhi:1309,109,1,29412,verb_form,1
 tirmidhi:1309,111,1,31071,headword,1
@@ -74392,7 +74445,7 @@ tirmidhi:1310,39,1,9906,headword,1
 tirmidhi:1310,42,1,9906,headword,1
 tirmidhi:1310,43,1,10634,headword,1
 tirmidhi:1310,44,1,12745,headword,1
-tirmidhi:1310,45,2,8861,participle_verb_form,1
+tirmidhi:1310,45,2,8888,headword,1
 tirmidhi:1310,47,2,9906,headword,1
 tirmidhi:1310,49,1,35427,verb_form,1
 tirmidhi:1310,51,1,31204,verb_form,1
@@ -75247,7 +75300,7 @@ tirmidhi:1328,22,1,18015,headword,2
 tirmidhi:1328,24,1,18014,headword,1
 tirmidhi:1328,24,1,18015,headword,2
 tirmidhi:1328,25,1,3349,headword,1
-tirmidhi:1328,26,2,24057,participle_verb_form,1
+tirmidhi:1328,26,2,23957,headword,1
 tirmidhi:1328,27,1,18014,headword,1
 tirmidhi:1328,27,1,18015,headword,2
 tirmidhi:1328,28,1,1017,headword,1
@@ -75369,6 +75422,7 @@ tirmidhi:1332,15,1,35427,verb_form,1
 tirmidhi:1332,16,1,9892,verb_form,1
 tirmidhi:1332,19,1,35427,verb_form,1
 tirmidhi:1332,20,1,35427,verb_form,1
+tirmidhi:1332,24,2,8959,headword,1
 tirmidhi:1332,26,1,41042,verb_form,1
 tirmidhi:1332,27,1,36816,headword,1
 tirmidhi:1332,28,1,4112,headword,1
@@ -75390,6 +75444,7 @@ tirmidhi:1332,49,1,20036,headword,1
 tirmidhi:1332,50,1,45988,headword,1
 tirmidhi:1332,52,2,40581,headword,1
 tirmidhi:1332,53,2,26302,verb_form,1
+tirmidhi:1332,54,1,8959,headword,1
 tirmidhi:1332,55,1,36217,headword,1
 tirmidhi:1332,57,1,12152,headword,1
 tirmidhi:1332,58,2,32909,headword,1
@@ -75629,10 +75684,11 @@ tirmidhi:1338,40,2,27046,verb_form,1
 tirmidhi:1338,42,2,18161,headword,1
 tirmidhi:1338,44,1,8444,headword,1
 tirmidhi:1338,45,2,9290,headword,1
-tirmidhi:1338,46,2,24057,participle_verb_form,1
+tirmidhi:1338,46,2,23957,headword,1
 tirmidhi:1338,47,1,18014,headword,1
 tirmidhi:1338,47,1,18015,headword,2
 tirmidhi:1338,48,1,1017,headword,1
+tirmidhi:1338,50,2,8959,headword,1
 tirmidhi:1338,51,1,18014,headword,1
 tirmidhi:1338,51,1,18015,headword,2
 tirmidhi:1338,52,1,12436,headword,1
@@ -76158,6 +76214,7 @@ tirmidhi:1349,40,1,24470,in_passage_text,1
 tirmidhi:1349,41,2,9290,headword,1
 tirmidhi:1349,42,2,18014,headword,1
 tirmidhi:1349,42,2,18015,headword,2
+tirmidhi:1349,44,2,8959,headword,1
 tirmidhi:1350,1,1,9892,verb_form,1
 tirmidhi:1350,3,1,35427,verb_form,1
 tirmidhi:1350,4,1,9892,verb_form,1
@@ -76421,7 +76478,7 @@ tirmidhi:1353,100,2,35430,headword,1
 tirmidhi:1353,101,2,4521,headword,1
 tirmidhi:1353,102,1,12735,in_passage_text,1
 tirmidhi:1354,1,1,9892,verb_form,1
-tirmidhi:1354,6,2,8861,participle_verb_form,1
+tirmidhi:1354,6,2,8888,headword,1
 tirmidhi:1354,7,1,43357,headword,1
 tirmidhi:1354,8,1,35427,verb_form,1
 tirmidhi:1354,9,1,9892,verb_form,1
@@ -77067,6 +77124,7 @@ tirmidhi:1364,131,1,18014,headword,1
 tirmidhi:1364,131,1,18015,headword,2
 tirmidhi:1364,135,1,24061,headword,1
 tirmidhi:1364,138,2,35427,verb_form,1
+tirmidhi:1364,139,1,8959,headword,1
 tirmidhi:1364,140,1,18014,headword,1
 tirmidhi:1364,140,1,18015,headword,2
 tirmidhi:1364,142,2,3051,headword,1
@@ -77080,6 +77138,7 @@ tirmidhi:1365,1,1,9891,verb_form,1
 tirmidhi:1365,2,1,5637,headword,1
 tirmidhi:1365,3,1,4112,headword,1
 tirmidhi:1365,4,1,17957,headword,1
+tirmidhi:1365,5,1,8959,headword,1
 tirmidhi:1365,8,1,35427,verb_form,1
 tirmidhi:1365,9,1,9891,verb_form,1
 tirmidhi:1365,10,1,11749,headword,1
@@ -77232,7 +77291,7 @@ tirmidhi:1366,115,1,4112,headword,1
 tirmidhi:1366,117,2,40847,verb_form,1
 tirmidhi:1366,118,1,33056,headword,1
 tirmidhi:1367,1,1,9892,verb_form,1
-tirmidhi:1367,9,2,8861,participle_verb_form,1
+tirmidhi:1367,9,2,8888,headword,1
 tirmidhi:1367,10,1,43357,headword,1
 tirmidhi:1367,11,1,35427,verb_form,1
 tirmidhi:1367,12,1,9892,verb_form,1
@@ -78231,7 +78290,7 @@ tirmidhi:1377,94,1,25249,headword,1
 tirmidhi:1377,95,1,35427,verb_form,1
 tirmidhi:1377,96,1,24409,participle_verb_form,1
 tirmidhi:1377,98,1,44240,headword,1
-tirmidhi:1377,100,2,8861,participle_verb_form,1
+tirmidhi:1377,100,2,8888,headword,1
 tirmidhi:1377,101,1,35430,headword,1
 tirmidhi:1377,102,2,6127,headword,1
 tirmidhi:1377,103,1,25797,headword,1
@@ -78461,6 +78520,7 @@ tirmidhi:1381,31,1,35427,verb_form,1
 tirmidhi:1381,33,1,44596,verb_form,1
 tirmidhi:1381,37,2,47907,headword,1
 tirmidhi:1381,39,2,17429,verb_form,1
+tirmidhi:1381,41,1,8959,headword,1
 tirmidhi:1381,42,2,35274,in_passage_text,1
 tirmidhi:1381,45,1,9906,headword,1
 tirmidhi:1381,46,1,12745,headword,1
@@ -78970,18 +79030,23 @@ tirmidhi:1393,23,1,36217,headword,1
 tirmidhi:1393,26,1,41184,headword,1
 tirmidhi:1393,27,1,36217,headword,1
 tirmidhi:1393,30,2,6261,verb_form,1
+tirmidhi:1393,32,1,8959,headword,1
 tirmidhi:1393,33,2,35427,verb_form,1
+tirmidhi:1393,34,2,8959,headword,1
 tirmidhi:1393,36,1,4216,headword,1
 tirmidhi:1393,37,2,4274,headword,1
 tirmidhi:1393,40,1,19280,verb_form,1
 tirmidhi:1393,41,1,41184,headword,1
 tirmidhi:1393,42,1,35427,verb_form,1
+tirmidhi:1393,43,1,8959,headword,1
 tirmidhi:1393,45,2,37121,verb_form,1
 tirmidhi:1393,46,2,28765,verb_form,1
 tirmidhi:1393,47,2,3332,headword,1
+tirmidhi:1393,49,1,8959,headword,1
 tirmidhi:1393,50,2,16947,verb_form,1
 tirmidhi:1393,52,1,37121,verb_form,1
 tirmidhi:1393,53,2,35427,verb_form,1
+tirmidhi:1393,55,1,8959,headword,1
 tirmidhi:1393,56,1,31,headword,1
 tirmidhi:1393,57,2,12765,headword,1
 tirmidhi:1393,58,2,3051,headword,1
@@ -79021,6 +79086,7 @@ tirmidhi:1393,106,1,34571,headword,1
 tirmidhi:1393,107,1,35427,verb_form,1
 tirmidhi:1393,109,1,43436,verb_form,1
 tirmidhi:1393,111,1,35427,verb_form,1
+tirmidhi:1393,112,1,8959,headword,1
 tirmidhi:1393,114,1,25942,in_passage_text,1
 tirmidhi:1393,116,1,46656,verb_form,1
 tirmidhi:1393,117,2,4199,verb_form,1
@@ -79390,6 +79456,7 @@ tirmidhi:1402,41,1,36816,headword,1
 tirmidhi:1402,42,1,4112,headword,1
 tirmidhi:1402,44,2,3278,headword,1
 tirmidhi:1402,45,1,42852,headword,1
+tirmidhi:1402,46,2,43041,headword,1
 tirmidhi:1402,47,2,47813,headword,1
 tirmidhi:1402,48,2,32363,headword,1
 tirmidhi:1402,49,3,32363,headword,1
@@ -79708,7 +79775,7 @@ tirmidhi:1408,83,1,18014,headword,1
 tirmidhi:1408,83,1,18015,headword,2
 tirmidhi:1408,84,1,10925,headword,1
 tirmidhi:1408,85,2,4339,headword,1
-tirmidhi:1408,87,2,24057,participle_verb_form,1
+tirmidhi:1408,87,2,23957,headword,1
 tirmidhi:1408,88,2,8411,verb_form,1
 tirmidhi:1408,89,1,18014,headword,1
 tirmidhi:1408,89,1,18015,headword,2
@@ -79797,7 +79864,7 @@ tirmidhi:1410,73,1,18015,headword,2
 tirmidhi:1410,74,1,31007,headword,1
 tirmidhi:1410,75,1,18014,headword,1
 tirmidhi:1410,75,1,18015,headword,2
-tirmidhi:1410,77,2,24057,participle_verb_form,1
+tirmidhi:1410,77,2,23957,headword,1
 tirmidhi:1410,78,1,18014,headword,1
 tirmidhi:1410,78,1,18015,headword,2
 tirmidhi:1410,79,1,1017,headword,1
@@ -81547,6 +81614,8 @@ tirmidhi:1434,29,1,3291,verb_form,1
 tirmidhi:1434,32,1,26302,verb_form,1
 tirmidhi:1434,33,1,4112,headword,1
 tirmidhi:1434,35,1,39041,headword,1
+tirmidhi:1434,36,2,43041,headword,1
+tirmidhi:1434,37,2,43041,headword,1
 tirmidhi:1434,38,1,26506,headword,1
 tirmidhi:1434,41,2,36263,headword,1
 tirmidhi:1434,42,2,17694,headword,1
@@ -81581,6 +81650,7 @@ tirmidhi:1434,75,1,18015,headword,2
 tirmidhi:1434,76,1,40071,headword,1
 tirmidhi:1434,77,2,24061,headword,1
 tirmidhi:1434,78,1,35427,verb_form,1
+tirmidhi:1434,79,2,43041,headword,1
 tirmidhi:1434,80,1,26499,verb_form,1
 tirmidhi:1434,81,2,36256,verb_form,1
 tirmidhi:1434,84,1,2792,verb_form,1
@@ -81602,6 +81672,7 @@ tirmidhi:1434,103,1,3051,headword,1
 tirmidhi:1434,104,1,17692,headword,1
 tirmidhi:1434,105,2,8549,listed_in_text,1
 tirmidhi:1434,106,2,24061,headword,1
+tirmidhi:1434,107,2,43041,headword,1
 tirmidhi:1434,110,2,36263,headword,1
 tirmidhi:1434,112,1,26499,verb_form,1
 tirmidhi:1434,114,1,38590,verb_form,1
@@ -82369,6 +82440,7 @@ tirmidhi:1444,250,2,3278,headword,1
 tirmidhi:1444,251,1,42852,headword,1
 tirmidhi:1444,252,2,32363,headword,1
 tirmidhi:1444,253,3,32363,headword,1
+tirmidhi:1444,254,2,43041,headword,1
 tirmidhi:1444,255,2,47813,headword,1
 tirmidhi:1444,256,2,42094,participle_verb_form,1
 tirmidhi:1444,257,2,20124,headword,1
@@ -83417,7 +83489,7 @@ tirmidhi:1461,109,1,18014,headword,1
 tirmidhi:1461,109,1,18015,headword,2
 tirmidhi:1461,111,1,18014,headword,1
 tirmidhi:1461,111,1,18015,headword,2
-tirmidhi:1461,112,1,47903,participle_verb_form,1
+tirmidhi:1461,112,1,48037,headword,1
 tirmidhi:1461,114,1,3051,headword,1
 tirmidhi:1461,115,1,43899,participle_verb_form,1
 tirmidhi:1461,116,2,29403,headword,1
@@ -84088,6 +84160,7 @@ tirmidhi:1473,28,1,4112,headword,1
 tirmidhi:1473,29,1,13842,verb_form,1
 tirmidhi:1473,30,1,4112,headword,1
 tirmidhi:1473,32,2,40847,verb_form,1
+tirmidhi:1473,34,1,28492,verb_form,1
 tirmidhi:1473,35,2,25357,participle_verb_form,1
 tirmidhi:1473,38,1,12637,verb_form,1
 tirmidhi:1473,39,2,32994,headword,1
@@ -85633,7 +85706,7 @@ tirmidhi:1505,51,2,3974,verb_form,1
 tirmidhi:1505,52,2,14932,verb_form,1
 tirmidhi:1505,54,1,18126,verb_form,1
 tirmidhi:1505,55,2,32909,headword,1
-tirmidhi:1505,56,2,14211,verb_form,1
+tirmidhi:1505,56,2,14384,verb_form,1
 tirmidhi:1505,58,1,35583,verb_form,1
 tirmidhi:1505,60,1,9906,headword,1
 tirmidhi:1505,61,1,10634,headword,1
@@ -86731,7 +86804,7 @@ tirmidhi:1528,6,1,9892,verb_form,1
 tirmidhi:1528,11,1,35427,verb_form,1
 tirmidhi:1528,12,1,9892,verb_form,1
 tirmidhi:1528,14,1,44490,headword,1
-tirmidhi:1528,15,2,24057,participle_verb_form,1
+tirmidhi:1528,15,2,23957,headword,1
 tirmidhi:1528,16,1,18014,headword,1
 tirmidhi:1528,16,1,18015,headword,2
 tirmidhi:1528,17,1,1017,headword,1
@@ -87071,7 +87144,7 @@ tirmidhi:1533,62,1,12745,headword,1
 tirmidhi:1533,63,1,35427,verb_form,1
 tirmidhi:1533,64,1,3051,headword,1
 tirmidhi:1533,65,1,5652,headword,1
-tirmidhi:1533,66,1,8861,participle_verb_form,1
+tirmidhi:1533,66,1,8888,headword,1
 tirmidhi:1533,67,1,35430,headword,1
 tirmidhi:1533,69,1,3148,headword,1
 tirmidhi:1533,72,1,3128,verb_form,1
@@ -87342,7 +87415,7 @@ tirmidhi:1538,71,1,4112,headword,1
 tirmidhi:1538,72,1,18014,headword,1
 tirmidhi:1538,72,1,18015,headword,2
 tirmidhi:1538,73,2,16943,headword,1
-tirmidhi:1538,74,1,8861,participle_verb_form,1
+tirmidhi:1538,74,1,8888,headword,1
 tirmidhi:1538,75,2,28391,participle_verb_form,1
 tirmidhi:1538,77,2,31667,headword,1
 tirmidhi:1538,79,2,15530,headword,1
@@ -88062,7 +88135,7 @@ tirmidhi:1551,65,1,16192,headword,1
 tirmidhi:1551,67,1,18264,verb_form,1
 tirmidhi:1551,68,2,6280,headword,1
 tirmidhi:1551,69,1,29701,headword,1
-tirmidhi:1551,70,2,8861,participle_verb_form,1
+tirmidhi:1551,70,2,8888,headword,1
 tirmidhi:1551,71,1,35430,headword,1
 tirmidhi:1551,72,1,44398,verb_form,1
 tirmidhi:1551,74,2,46345,headword,1
@@ -88184,6 +88257,7 @@ tirmidhi:1553,63,1,41796,headword,1
 tirmidhi:1553,64,1,44490,headword,1
 tirmidhi:1553,65,1,18014,headword,1
 tirmidhi:1553,65,1,18015,headword,2
+tirmidhi:1553,66,1,8959,headword,1
 tirmidhi:1553,67,2,38590,verb_form,1
 tirmidhi:1553,71,2,5637,headword,1
 tirmidhi:1553,72,1,4112,headword,1
@@ -88440,7 +88514,7 @@ tirmidhi:1556,140,1,35427,verb_form,1
 tirmidhi:1556,141,1,9892,verb_form,1
 tirmidhi:1556,143,1,18014,headword,1
 tirmidhi:1556,143,1,18015,headword,2
-tirmidhi:1556,148,2,8861,participle_verb_form,1
+tirmidhi:1556,148,2,8888,headword,1
 tirmidhi:1556,149,1,35430,headword,1
 tirmidhi:1556,150,2,10083,verb_form,1
 tirmidhi:1556,152,2,23854,headword,1
@@ -88454,7 +88528,7 @@ tirmidhi:1557,1,1,9892,verb_form,1
 tirmidhi:1557,3,1,35427,verb_form,1
 tirmidhi:1557,4,1,9892,verb_form,1
 tirmidhi:1557,14,1,44490,headword,1
-tirmidhi:1557,15,1,3047,participle_verb_form,1
+tirmidhi:1557,15,1,3067,headword,1
 tirmidhi:1557,16,2,29493,in_passage_text,1
 tirmidhi:1557,17,1,35427,verb_form,1
 tirmidhi:1557,18,1,1815,verb_form,1
@@ -89158,7 +89232,7 @@ tirmidhi:1567,97,1,9906,headword,1
 tirmidhi:1567,98,1,18014,headword,1
 tirmidhi:1567,98,1,18015,headword,2
 tirmidhi:1567,99,1,3051,headword,1
-tirmidhi:1567,100,1,47903,participle_verb_form,1
+tirmidhi:1567,100,1,48037,headword,1
 tirmidhi:1567,101,2,38590,verb_form,1
 tirmidhi:1567,114,2,31141,in_passage_text,1
 tirmidhi:1567,115,1,13842,verb_form,1
@@ -89206,6 +89280,7 @@ tirmidhi:1568,45,2,36392,headword,1
 tirmidhi:1568,46,1,18014,headword,1
 tirmidhi:1568,46,1,18015,headword,2
 tirmidhi:1568,48,2,35427,verb_form,1
+tirmidhi:1568,49,1,8959,headword,1
 tirmidhi:1568,50,1,18014,headword,1
 tirmidhi:1568,50,1,18015,headword,2
 tirmidhi:1568,52,2,3051,headword,1
@@ -89617,7 +89692,7 @@ tirmidhi:1577,50,2,802,headword,1
 tirmidhi:1577,52,1,9906,headword,1
 tirmidhi:1577,53,1,10634,headword,1
 tirmidhi:1577,54,1,12745,headword,1
-tirmidhi:1577,55,2,8861,participle_verb_form,1
+tirmidhi:1577,55,2,8888,headword,1
 tirmidhi:1577,56,1,35430,headword,1
 tirmidhi:1577,58,1,33373,verb_form,1
 tirmidhi:1577,60,1,46822,headword,1
@@ -89799,7 +89874,7 @@ tirmidhi:1579,187,2,40878,headword,1
 tirmidhi:1579,188,1,43357,listed_in_text,1
 tirmidhi:1579,189,1,40140,verb_form,1
 tirmidhi:1579,191,1,19747,verb_form,1
-tirmidhi:1579,192,2,8861,participle_verb_form,1
+tirmidhi:1579,192,2,8888,headword,1
 tirmidhi:1579,194,1,8760,headword,1
 tirmidhi:1579,195,1,4442,headword,1
 tirmidhi:1579,196,2,8365,headword,1
@@ -89820,6 +89895,7 @@ tirmidhi:1580,17,1,41042,verb_form,1
 tirmidhi:1580,21,1,35427,verb_form,1
 tirmidhi:1580,22,1,28549,verb_form,1
 tirmidhi:1580,23,1,18338,headword,1
+tirmidhi:1580,24,1,8959,headword,1
 tirmidhi:1580,25,2,18338,headword,1
 tirmidhi:1580,26,1,4442,headword,1
 tirmidhi:1580,28,1,8905,headword,1
@@ -89838,6 +89914,7 @@ tirmidhi:1580,49,1,27387,headword,1
 tirmidhi:1580,50,1,44403,participle_verb_form,1
 tirmidhi:1580,52,1,22734,participle_verb_form,1
 tirmidhi:1580,58,2,38785,verb_form,1
+tirmidhi:1580,59,1,8959,headword,1
 tirmidhi:1580,62,2,35427,verb_form,1
 tirmidhi:1580,63,1,41042,verb_form,1
 tirmidhi:1580,64,1,36816,headword,1
@@ -89860,6 +89937,7 @@ tirmidhi:1580,86,1,31204,verb_form,1
 tirmidhi:1580,89,1,41726,headword,1
 tirmidhi:1580,90,1,35427,verb_form,1
 tirmidhi:1580,91,2,36163,verb_form,1
+tirmidhi:1580,92,1,8959,headword,1
 tirmidhi:1580,93,3,32909,headword,1
 tirmidhi:1580,95,1,9906,headword,1
 tirmidhi:1580,96,1,10634,headword,1
@@ -90114,6 +90192,7 @@ tirmidhi:1586,24,1,27448,headword,1
 tirmidhi:1586,25,2,26026,headword,1
 tirmidhi:1586,26,1,18014,headword,1
 tirmidhi:1586,26,1,18015,headword,2
+tirmidhi:1586,27,1,8959,headword,1
 tirmidhi:1586,30,2,27235,verb_form,1
 tirmidhi:1586,31,1,27443,headword,1
 tirmidhi:1586,32,1,8549,listed_in_text,1
@@ -90211,7 +90290,7 @@ tirmidhi:1589,57,1,9906,headword,1
 tirmidhi:1589,58,1,10634,headword,1
 tirmidhi:1589,60,1,38590,verb_form,1
 tirmidhi:1589,69,1,4626,headword,1
-tirmidhi:1589,71,1,8861,participle_verb_form,1
+tirmidhi:1589,71,1,8888,headword,1
 tirmidhi:1589,73,2,9906,headword,1
 tirmidhi:1589,75,1,28549,verb_form,1
 tirmidhi:1589,76,1,45009,verb_form,1
@@ -90381,7 +90460,7 @@ tirmidhi:1594,34,1,20698,verb_form,1
 tirmidhi:1594,36,1,9906,headword,1
 tirmidhi:1594,37,1,10634,headword,1
 tirmidhi:1594,38,1,12745,headword,1
-tirmidhi:1594,39,2,8861,participle_verb_form,1
+tirmidhi:1594,39,2,8888,headword,1
 tirmidhi:1594,40,1,28472,headword,1
 tirmidhi:1594,41,2,9906,headword,1
 tirmidhi:1594,42,1,12745,headword,1
@@ -90747,6 +90826,7 @@ tirmidhi:1604,1,1,9892,verb_form,1
 tirmidhi:1604,3,1,35427,verb_form,1
 tirmidhi:1604,4,1,9892,verb_form,1
 tirmidhi:1604,5,1,3051,headword,1
+tirmidhi:1604,6,1,8959,headword,1
 tirmidhi:1604,9,1,18014,headword,1
 tirmidhi:1604,9,1,18015,headword,2
 tirmidhi:1604,10,1,3051,headword,1
@@ -90802,6 +90882,7 @@ tirmidhi:1605,4,1,9892,verb_form,1
 tirmidhi:1605,16,1,30804,headword,1
 tirmidhi:1605,17,1,9906,headword,1
 tirmidhi:1605,18,1,3051,headword,1
+tirmidhi:1605,19,1,8959,headword,1
 tirmidhi:1605,21,1,2587,verb_form,1
 tirmidhi:1605,26,1,12735,in_passage_text,1
 tirmidhi:1605,28,2,18161,headword,1
@@ -90820,6 +90901,7 @@ tirmidhi:1605,54,2,38590,verb_form,1
 tirmidhi:1605,71,1,30804,headword,1
 tirmidhi:1605,72,1,9906,headword,1
 tirmidhi:1605,73,1,3051,headword,1
+tirmidhi:1605,74,1,8959,headword,1
 tirmidhi:1605,75,2,41042,verb_form,1
 tirmidhi:1605,76,1,11752,headword,1
 tirmidhi:1605,77,1,35427,verb_form,1
@@ -90999,7 +91081,7 @@ tirmidhi:1609,51,2,4112,headword,1
 tirmidhi:1609,54,1,2941,headword,1
 tirmidhi:1609,55,2,30640,verb_form,1
 tirmidhi:1609,58,1,35427,verb_form,1
-tirmidhi:1609,62,1,8861,participle_verb_form,1
+tirmidhi:1609,62,1,8888,headword,1
 tirmidhi:1609,65,1,8876,verb_form,1
 tirmidhi:1609,68,2,43460,headword,1
 tirmidhi:1609,69,1,2941,headword,1
@@ -91149,7 +91231,7 @@ tirmidhi:1611,57,1,9906,headword,1
 tirmidhi:1611,59,1,18014,headword,1
 tirmidhi:1611,59,1,18015,headword,2
 tirmidhi:1611,60,1,3051,headword,1
-tirmidhi:1611,61,1,47903,participle_verb_form,1
+tirmidhi:1611,61,1,48037,headword,1
 tirmidhi:1611,65,1,6626,verb_form,1
 tirmidhi:1611,68,1,9906,headword,1
 tirmidhi:1612,1,1,9892,verb_form,1
@@ -91661,6 +91743,7 @@ tirmidhi:1621,46,1,8602,headword,1
 tirmidhi:1621,49,1,30640,verb_form,1
 tirmidhi:1621,52,1,39041,headword,1
 tirmidhi:1621,53,1,4112,headword,1
+tirmidhi:1621,55,1,33359,verb_form,1
 tirmidhi:1621,57,1,8602,headword,1
 tirmidhi:1621,59,1,15886,headword,1
 tirmidhi:1621,61,2,4251,verb_form,1
@@ -91838,6 +91921,7 @@ tirmidhi:1626,51,1,20525,headword,1
 tirmidhi:1626,53,1,39041,headword,1
 tirmidhi:1626,54,1,4112,headword,1
 tirmidhi:1626,56,1,38590,verb_form,1
+tirmidhi:1626,58,1,8959,headword,1
 tirmidhi:1626,59,1,18014,headword,1
 tirmidhi:1626,59,1,18015,headword,2
 tirmidhi:1626,60,1,13743,headword,1
@@ -91896,6 +91980,7 @@ tirmidhi:1627,48,1,22871,headword,1
 tirmidhi:1627,50,1,12735,in_passage_text,1
 tirmidhi:1627,51,1,8760,headword,1
 tirmidhi:1627,53,1,9906,headword,1
+tirmidhi:1627,54,1,8959,headword,1
 tirmidhi:1627,55,1,18014,headword,1
 tirmidhi:1627,55,1,18015,headword,2
 tirmidhi:1627,56,1,13743,headword,1
@@ -92798,6 +92883,7 @@ tirmidhi:1645,158,1,4163,headword,1
 tirmidhi:1645,159,1,10387,headword,1
 tirmidhi:1645,160,2,16381,headword,1
 tirmidhi:1645,162,1,47692,headword,1
+tirmidhi:1645,163,1,8959,headword,1
 tirmidhi:1645,164,1,18014,headword,1
 tirmidhi:1645,164,1,18015,headword,2
 tirmidhi:1645,165,1,3051,headword,1
@@ -94218,7 +94304,9 @@ tirmidhi:1679,101,2,8538,participle_verb_form,1
 tirmidhi:1679,104,1,8538,participle_verb_form,1
 tirmidhi:1679,105,1,18014,headword,1
 tirmidhi:1679,105,1,18015,headword,2
+tirmidhi:1679,106,1,8959,headword,1
 tirmidhi:1679,109,1,3047,verb_form,1
+tirmidhi:1679,110,1,8959,headword,1
 tirmidhi:1679,114,1,44165,headword,1
 tirmidhi:1679,115,1,8760,headword,1
 tirmidhi:1679,116,1,4442,headword,1
@@ -94265,7 +94353,7 @@ tirmidhi:1680,68,1,9906,headword,1
 tirmidhi:1680,69,1,18014,headword,1
 tirmidhi:1680,69,1,18015,headword,2
 tirmidhi:1680,70,1,3051,headword,1
-tirmidhi:1680,71,1,47903,participle_verb_form,1
+tirmidhi:1680,71,1,48037,headword,1
 tirmidhi:1680,72,2,3051,headword,1
 tirmidhi:1680,75,1,41169,headword,1
 tirmidhi:1680,76,1,39347,participle_verb_form,1
@@ -94780,7 +94868,7 @@ tirmidhi:1694,43,2,41169,headword,1
 tirmidhi:1694,44,1,18014,headword,1
 tirmidhi:1694,44,1,18015,headword,2
 tirmidhi:1694,45,1,48028,verb_form,1
-tirmidhi:1694,46,2,24057,participle_verb_form,1
+tirmidhi:1694,46,2,23957,headword,1
 tirmidhi:1694,47,1,18014,headword,1
 tirmidhi:1694,47,1,18015,headword,2
 tirmidhi:1694,48,1,1017,headword,1
@@ -95573,7 +95661,7 @@ tirmidhi:1711,77,1,9892,verb_form,1
 tirmidhi:1711,81,1,35427,verb_form,1
 tirmidhi:1711,82,1,9892,verb_form,1
 tirmidhi:1711,89,1,33056,headword,1
-tirmidhi:1711,90,2,8861,participle_verb_form,1
+tirmidhi:1711,90,2,8888,headword,1
 tirmidhi:1711,93,1,35427,verb_form,1
 tirmidhi:1711,94,1,35427,verb_form,1
 tirmidhi:1711,95,1,8549,listed_in_text,1
@@ -95922,14 +96010,14 @@ tirmidhi:1716,62,1,9906,headword,1
 tirmidhi:1716,63,1,10634,headword,1
 tirmidhi:1716,65,1,6626,verb_form,1
 tirmidhi:1716,68,1,9906,headword,1
-tirmidhi:1716,73,2,8861,participle_verb_form,1
+tirmidhi:1716,73,2,8888,headword,1
 tirmidhi:1716,74,1,35430,headword,1
 tirmidhi:1716,75,2,12468,verb_form,1
 tirmidhi:1716,76,2,32909,headword,1
 tirmidhi:1716,77,1,12468,participle_verb_form,1
 tirmidhi:1716,78,1,8876,verb_form,1
 tirmidhi:1716,80,1,20698,verb_form,1
-tirmidhi:1716,83,2,8861,participle_verb_form,1
+tirmidhi:1716,83,2,8888,headword,1
 tirmidhi:1716,84,1,35430,headword,1
 tirmidhi:1716,87,2,8069,headword,1
 tirmidhi:1716,88,2,8069,headword,1
@@ -96290,7 +96378,7 @@ tirmidhi:1726,44,1,27443,headword,1
 tirmidhi:1726,46,1,40492,verb_form,1
 tirmidhi:1726,50,1,7749,verb_form,1
 tirmidhi:1726,53,2,18161,headword,1
-tirmidhi:1726,55,2,24057,participle_verb_form,1
+tirmidhi:1726,55,2,23957,headword,1
 tirmidhi:1726,57,1,9906,headword,1
 tirmidhi:1726,58,1,22871,headword,1
 tirmidhi:1726,60,1,6626,verb_form,1
@@ -96405,7 +96493,7 @@ tirmidhi:1728,102,1,35427,verb_form,1
 tirmidhi:1728,103,1,39347,participle_verb_form,1
 tirmidhi:1728,104,1,18014,headword,1
 tirmidhi:1728,104,1,18015,headword,2
-tirmidhi:1728,107,1,8861,participle_verb_form,1
+tirmidhi:1728,107,1,8888,headword,1
 tirmidhi:1728,108,1,35430,headword,1
 tirmidhi:1728,109,1,36816,headword,1
 tirmidhi:1728,110,1,4112,headword,1
@@ -96859,6 +96947,7 @@ tirmidhi:1738,44,2,18015,headword,2
 tirmidhi:1738,45,1,8549,listed_in_text,1
 tirmidhi:1738,46,2,3051,headword,1
 tirmidhi:1738,47,1,24470,in_passage_text,1
+tirmidhi:1738,48,2,8959,headword,1
 tirmidhi:1738,49,1,9906,headword,1
 tirmidhi:1738,51,1,9906,headword,1
 tirmidhi:1738,52,1,10634,headword,1
@@ -97052,7 +97141,7 @@ tirmidhi:1745,37,1,32527,verb_form,1
 tirmidhi:1745,40,1,9906,headword,1
 tirmidhi:1745,41,1,10634,headword,1
 tirmidhi:1745,42,1,12745,headword,1
-tirmidhi:1745,43,2,8861,participle_verb_form,1
+tirmidhi:1745,43,2,8888,headword,1
 tirmidhi:1745,44,1,35430,headword,1
 tirmidhi:1745,46,1,32527,verb_form,1
 tirmidhi:1745,48,1,33373,verb_form,1
@@ -97570,6 +97659,7 @@ tirmidhi:1759,55,2,7990,headword,1
 tirmidhi:1759,56,1,18014,headword,1
 tirmidhi:1759,56,1,18015,headword,2
 tirmidhi:1759,57,1,15792,headword,1
+tirmidhi:1759,58,2,8959,headword,1
 tirmidhi:1760,1,1,9892,verb_form,1
 tirmidhi:1760,5,1,35427,verb_form,1
 tirmidhi:1760,6,1,44596,verb_form,1
@@ -97585,6 +97675,7 @@ tirmidhi:1760,37,2,40847,verb_form,1
 tirmidhi:1760,39,1,37872,headword,1
 tirmidhi:1760,42,2,18161,headword,1
 tirmidhi:1760,44,1,8444,headword,1
+tirmidhi:1760,45,2,8959,headword,1
 tirmidhi:1760,46,2,9906,headword,1
 tirmidhi:1760,47,2,16727,headword,1
 tirmidhi:1760,48,1,9906,headword,1
@@ -98230,7 +98321,7 @@ tirmidhi:1780,75,1,18015,headword,2
 tirmidhi:1780,76,1,3051,headword,1
 tirmidhi:1780,77,1,2259,headword,1
 tirmidhi:1780,78,1,44165,headword,1
-tirmidhi:1780,79,2,8861,participle_verb_form,1
+tirmidhi:1780,79,2,8888,headword,1
 tirmidhi:1780,80,1,35430,headword,1
 tirmidhi:1780,82,2,26526,participle_verb_form,1
 tirmidhi:1780,83,2,23877,headword,1
@@ -98654,6 +98745,7 @@ tirmidhi:1790,18,1,13842,verb_form,1
 tirmidhi:1790,19,1,4112,headword,1
 tirmidhi:1790,21,2,40847,verb_form,1
 tirmidhi:1790,22,1,38785,verb_form,1
+tirmidhi:1790,24,1,28492,verb_form,1
 tirmidhi:1790,25,2,4705,headword,1
 tirmidhi:1790,26,2,35427,verb_form,1
 tirmidhi:1790,28,1,3974,verb_form,1
@@ -98681,6 +98773,7 @@ tirmidhi:1790,50,1,12745,headword,1
 tirmidhi:1790,52,1,46172,verb_form,1
 tirmidhi:1790,53,1,4442,headword,1
 tirmidhi:1790,54,2,8365,headword,1
+tirmidhi:1790,56,1,28492,verb_form,1
 tirmidhi:1790,57,2,4705,headword,1
 tirmidhi:1790,58,2,36427,verb_form,1
 tirmidhi:1790,60,1,17492,headword,1
@@ -98730,6 +98823,7 @@ tirmidhi:1791,35,1,3974,verb_form,1
 tirmidhi:1791,36,1,35427,verb_form,1
 tirmidhi:1791,38,1,35427,verb_form,1
 tirmidhi:1791,39,1,35427,verb_form,1
+tirmidhi:1791,41,1,35489,verb_form,1
 tirmidhi:1791,42,1,36816,headword,1
 tirmidhi:1791,43,1,4112,headword,1
 tirmidhi:1791,44,1,13842,verb_form,1
@@ -98756,6 +98850,7 @@ tirmidhi:1791,74,1,4112,headword,1
 tirmidhi:1791,76,2,40847,verb_form,1
 tirmidhi:1791,77,1,9906,headword,1
 tirmidhi:1791,79,1,28391,participle_verb_form,1
+tirmidhi:1791,80,1,28492,verb_form,1
 tirmidhi:1791,81,2,4794,headword,1
 tirmidhi:1791,82,2,29412,verb_form,1
 tirmidhi:1791,83,1,41275,headword,1
@@ -98810,6 +98905,7 @@ tirmidhi:1792,31,1,4112,headword,1
 tirmidhi:1792,32,1,13842,verb_form,1
 tirmidhi:1792,33,1,4112,headword,1
 tirmidhi:1792,35,2,40847,verb_form,1
+tirmidhi:1792,37,1,28492,verb_form,1
 tirmidhi:1792,38,2,4794,headword,1
 tirmidhi:1792,39,2,35427,verb_form,1
 tirmidhi:1792,41,1,3974,verb_form,1
@@ -99581,6 +99677,7 @@ tirmidhi:1808,9,1,9892,verb_form,1
 tirmidhi:1808,13,1,44060,headword,1
 tirmidhi:1808,25,1,35427,verb_form,1
 tirmidhi:1808,26,1,33373,verb_form,1
+tirmidhi:1808,28,1,28492,verb_form,1
 tirmidhi:1808,29,2,43084,headword,1
 tirmidhi:1808,31,1,14500,headword,1
 tirmidhi:1809,1,1,9892,verb_form,1
@@ -100144,6 +100241,7 @@ tirmidhi:1824,22,1,4112,headword,1
 tirmidhi:1824,23,1,13842,verb_form,1
 tirmidhi:1824,24,1,4112,headword,1
 tirmidhi:1824,26,2,40847,verb_form,1
+tirmidhi:1824,28,1,28492,verb_form,1
 tirmidhi:1824,29,2,26428,headword,1
 tirmidhi:1824,30,2,29450,in_passage_text,1
 tirmidhi:1824,32,2,18161,headword,1
@@ -100307,7 +100405,7 @@ tirmidhi:1829,51,1,4112,headword,1
 tirmidhi:1829,52,1,18014,headword,1
 tirmidhi:1829,52,1,18015,headword,2
 tirmidhi:1829,53,2,10153,participle_verb_form,1
-tirmidhi:1829,54,2,24057,participle_verb_form,1
+tirmidhi:1829,54,2,23957,headword,1
 tirmidhi:1829,55,2,3051,headword,1
 tirmidhi:1829,56,1,37548,headword,1
 tirmidhi:1829,58,1,9906,headword,1
@@ -100348,7 +100446,7 @@ tirmidhi:1830,50,2,38590,verb_form,1
 tirmidhi:1830,52,1,18014,headword,1
 tirmidhi:1830,52,1,18015,headword,2
 tirmidhi:1830,53,1,3051,headword,1
-tirmidhi:1830,54,1,47903,participle_verb_form,1
+tirmidhi:1830,54,1,48037,headword,1
 tirmidhi:1830,57,2,24061,headword,1
 tirmidhi:1830,58,1,43357,headword,1
 tirmidhi:1830,64,2,9906,headword,1
@@ -100482,7 +100580,7 @@ tirmidhi:1834,33,1,27509,headword,1
 tirmidhi:1834,35,1,28505,verb_form,1
 tirmidhi:1834,40,1,18014,headword,1
 tirmidhi:1834,40,1,18015,headword,2
-tirmidhi:1834,42,2,3778,listed_in_text,1
+tirmidhi:1834,42,2,3785,headword,1
 tirmidhi:1834,45,2,21543,headword,1
 tirmidhi:1834,46,1,9290,headword,1
 tirmidhi:1834,49,2,21543,headword,1
@@ -100563,7 +100661,7 @@ tirmidhi:1836,43,1,9906,headword,1
 tirmidhi:1836,44,1,10634,headword,1
 tirmidhi:1836,45,1,12745,headword,1
 tirmidhi:1836,47,2,18161,headword,1
-tirmidhi:1836,49,2,24057,participle_verb_form,1
+tirmidhi:1836,49,2,23957,headword,1
 tirmidhi:1836,50,1,18014,headword,1
 tirmidhi:1836,50,1,18015,headword,2
 tirmidhi:1836,51,1,1017,headword,1
@@ -100906,7 +101004,7 @@ tirmidhi:1846,12,1,9892,verb_form,1
 tirmidhi:1846,17,2,9892,verb_form,1
 tirmidhi:1846,19,1,35427,verb_form,1
 tirmidhi:1846,20,1,9892,verb_form,1
-tirmidhi:1846,28,2,8861,participle_verb_form,1
+tirmidhi:1846,28,2,8888,headword,1
 tirmidhi:1846,29,1,43357,headword,1
 tirmidhi:1846,33,1,8876,verb_form,1
 tirmidhi:1846,39,1,35427,verb_form,1
@@ -101757,6 +101855,7 @@ tirmidhi:1864,58,1,40053,headword,1
 tirmidhi:1864,60,1,18014,headword,1
 tirmidhi:1864,60,1,18015,headword,2
 tirmidhi:1864,61,1,17186,headword,1
+tirmidhi:1864,62,2,8959,headword,1
 tirmidhi:1864,63,2,44133,participle_verb_form,1
 tirmidhi:1864,64,1,18014,headword,1
 tirmidhi:1864,64,1,18015,headword,2
@@ -101837,7 +101936,7 @@ tirmidhi:1866,6,1,9892,verb_form,1
 tirmidhi:1866,21,2,9892,verb_form,1
 tirmidhi:1866,27,1,35427,verb_form,1
 tirmidhi:1866,28,1,9892,verb_form,1
-tirmidhi:1866,32,2,8861,participle_verb_form,1
+tirmidhi:1866,32,2,8888,headword,1
 tirmidhi:1866,33,1,43357,headword,1
 tirmidhi:1866,44,1,35427,verb_form,1
 tirmidhi:1866,45,1,35427,verb_form,1
@@ -102900,7 +102999,7 @@ tirmidhi:1897,40,1,4163,headword,1
 tirmidhi:1897,41,1,35427,verb_form,1
 tirmidhi:1897,42,1,35427,verb_form,1
 tirmidhi:1897,45,1,35427,verb_form,1
-tirmidhi:1897,47,1,3057,participle_verb_form,1
+tirmidhi:1897,47,1,3055,headword,1
 tirmidhi:1897,49,2,33862,headword,1
 tirmidhi:1897,50,2,33862,headword,1
 tirmidhi:1897,52,2,18161,headword,1
@@ -102914,6 +103013,7 @@ tirmidhi:1897,61,2,3051,headword,1
 tirmidhi:1897,62,2,18886,headword,1
 tirmidhi:1897,67,1,18014,headword,1
 tirmidhi:1897,67,1,18015,headword,2
+tirmidhi:1897,68,1,8959,headword,1
 tirmidhi:1897,69,1,18014,headword,1
 tirmidhi:1897,69,1,18015,headword,2
 tirmidhi:1897,70,1,12436,headword,1
@@ -103297,6 +103397,7 @@ tirmidhi:1904,137,1,2587,verb_form,1
 tirmidhi:1904,143,1,12735,in_passage_text,1
 tirmidhi:1904,145,1,9906,headword,1
 tirmidhi:1904,146,1,3051,headword,1
+tirmidhi:1904,147,1,8959,headword,1
 tirmidhi:1904,148,2,3051,headword,1
 tirmidhi:1904,149,1,17692,headword,1
 tirmidhi:1904,150,1,18014,headword,1
@@ -103997,7 +104098,7 @@ tirmidhi:1921,68,1,35427,verb_form,1
 tirmidhi:1921,69,1,17492,headword,1
 tirmidhi:1921,70,1,4442,headword,1
 tirmidhi:1921,71,2,8365,headword,1
-tirmidhi:1921,72,1,8861,participle_verb_form,1
+tirmidhi:1921,72,1,8888,headword,1
 tirmidhi:1921,73,1,35430,headword,1
 tirmidhi:1921,74,2,31141,in_passage_text,1
 tirmidhi:1921,75,1,13842,verb_form,1
@@ -104072,7 +104173,7 @@ tirmidhi:1923,13,1,27432,verb_form,1
 tirmidhi:1923,17,2,33810,verb_form,1
 tirmidhi:1923,19,1,41042,verb_form,1
 tirmidhi:1923,22,1,44490,headword,1
-tirmidhi:1923,23,2,24057,participle_verb_form,1
+tirmidhi:1923,23,2,23957,headword,1
 tirmidhi:1923,24,1,18014,headword,1
 tirmidhi:1923,24,1,18015,headword,2
 tirmidhi:1923,25,1,1017,headword,1
@@ -104766,7 +104867,7 @@ tirmidhi:1939,120,1,9892,verb_form,1
 tirmidhi:1939,121,1,18014,headword,1
 tirmidhi:1939,121,1,18015,headword,2
 tirmidhi:1939,122,1,3051,headword,1
-tirmidhi:1939,123,1,47903,participle_verb_form,1
+tirmidhi:1939,123,1,48037,headword,1
 tirmidhi:1939,127,2,18161,headword,1
 tirmidhi:1939,129,1,3051,headword,1
 tirmidhi:1939,130,1,17692,headword,1
@@ -105450,7 +105551,7 @@ tirmidhi:1957,87,2,18161,headword,1
 tirmidhi:1957,90,1,18014,headword,1
 tirmidhi:1957,90,1,18015,headword,2
 tirmidhi:1957,91,1,17186,headword,1
-tirmidhi:1957,92,2,8861,participle_verb_form,1
+tirmidhi:1957,92,2,8888,headword,1
 tirmidhi:1957,93,1,35430,headword,1
 tirmidhi:1957,95,1,30587,verb_form,1
 tirmidhi:1957,97,1,44248,headword,1
@@ -105836,7 +105937,7 @@ tirmidhi:1968,68,2,3051,headword,1
 tirmidhi:1968,75,1,41169,headword,1
 tirmidhi:1968,77,1,18014,headword,1
 tirmidhi:1968,77,1,18015,headword,2
-tirmidhi:1968,79,2,8861,participle_verb_form,1
+tirmidhi:1968,79,2,8888,headword,1
 tirmidhi:1968,80,1,35430,headword,1
 tirmidhi:1968,82,1,43085,verb_form,1
 tirmidhi:1968,83,1,8760,headword,1
@@ -106185,7 +106286,7 @@ tirmidhi:1979,49,2,3137,headword,1
 tirmidhi:1979,51,1,9906,headword,1
 tirmidhi:1979,52,1,22871,headword,1
 tirmidhi:1979,55,2,44187,headword,1
-tirmidhi:1979,56,2,8861,participle_verb_form,1
+tirmidhi:1979,56,2,8888,headword,1
 tirmidhi:1979,57,1,35430,headword,1
 tirmidhi:1979,58,1,31730,participle_verb_form,1
 tirmidhi:1979,60,2,3137,headword,1
@@ -106287,7 +106388,7 @@ tirmidhi:1982,55,1,41042,verb_form,1
 tirmidhi:1982,56,1,36217,headword,1
 tirmidhi:1982,57,1,9892,verb_form,1
 tirmidhi:1982,58,1,8760,headword,1
-tirmidhi:1982,59,2,24057,participle_verb_form,1
+tirmidhi:1982,59,2,23957,headword,1
 tirmidhi:1982,60,1,18014,headword,1
 tirmidhi:1982,60,1,18015,headword,2
 tirmidhi:1982,61,1,1017,headword,1
@@ -106957,7 +107058,7 @@ tirmidhi:1999,101,1,34571,headword,1
 tirmidhi:1999,102,1,42803,headword,1
 tirmidhi:1999,103,1,2388,in_passage_text,1
 tirmidhi:1999,105,1,4271,headword,1
-tirmidhi:1999,107,1,8861,participle_verb_form,1
+tirmidhi:1999,107,1,8888,headword,1
 tirmidhi:1999,109,1,46057,verb_form,1
 tirmidhi:1999,111,2,32890,headword,1
 tirmidhi:1999,113,1,38590,verb_form,1
@@ -107207,7 +107308,7 @@ tirmidhi:2006,80,1,31007,headword,1
 tirmidhi:2006,81,1,18014,headword,1
 tirmidhi:2006,81,1,18015,headword,2
 tirmidhi:2006,82,1,33188,participle_verb_form,1
-tirmidhi:2006,84,2,8861,participle_verb_form,1
+tirmidhi:2006,84,2,8888,headword,1
 tirmidhi:2006,85,1,35430,headword,1
 tirmidhi:2006,86,1,35193,verb_form,1
 tirmidhi:2006,87,1,5532,verb_form,1
@@ -107857,7 +107958,7 @@ tirmidhi:2023,53,1,17492,headword,1
 tirmidhi:2023,54,2,9906,headword,1
 tirmidhi:2023,55,1,43436,verb_form,1
 tirmidhi:2023,58,1,13736,verb_form,1
-tirmidhi:2023,59,2,8861,participle_verb_form,1
+tirmidhi:2023,59,2,8888,headword,1
 tirmidhi:2023,60,1,35430,headword,1
 tirmidhi:2023,61,2,24310,participle_verb_form,1
 tirmidhi:2023,62,1,8876,verb_form,1
@@ -107922,7 +108023,7 @@ tirmidhi:2024,80,1,18700,verb_form,1
 tirmidhi:2024,82,2,38590,verb_form,1
 tirmidhi:2024,83,1,44387,verb_form,1
 tirmidhi:2024,85,1,18700,verb_form,1
-tirmidhi:2024,87,2,8861,participle_verb_form,1
+tirmidhi:2024,87,2,8888,headword,1
 tirmidhi:2024,89,1,43357,headword,1
 tirmidhi:2024,90,1,35427,verb_form,1
 tirmidhi:2024,92,1,9448,verb_form,1
@@ -108304,7 +108405,7 @@ tirmidhi:2034,62,1,18015,headword,2
 tirmidhi:2034,63,1,3051,headword,1
 tirmidhi:2034,64,1,17692,headword,1
 tirmidhi:2034,65,2,9290,headword,1
-tirmidhi:2034,66,2,8861,participle_verb_form,1
+tirmidhi:2034,66,2,8888,headword,1
 tirmidhi:2034,67,1,35430,headword,1
 tirmidhi:2034,69,1,28339,verb_form,1
 tirmidhi:2034,71,1,27970,verb_form,1
@@ -108669,7 +108770,7 @@ tirmidhi:2039,88,1,18015,headword,2
 tirmidhi:2039,89,2,16943,headword,1
 tirmidhi:2039,90,1,44387,verb_form,1
 tirmidhi:2039,92,1,44387,verb_form,1
-tirmidhi:2039,94,2,8861,participle_verb_form,1
+tirmidhi:2039,94,2,8888,headword,1
 tirmidhi:2040,1,1,9892,verb_form,1
 tirmidhi:2040,4,1,35427,verb_form,1
 tirmidhi:2040,5,1,9892,verb_form,1
@@ -109362,6 +109463,7 @@ tirmidhi:2056,4,1,5637,headword,1
 tirmidhi:2056,5,1,4112,headword,1
 tirmidhi:2056,7,1,35427,verb_form,1
 tirmidhi:2056,8,1,9892,verb_form,1
+tirmidhi:2056,9,1,8959,headword,1
 tirmidhi:2056,10,1,18014,headword,1
 tirmidhi:2056,10,1,18015,headword,2
 tirmidhi:2056,15,1,7321,headword,1
@@ -109397,6 +109499,7 @@ tirmidhi:2056,81,1,22871,headword,1
 tirmidhi:2056,83,1,8760,headword,1
 tirmidhi:2056,84,1,12735,in_passage_text,1
 tirmidhi:2056,86,1,9906,headword,1
+tirmidhi:2056,87,1,8959,headword,1
 tirmidhi:2056,88,1,18014,headword,1
 tirmidhi:2056,88,1,18015,headword,2
 tirmidhi:2056,93,2,18161,headword,1
@@ -110763,7 +110866,7 @@ tirmidhi:2090,60,1,4112,headword,1
 tirmidhi:2090,62,2,40847,verb_form,1
 tirmidhi:2090,63,1,15605,headword,1
 tirmidhi:2090,66,2,42274,verb_form,1
-tirmidhi:2090,67,1,8861,participle_verb_form,1
+tirmidhi:2090,67,1,8888,headword,1
 tirmidhi:2090,68,1,5521,headword,1
 tirmidhi:2090,69,1,5514,participle_verb_form,1
 tirmidhi:2090,70,1,29412,verb_form,1
@@ -113385,7 +113488,7 @@ tirmidhi:2138,76,1,13842,verb_form,1
 tirmidhi:2138,77,1,4112,headword,1
 tirmidhi:2138,79,2,40847,verb_form,1
 tirmidhi:2138,80,1,33056,headword,1
-tirmidhi:2138,81,2,8861,participle_verb_form,1
+tirmidhi:2138,81,2,8888,headword,1
 tirmidhi:2138,82,2,35427,verb_form,1
 tirmidhi:2138,83,1,44042,verb_form,1
 tirmidhi:2138,85,2,21601,headword,1
@@ -113459,6 +113562,7 @@ tirmidhi:2140,1,1,9892,verb_form,1
 tirmidhi:2140,3,1,35427,verb_form,1
 tirmidhi:2140,4,1,9892,verb_form,1
 tirmidhi:2140,5,1,3051,headword,1
+tirmidhi:2140,6,1,8959,headword,1
 tirmidhi:2140,8,2,8575,headword,1
 tirmidhi:2140,10,1,3051,headword,1
 tirmidhi:2140,13,1,4339,headword,1
@@ -113879,7 +113983,7 @@ tirmidhi:2146,62,1,35427,verb_form,1
 tirmidhi:2146,63,1,9892,verb_form,1
 tirmidhi:2146,70,1,33056,headword,1
 tirmidhi:2147,1,1,9892,verb_form,1
-tirmidhi:2147,8,2,8861,participle_verb_form,1
+tirmidhi:2147,8,2,8888,headword,1
 tirmidhi:2147,9,1,43357,headword,1
 tirmidhi:2147,10,1,35427,verb_form,1
 tirmidhi:2147,11,1,9892,verb_form,1
@@ -114158,7 +114262,7 @@ tirmidhi:2154,36,1,4112,headword,1
 tirmidhi:2154,37,2,28472,headword,1
 tirmidhi:2154,38,1,31141,in_passage_text,1
 tirmidhi:2154,39,1,28549,verb_form,1
-tirmidhi:2154,40,2,47903,participle_verb_form,1
+tirmidhi:2154,40,2,48037,headword,1
 tirmidhi:2154,42,1,27443,headword,1
 tirmidhi:2154,43,1,4112,headword,1
 tirmidhi:2154,44,2,27603,participle_verb_form,1
@@ -114533,7 +114637,7 @@ tirmidhi:2159,104,1,9906,headword,1
 tirmidhi:2159,105,1,10634,headword,1
 tirmidhi:2159,106,1,12745,headword,1
 tirmidhi:2159,107,2,38590,verb_form,1
-tirmidhi:2159,108,1,47903,participle_verb_form,1
+tirmidhi:2159,108,1,48037,headword,1
 tirmidhi:2159,113,1,33056,headword,1
 tirmidhi:2159,115,1,6626,verb_form,1
 tirmidhi:2159,118,1,9906,headword,1
@@ -114555,12 +114659,12 @@ tirmidhi:2160,30,1,4112,headword,1
 tirmidhi:2160,32,2,40847,verb_form,1
 tirmidhi:2160,34,1,3291,verb_form,1
 tirmidhi:2160,35,1,3278,headword,1
-tirmidhi:2160,36,1,7336,verb_form,1
+tirmidhi:2160,36,1,7327,verb_form,1
 tirmidhi:2160,37,1,3349,headword,1
 tirmidhi:2160,38,1,29000,headword,1
 tirmidhi:2160,40,1,25484,headword,1
 tirmidhi:2160,42,1,3291,verb_form,1
-tirmidhi:2160,43,1,7336,verb_form,1
+tirmidhi:2160,43,1,7327,verb_form,1
 tirmidhi:2160,44,1,3349,headword,1
 tirmidhi:2160,45,2,36482,verb_form,1
 tirmidhi:2160,48,2,18161,headword,1
@@ -116364,7 +116468,7 @@ tirmidhi:2191,304,1,48034,headword,1
 tirmidhi:2191,305,1,18014,headword,1
 tirmidhi:2191,305,1,18015,headword,2
 tirmidhi:2191,306,1,45775,verb_form,1
-tirmidhi:2191,307,2,24057,participle_verb_form,1
+tirmidhi:2191,307,2,23957,headword,1
 tirmidhi:2191,308,1,18014,headword,1
 tirmidhi:2191,308,1,18015,headword,2
 tirmidhi:2191,309,1,1017,headword,1
@@ -116976,6 +117080,7 @@ tirmidhi:2207,21,2,40847,verb_form,1
 tirmidhi:2207,23,1,35438,verb_form,1
 tirmidhi:2207,24,2,41607,headword,1
 tirmidhi:2207,24,2,41608,headword,2
+tirmidhi:2207,27,1,35489,verb_form,1
 tirmidhi:2207,29,2,3537,headword,1
 tirmidhi:2207,30,1,4112,headword,1
 tirmidhi:2207,31,1,4112,headword,1
@@ -117346,6 +117451,7 @@ tirmidhi:2215,56,1,40061,headword,1
 tirmidhi:2215,58,1,18014,headword,1
 tirmidhi:2215,58,1,18015,headword,2
 tirmidhi:2215,59,1,23480,verb_form,1
+tirmidhi:2215,60,2,8959,headword,1
 tirmidhi:2215,62,1,9906,headword,1
 tirmidhi:2215,63,1,10634,headword,1
 tirmidhi:2215,64,1,12745,headword,1
@@ -120056,6 +120162,7 @@ tirmidhi:2261,89,1,33056,headword,1
 tirmidhi:2261,91,1,6626,verb_form,1
 tirmidhi:2261,92,2,9906,headword,1
 tirmidhi:2261,93,1,3051,headword,1
+tirmidhi:2261,94,1,8959,headword,1
 tirmidhi:2261,107,1,3853,headword,1
 tirmidhi:2261,107,1,3866,headword,2
 tirmidhi:2261,109,2,6659,headword,1
@@ -121640,7 +121747,7 @@ tirmidhi:2298,89,1,4112,headword,1
 tirmidhi:2298,90,1,18014,headword,1
 tirmidhi:2298,90,1,18015,headword,2
 tirmidhi:2298,93,1,6626,verb_form,1
-tirmidhi:2298,94,1,8861,participle_verb_form,1
+tirmidhi:2298,94,1,8888,headword,1
 tirmidhi:2298,96,2,9906,headword,1
 tirmidhi:2298,98,1,12735,verb_form,1
 tirmidhi:2298,99,1,8760,headword,1
@@ -121721,7 +121828,7 @@ tirmidhi:2298,194,1,3288,headword,1
 tirmidhi:2298,195,1,8876,verb_form,1
 tirmidhi:2298,196,1,12765,headword,1
 tirmidhi:2298,197,1,6282,headword,1
-tirmidhi:2298,199,1,8861,participle_verb_form,1
+tirmidhi:2298,199,1,8888,headword,1
 tirmidhi:2298,201,2,9906,headword,1
 tirmidhi:2298,202,1,12427,headword,1
 tirmidhi:2298,203,1,35427,verb_form,1
@@ -121915,7 +122022,7 @@ tirmidhi:2302,109,1,12735,in_passage_text,1
 tirmidhi:2302,111,1,9906,headword,1
 tirmidhi:2302,113,1,18014,headword,1
 tirmidhi:2302,113,1,18015,headword,2
-tirmidhi:2302,115,2,8861,participle_verb_form,1
+tirmidhi:2302,115,2,8888,headword,1
 tirmidhi:2302,117,2,9906,headword,1
 tirmidhi:2302,118,1,8760,headword,1
 tirmidhi:2302,119,1,17492,headword,1
@@ -121957,7 +122064,7 @@ tirmidhi:2303,28,1,1820,verb_form,1
 tirmidhi:2303,29,2,11534,verb_form,1
 tirmidhi:2303,30,2,36217,headword,1
 tirmidhi:2303,32,1,11540,verb_form,1
-tirmidhi:2303,33,2,8861,participle_verb_form,1
+tirmidhi:2303,33,2,8888,headword,1
 tirmidhi:2303,34,1,9906,headword,1
 tirmidhi:2303,35,2,31141,in_passage_text,1
 tirmidhi:2303,36,1,13842,verb_form,1
@@ -123033,6 +123140,7 @@ tirmidhi:2327,9,1,35427,verb_form,1
 tirmidhi:2327,10,1,44596,verb_form,1
 tirmidhi:2327,18,1,35427,verb_form,1
 tirmidhi:2327,19,1,27235,verb_form,1
+tirmidhi:2327,20,1,8959,headword,1
 tirmidhi:2327,27,1,30069,headword,1
 tirmidhi:2327,28,1,8976,verb_form,1
 tirmidhi:2327,29,2,35427,verb_form,1
@@ -123065,6 +123173,7 @@ tirmidhi:2327,70,1,26708,verb_form,1
 tirmidhi:2327,72,1,38590,verb_form,1
 tirmidhi:2327,86,1,35427,verb_form,1
 tirmidhi:2327,87,1,18706,verb_form,1
+tirmidhi:2327,88,1,8959,headword,1
 tirmidhi:2327,92,2,2587,verb_form,1
 tirmidhi:2327,93,1,33056,headword,1
 tirmidhi:2327,95,2,18161,headword,1
@@ -123730,6 +123839,7 @@ tirmidhi:2346,64,1,6626,verb_form,1
 tirmidhi:2346,67,1,9906,headword,1
 tirmidhi:2346,69,1,18014,headword,1
 tirmidhi:2346,69,1,18015,headword,2
+tirmidhi:2346,70,1,8959,headword,1
 tirmidhi:2346,71,2,12195,verb_form,1
 tirmidhi:2346,72,1,26708,verb_form,1
 tirmidhi:2346,73,1,9892,verb_form,1
@@ -123835,6 +123945,7 @@ tirmidhi:2347,151,1,18015,headword,2
 tirmidhi:2347,152,1,48028,verb_form,1
 tirmidhi:2347,153,1,18014,headword,1
 tirmidhi:2347,153,1,18015,headword,2
+tirmidhi:2347,154,1,8959,headword,1
 tirmidhi:2347,157,1,44165,headword,1
 tirmidhi:2347,158,2,8444,headword,1
 tirmidhi:2347,159,1,18014,headword,1
@@ -125458,6 +125569,7 @@ tirmidhi:2382,373,1,18014,headword,1
 tirmidhi:2382,373,1,18015,headword,2
 tirmidhi:2382,374,1,40878,headword,1
 tirmidhi:2382,379,1,18706,verb_form,1
+tirmidhi:2382,381,1,8959,headword,1
 tirmidhi:2382,382,2,44596,verb_form,1
 tirmidhi:2382,384,1,35427,verb_form,1
 tirmidhi:2382,385,1,3051,headword,1
@@ -125470,16 +125582,19 @@ tirmidhi:2382,390,1,3051,headword,1
 tirmidhi:2382,391,1,11401,headword,1
 tirmidhi:2382,393,1,28549,verb_form,1
 tirmidhi:2382,394,1,41828,headword,1
+tirmidhi:2382,395,2,8959,headword,1
 tirmidhi:2382,396,2,18706,verb_form,1
 tirmidhi:2382,398,1,36217,headword,1
 tirmidhi:2382,399,2,44596,verb_form,1
 tirmidhi:2382,402,1,3051,headword,1
 tirmidhi:2382,403,1,24470,in_passage_text,1
 tirmidhi:2382,404,2,35427,verb_form,1
+tirmidhi:2382,405,1,8959,headword,1
 tirmidhi:2382,407,1,21664,verb_form,1
 tirmidhi:2382,412,1,17662,verb_form,1
 tirmidhi:2382,414,2,32909,headword,1
 tirmidhi:2382,416,1,17717,verb_form,1
+tirmidhi:2382,417,1,8959,headword,1
 tirmidhi:2382,418,1,17717,participle_verb_form,1
 tirmidhi:2382,419,1,469,headword,1
 tirmidhi:2382,421,1,16105,verb_form,1
@@ -125489,6 +125604,7 @@ tirmidhi:2382,426,1,27235,verb_form,1
 tirmidhi:2382,428,2,36217,headword,1
 tirmidhi:2382,429,2,560,headword,1
 tirmidhi:2382,431,1,22364,verb_form,1
+tirmidhi:2382,432,1,8959,headword,1
 tirmidhi:2382,433,2,30142,verb_form,1
 tirmidhi:2382,435,1,44187,headword,1
 tirmidhi:2382,436,2,35427,verb_form,1
@@ -125990,7 +126106,7 @@ tirmidhi:2391,176,1,31007,headword,1
 tirmidhi:2391,177,1,18014,headword,1
 tirmidhi:2391,177,1,18015,headword,2
 tirmidhi:2391,178,1,4339,headword,1
-tirmidhi:2391,179,2,8861,participle_verb_form,1
+tirmidhi:2391,179,2,8888,headword,1
 tirmidhi:2391,182,1,35427,verb_form,1
 tirmidhi:2391,183,1,28549,verb_form,1
 tirmidhi:2391,184,1,34571,headword,1
@@ -126976,6 +127092,7 @@ tirmidhi:2414,6,1,44596,verb_form,1
 tirmidhi:2414,19,1,4442,headword,1
 tirmidhi:2414,21,1,35427,verb_form,1
 tirmidhi:2414,22,1,27432,verb_form,1
+tirmidhi:2414,23,1,8959,headword,1
 tirmidhi:2414,26,1,4163,headword,1
 tirmidhi:2414,27,2,4274,headword,1
 tirmidhi:2414,29,1,27432,verb_form,1
@@ -126984,6 +127101,7 @@ tirmidhi:2414,32,1,44353,verb_form,1
 tirmidhi:2414,35,1,27495,verb_form,1
 tirmidhi:2414,37,2,27432,verb_form,1
 tirmidhi:2414,38,1,9290,headword,1
+tirmidhi:2414,40,1,8959,headword,1
 tirmidhi:2414,41,1,40865,headword,1
 tirmidhi:2414,44,1,17462,headword,1
 tirmidhi:2414,46,1,41042,verb_form,1
@@ -127016,6 +127134,7 @@ tirmidhi:2414,80,1,35427,verb_form,1
 tirmidhi:2414,81,1,9892,verb_form,1
 tirmidhi:2414,93,1,3051,headword,1
 tirmidhi:2414,97,1,27432,verb_form,1
+tirmidhi:2414,99,1,8959,headword,1
 tirmidhi:2414,100,2,2587,verb_form,1
 tirmidhi:2414,101,2,9906,headword,1
 tirmidhi:2414,102,2,30958,headword,1
@@ -127717,7 +127836,7 @@ tirmidhi:2428,71,1,33159,verb_form,1
 tirmidhi:2428,73,1,9906,headword,1
 tirmidhi:2428,74,1,12745,headword,1
 tirmidhi:2428,75,1,22871,headword,1
-tirmidhi:2428,76,2,8861,participle_verb_form,1
+tirmidhi:2428,76,2,8888,headword,1
 tirmidhi:2428,77,1,35430,headword,1
 tirmidhi:2428,78,2,15886,headword,1
 tirmidhi:2428,79,1,33159,verb_form,1
@@ -128888,7 +129007,6 @@ tirmidhi:2448,57,1,5637,headword,1
 tirmidhi:2448,58,1,41453,verb_form,1
 tirmidhi:2448,60,2,33159,verb_form,1
 tirmidhi:2448,61,2,33483,in_passage_text,1
-tirmidhi:2448,62,2,17924,in_passage_text,1
 tirmidhi:2448,63,1,16187,verb_form,1
 tirmidhi:2448,64,2,5637,headword,1
 tirmidhi:2448,65,1,5637,headword,1
@@ -129327,7 +129445,6 @@ tirmidhi:2458,62,2,17396,headword,1
 tirmidhi:2458,64,1,12368,verb_form,1
 tirmidhi:2458,65,2,2587,verb_form,1
 tirmidhi:2458,66,2,30646,headword,1
-tirmidhi:2458,67,2,17924,in_passage_text,1
 tirmidhi:2458,69,1,38456,verb_form,1
 tirmidhi:2458,70,2,3333,headword,1
 tirmidhi:2458,71,1,42094,verb_form,1
@@ -129357,7 +129474,7 @@ tirmidhi:2459,49,1,4112,headword,1
 tirmidhi:2459,51,2,40847,verb_form,1
 tirmidhi:2459,52,1,35427,verb_form,1
 tirmidhi:2459,53,1,28312,headword,1
-tirmidhi:2459,55,1,20032,verb_form,1
+tirmidhi:2459,55,1,20115,verb_form,1
 tirmidhi:2459,56,1,32363,headword,1
 tirmidhi:2459,57,2,8594,verb_form,1
 tirmidhi:2459,59,1,17462,headword,1
@@ -129370,9 +129487,9 @@ tirmidhi:2459,66,2,31047,verb_form,1
 tirmidhi:2459,68,1,4112,headword,1
 tirmidhi:2459,70,1,9906,headword,1
 tirmidhi:2459,71,1,10634,headword,1
-tirmidhi:2459,72,2,8861,participle_verb_form,1
+tirmidhi:2459,72,2,8888,headword,1
 tirmidhi:2459,73,1,35430,headword,1
-tirmidhi:2459,75,1,20032,verb_form,1
+tirmidhi:2459,75,1,20115,verb_form,1
 tirmidhi:2459,76,1,32363,headword,1
 tirmidhi:2459,77,1,35427,verb_form,1
 tirmidhi:2459,78,1,10561,verb_form,1
@@ -129469,7 +129586,7 @@ tirmidhi:2460,92,1,30918,verb_form,1
 tirmidhi:2460,94,1,16133,headword,1
 tirmidhi:2460,97,1,44480,verb_form,1
 tirmidhi:2460,98,2,15886,headword,1
-tirmidhi:2460,99,2,14211,verb_form,1
+tirmidhi:2460,99,2,14384,verb_form,1
 tirmidhi:2460,101,2,35583,verb_headword,1
 tirmidhi:2460,102,1,14051,headword,1
 tirmidhi:2460,104,1,35427,verb_form,1
@@ -129494,7 +129611,7 @@ tirmidhi:2460,132,1,30918,verb_form,1
 tirmidhi:2460,134,1,16133,headword,1
 tirmidhi:2460,137,1,44480,verb_form,1
 tirmidhi:2460,138,2,15886,headword,1
-tirmidhi:2460,139,2,14211,verb_form,1
+tirmidhi:2460,139,2,14384,verb_form,1
 tirmidhi:2460,141,2,35583,verb_headword,1
 tirmidhi:2460,142,1,14051,headword,1
 tirmidhi:2460,144,1,35427,verb_form,1
@@ -129871,7 +129988,7 @@ tirmidhi:2467,45,2,3974,verb_form,1
 tirmidhi:2467,47,1,27514,headword,1
 tirmidhi:2467,51,1,9906,headword,1
 tirmidhi:2467,52,1,12745,headword,1
-tirmidhi:2467,53,2,8861,participle_verb_form,1
+tirmidhi:2467,53,2,8888,headword,1
 tirmidhi:2467,54,1,35430,headword,1
 tirmidhi:2467,55,1,938,headword,1
 tirmidhi:2467,56,1,8876,verb_form,1
@@ -129999,7 +130116,7 @@ tirmidhi:2472,66,1,17749,headword,1
 tirmidhi:2472,68,1,9906,headword,1
 tirmidhi:2472,69,1,10634,headword,1
 tirmidhi:2472,70,1,12745,headword,1
-tirmidhi:2472,71,2,8861,participle_verb_form,1
+tirmidhi:2472,71,2,8888,headword,1
 tirmidhi:2472,73,2,9906,headword,1
 tirmidhi:2472,74,1,12540,headword,1
 tirmidhi:2472,75,1,45009,verb_form,1
@@ -130275,6 +130392,7 @@ tirmidhi:2476,154,1,38590,verb_form,1
 tirmidhi:2476,157,1,38590,verb_form,1
 tirmidhi:2476,161,1,18014,headword,1
 tirmidhi:2476,161,1,18015,headword,2
+tirmidhi:2476,162,1,8959,headword,1
 tirmidhi:2476,163,2,48028,verb_form,1
 tirmidhi:2476,164,1,18014,headword,1
 tirmidhi:2476,164,1,18015,headword,2
@@ -130542,7 +130660,7 @@ tirmidhi:2479,35,1,38410,headword,1
 tirmidhi:2479,36,2,4692,headword,1
 tirmidhi:2479,38,1,9906,headword,1
 tirmidhi:2479,39,1,12745,headword,1
-tirmidhi:2479,40,2,8861,participle_verb_form,1
+tirmidhi:2479,40,2,8888,headword,1
 tirmidhi:2479,42,2,9906,headword,1
 tirmidhi:2479,44,1,28549,verb_form,1
 tirmidhi:2479,45,1,43036,headword,1
@@ -130596,7 +130714,7 @@ tirmidhi:2481,64,1,2092,verb_form,1
 tirmidhi:2481,65,1,28665,verb_form,1
 tirmidhi:2481,67,1,9906,headword,1
 tirmidhi:2481,68,1,10634,headword,1
-tirmidhi:2481,69,2,8861,participle_verb_form,1
+tirmidhi:2481,69,2,8888,headword,1
 tirmidhi:2481,70,1,35430,headword,1
 tirmidhi:2481,71,1,11433,headword,1
 tirmidhi:2481,72,2,4271,headword,1
@@ -131760,7 +131878,7 @@ tirmidhi:2508,52,1,9906,headword,1
 tirmidhi:2508,53,1,12745,headword,1
 tirmidhi:2508,54,1,22871,headword,1
 tirmidhi:2508,57,2,44187,headword,1
-tirmidhi:2508,58,2,8861,participle_verb_form,1
+tirmidhi:2508,58,2,8888,headword,1
 tirmidhi:2508,59,1,35430,headword,1
 tirmidhi:2508,60,2,41474,headword,1
 tirmidhi:2508,62,2,18338,headword,1
@@ -131977,7 +132095,7 @@ tirmidhi:2514,21,1,35427,verb_form,1
 tirmidhi:2514,22,1,9892,verb_form,1
 tirmidhi:2514,24,1,35427,verb_form,1
 tirmidhi:2514,25,1,9892,verb_form,1
-tirmidhi:2514,32,2,8861,participle_verb_form,1
+tirmidhi:2514,32,2,8888,headword,1
 tirmidhi:2514,33,1,43357,headword,1
 tirmidhi:2514,41,2,28549,verb_form,1
 tirmidhi:2514,43,1,27448,headword,1
@@ -132094,7 +132212,7 @@ tirmidhi:2516,35,1,35427,verb_form,1
 tirmidhi:2516,36,1,9892,verb_form,1
 tirmidhi:2516,40,1,35427,verb_form,1
 tirmidhi:2516,41,1,9892,verb_form,1
-tirmidhi:2516,45,2,8861,participle_verb_form,1
+tirmidhi:2516,45,2,8888,headword,1
 tirmidhi:2516,46,1,43357,headword,1
 tirmidhi:2516,53,1,35427,verb_form,1
 tirmidhi:2516,54,1,28549,verb_form,1
@@ -133937,7 +134055,7 @@ tirmidhi:2552,83,2,37531,verb_form,1
 tirmidhi:2552,84,2,38590,verb_form,1
 tirmidhi:2552,86,1,18014,headword,1
 tirmidhi:2552,86,1,18015,headword,2
-tirmidhi:2552,87,2,24057,participle_verb_form,1
+tirmidhi:2552,87,2,23957,headword,1
 tirmidhi:2552,88,2,11749,headword,1
 tirmidhi:2552,89,1,18014,headword,1
 tirmidhi:2552,89,1,18015,headword,2
@@ -134416,7 +134534,7 @@ tirmidhi:2557,377,1,4442,headword,1
 tirmidhi:2557,378,2,8365,headword,1
 tirmidhi:2557,380,1,46669,verb_form,1
 tirmidhi:2557,381,2,2792,verb_form,1
-tirmidhi:2557,383,2,8861,participle_verb_form,1
+tirmidhi:2557,383,2,8888,headword,1
 tirmidhi:2557,384,1,35430,headword,1
 tirmidhi:2557,386,2,9906,headword,1
 tirmidhi:2557,387,2,6627,verb_form,1
@@ -134794,7 +134912,7 @@ tirmidhi:2565,23,1,38495,headword,1
 tirmidhi:2565,24,1,9414,verb_form,1
 tirmidhi:2565,26,1,35427,verb_form,1
 tirmidhi:2565,27,2,41065,headword,1
-tirmidhi:2565,28,2,8861,participle_verb_form,1
+tirmidhi:2565,28,2,8888,headword,1
 tirmidhi:2565,29,2,41065,headword,1
 tirmidhi:2565,30,1,30804,headword,1
 tirmidhi:2565,32,1,43473,verb_form,1
@@ -135079,6 +135197,7 @@ tirmidhi:2571,44,1,12745,headword,1
 tirmidhi:2571,45,2,11401,headword,1
 tirmidhi:2571,46,1,18014,headword,1
 tirmidhi:2571,46,1,18015,headword,2
+tirmidhi:2571,47,1,8959,headword,1
 tirmidhi:2571,49,1,44060,headword,1
 tirmidhi:2571,51,1,18014,headword,1
 tirmidhi:2571,51,1,18015,headword,2
@@ -135635,7 +135754,7 @@ tirmidhi:2584,97,1,35427,participle_verb_form,1
 tirmidhi:2584,99,1,28485,verb_form,1
 tirmidhi:2584,102,1,35060,in_passage_text,1
 tirmidhi:2584,103,1,11173,headword,1
-tirmidhi:2584,104,2,8861,participle_verb_form,1
+tirmidhi:2584,104,2,8888,headword,1
 tirmidhi:2584,105,1,35430,headword,1
 tirmidhi:2584,107,1,28472,headword,1
 tirmidhi:2584,108,1,25526,headword,1
@@ -136287,6 +136406,7 @@ tirmidhi:2597,1,1,9892,verb_form,1
 tirmidhi:2597,3,1,35427,verb_form,1
 tirmidhi:2597,4,1,9892,verb_form,1
 tirmidhi:2597,5,1,3051,headword,1
+tirmidhi:2597,6,1,8959,headword,1
 tirmidhi:2597,8,2,8575,headword,1
 tirmidhi:2597,10,1,3051,headword,1
 tirmidhi:2597,13,1,25259,headword,1
@@ -137478,7 +137598,7 @@ tirmidhi:2614,112,1,13842,verb_form,1
 tirmidhi:2614,113,1,4112,headword,1
 tirmidhi:2614,115,2,40847,verb_form,1
 tirmidhi:2615,1,1,9892,verb_form,1
-tirmidhi:2615,8,2,8861,participle_verb_form,1
+tirmidhi:2615,8,2,8888,headword,1
 tirmidhi:2615,9,1,43357,headword,1
 tirmidhi:2615,10,1,35427,verb_form,1
 tirmidhi:2615,11,1,9892,verb_form,1
@@ -137674,6 +137794,7 @@ tirmidhi:2618,3,1,35427,verb_form,1
 tirmidhi:2618,4,1,9892,verb_form,1
 tirmidhi:2618,5,1,25727,headword,1
 tirmidhi:2618,6,2,3051,headword,1
+tirmidhi:2618,7,1,8959,headword,1
 tirmidhi:2618,9,2,8575,headword,1
 tirmidhi:2618,11,1,3051,headword,1
 tirmidhi:2618,14,1,25259,headword,1
@@ -138293,7 +138414,7 @@ tirmidhi:2632,89,1,33056,headword,1
 tirmidhi:2632,91,1,9906,headword,1
 tirmidhi:2632,92,1,10634,headword,1
 tirmidhi:2632,93,1,12745,headword,1
-tirmidhi:2632,95,1,8861,participle_verb_form,1
+tirmidhi:2632,95,1,8888,headword,1
 tirmidhi:2632,97,1,8760,headword,1
 tirmidhi:2632,98,1,4442,headword,1
 tirmidhi:2632,99,2,8365,headword,1
@@ -138458,7 +138579,7 @@ tirmidhi:2637,28,1,3278,headword,1
 tirmidhi:2637,30,1,9906,headword,1
 tirmidhi:2637,31,1,10634,headword,1
 tirmidhi:2637,32,1,12745,headword,1
-tirmidhi:2637,33,2,8861,participle_verb_form,1
+tirmidhi:2637,33,2,8888,headword,1
 tirmidhi:2637,34,1,35430,headword,1
 tirmidhi:2637,35,1,18139,verb_form,1
 tirmidhi:2637,36,1,8876,verb_form,1
@@ -138976,6 +139097,7 @@ tirmidhi:2645,41,2,18161,headword,1
 tirmidhi:2645,43,1,8549,listed_in_text,1
 tirmidhi:2645,44,2,3051,headword,1
 tirmidhi:2645,45,1,24470,in_passage_text,1
+tirmidhi:2645,46,2,8959,headword,1
 tirmidhi:2645,48,1,9906,headword,1
 tirmidhi:2645,49,1,10634,headword,1
 tirmidhi:2645,50,1,12745,headword,1
@@ -139308,6 +139430,7 @@ tirmidhi:2653,139,1,45447,headword,1
 tirmidhi:2653,141,1,9906,headword,1
 tirmidhi:2653,142,1,10634,headword,1
 tirmidhi:2653,143,1,22871,headword,1
+tirmidhi:2653,144,2,8959,headword,1
 tirmidhi:2653,147,1,44165,headword,1
 tirmidhi:2653,148,1,8760,headword,1
 tirmidhi:2653,149,1,4442,headword,1
@@ -139321,6 +139444,7 @@ tirmidhi:2653,158,1,18015,headword,2
 tirmidhi:2653,159,1,40061,headword,1
 tirmidhi:2653,160,2,35287,participle_verb_form,1
 tirmidhi:2653,162,1,38590,verb_form,1
+tirmidhi:2653,164,1,8959,headword,1
 tirmidhi:2653,165,1,18014,headword,1
 tirmidhi:2653,165,1,18015,headword,2
 tirmidhi:2653,166,1,13743,headword,1
@@ -139621,6 +139745,7 @@ tirmidhi:2660,70,2,7816,headword,1
 tirmidhi:2660,71,1,18014,headword,1
 tirmidhi:2660,71,1,18015,headword,2
 tirmidhi:2660,72,1,8561,headword,1
+tirmidhi:2660,73,2,8959,headword,1
 tirmidhi:2660,75,2,3051,headword,1
 tirmidhi:2660,77,2,3051,headword,1
 tirmidhi:2660,79,2,5637,headword,1
@@ -139770,7 +139895,7 @@ tirmidhi:2662,171,1,28549,verb_form,1
 tirmidhi:2662,173,1,18706,verb_form,1
 tirmidhi:2662,176,2,9906,headword,1
 tirmidhi:2662,177,2,35427,verb_form,1
-tirmidhi:2662,180,1,8861,participle_verb_form,1
+tirmidhi:2662,180,1,8888,headword,1
 tirmidhi:2662,182,2,9906,headword,1
 tirmidhi:2662,184,1,38590,verb_form,1
 tirmidhi:2662,185,2,36217,headword,1
@@ -141362,7 +141487,7 @@ tirmidhi:2693,9,1,18015,headword,2
 tirmidhi:2693,13,1,18014,headword,1
 tirmidhi:2693,13,1,18015,headword,2
 tirmidhi:2693,14,1,3051,headword,1
-tirmidhi:2693,15,1,47903,participle_verb_form,1
+tirmidhi:2693,15,1,48037,headword,1
 tirmidhi:2693,17,1,8561,headword,1
 tirmidhi:2693,19,1,35427,verb_form,1
 tirmidhi:2693,20,1,9892,verb_form,1
@@ -142723,6 +142848,7 @@ tirmidhi:2725,32,1,22871,headword,1
 tirmidhi:2725,34,1,38590,verb_form,1
 tirmidhi:2725,36,1,18014,headword,1
 tirmidhi:2725,36,1,18015,headword,2
+tirmidhi:2725,37,1,8959,headword,1
 tirmidhi:2725,40,1,4626,headword,1
 tirmidhi:2726,1,1,9892,verb_form,1
 tirmidhi:2726,5,1,35427,verb_form,1
@@ -142950,6 +143076,7 @@ tirmidhi:2731,89,1,18015,headword,2
 tirmidhi:2731,90,1,48028,verb_form,1
 tirmidhi:2731,91,1,18014,headword,1
 tirmidhi:2731,91,1,18015,headword,2
+tirmidhi:2731,92,1,8959,headword,1
 tirmidhi:2731,94,1,44165,headword,1
 tirmidhi:2731,95,2,35209,participle_verb_form,1
 tirmidhi:2732,1,1,9892,verb_form,1
@@ -144240,7 +144367,7 @@ tirmidhi:2761,32,1,3291,verb_form,1
 tirmidhi:2761,34,1,608,headword,1
 tirmidhi:2761,35,2,29412,verb_form,1
 tirmidhi:2761,38,2,18161,headword,1
-tirmidhi:2761,40,2,24057,participle_verb_form,1
+tirmidhi:2761,40,2,23957,headword,1
 tirmidhi:2761,41,1,18014,headword,1
 tirmidhi:2761,41,1,18015,headword,2
 tirmidhi:2761,42,1,1017,headword,1
@@ -144536,6 +144663,7 @@ tirmidhi:2769,65,1,9906,headword,1
 tirmidhi:2769,66,1,10634,headword,1
 tirmidhi:2769,67,2,25467,headword,1
 tirmidhi:2769,69,1,41169,headword,1
+tirmidhi:2769,70,1,8959,headword,1
 tirmidhi:2769,71,1,18014,headword,1
 tirmidhi:2769,71,1,18015,headword,2
 tirmidhi:2769,72,1,12436,headword,1
@@ -144543,6 +144671,7 @@ tirmidhi:2769,75,1,38590,verb_form,1
 tirmidhi:2769,78,1,11401,headword,1
 tirmidhi:2769,79,1,18014,headword,1
 tirmidhi:2769,79,1,18015,headword,2
+tirmidhi:2769,80,1,8959,headword,1
 tirmidhi:2769,82,1,44060,headword,1
 tirmidhi:2770,1,1,9892,verb_form,1
 tirmidhi:2770,7,1,35427,verb_form,1
@@ -144926,6 +145055,7 @@ tirmidhi:2781,15,1,18015,headword,2
 tirmidhi:2781,16,1,5637,headword,1
 tirmidhi:2781,17,2,36392,headword,1
 tirmidhi:2781,19,1,41042,verb_form,1
+tirmidhi:2781,20,1,8959,headword,1
 tirmidhi:2781,22,1,45772,verb_form,1
 tirmidhi:2781,23,1,35427,verb_form,1
 tirmidhi:2781,27,1,4442,headword,1
@@ -144949,6 +145079,7 @@ tirmidhi:2781,52,1,12745,headword,1
 tirmidhi:2781,54,1,38590,verb_form,1
 tirmidhi:2781,56,1,24061,headword,1
 tirmidhi:2781,57,1,44187,headword,1
+tirmidhi:2781,59,1,8959,headword,1
 tirmidhi:2782,1,1,9892,verb_form,1
 tirmidhi:2782,5,1,35427,verb_form,1
 tirmidhi:2782,6,1,9892,verb_form,1
@@ -145794,7 +145925,7 @@ tirmidhi:2807,46,1,9906,headword,1
 tirmidhi:2807,47,1,10634,headword,1
 tirmidhi:2807,48,1,22871,headword,1
 tirmidhi:2807,51,2,44187,headword,1
-tirmidhi:2807,52,2,8861,participle_verb_form,1
+tirmidhi:2807,52,2,8888,headword,1
 tirmidhi:2807,54,2,9906,headword,1
 tirmidhi:2807,55,1,8760,headword,1
 tirmidhi:2807,56,1,4442,headword,1
@@ -146025,7 +146156,7 @@ tirmidhi:2812,58,1,18015,headword,2
 tirmidhi:2813,1,1,9892,verb_form,1
 tirmidhi:2813,5,1,35427,verb_form,1
 tirmidhi:2813,6,1,9892,verb_form,1
-tirmidhi:2813,12,1,47903,participle_verb_form,1
+tirmidhi:2813,12,1,48037,headword,1
 tirmidhi:2813,13,1,35427,verb_form,1
 tirmidhi:2813,14,1,44596,verb_form,1
 tirmidhi:2813,26,1,35427,verb_form,1
@@ -146139,7 +146270,7 @@ tirmidhi:2815,71,1,9892,verb_form,1
 tirmidhi:2815,78,1,35427,verb_form,1
 tirmidhi:2815,79,1,9892,verb_form,1
 tirmidhi:2815,82,1,1017,headword,1
-tirmidhi:2815,83,2,8861,participle_verb_form,1
+tirmidhi:2815,83,2,8888,headword,1
 tirmidhi:2815,84,1,28391,participle_verb_form,1
 tirmidhi:2815,86,2,36217,headword,1
 tirmidhi:2815,89,2,36217,headword,1
@@ -146418,6 +146549,7 @@ tirmidhi:2822,53,1,27443,headword,1
 tirmidhi:2822,55,1,12745,headword,1
 tirmidhi:2822,56,2,9906,headword,1
 tirmidhi:2822,58,1,3047,verb_form,1
+tirmidhi:2822,59,1,8959,headword,1
 tirmidhi:2822,60,1,9892,verb_form,1
 tirmidhi:2822,61,1,5637,headword,1
 tirmidhi:2822,62,2,25254,headword,1
@@ -146602,6 +146734,7 @@ tirmidhi:2824,216,1,38590,verb_form,1
 tirmidhi:2824,218,1,11401,headword,1
 tirmidhi:2824,219,1,18014,headword,1
 tirmidhi:2824,219,1,18015,headword,2
+tirmidhi:2824,220,1,8959,headword,1
 tirmidhi:2824,221,1,35427,verb_form,1
 tirmidhi:2824,222,1,41042,verb_form,1
 tirmidhi:2824,223,2,31141,in_passage_text,1
@@ -146630,6 +146763,7 @@ tirmidhi:2824,254,1,18014,headword,1
 tirmidhi:2824,254,1,18015,headword,2
 tirmidhi:2824,255,1,25259,headword,1
 tirmidhi:2824,256,2,15632,headword,1
+tirmidhi:2824,258,1,8959,headword,1
 tirmidhi:2824,259,1,18014,headword,1
 tirmidhi:2824,259,1,18015,headword,2
 tirmidhi:2824,260,1,11401,headword,1
@@ -146638,6 +146772,7 @@ tirmidhi:2824,262,1,8476,headword,2
 tirmidhi:2824,263,1,11401,headword,1
 tirmidhi:2824,264,1,18014,headword,1
 tirmidhi:2824,264,1,18015,headword,2
+tirmidhi:2824,265,1,8959,headword,1
 tirmidhi:2824,267,2,31141,in_passage_text,1
 tirmidhi:2824,268,1,13842,verb_form,1
 tirmidhi:2824,269,1,4112,headword,1
@@ -146743,6 +146878,7 @@ tirmidhi:2826,73,1,10634,headword,1
 tirmidhi:2826,75,1,38590,verb_form,1
 tirmidhi:2826,77,1,18014,headword,1
 tirmidhi:2826,77,1,18015,headword,2
+tirmidhi:2826,78,1,8959,headword,1
 tirmidhi:2826,80,2,9906,headword,1
 tirmidhi:2826,81,2,41275,headword,1
 tirmidhi:2826,86,1,33056,headword,1
@@ -146898,7 +147034,7 @@ tirmidhi:2831,26,2,40847,verb_form,1
 tirmidhi:2831,27,1,35427,verb_form,1
 tirmidhi:2831,30,1,18007,headword,1
 tirmidhi:2831,32,2,18161,headword,1
-tirmidhi:2831,34,2,24057,participle_verb_form,1
+tirmidhi:2831,34,2,23957,headword,1
 tirmidhi:2831,35,2,8549,listed_in_text,1
 tirmidhi:2831,36,1,18014,headword,1
 tirmidhi:2831,36,1,18015,headword,2
@@ -147385,7 +147521,7 @@ tirmidhi:2845,27,1,11397,headword,1
 tirmidhi:2845,29,1,9906,headword,1
 tirmidhi:2845,30,1,10634,headword,1
 tirmidhi:2846,1,1,9892,verb_form,1
-tirmidhi:2846,9,2,8861,participle_verb_form,1
+tirmidhi:2846,9,2,8888,headword,1
 tirmidhi:2846,10,1,43357,headword,1
 tirmidhi:2846,11,1,35427,verb_form,1
 tirmidhi:2846,12,1,9892,verb_form,1
@@ -148850,7 +148986,9 @@ tirmidhi:2870,39,1,4112,headword,1
 tirmidhi:2870,40,2,36816,headword,1
 tirmidhi:2870,41,1,8356,verb_form,1
 tirmidhi:2870,42,1,35427,verb_form,1
+tirmidhi:2870,43,1,25018,verb_form,1
 tirmidhi:2870,44,2,4246,headword,1
+tirmidhi:2870,45,2,25018,verb_form,1
 tirmidhi:2870,46,2,3245,headword,1
 tirmidhi:2870,46,2,3246,headword,2
 tirmidhi:2870,48,1,9906,headword,1
@@ -149519,7 +149657,7 @@ tirmidhi:2883,100,1,9906,headword,1
 tirmidhi:2883,101,1,10634,headword,1
 tirmidhi:2883,102,1,22871,headword,1
 tirmidhi:2883,105,2,44187,headword,1
-tirmidhi:2883,106,2,8861,participle_verb_form,1
+tirmidhi:2883,106,2,8888,headword,1
 tirmidhi:2883,108,2,9906,headword,1
 tirmidhi:2883,109,1,8760,headword,1
 tirmidhi:2883,110,1,4442,headword,1
@@ -149996,7 +150134,7 @@ tirmidhi:2894,53,1,6626,verb_form,1
 tirmidhi:2894,56,1,9906,headword,1
 tirmidhi:2894,58,1,18014,headword,1
 tirmidhi:2894,58,1,18015,headword,2
-tirmidhi:2894,59,2,24057,participle_verb_form,1
+tirmidhi:2894,59,2,23957,headword,1
 tirmidhi:2895,1,1,9892,verb_form,1
 tirmidhi:2895,7,1,35427,verb_form,1
 tirmidhi:2895,8,1,9892,verb_form,1
@@ -150107,7 +150245,7 @@ tirmidhi:2896,92,1,38590,verb_form,1
 tirmidhi:2896,94,2,9906,headword,1
 tirmidhi:2896,95,1,10629,verb_form,1
 tirmidhi:2896,97,1,38604,headword,1
-tirmidhi:2896,98,1,47903,participle_verb_form,1
+tirmidhi:2896,98,1,48037,headword,1
 tirmidhi:2896,99,2,41906,verb_form,1
 tirmidhi:2896,101,1,38604,headword,1
 tirmidhi:2896,104,1,18014,headword,1
@@ -150949,6 +151087,7 @@ tirmidhi:2912,9,2,36392,headword,1
 tirmidhi:2912,10,1,18014,headword,1
 tirmidhi:2912,10,1,18015,headword,2
 tirmidhi:2912,11,1,25016,headword,1
+tirmidhi:2912,13,1,8959,headword,1
 tirmidhi:2912,15,2,8441,headword,1
 tirmidhi:2912,16,1,18014,headword,1
 tirmidhi:2912,16,1,18015,headword,2
@@ -151309,7 +151448,7 @@ tirmidhi:2919,43,2,12994,headword,1
 tirmidhi:2919,45,1,9906,headword,1
 tirmidhi:2919,46,1,10634,headword,1
 tirmidhi:2919,47,1,22871,headword,1
-tirmidhi:2919,48,2,8861,participle_verb_form,1
+tirmidhi:2919,48,2,8888,headword,1
 tirmidhi:2919,50,2,9906,headword,1
 tirmidhi:2919,53,1,39665,verb_form,1
 tirmidhi:2919,54,2,33810,in_passage_text,1
@@ -151326,7 +151465,7 @@ tirmidhi:2919,67,1,4442,headword,1
 tirmidhi:2919,68,2,8365,headword,1
 tirmidhi:2919,70,1,12994,headword,1
 tirmidhi:2919,71,2,8406,headword,1
-tirmidhi:2919,73,1,8861,participle_verb_form,1
+tirmidhi:2919,73,1,8888,headword,1
 tirmidhi:2919,75,1,8760,headword,1
 tirmidhi:2919,76,1,4442,headword,1
 tirmidhi:2919,77,2,8365,headword,1
@@ -153341,6 +153480,7 @@ tirmidhi:2953,600,2,7615,headword,1
 tirmidhi:2953,602,1,41782,verb_form,1
 tirmidhi:2953,603,2,15962,headword,1
 tirmidhi:2953,605,1,18338,headword,1
+tirmidhi:2953,607,2,12174,headword,1
 tirmidhi:2953,609,1,27514,headword,1
 tirmidhi:2953,611,1,46566,verb_form,1
 tirmidhi:2953,613,1,30947,headword,1
@@ -153642,6 +153782,7 @@ tirmidhi:2961,4,1,31041,headword,1
 tirmidhi:2961,5,1,35427,verb_form,1
 tirmidhi:2961,6,1,9892,verb_form,1
 tirmidhi:2961,7,1,3051,headword,1
+tirmidhi:2961,8,1,8959,headword,1
 tirmidhi:2961,9,1,35427,verb_form,1
 tirmidhi:2961,10,1,9892,verb_form,1
 tirmidhi:2961,11,2,8575,headword,1
@@ -154835,6 +154976,7 @@ tirmidhi:2981,128,2,24061,headword,1
 tirmidhi:2981,129,2,44479,verb_form,1
 tirmidhi:2981,131,1,3349,headword,1
 tirmidhi:2981,135,1,28549,verb_form,1
+tirmidhi:2981,136,1,43041,headword,1
 tirmidhi:2981,138,1,28549,verb_form,1
 tirmidhi:2981,139,2,4207,headword,1
 tirmidhi:2981,141,1,20036,headword,1
@@ -154856,7 +154998,7 @@ tirmidhi:2981,168,1,19387,headword,1
 tirmidhi:2981,171,2,4207,headword,1
 tirmidhi:2981,173,2,44485,headword,1
 tirmidhi:2981,175,2,47889,participle_verb_form,1
-tirmidhi:2981,177,1,37137,in_passage_text,1
+tirmidhi:2981,177,1,37127,headword,1
 tirmidhi:2982,1,1,9892,verb_form,1
 tirmidhi:2982,7,1,35427,verb_form,1
 tirmidhi:2982,9,2,9892,verb_form,1
@@ -156362,7 +156504,7 @@ tirmidhi:3010,51,1,35427,verb_form,1
 tirmidhi:3010,53,1,17171,verb_form,1
 tirmidhi:3010,55,1,29612,verb_form,1
 tirmidhi:3010,56,1,4112,headword,1
-tirmidhi:3010,58,1,3057,participle_verb_form,1
+tirmidhi:3010,58,1,3055,headword,1
 tirmidhi:3010,59,1,35427,verb_form,1
 tirmidhi:3010,62,1,36816,headword,1
 tirmidhi:3010,63,1,4112,headword,1
@@ -156375,7 +156517,7 @@ tirmidhi:3010,69,1,34339,headword,3
 tirmidhi:3010,72,1,44268,in_passage_text,1
 tirmidhi:3010,73,1,9711,headword,1
 tirmidhi:3010,74,2,12394,verb_form,1
-tirmidhi:3010,75,1,3057,participle_verb_form,1
+tirmidhi:3010,75,1,3055,headword,1
 tirmidhi:3010,77,1,27962,participle_verb_form,1
 tirmidhi:3010,78,2,35427,verb_form,1
 tirmidhi:3010,80,1,5637,headword,1
@@ -156571,7 +156713,7 @@ tirmidhi:3012,116,2,4589,headword,1
 tirmidhi:3012,118,1,9906,headword,1
 tirmidhi:3012,119,1,10634,headword,1
 tirmidhi:3012,120,1,12745,headword,1
-tirmidhi:3012,121,2,8861,participle_verb_form,1
+tirmidhi:3012,121,2,8888,headword,1
 tirmidhi:3012,122,1,35430,headword,1
 tirmidhi:3012,123,1,310,headword,1
 tirmidhi:3012,124,1,35152,verb_form,1
@@ -157123,6 +157265,7 @@ tirmidhi:3026,6,2,16943,headword,1
 tirmidhi:3026,10,2,8575,headword,1
 tirmidhi:3026,11,1,33056,headword,1
 tirmidhi:3026,12,1,9906,headword,1
+tirmidhi:3026,13,1,8959,headword,1
 tirmidhi:3026,14,1,18014,headword,1
 tirmidhi:3026,14,1,18015,headword,2
 tirmidhi:3026,16,1,9892,verb_form,1
@@ -157506,7 +157649,7 @@ tirmidhi:3031,90,1,5637,headword,1
 tirmidhi:3031,91,1,4112,headword,1
 tirmidhi:3031,92,1,18014,headword,1
 tirmidhi:3031,92,1,18015,headword,2
-tirmidhi:3031,93,1,47903,participle_verb_form,1
+tirmidhi:3031,93,1,48037,headword,1
 tirmidhi:3031,94,2,4163,headword,1
 tirmidhi:3031,95,1,28339,participle_verb_form,1
 tirmidhi:3031,96,1,4163,headword,1
@@ -157763,7 +157906,7 @@ tirmidhi:3035,49,2,18015,headword,2
 tirmidhi:3035,51,2,7247,headword,1
 tirmidhi:3035,52,2,26711,verb_form,1
 tirmidhi:3035,53,1,4207,headword,1
-tirmidhi:3035,54,2,31071,in_passage_text,1
+tirmidhi:3035,54,2,31085,verb_form,1
 tirmidhi:3035,56,1,31085,participle_verb_form,1
 tirmidhi:3035,57,1,43357,headword,1
 tirmidhi:3035,60,1,3098,verb_form,1
@@ -158377,7 +158520,7 @@ tirmidhi:3037,76,1,28549,verb_form,1
 tirmidhi:3037,77,1,23721,verb_form,1
 tirmidhi:3037,78,1,35337,headword,1
 tirmidhi:3038,1,1,9892,verb_form,1
-tirmidhi:3038,13,2,8861,participle_verb_form,1
+tirmidhi:3038,13,2,8888,headword,1
 tirmidhi:3038,14,1,43357,headword,1
 tirmidhi:3038,15,1,35427,verb_form,1
 tirmidhi:3038,16,1,9892,verb_form,1
@@ -160693,7 +160836,7 @@ tirmidhi:3079,60,2,27235,verb_form,1
 tirmidhi:3079,61,2,36816,headword,1
 tirmidhi:3079,62,2,35427,verb_form,1
 tirmidhi:3079,64,1,38785,verb_form,1
-tirmidhi:3079,69,1,14211,verb_form,1
+tirmidhi:3079,69,1,14384,verb_form,1
 tirmidhi:3079,73,1,35427,verb_form,1
 tirmidhi:3079,74,2,33113,verb_form,1
 tirmidhi:3079,75,1,38785,verb_form,1
@@ -164346,6 +164489,7 @@ tirmidhi:3133,25,1,35427,verb_form,1
 tirmidhi:3133,27,1,27603,verb_form,1
 tirmidhi:3133,29,1,35438,verb_form,1
 tirmidhi:3133,31,2,9726,headword,1
+tirmidhi:3133,32,2,26589,participle_verb_form,1
 tirmidhi:3133,33,1,4112,headword,1
 tirmidhi:3133,35,1,18268,headword,1
 tirmidhi:3133,36,2,33746,in_passage_text,1
@@ -164638,7 +164782,7 @@ tirmidhi:3139,36,2,45012,verb_form,1
 tirmidhi:3139,37,1,45040,headword,1
 tirmidhi:3139,38,1,12991,headword,1
 tirmidhi:3139,39,2,26302,verb_form,1
-tirmidhi:3139,42,1,20032,verb_form,1
+tirmidhi:3139,42,1,20115,verb_form,1
 tirmidhi:3139,44,1,31992,headword,1
 tirmidhi:3139,45,2,39941,participle_verb_form,1
 tirmidhi:3139,47,1,9906,headword,1
@@ -164826,7 +164970,7 @@ tirmidhi:3144,6,1,9892,verb_form,1
 tirmidhi:3144,14,2,29093,headword,1
 tirmidhi:3144,15,1,29093,headword,1
 tirmidhi:3144,16,1,48028,verb_form,1
-tirmidhi:3144,17,2,8861,participle_verb_form,1
+tirmidhi:3144,17,2,8888,headword,1
 tirmidhi:3144,18,1,43357,headword,1
 tirmidhi:3144,35,1,24838,headword,1
 tirmidhi:3144,36,1,35427,verb_form,1
@@ -165743,7 +165887,7 @@ tirmidhi:3152,79,1,33056,headword,1
 tirmidhi:3153,1,1,9892,verb_form,1
 tirmidhi:3153,5,2,24061,headword,1
 tirmidhi:3153,6,1,43357,headword,1
-tirmidhi:3153,7,2,8861,participle_verb_form,1
+tirmidhi:3153,7,2,8888,headword,1
 tirmidhi:3153,8,1,43357,headword,1
 tirmidhi:3153,9,2,29093,headword,1
 tirmidhi:3153,10,2,18014,headword,1
@@ -166952,7 +167096,7 @@ tirmidhi:3171,92,2,4274,headword,1
 tirmidhi:3173,1,1,9892,verb_form,1
 tirmidhi:3173,8,2,24061,headword,1
 tirmidhi:3173,9,1,43357,headword,1
-tirmidhi:3173,10,2,8861,participle_verb_form,1
+tirmidhi:3173,10,2,8888,headword,1
 tirmidhi:3173,11,1,43357,headword,1
 tirmidhi:3173,12,1,35427,verb_form,1
 tirmidhi:3173,13,1,9892,verb_form,1
@@ -168619,7 +168763,7 @@ tirmidhi:3187,32,1,35427,verb_form,1
 tirmidhi:3187,33,1,45009,verb_form,1
 tirmidhi:3187,34,2,18386,participle_verb_form,1
 tirmidhi:3187,36,1,44731,in_passage_text,1
-tirmidhi:3187,38,2,7336,verb_form,1
+tirmidhi:3187,38,2,7327,verb_form,1
 tirmidhi:3187,40,2,26589,verb_form,1
 tirmidhi:3187,41,1,44187,headword,1
 tirmidhi:3187,42,2,4274,headword,1
@@ -169317,7 +169461,7 @@ tirmidhi:3198,124,1,12745,headword,1
 tirmidhi:3198,125,2,38590,verb_form,1
 tirmidhi:3198,126,1,17492,headword,1
 tirmidhi:3198,128,2,9906,headword,1
-tirmidhi:3198,132,2,24057,participle_verb_form,1
+tirmidhi:3198,132,2,23957,headword,1
 tirmidhi:3198,134,1,37531,verb_form,1
 tirmidhi:3198,135,2,37553,headword,1
 tirmidhi:3198,136,1,12735,in_passage_text,1
@@ -169941,7 +170085,7 @@ tirmidhi:3207,106,2,40847,verb_form,1
 tirmidhi:3207,107,1,17993,verb_form,1
 tirmidhi:3207,109,1,13389,headword,1
 tirmidhi:3207,110,2,28621,verb_form,1
-tirmidhi:3207,112,1,14211,verb_form,1
+tirmidhi:3207,112,1,14384,verb_form,1
 tirmidhi:3207,113,1,36217,headword,1
 tirmidhi:3207,114,1,35427,verb_form,1
 tirmidhi:3207,116,1,48034,headword,1
@@ -171390,7 +171534,7 @@ tirmidhi:3231,38,1,18161,headword,1
 tirmidhi:3231,39,2,31022,headword,1
 tirmidhi:3231,40,1,41561,headword,1
 tirmidhi:3232,1,1,9892,verb_form,1
-tirmidhi:3232,8,2,8861,participle_verb_form,1
+tirmidhi:3232,8,2,8888,headword,1
 tirmidhi:3232,9,1,43357,headword,1
 tirmidhi:3232,10,1,35427,verb_form,1
 tirmidhi:3232,11,1,9892,verb_form,1
@@ -172626,7 +172770,7 @@ tirmidhi:3250,88,2,40847,verb_form,1
 tirmidhi:3250,89,2,3051,headword,1
 tirmidhi:3250,90,1,17692,headword,1
 tirmidhi:3250,91,2,8549,listed_in_text,1
-tirmidhi:3250,92,1,8861,participle_verb_form,1
+tirmidhi:3250,92,1,8888,headword,1
 tirmidhi:3250,93,1,35444,verb_form,1
 tirmidhi:3250,94,1,18161,headword,1
 tirmidhi:3250,95,2,31022,headword,1
@@ -174017,6 +174161,7 @@ tirmidhi:3273,69,2,33113,verb_form,1
 tirmidhi:3273,71,1,17692,headword,1
 tirmidhi:3273,72,1,18014,headword,1
 tirmidhi:3273,72,1,18015,headword,2
+tirmidhi:3273,73,1,8959,headword,1
 tirmidhi:3273,74,2,40430,verb_form,1
 tirmidhi:3273,75,2,46314,headword,1
 tirmidhi:3273,76,2,23863,verb_form,1
@@ -174039,6 +174184,7 @@ tirmidhi:3273,98,2,40430,verb_form,1
 tirmidhi:3273,100,1,17692,headword,1
 tirmidhi:3273,101,1,18014,headword,1
 tirmidhi:3273,101,1,18015,headword,2
+tirmidhi:3273,102,1,8959,headword,1
 tirmidhi:3273,103,1,1411,verb_form,1
 tirmidhi:3273,105,2,46314,headword,1
 tirmidhi:3273,107,1,40430,verb_form,1
@@ -174153,7 +174299,7 @@ tirmidhi:3274,72,1,33056,headword,1
 tirmidhi:3274,74,1,9906,headword,1
 tirmidhi:3274,76,1,18014,headword,1
 tirmidhi:3274,76,1,18015,headword,2
-tirmidhi:3274,78,2,8861,participle_verb_form,1
+tirmidhi:3274,78,2,8888,headword,1
 tirmidhi:3274,79,2,35427,verb_form,1
 tirmidhi:3274,81,2,10153,participle_verb_form,1
 tirmidhi:3274,82,1,18014,headword,1
@@ -174699,7 +174845,7 @@ tirmidhi:3289,30,2,31141,in_passage_text,1
 tirmidhi:3289,31,1,13842,verb_form,1
 tirmidhi:3289,32,1,4112,headword,1
 tirmidhi:3289,34,2,40847,verb_form,1
-tirmidhi:3289,36,1,14211,verb_form,1
+tirmidhi:3289,36,1,14384,verb_form,1
 tirmidhi:3289,37,1,21081,headword,1
 tirmidhi:3289,40,2,25278,headword,1
 tirmidhi:3289,43,2,25278,headword,1
@@ -174959,7 +175105,7 @@ tirmidhi:3294,54,2,35427,verb_form,1
 tirmidhi:3294,55,1,17492,headword,1
 tirmidhi:3294,56,1,4442,headword,1
 tirmidhi:3294,57,2,8365,headword,1
-tirmidhi:3294,58,1,8861,participle_verb_form,1
+tirmidhi:3294,58,1,8888,headword,1
 tirmidhi:3294,60,2,9906,headword,1
 tirmidhi:3294,61,2,37536,participle_verb_form,1
 tirmidhi:3294,63,1,18338,headword,1
@@ -175105,7 +175251,7 @@ tirmidhi:3297,81,2,9857,headword,1
 tirmidhi:3298,1,1,9892,verb_form,1
 tirmidhi:3298,5,2,24061,headword,1
 tirmidhi:3298,6,1,43357,headword,1
-tirmidhi:3298,7,2,8861,participle_verb_form,1
+tirmidhi:3298,7,2,8888,headword,1
 tirmidhi:3298,8,1,43357,headword,1
 tirmidhi:3298,9,1,35427,verb_form,1
 tirmidhi:3298,10,1,9892,verb_form,1
@@ -175302,7 +175448,7 @@ tirmidhi:3298,290,2,31022,headword,1
 tirmidhi:3298,291,1,41561,headword,1
 tirmidhi:3298,292,2,25560,participle_verb_form,1
 tirmidhi:3299,1,1,9892,verb_form,1
-tirmidhi:3299,9,2,8861,participle_verb_form,1
+tirmidhi:3299,9,2,8888,headword,1
 tirmidhi:3299,10,1,43357,headword,1
 tirmidhi:3299,11,1,35427,verb_form,1
 tirmidhi:3299,12,1,9892,verb_form,1
@@ -175536,7 +175682,7 @@ tirmidhi:3300,100,1,10634,headword,1
 tirmidhi:3300,101,1,22871,headword,1
 tirmidhi:3300,103,1,6626,verb_form,1
 tirmidhi:3300,106,2,44187,headword,1
-tirmidhi:3300,107,2,8861,participle_verb_form,1
+tirmidhi:3300,107,2,8888,headword,1
 tirmidhi:3300,108,1,35430,headword,1
 tirmidhi:3300,109,1,1072,headword,1
 tirmidhi:3300,110,1,8876,verb_form,1
@@ -178568,7 +178714,7 @@ tirmidhi:3340,3,1,18015,headword,2
 tirmidhi:3340,5,2,5637,headword,1
 tirmidhi:3340,6,1,18014,headword,1
 tirmidhi:3340,6,1,18015,headword,2
-tirmidhi:3340,8,2,8861,participle_verb_form,1
+tirmidhi:3340,8,2,8888,headword,1
 tirmidhi:3340,9,1,43357,headword,1
 tirmidhi:3340,10,1,35427,verb_form,1
 tirmidhi:3340,11,1,9892,verb_form,1
@@ -179341,6 +179487,7 @@ tirmidhi:3350,21,1,35438,verb_form,1
 tirmidhi:3350,22,1,36217,headword,1
 tirmidhi:3350,27,1,17462,headword,1
 tirmidhi:3350,29,1,18310,verb_form,1
+tirmidhi:3350,30,1,8959,headword,1
 tirmidhi:3350,31,2,35427,verb_form,1
 tirmidhi:3350,32,1,41513,verb_form,1
 tirmidhi:3350,33,1,44187,headword,1
@@ -180716,7 +180863,7 @@ tirmidhi:3380,63,2,31141,in_passage_text,1
 tirmidhi:3380,64,1,13842,verb_form,1
 tirmidhi:3380,65,1,4112,headword,1
 tirmidhi:3380,67,2,40847,verb_form,1
-tirmidhi:3380,68,2,8861,participle_verb_form,1
+tirmidhi:3380,68,2,8888,headword,1
 tirmidhi:3380,69,1,35430,headword,1
 tirmidhi:3380,70,1,43206,headword,1
 tirmidhi:3380,71,1,8876,verb_form,1
@@ -180846,7 +180993,7 @@ tirmidhi:3384,51,1,18015,headword,2
 tirmidhi:3384,53,1,18014,headword,1
 tirmidhi:3384,53,1,18015,headword,2
 tirmidhi:3384,54,1,3051,headword,1
-tirmidhi:3384,55,1,47903,participle_verb_form,1
+tirmidhi:3384,55,1,48037,headword,1
 tirmidhi:3384,56,2,18131,headword,1
 tirmidhi:3384,57,1,41169,headword,1
 tirmidhi:3384,58,1,5637,headword,1
@@ -181990,7 +182137,7 @@ tirmidhi:3408,27,1,15844,headword,1
 tirmidhi:3408,29,2,14629,headword,1
 tirmidhi:3408,30,2,35427,verb_form,1
 tirmidhi:3408,32,1,3098,verb_form,1
-tirmidhi:3408,33,1,3057,participle_verb_form,1
+tirmidhi:3408,33,1,3055,headword,1
 tirmidhi:3408,34,2,38785,verb_form,1
 tirmidhi:3408,35,1,44899,headword,1
 tirmidhi:3408,36,2,35427,verb_form,1
@@ -183927,7 +184074,7 @@ tirmidhi:3439,71,1,17462,headword,1
 tirmidhi:3439,72,2,28552,in_passage_text,1
 tirmidhi:3439,73,1,4626,headword,1
 tirmidhi:3439,74,1,35427,verb_form,1
-tirmidhi:3439,75,2,8861,participle_verb_form,1
+tirmidhi:3439,75,2,8888,headword,1
 tirmidhi:3439,76,1,35430,headword,1
 tirmidhi:3439,77,2,12170,headword,1
 tirmidhi:3439,78,1,17462,headword,1
@@ -184992,7 +185139,7 @@ tirmidhi:3461,96,1,33256,headword,1
 tirmidhi:3461,97,1,41169,headword,1
 tirmidhi:3461,99,1,18014,headword,1
 tirmidhi:3461,99,1,18015,headword,2
-tirmidhi:3461,101,2,8861,participle_verb_form,1
+tirmidhi:3461,101,2,8888,headword,1
 tirmidhi:3461,102,1,35430,headword,1
 tirmidhi:3461,103,1,18338,headword,1
 tirmidhi:3461,104,2,18338,headword,1
@@ -185571,6 +185718,7 @@ tirmidhi:3475,80,1,35427,verb_form,1
 tirmidhi:3475,82,2,2587,verb_form,1
 tirmidhi:3475,84,1,18014,headword,1
 tirmidhi:3475,84,1,18015,headword,2
+tirmidhi:3475,85,1,8959,headword,1
 tirmidhi:3475,86,1,17462,headword,1
 tirmidhi:3475,88,2,41335,headword,1
 tirmidhi:3475,89,2,35427,verb_form,1
@@ -185775,6 +185923,7 @@ tirmidhi:3479,60,1,5637,headword,1
 tirmidhi:3479,61,1,4112,headword,1
 tirmidhi:3479,62,1,18014,headword,1
 tirmidhi:3479,62,1,18015,headword,2
+tirmidhi:3479,63,1,8959,headword,1
 tirmidhi:3479,66,1,44165,headword,1
 tirmidhi:3480,1,1,9892,verb_form,1
 tirmidhi:3480,4,1,35427,verb_form,1
@@ -186104,7 +186253,7 @@ tirmidhi:3487,25,2,40847,verb_form,1
 tirmidhi:3487,26,1,8976,verb_form,1
 tirmidhi:3487,27,1,36217,headword,1
 tirmidhi:3487,29,1,26934,verb_form,1
-tirmidhi:3487,31,1,14211,verb_form,1
+tirmidhi:3487,31,1,14384,verb_form,1
 tirmidhi:3487,32,1,30804,headword,1
 tirmidhi:3487,33,2,20814,headword,1
 tirmidhi:3487,34,2,35427,verb_form,1
@@ -189253,6 +189402,7 @@ tirmidhi:3549,110,1,42094,verb_form,1
 tirmidhi:3549,111,1,9906,headword,1
 tirmidhi:3549,113,1,38590,verb_form,1
 tirmidhi:3549,115,2,9906,headword,1
+tirmidhi:3549,116,1,8959,headword,1
 tirmidhi:3549,117,1,18014,headword,1
 tirmidhi:3549,117,1,18015,headword,2
 tirmidhi:3549,118,1,13743,headword,1
@@ -189278,6 +189428,7 @@ tirmidhi:3549,146,1,17957,headword,1
 tirmidhi:3549,147,1,13743,headword,1
 tirmidhi:3549,148,1,35427,verb_form,1
 tirmidhi:3549,149,1,9892,verb_form,1
+tirmidhi:3549,150,1,8959,headword,1
 tirmidhi:3549,151,1,17957,headword,1
 tirmidhi:3549,152,1,13743,headword,1
 tirmidhi:3549,153,1,44387,verb_form,1
@@ -189646,7 +189797,7 @@ tirmidhi:3557,36,1,3275,verb_form,1
 tirmidhi:3557,38,1,9906,headword,1
 tirmidhi:3557,39,1,10634,headword,1
 tirmidhi:3557,40,1,22871,headword,1
-tirmidhi:3557,41,2,8861,participle_verb_form,1
+tirmidhi:3557,41,2,8888,headword,1
 tirmidhi:3557,43,2,9906,headword,1
 tirmidhi:3557,45,1,1912,verb_form,1
 tirmidhi:3557,46,2,36217,headword,1
@@ -189732,7 +189883,7 @@ tirmidhi:3560,3,1,18014,headword,1
 tirmidhi:3560,3,1,18015,headword,2
 tirmidhi:3560,6,1,18014,headword,1
 tirmidhi:3560,6,1,18015,headword,2
-tirmidhi:3560,8,2,8861,participle_verb_form,1
+tirmidhi:3560,8,2,8888,headword,1
 tirmidhi:3560,9,1,43357,headword,1
 tirmidhi:3560,10,1,35427,verb_form,1
 tirmidhi:3560,11,1,9892,verb_form,1
@@ -190939,7 +191090,7 @@ tirmidhi:3580,81,1,4112,headword,1
 tirmidhi:3580,83,2,40847,verb_form,1
 tirmidhi:3580,86,2,9906,headword,1
 tirmidhi:3580,87,2,43357,headword,1
-tirmidhi:3580,88,2,8861,participle_verb_form,1
+tirmidhi:3580,88,2,8888,headword,1
 tirmidhi:3580,89,1,35430,headword,1
 tirmidhi:3580,91,1,29614,participle_verb_form,1
 tirmidhi:3580,92,1,34936,verb_form,1
@@ -191238,7 +191389,7 @@ tirmidhi:3589,61,2,44187,headword,1
 tirmidhi:3589,63,1,18014,headword,1
 tirmidhi:3589,63,1,18015,headword,2
 tirmidhi:3589,67,1,6626,verb_form,1
-tirmidhi:3589,69,1,3057,participle_verb_form,1
+tirmidhi:3589,69,1,3055,headword,1
 tirmidhi:3590,1,1,9892,verb_form,1
 tirmidhi:3590,9,1,35427,verb_form,1
 tirmidhi:3590,10,1,9892,verb_form,1
@@ -191795,7 +191946,7 @@ tirmidhi:3602,29,1,44550,verb_form,1
 tirmidhi:3602,30,1,19100,headword,1
 tirmidhi:3602,31,1,1231,in_passage_text,1
 tirmidhi:3602,32,2,4166,headword,1
-tirmidhi:3602,34,1,33419,participle_verb_form,1
+tirmidhi:3602,34,1,33398,headword,1
 tirmidhi:3602,36,1,2092,verb_form,1
 tirmidhi:3602,37,1,4112,headword,1
 tirmidhi:3602,39,1,30640,verb_form,1
@@ -191839,7 +191990,7 @@ tirmidhi:3603,61,1,2461,headword,1
 tirmidhi:3603,63,1,33837,verb_form,1
 tirmidhi:3603,65,1,2461,headword,1
 tirmidhi:3603,66,1,33837,verb_form,1
-tirmidhi:3603,68,1,18309,in_passage_text,1
+tirmidhi:3603,68,1,18213,headword,1
 tirmidhi:3603,70,1,3098,verb_form,1
 tirmidhi:3603,71,1,30918,verb_form,1
 tirmidhi:3603,72,1,3098,verb_form,1
@@ -191863,7 +192014,7 @@ tirmidhi:3603,98,1,4442,headword,1
 tirmidhi:3603,99,2,8365,headword,1
 tirmidhi:3603,101,2,9906,headword,1
 tirmidhi:3603,102,1,35427,verb_form,1
-tirmidhi:3603,104,1,8861,participle_verb_form,1
+tirmidhi:3603,104,1,8888,headword,1
 tirmidhi:3603,105,1,35427,verb_form,1
 tirmidhi:3603,107,1,33835,verb_form,1
 tirmidhi:3603,109,2,5637,headword,1
@@ -193556,7 +193707,7 @@ tirmidhi:3637,80,1,33056,headword,1
 tirmidhi:3638,1,1,9892,verb_form,1
 tirmidhi:3638,11,1,34251,headword,1
 tirmidhi:3638,12,2,12048,headword,1
-tirmidhi:3638,20,2,8861,participle_verb_form,1
+tirmidhi:3638,20,2,8888,headword,1
 tirmidhi:3638,21,1,43357,headword,1
 tirmidhi:3638,22,1,35427,verb_form,1
 tirmidhi:3638,23,1,9892,verb_form,1
@@ -194489,7 +194640,7 @@ tirmidhi:3659,164,2,9906,headword,1
 tirmidhi:3659,166,1,3051,headword,1
 tirmidhi:3659,173,2,41275,headword,1
 tirmidhi:3659,174,1,24061,headword,1
-tirmidhi:3659,176,2,8861,participle_verb_form,1
+tirmidhi:3659,176,2,8888,headword,1
 tirmidhi:3659,177,1,35430,headword,1
 tirmidhi:3659,180,1,8876,verb_form,1
 tirmidhi:3659,184,2,18161,headword,1
@@ -194644,7 +194795,7 @@ tirmidhi:3662,6,1,35427,verb_form,1
 tirmidhi:3662,7,1,9892,verb_form,1
 tirmidhi:3662,9,1,18014,headword,1
 tirmidhi:3662,9,1,18015,headword,2
-tirmidhi:3662,12,1,47903,participle_verb_form,1
+tirmidhi:3662,12,1,48037,headword,1
 tirmidhi:3662,14,1,5637,headword,1
 tirmidhi:3662,15,2,31004,headword,1
 tirmidhi:3662,16,1,18014,headword,1
@@ -194683,13 +194834,13 @@ tirmidhi:3662,56,1,18015,headword,2
 tirmidhi:3662,58,1,19430,verb_form,1
 tirmidhi:3662,61,2,9906,headword,1
 tirmidhi:3662,63,1,2587,verb_form,1
-tirmidhi:3662,65,1,47903,participle_verb_form,1
+tirmidhi:3662,65,1,48037,headword,1
 tirmidhi:3662,67,1,5637,headword,1
 tirmidhi:3662,68,2,31004,headword,1
 tirmidhi:3662,69,1,18014,headword,1
 tirmidhi:3662,69,1,18015,headword,2
 tirmidhi:3662,73,1,2587,verb_form,1
-tirmidhi:3662,76,1,47903,participle_verb_form,1
+tirmidhi:3662,76,1,48037,headword,1
 tirmidhi:3662,78,1,9906,headword,1
 tirmidhi:3662,79,1,10634,headword,1
 tirmidhi:3662,82,1,17990,verb_form,1
@@ -195847,7 +195998,7 @@ tirmidhi:3689,169,1,9906,headword,1
 tirmidhi:3689,170,1,10634,headword,1
 tirmidhi:3689,171,1,12745,headword,1
 tirmidhi:3689,172,1,22871,headword,1
-tirmidhi:3689,173,2,8861,participle_verb_form,1
+tirmidhi:3689,173,2,8888,headword,1
 tirmidhi:3689,175,2,9906,headword,1
 tirmidhi:3689,177,1,18706,verb_form,1
 tirmidhi:3689,178,2,16762,headword,1
@@ -196461,7 +196612,7 @@ tirmidhi:3700,141,1,9906,headword,1
 tirmidhi:3700,142,2,40562,headword,1
 tirmidhi:3700,143,1,18014,headword,1
 tirmidhi:3700,143,1,18015,headword,2
-tirmidhi:3700,144,2,24057,participle_verb_form,1
+tirmidhi:3700,144,2,23957,headword,1
 tirmidhi:3700,146,2,18161,headword,1
 tirmidhi:3700,148,1,5637,headword,1
 tirmidhi:3700,149,2,36392,headword,1
@@ -196579,7 +196730,7 @@ tirmidhi:3702,86,1,22871,headword,1
 tirmidhi:3703,1,1,9892,verb_form,1
 tirmidhi:3703,11,2,24061,headword,1
 tirmidhi:3703,12,1,43357,headword,1
-tirmidhi:3703,13,2,8861,participle_verb_form,1
+tirmidhi:3703,13,2,8888,headword,1
 tirmidhi:3703,14,1,43357,headword,1
 tirmidhi:3703,15,1,35427,verb_form,1
 tirmidhi:3703,16,1,9892,verb_form,1
@@ -197842,6 +197993,7 @@ tirmidhi:3724,4,1,9892,verb_form,1
 tirmidhi:3724,20,1,3051,headword,1
 tirmidhi:3724,21,1,35427,verb_form,1
 tirmidhi:3724,22,1,4219,headword,1
+tirmidhi:3724,23,1,8959,headword,1
 tirmidhi:3724,24,1,18014,headword,1
 tirmidhi:3724,24,1,18015,headword,2
 tirmidhi:3724,25,1,3051,headword,1
@@ -198061,7 +198213,7 @@ tirmidhi:3726,62,1,24061,headword,1
 tirmidhi:3726,63,1,18014,headword,1
 tirmidhi:3726,63,1,18015,headword,2
 tirmidhi:3726,65,1,4626,headword,1
-tirmidhi:3726,68,2,8861,participle_verb_form,1
+tirmidhi:3726,68,2,8888,headword,1
 tirmidhi:3726,69,1,35430,headword,1
 tirmidhi:3726,71,1,4112,headword,1
 tirmidhi:3726,73,1,35427,verb_form,1
@@ -198091,7 +198243,7 @@ tirmidhi:3727,45,2,4950,participle_verb_form,1
 tirmidhi:3727,46,1,18014,headword,1
 tirmidhi:3727,46,1,18015,headword,2
 tirmidhi:3727,47,1,13171,headword,1
-tirmidhi:3727,49,1,8861,participle_verb_form,1
+tirmidhi:3727,49,1,8888,headword,1
 tirmidhi:3727,51,2,9906,headword,1
 tirmidhi:3727,52,1,35427,verb_form,1
 tirmidhi:3727,54,1,11419,verb_form,1
@@ -198894,7 +199046,7 @@ tirmidhi:3749,39,1,35427,verb_form,1
 tirmidhi:3749,40,1,9290,headword,1
 tirmidhi:3749,41,2,40430,verb_form,1
 tirmidhi:3749,42,1,4112,headword,1
-tirmidhi:3749,43,1,3057,participle_verb_form,1
+tirmidhi:3749,43,1,3055,headword,1
 tirmidhi:3749,46,2,26790,headword,1
 tirmidhi:3749,47,1,38456,verb_form,1
 tirmidhi:3749,48,1,5637,headword,1
@@ -202565,6 +202717,7 @@ tirmidhi:3842,35,1,13842,verb_form,1
 tirmidhi:3842,36,1,4112,headword,1
 tirmidhi:3842,38,2,40847,verb_form,1
 tirmidhi:3842,40,1,35427,verb_form,1
+tirmidhi:3842,41,2,8959,headword,1
 tirmidhi:3842,42,1,4113,headword_letters,1
 tirmidhi:3842,43,1,26302,verb_form,1
 tirmidhi:3842,44,1,25014,headword,1
@@ -202588,12 +202741,15 @@ tirmidhi:3843,32,1,18014,headword,1
 tirmidhi:3843,32,1,18015,headword,2
 tirmidhi:3843,33,1,40053,headword,1
 tirmidhi:3843,36,1,44480,verb_form,1
+tirmidhi:3843,37,1,8959,headword,1
 tirmidhi:3843,38,2,35427,verb_form,1
 tirmidhi:3843,39,2,32909,headword,1
 tirmidhi:3843,40,1,6893,verb_form,1
 tirmidhi:3843,42,2,44480,verb_form,1
+tirmidhi:3843,43,1,8959,headword,1
 tirmidhi:3843,44,2,35427,verb_form,1
 tirmidhi:3843,47,1,2587,verb_form,1
+tirmidhi:3843,48,1,8959,headword,1
 tirmidhi:3843,50,2,46671,headword,1
 tirmidhi:3843,52,1,41042,verb_form,1
 tirmidhi:3843,53,1,36816,headword,1
@@ -202899,7 +203055,7 @@ tirmidhi:3852,32,1,29946,headword,1
 tirmidhi:3852,34,1,9906,headword,1
 tirmidhi:3852,35,1,10634,headword,1
 tirmidhi:3852,36,1,22871,headword,1
-tirmidhi:3852,37,2,8861,participle_verb_form,1
+tirmidhi:3852,37,2,8888,headword,1
 tirmidhi:3852,38,1,35430,headword,1
 tirmidhi:3852,39,1,29702,headword,1
 tirmidhi:3852,40,2,17482,headword,1
@@ -203269,7 +203425,7 @@ tirmidhi:3861,49,1,14415,verb_form,1
 tirmidhi:3861,51,1,9906,headword,1
 tirmidhi:3861,52,1,10634,headword,1
 tirmidhi:3861,53,1,12745,headword,1
-tirmidhi:3861,54,2,8861,participle_verb_form,1
+tirmidhi:3861,54,2,8888,headword,1
 tirmidhi:3861,55,1,35430,headword,1
 tirmidhi:3861,56,1,14415,verb_form,1
 tirmidhi:3861,57,1,8876,verb_form,1
@@ -203440,7 +203596,7 @@ tirmidhi:3867,26,1,18014,headword,1
 tirmidhi:3867,26,1,18015,headword,2
 tirmidhi:3867,28,1,18014,headword,1
 tirmidhi:3867,28,1,18015,headword,2
-tirmidhi:3867,29,2,24057,participle_verb_form,1
+tirmidhi:3867,29,2,23957,headword,1
 tirmidhi:3867,30,1,3437,verb_form,1
 tirmidhi:3867,33,1,32625,verb_form,1
 tirmidhi:3867,34,1,18014,headword,1
@@ -203544,7 +203700,7 @@ tirmidhi:3869,85,1,18014,headword,1
 tirmidhi:3869,85,1,18015,headword,2
 tirmidhi:3869,86,1,3051,headword,1
 tirmidhi:3869,88,1,44387,verb_form,1
-tirmidhi:3869,89,2,41555,participle_verb_form,1
+tirmidhi:3869,89,2,41798,headword,1
 tirmidhi:3869,90,1,17957,headword,1
 tirmidhi:3869,91,1,45208,participle_verb_form,1
 tirmidhi:3869,92,1,33056,headword,1
@@ -203934,7 +204090,7 @@ tirmidhi:3878,32,1,18014,headword,1
 tirmidhi:3878,32,1,18015,headword,2
 tirmidhi:3878,35,1,17995,headword,1
 tirmidhi:3878,36,1,11752,headword,1
-tirmidhi:3878,37,2,3778,listed_in_text,1
+tirmidhi:3878,37,2,3785,headword,1
 tirmidhi:3878,41,1,9906,headword,1
 tirmidhi:3878,42,1,12745,headword,1
 tirmidhi:3879,1,1,9892,verb_form,1
@@ -206519,6 +206675,7 @@ tirmidhi:3947,51,1,20698,verb_form,1
 tirmidhi:3947,55,1,23447,verb_form,1
 tirmidhi:3947,60,1,35427,verb_form,1
 tirmidhi:3947,61,2,9892,verb_form,1
+tirmidhi:3947,63,1,8959,headword,1
 tirmidhi:3947,64,2,35427,verb_form,1
 tirmidhi:3947,65,1,29412,verb_form,1
 tirmidhi:3947,67,1,35427,verb_form,1

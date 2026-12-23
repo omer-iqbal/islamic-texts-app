@@ -140,6 +140,37 @@ class Caseless(unittest.TestCase):
         self.assertEqual(kept, ["STEM", "POS:N", "LEM:kalim", "ROOT:klm", "MS"])
 
 
+class TwinRoots(unittest.TestCase):
+    """Step 2e: only machine-analysed stems move to the w/y twin root (made-up Lane headings)."""
+
+    def test_only_machine_analysed_stems_move(self):
+        from collections import Counter
+        from arabic import from_buckwalter
+
+        def B(s: str) -> str:
+            return from_buckwalter(s)[0]
+        heads = {1: "EanaA", 2: "Eanowap", 3: "EanaY", 4: "maEonFY"}
+        P = h02.t07.make_passage
+        passages = {1: [P(1, 1, 1, "1", B(heads[1]), heads[1]), P(2, 1, 2, "", B(heads[2]), heads[2])],
+                    2: [P(3, 2, 1, "1", B(heads[3]), heads[3]), P(4, 2, 2, "", B(heads[4]), heads[4])]}
+        tok = B("AlmaEonaY")
+
+        def row(p: int, source: str) -> tuple:
+            return ("bukhari:1", p, 1, "STEM", "N", tok, "maEonY", B("maEonFY"), "Enw", B("E n w"), "STEM|POS:N", source)
+        rows = [row(1, "farahidi 0.4.0"), row(2, h02.QURAN), row(3, h02.fr.SOURCE), row(4, h02.fr.SOURCE),
+                row(5, h02.gr.SOURCE_LIST)]
+        info = {("bukhari:1", p): (tok, "matn", 0) for p in range(1, 6)}
+        reused = {("bukhari:1", 3): "farahidi 0.4.0", ("bukhari:1", 4): h02.QURAN}
+        stats = Counter()
+        moves = h02.twin_roots(rows, info, reused, {"farahidi 0.4.0"}, passages, {k: B(v) for k, v in heads.items()},
+                               {"Enw": [(1, None)]}, ({"Eny": {2}}, {2: {h02.bw_to_ar("Eny")}}, {}), {},
+                               lambda s: s, stats)
+        self.assertEqual([r[8] for r in rows], ["Eny", "Enw", "Eny", "Enw", "Enw"])
+        self.assertEqual(rows[0][9], h02.bw_to_ar("Eny"))
+        self.assertEqual(moves, Counter({("maEonY", "Enw", "Eny", "headings"): 2}))
+        self.assertEqual(stats["tokens: moved to the w/y twin root (headings)"], 2)
+
+
 class FallbackPrefixes(unittest.TestCase):
     def test_tags(self):
         self.assertEqual(h02.prefix_pos(A("0648 064E 0628 0650 0627 0644 0652")), "CONJ+P+DET")   # wa-bi-l-

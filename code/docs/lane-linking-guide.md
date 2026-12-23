@@ -362,6 +362,18 @@ matn: *mugiyrap* opens Lane's *>agaAra >aholahu*, and *zaA}idap* opens *zaAda* (
 Spelling alone cannot find them, because names are also words (*>anas*, *Eumar*). A rule needs the context,
 and a measure first.
 
+### 2.3e w/y twin roots (h02 1.13, the user's yes, 2026-12-23)
+
+The analysers often give a hollow or defective word the root with *w* where Lane files it under *y*, or
+the reverse: *maEonFY* "meaning" is E-n-y, *SaAra* "became" S-y-r. `code/pipeline/twin_roots.py` moves a
+machine-analysed stem (farahidi, CAMeL + Qalsadi, or a form reusing one of them; never a Quran form or the
+word list) to its twin root by its forms (a Form I hollow verb filed under both roots), a defective verb's
+last letter, or Lane's headings (the root's paragraphs are not headed by the word and one of the twin's
+is). Lane's headings alone mislead, because Lane spells a weak verb's forms in their root spelling
+(*>abawotu* for *>abaY*). In the research (`research/word-linking-2026-12-23/`, fix 2) the moves were 29
+better (1,088 uses), 9 worse (91 uses, mostly a wrong analysis already), 11 names; the hollow rule added
+*SaAra* (125 uses). h02 1.13 moves 57 (lemma, root) pairs, 2,098 tokens, all listed in its report.
+
 ## 3. Step by step
 
 1. **Record the sources.** Each new text, translation, analyser and analyser database goes into

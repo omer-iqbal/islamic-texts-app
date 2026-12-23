@@ -999,7 +999,6 @@ Abr,أَبَّرَ,V2,24,headword,1
 Abr,أَبَّرَ,V2,23,see,2
 Abr,إِبْرَة,W,25,headword,1
 Abt,أَبَتَ,V1,8,headword,1
-Abw,آب,A1,77,headword,1
 Abw,آبَاء,W,67,plural,1
 Abw,أَب,W,67,headword,1
 Abw,أَب,W,70,phrase,2
@@ -1009,6 +1008,7 @@ Abw,أَب,W,73,phrase,5
 Abw,أَب,W,74,phrase,6
 Abw,أَب,W,75,phrase,7
 Abw,أَب,W,76,phrase,8
+Abw,أَبًى,N1,65,of_verb,1
 Abw,أَبٌ,W,67,headword,1
 Abw,أَبٌ,W,70,phrase,2
 Abw,أَبٌ,W,71,phrase,3
@@ -1019,8 +1019,8 @@ Abw,أَبٌ,W,75,phrase,7
 Abw,أَبٌ,W,76,phrase,8
 Abw,أَبَا,V1,65,headword,1
 Abw,أَبَا,V1,79,headword,2
+Aby,آب,A1,77,headword,1
 Aby,آبَى,V4,80,headword,1
-Aby,أَبًى,N1,65,of_verb,1
 Aby,أَبَى,V1,65,headword,1
 Aby,أَبَى,V1,79,headword,2
 Aby,أَبِيَ,V1,65,verb_form,1
@@ -1428,7 +1428,6 @@ Ass,أَسَّسَ,V2,472,headword,1
 Ass,أَسَّسَ,V2,472,headword,1
 Ass,أُسّ,N1,474,headword,1
 Asw,آسَى,V3,537,verb_form,1
-Asw,آسِيَة,W,547,headword,1
 Asw,أُسْوَة,W,540,headword,1
 Asw,إِسْوَة,N1,535,of_verb,1
 Asw,ائْتَسَى,V8,539,verb_form,1
@@ -1436,6 +1435,7 @@ Asw,ائْتَسَى,V8,538,see,2
 Asw,تَأَسّ,N5,538,of_verb,1
 Asw,تَأْسَ,V1,535,verb_form,1
 Asw,تَأْسَ,V1,546,verb_form,2
+Asy,آسِيَة,W,547,headword,1
 Atm,أَتَم,N1,89,verbal_noun,1
 Atm,أَتَمَ,V1,88,headword,1
 Atm,أَتِمَ,V1,89,headword,1
@@ -1519,9 +1519,6 @@ Awl,تَأَوَّلَ,V5,1046,see,2
 Awl,تَأْوِيل,N2,1058,headword,1
 Awl,مُتَأَوِّل,A5,1047,of_verb,1
 Awl,مُتَأَوِّل,A5,1046,see,2
-Awn,آن,W,1067,headword,1
-Awn,آن,W,1068,phrase,2
-Awn,آن,W,1069,phrase,3
 Awn,آنَ,V1,1063,headword,1
 Awn,أَوَان,W,1066,headword,1
 Awy,ءَاوَىٰٓ,V4,1074,headword,1
@@ -2140,8 +2137,6 @@ ESr,مَعْصُور,P1,21615,participle,1
 ESr,مُعْتَصِر,A8,21601,of_verb,1
 ESr,مُعْصِرَٰت,A4,21620,headword,1
 ESr,يَعْصِرُ,V1,21596,verb_form,1
-ESw,عَاص,A1,21677,of_verb,1
-ESw,عَاص,A1,21703,phrase,2
 ESw,عَصًا,W,21678,verbal_noun,1
 ESw,عَصًا,W,21685,phrase,2
 ESw,عَصًا,W,21686,phrase,3
@@ -2162,6 +2157,17 @@ ESw,عَصَا,N1,21690,phrase,7
 ESw,عَصَا,N1,21691,phrase,8
 ESw,عَصَا,N1,21692,phrase,9
 ESw,عَصَا,N1,21693,phrase,10
+ESw,عَصَا,V1,21677,headword,1
+ESw,عَصَا,V1,21694,headword,2
+ESw,عَصَا,V1,21685,phrase,3
+ESw,عَصَا,V1,21686,phrase,4
+ESw,عَصَا,V1,21687,phrase,5
+ESw,عَصَا,V1,21688,phrase,6
+ESw,عَصَا,V1,21689,phrase,7
+ESw,عَصَا,V1,21690,phrase,8
+ESw,عَصَا,V1,21691,phrase,9
+ESw,عَصَا,V1,21692,phrase,10
+ESw,عَصَا,V1,21693,phrase,11
 ESw,عَصَا,W,21678,verbal_noun,1
 ESw,عَصَا,W,21685,phrase,2
 ESw,عَصَا,W,21686,phrase,3
@@ -2174,6 +2180,7 @@ ESw,عَصَا,W,21692,phrase,9
 ESw,عَصَا,W,21693,phrase,10
 ESw,عَصَّى,V2,21679,headword,1
 ESw,عُصَيَّةٌ,W,21684,headword,1
+ESw,عُصَيَّة,W,21684,headword,1
 ESy,اسْتَعْصَى,V10,21698,headword,1
 ESy,عَاص,A1,21677,of_verb,1
 ESy,عَاص,A1,21703,phrase,2
@@ -2192,7 +2199,6 @@ ESy,عَصَا,V1,21693,phrase,11
 ESy,عَصَى,V1,21677,headword,1
 ESy,عَصَى,V1,21694,headword,2
 ESy,عَصِيّ,W,21701,headword,1
-ESy,عُصَيَّة,W,21684,headword,1
 ESy,عِصْيَان,W,21702,headword,1
 ESy,عِصْيَان,W,21699,see,2
 ESy,مَعْصِيَة,W,21699,headword,1
@@ -2487,7 +2493,6 @@ Efw,عَفُوّ,W,22088,headword,1
 Efw,عَفْو,W,22082,headword,1
 Efw,عُفُوّ,N1,22074,of_verb,1
 Efw,مُعَافَاة,P3,22089,headword,1
-Efy,عَافِيَة,W,22098,phrase,1
 Ehd,تَعَاهَدَ,V6,23208,headword,1
 Ehd,تَعَاهُد,N6,23208,of_verb,1
 Ehd,عَاهَدَ,V3,23205,headword,1
@@ -2931,10 +2936,10 @@ Enw,عَنَتِ,V1,23169,verb_form,1
 Enw,عَنَتِ,V1,23170,verb_form,2
 Enw,عَنْوَة,N1,23173,headword,1
 Enw,عَنْوَة,N1,23179,headword,2
-Enw,مَعْنًى,N1,23169,of_verb,1
 Eny,عَانَى,V3,23184,headword,1
 Eny,عَنَى,V1,23169,headword,1
 Eny,عَنَى,V1,23182,headword,2
+Eny,مَعْنًى,N1,23190,headword,1
 Eny,مَعْنًى,W,23190,headword,1
 Eny,مَعْنَى,W,23190,headword,1
 Eny,مَعْنِيّ,P1,23169,of_verb,1
@@ -3193,6 +3198,7 @@ Erw,اعْتَرَى,V8,21185,verb_form,1
 Erw,اعْتَرَى,V8,21183,see,2
 Erw,عَرَا,V1,21183,headword,1
 Erw,عَرَا,V1,21193,phrase,2
+Erw,عَرِيَّة,W,21211,headword,1
 Erw,عَرْوَة,N1,21183,of_verb,1
 Erw,عُرْوَة,W,21188,headword,1
 Erw,عُرْوَة,W,21194,phrase,2
@@ -3211,7 +3217,6 @@ Ery,عَارِيَة,W,21208,headword,1
 Ery,عَرًى,N1,21195,headword,1
 Ery,عَرًى,N1,21203,headword,2
 Ery,عَرَآء,W,21209,headword,1
-Ery,عَرِيَّة,W,21211,headword,1
 Ery,عُرْي,N1,21201,headword,1
 Ery,عُرْيَان,W,21212,headword,1
 Ery,عُرْيَة,N1,21202,headword,1
@@ -3375,7 +3380,6 @@ Ewd,عِيد,W,23270,headword,1
 Ewd,مَعَاد,W,23273,headword,1
 Ewd,مُعَاوِد,A3,23280,headword,1
 Ewd,مُعِيد,A4,23282,headword,1
-Ewf,عَائِف,A1,23380,of_verb,1
 Ewf,عَافَ,V1,23380,headword,1
 Ewf,عَوْف,W,23383,headword,1
 Ewf,عَوْف,W,23386,phrase,2
@@ -3404,7 +3408,6 @@ Ewn,أَعَانَ,V4,23448,see,2
 Ewn,اسْتَعَانَ,V10,23452,verb_form,1
 Ewn,تَعَاوَنَ,V6,23450,headword,1
 Ewn,تَعَاوَنُ,V6,23450,headword,1
-Ewn,عَائِن,A1,23447,of_verb,1
 Ewn,عَانَة,W,23454,headword,1
 Ewn,عَوَان,W,23456,headword,1
 Ewn,عَوَّان,A1,23447,of_verb,1
@@ -3459,6 +3462,7 @@ Eyb,عَابٌ,W,23490,headword,1
 Eyb,عَابٌ,W,23489,see,2
 Eyb,عَابَ,V1,23486,headword,1
 Eyb,عَيْب,W,23489,headword,1
+Eyf,عَائِف,A1,23563,headword,1
 Eyf,عَافَ,V1,23560,headword,1
 Eyf,عِيَاف,N1,23560,verbal_noun,1
 Eyl,عَآئِل,A1,23576,headword,1
@@ -3469,6 +3473,7 @@ Eyl,عَيْل,N1,23570,verbal_noun,1
 Eyl,عَيْلَة,W,23574,headword,1
 Eym,عَامَ,V1,23583,verb_form,1
 Eyn,أَعْيَن,W,23601,headword,1
+Eyn,عَائِن,A1,23604,headword,1
 Eyn,عَانَ,V1,23591,headword,1
 Eyn,عَايَنَ,V3,23594,headword,1
 Eyn,عَيَّنَ,V2,23593,headword,1
@@ -4660,7 +4665,6 @@ Hw$,تَحَوُّش,N5,6590,of_verb,1
 Hw$,حَائِش,A1,6596,headword,1
 Hw*,اسْتَحْوَذَ,V10,6547,headword,1
 Hw*,ٱسْتَحْوَذَ,V10,6547,headword,1
-HwD,حَاضَ,V1,6606,headword,1
 HwD,حَوْض,W,6608,headword,1
 HwS,أَحْوَص,W,6601,headword,1
 HwS,حَاصَ,V1,6598,headword,1
@@ -4767,7 +4771,6 @@ Hyn,مُتَحَيِّن,A5,6743,of_verb,1
 Hyq,أَحَاقَ,V4,6733,verb_form,1
 Hyq,حَاقَ,V1,6731,headword,1
 Hyr,حَيْرَان,W,6707,headword,1
-Hyr,حِيرَة,W,6704,headword,1
 Hys,حَيْس,N1,6714,headword,1
 Hys,حَيْسَة,N1,6713,of_verb,1
 Hyv,حَيْث,W,6688,headword,1
@@ -5106,6 +5109,7 @@ Sfw,اسْتَصْفَى,V10,17342,verb_form,1
 Sfw,اصْطَفَى,V8,17341,verb_form,1
 Sfw,صَاف,A1,17349,headword,1
 Sfw,صَفًا,W,17346,plural,1
+Sfw,صَفَا,W,17346,plural,1
 Sfw,صَفَاء,N1,17350,headword,1
 Sfw,صَفَاء,N1,17343,see,2
 Sfw,صَفِيّ,W,17351,headword,1
@@ -5118,7 +5122,6 @@ Sfw,صَفْوَة,N1,17344,headword,1
 Sfw,مُصْطَفَيْن,P8,17341,of_verb,1
 Sfw,مُّصَفًّى,P2,17337,of_verb,1
 Sfw,ٱصْطَفَىٰ,V8,17341,verb_form,1
-Sfy,صَفَا,W,17346,plural,1
 Sgr,أَصْغَر,W,17222,headword,1
 Sgr,اسْتَصْغَرَ,V10,17215,headword,1
 Sgr,تَصَاغَرَ,V6,17214,headword,1
@@ -5408,8 +5411,6 @@ SwmE,صَوْمَع,W,17875,headword,1
 Swn,صَانَ,V1,17876,headword,1
 Swr,أَصَارَ,V4,17806,verb_form,1
 Swr,تَصَوَّرَ,V5,17807,headword,1
-Swr,صَائِر,A1,17803,of_verb,1
-Swr,صَارَ,V1,17803,headword,1
 Swr,صَوَّرَ,V2,17805,headword,1
 Swr,صَوَّرَ,V2,17805,headword,1
 Swr,صُرْ,V1,17803,verb_form,1
@@ -5422,7 +5423,7 @@ Swr,مُصَوِّر,A2,17814,headword,1
 Swt,صَوَّتَ,V2,17783,headword,1
 Swt,صَوْت,W,17787,headword,1
 Swt,صَيِّت,W,17790,headword,1
-Swy,صُوَّة,W,17890,headword,1
+Sww,صُوَّة,W,17890,headword,1
 Sxb,صَخَب,N1,16868,headword,1
 Sxb,صَخِبَ,V1,16865,headword,1
 Sxb,صَخَّاب,A1,16865,of_verb,1
@@ -5457,6 +5458,7 @@ Syf,صَيْف,W,17950,headword,1
 Syf,صَّيْف,W,17950,headword,1
 Syl,صَالَ,V1,17962,headword,1
 Syr,تَصِيرُ,V1,17924,verb_form,1
+Syr,صَائِر,A1,17924,of_verb,1
 Syr,صَارَ,V1,17924,headword,1
 Syr,صَيَّرَ,V2,17926,headword,1
 Syr,صِيرٌ,W,17930,headword,1
@@ -6509,9 +6511,9 @@ blw,بَلَا,V1,2314,headword,2
 blw,بَلَاء,N1,2305,verbal_noun,1
 blw,بَلَوْ,V1,2305,verb_form,1
 blw,بَلَوْ,V1,2314,verb_form,2
+blw,بَلِيَّة,W,2311,headword,1
 blw,بَلَّاء,A1,2305,of_verb,1
 blw,بَلْوَى,W,2309,headword,1
-blw,بِلَى,W,2319,headword,1
 blw,مُبْتَلِي,A8,2308,of_verb,1
 blw,يُبْلِىَ,V4,2307,verb_form,1
 blw,يُبْلِىَ,V4,2315,verb_form,2
@@ -6521,7 +6523,7 @@ bly,بالَى,V1,2305,verb_form,1
 bly,بالَى,V1,2314,verb_form,2
 bly,بَلِيَ,V1,2305,verb_form,1
 bly,بَلِيَ,V1,2314,verb_form,2
-bly,بَلِيَّة,W,2311,headword,1
+bly,بِلَى,W,2319,headword,1
 bly,ٱِبْتَلَى,V1,2305,verb_form,1
 bly,ٱِبْتَلَى,V1,2314,verb_form,2
 bndq,بُنْدُق,W,2338,plural,1
@@ -6807,6 +6809,7 @@ bwA,بِيئَة,W,2487,headword,1
 bwA,تَبَوَّأَ,V5,2484,headword,1
 bwA,مُبَوَّأ,P2,2482,of_verb,1
 bwA,يَتَبَوَّأُ,V5,2484,verb_form,1
+bwE,بَاع,W,2553,headword,1
 bwH,أَبَاحَ,V4,2504,verb_form,1
 bwH,اسْتَبَاحَ,V10,2505,verb_form,1
 bwH,بَاحَ,V1,2503,headword,1
@@ -7384,8 +7387,6 @@ dwm,دَاوَمَ,V3,9494,headword,1
 dwm,دَوْمٌ,W,9498,headword,1
 dwm,دَوْمَة,N1,9492,of_verb,1
 dwm,دِيمَة,W,9499,headword,1
-dwn,دَائِن,A1,9509,of_verb,1
-dwn,دَانَ,V1,9509,headword,1
 dwn,دَوَّنَ,V2,9510,headword,1
 dwn,دُون,W,9513,headword,1
 dwn,دُون,W,9515,phrase,2
@@ -7457,6 +7458,7 @@ dyn,ادَّانَ,V8,9550,verb_form,1
 dyn,ادَّانَ,V8,9548,see,2
 dyn,تَدَايَن,V6,9549,headword,1
 dyn,تَدَيَّنَ,V5,9548,headword,1
+dyn,دَائِن,A1,9544,of_verb,1
 dyn,دَانَ,V1,9544,headword,1
 dyn,دَايَنَ,V3,9546,headword,1
 dyn,دَيَّنَ,V2,9545,headword,1
@@ -8055,10 +8057,12 @@ frt,فَرِتَ,V1,25830,headword,1
 frt,فُرَات,W,25833,headword,1
 frv,فَرْث,N1,25847,headword,1
 frv,فَرْث,W,25847,headword,1
+frw,فَرَّاء,A1,26297,headword,1
 frw,فَرْو,W,26295,headword,1
 frw,فَرْوَة,W,26296,headword,1
 frw,فَرْوَة,W,26299,phrase,2
 frw,فَرْوَة,W,26300,phrase,3
+frw,مُفْتَر,A8,26294,of_verb,1
 frx,فَرَخ,N1,25901,verbal_noun,1
 frx,فَرْخ,W,25904,headword,1
 fry,افْتَرَى,V8,26309,headword,1
@@ -8068,7 +8072,6 @@ fry,فَرَى,V1,26314,phrase,2
 fry,فَرِيَ,V1,26304,headword,1
 fry,فَرِيّ,W,26312,headword,1
 fry,فَرِيّ,W,26314,phrase,2
-fry,فَرَّاء,A1,26303,of_verb,1
 fry,فَرْي,N1,26303,verbal_noun,1
 fry,فَرْيَة,N1,26310,headword,1
 fry,فِرْيَة,W,26311,headword,1
@@ -8613,8 +8616,6 @@ glw,غَلْوَة,W,24757,headword,1
 glw,غُلُوّ,N1,24762,headword,1
 gly,أَغْلَى,V4,24769,headword,1
 gly,أَغْلَى,V4,24768,see,2
-gly,غَال,A1,24759,headword,1
-gly,غَال,A1,24766,phrase,2
 gly,غَالِيَة,A1,24774,headword,1
 gly,غَلًى,N1,24750,of_verb,1
 gly,غَلَى,V1,24750,headword,1
@@ -8876,6 +8877,8 @@ gwr,غَوْر,W,25039,headword,1
 gwr,غَوْر,W,25053,phrase,2
 gwr,مَغَٰرَٰت,W,25044,headword,1
 gwr,مُغَار,W,25051,headword,1
+gwr,مُغِير,A4,25050,headword,1
+gwr,مُغِير,A4,25048,see,2
 gwv,اسْتَغَاثَ,V10,25025,verb_form,1
 gwv,ٱسْتَغَٰثَ,V10,25025,verb_form,1
 gww,مُغْوِيَة,A1,25093,of_verb,1
@@ -8982,7 +8985,6 @@ gyr,مَغِير,P1,25174,headword,1
 gyr,مُتَغَيِّر,A5,25166,of_verb,1
 gyr,مُغَيِّر,A2,25163,of_verb,1
 gyr,مُغَيِّر,A2,25163,of_verb,1
-gyr,مُغِير,A4,25165,of_verb,1
 gyr,مُغِيرَٰت,A4,25165,of_verb,1
 gyr,يَتَغَيَّرْ,V5,25166,verb_form,1
 gyr,يُغَيِّرُ,V2,25163,verb_form,1
@@ -9033,6 +9035,8 @@ h*m,هَاذِم,A1,44042,of_verb,1
 h*w,هَذَا,V1,43986,headword,1
 h*w,هَذَا,V1,44050,headword,2
 h*w,هَذَا,V1,44051,headword,3
+h*y,هَذَا,V1,44050,headword,1
+h*y,هَذَا,V1,44051,headword,2
 h*y,هَذَى,V1,44050,headword,1
 h*y,هَذَى,V1,44051,headword,2
 hDb,هَضْبَة,N1,44549,headword,1
@@ -9641,9 +9645,9 @@ jfw,تَجَافَى,V6,4233,verb_form,1
 jfw,جَاف,A1,4228,of_verb,1
 jfw,جَافَى,V3,4230,verb_form,1
 jfw,جَفَا,V1,4228,headword,1
+jfw,جَفَى,V1,4228,headword,1
 jfw,جَفَّى,V2,4229,verb_form,1
 jfw,جَفْوَة,N1,4234,headword,1
-jfy,جَفَى,V1,4228,headword,1
 jh$,أَجْهَشَ,V4,4646,headword,1
 jh$,جَهِشَ,V1,4645,verb_form,1
 jhd,أَجْهَدَ,V4,4615,headword,1
@@ -9763,6 +9767,7 @@ jls,مُتَجَالِس,A6,4339,of_verb,1
 jls,مُجَالَس,P3,4336,of_verb,1
 jls,مُجْلِس,A4,4337,of_verb,1
 jlw,أَجْلَى,V4,4390,verb_form,1
+jlw,أَجْلَى,W,4406,headword,1
 jlw,إِجْلَاء,N4,4390,of_verb,1
 jlw,انْجَلَى,V7,4393,verb_form,1
 jlw,انْجِلَاء,N7,4393,of_verb,1
@@ -9771,14 +9776,13 @@ jlw,تَجَلَّىٰ,V1,4403,verb_form,2
 jlw,تَجَلَّىٰ,V1,4404,verb_form,3
 jlw,تَجَلّ,N5,4391,of_verb,1
 jlw,تَجَلَّى,V5,4391,verb_form,1
+jlw,جَلًى,N1,4404,verbal_noun,1
 jlw,جَلَآء,W,4387,verbal_noun,1
 jlw,جَلَا,V1,4403,headword,1
 jlw,جَلَاء,N1,4387,verbal_noun,1
 jlw,جَلَّىٰ,V2,4405,headword,1
 jlw,جَلِيَ,V1,4404,headword,1
 jlw,جَلَّى,V2,4405,headword,1
-jly,أَجْلَى,W,4406,headword,1
-jly,جَلًى,N1,4404,verbal_noun,1
 jmE,أَجْمَع,W,4471,headword,1
 jmE,أَجْمَعَ,V4,4463,headword,1
 jmE,أَجْمَعُ,V4,4463,headword,1
@@ -10049,7 +10053,6 @@ jvw,جَاثِيَة,A1,3618,of_verb,1
 jvw,جَثَا,V1,3618,headword,1
 jvw,جِثِيّ,N1,3618,of_verb,1
 jvy,جَثَى,V1,3618,headword,1
-jw$,جَاشَ,V1,4767,headword,1
 jwH,اجْتَاحَ,V8,4697,verb_form,1
 jwH,جَائِح,A1,4696,of_verb,1
 jwH,جَائِحَة,W,4698,headword,1
@@ -10090,7 +10093,6 @@ jwf,جَافَ,V1,4779,headword,1
 jwf,جَوَف,N1,4780,verbal_noun,1
 jwf,جَوِفَ,V1,4780,headword,1
 jwf,جَوْف,W,4785,headword,1
-jwf,جِيفَة,N1,4779,of_verb,1
 jwf,مَجُوف,P1,4779,of_verb,1
 jwf,مُجَوَّف,P2,4781,of_verb,1
 jwh,جَاهَ,V1,4814,headword,1
@@ -10160,6 +10162,7 @@ jyb,جَيْب,W,4841,headword,1
 jyd,جِيد,W,4844,headword,1
 jyf,جَيَّفَ,V2,4859,headword,1
 jyf,جَيَّفَ,V2,4858,see,2
+jyf,جِيفَة,N1,4860,headword,1
 jyf,جِيفَة,W,4860,headword,1
 jzA,أَجْزَأَ,V4,4009,headword,1
 jzA,جَزِئَ,V1,4007,verb_form,1
@@ -10572,10 +10575,10 @@ klm,مُتَكَلِّم,A5,33185,participle,1
 klm,مُكَلِّم,A2,33170,of_verb,1
 klm,يَتَكَلَّمُ,V5,33172,verb_form,1
 klvm,كُلْثُوم,W,33083,headword,1
+klw,كَلَى,V1,33196,verb_form,1
+klw,كَلَى,V1,33197,verb_form,2
+klw,كَلَى,V1,33198,see,3
 klw,كِلَا,W,33200,headword,1
-kly,كَلَى,V1,33196,verb_form,1
-kly,كَلَى,V1,33197,verb_form,2
-kly,كَلَى,V1,33198,see,3
 kmA,كَمْء,W,33229,headword,1
 kmA,كَمْأَة,N1,33230,headword,1
 kmA,كَمْأَة,N1,33229,see,2
@@ -12344,7 +12347,6 @@ mvl,مِثْلٌ,W,36219,headword,1
 mvl,مِثْلٌ,W,36242,headword,2
 mvl,مِثْلٌ,W,36240,phrase,3
 mvn,مَثْن,N1,36249,verbal_noun,1
-mw$,مَاشَ,V1,38681,headword,1
 mwA,مَآءَ,V1,38590,headword,1
 mwh,أَمَاهَ,V4,38728,verb_form,1
 mwh,مَآء,W,38740,headword,1
@@ -12364,7 +12366,6 @@ mwl,تَمَوَّلَ,V5,38700,headword,1
 mwl,مَائِل,A1,38698,of_verb,1
 mwl,مَال,W,38702,headword,1
 mwl,مَال,W,38711,phrase,2
-mwl,مَالَ,V1,38698,headword,1
 mwl,مَالِيّ,W,38704,headword,1
 mwl,مَوَّال,A1,38708,headword,1
 mwl,مَوَّلَ,V2,38699,headword,1
@@ -12380,7 +12381,6 @@ mwr,تَمَوُّر,N5,38666,headword,1
 mwr,تَمُورُ,V1,38652,verb_form,1
 mwr,مَارَ,V1,38652,headword,1
 mwr,مَوْر,W,38657,headword,1
-mwr,مِيرَة,N1,38652,of_verb,1
 mwt,أَمَاتَ,V4,38601,verb_form,1
 mwt,إِمَاتَة,N4,38622,headword,1
 mwt,مَائِت,A1,38611,headword,1
@@ -12425,6 +12425,7 @@ mxr,مَخَرَ,V1,36470,headword,1
 mxr,مَوَاخِر,W,36477,plural,1
 mxr,مَوَاخِر,W,36480,plural,2
 mxx,مُخّ,W,36460,headword,1
+my$,مَاشَ,V1,38828,headword,1
 myE,انْمَاعَ,V7,38841,verb_form,1
 myE,مَائِع,A1,38843,headword,1
 myH,امْتَاحَ,V8,38772,verb_form,1
@@ -12453,6 +12454,7 @@ myl,يَمِيلُ,V1,38848,verb_form,2
 myn,مَانَ,V1,38865,headword,1
 myr,مَارَ,V1,38796,headword,1
 myr,مَيْرَة,N1,38796,of_verb,1
+myr,مِيرَة,N1,38801,headword,1
 myr,نَمِيرُ,V1,38796,verb_form,1
 mys,مَيَّسَ,V2,38820,headword,1
 myz,انْمَازَ,V7,38809,verb_form,1
@@ -12627,9 +12629,9 @@ nDw,أَنْضَى,V4,41230,see,2
 nDw,انْتَضَى,V8,41231,headword,1
 nDw,انْتَضَى,V8,41230,see,2
 nDw,نَاض,A1,41222,of_verb,1
+nDw,نِضْو,W,41227,headword,1
 nDx,نَضَخَ,V1,41161,headword,1
 nDx,نَضَّاخَة,W,41169,headword,1
-nDy,نِضْو,W,41227,headword,1
 nE$,نَعَشَ,V1,41489,headword,1
 nE$,نَعْش,W,41492,headword,1
 nE$,نَعْش,W,41495,phrase,2
@@ -12747,6 +12749,8 @@ nHw,تَنَحَّى,V5,39867,verb_form,2
 nHw,نَاحِيَة,W,39856,headword,1
 nHw,نَحَا,V1,39846,headword,1
 nHw,نَحَا,V1,39864,headword,2
+nHw,نَحَّى,V1,39846,verb_form,1
+nHw,نَحَّى,V1,39864,verb_form,2
 nHw,نَحَّى,V2,39847,verb_form,1
 nHw,نَحَّى,V2,39865,verb_form,2
 nHw,نَحَّى,V2,39846,see,3
@@ -12759,8 +12763,6 @@ nHw,نَحْوٌ,W,39861,headword,2
 nHw,نَحْوٌ,W,39862,phrase,3
 nHw,نَحْوٌ,W,39863,phrase,4
 nHw,نَحْوِيّ,W,39852,headword,1
-nHy,نَحَّى,V1,39846,verb_form,1
-nHy,نَحَّى,V1,39864,verb_form,2
 nSE,نَصَعَ,V1,41044,verb_form,1
 nSH,اسْتَنْصَحَ,V10,40995,headword,1
 nSH,مُنَاصَح,P3,40991,of_verb,1
@@ -13489,6 +13491,8 @@ nms,نَامُوس,W,42651,headword,1
 nmw,نَمَا,V1,42719,headword,1
 nmw,نَمَا,V1,42722,headword,2
 nmy,انْتَمَى,V8,42726,headword,1
+nmy,نَمَا,V1,42719,headword,1
+nmy,نَمَا,V1,42722,headword,2
 nmy,نَمَى,V1,42719,headword,1
 nmy,نَمَى,V1,42722,headword,2
 nmy,نَمَّاء,A1,42719,of_verb,1
@@ -13806,6 +13810,8 @@ nwh,نَوَّهَ,V2,43219,headword,1
 nwk,نُوك,N1,43166,headword,1
 nwl,تَنَاوَلَ,V6,43172,headword,1
 nwl,تَنَاوُل,N6,43185,headword,1
+nwl,نَائِل,A1,43180,headword,1
+nwl,نَائِل,A1,43173,see,2
 nwl,نَاوَلَ,V3,43170,headword,1
 nwl,نَاوِل,A1,43168,of_verb,1
 nwl,نَوَال,N1,43182,headword,1
@@ -13901,7 +13907,6 @@ nyT,نَاطَ,V1,43282,headword,1
 nyT,نَيَّاط,A1,43282,of_verb,1
 nyb,نَاب,W,43251,headword,1
 nyb,نَيَّبَ,V2,43249,headword,1
-nyl,نَائِل,A1,43298,of_verb,1
 nyl,نَالَ,V1,43298,headword,1
 nyl,نَيْل,N1,43300,headword,1
 nyl,نَيْل,N1,43302,headword,2
@@ -14104,10 +14109,10 @@ qEr,قُعْرَةٌ,W,29935,see,2
 qEr,مُّنقَعِر,A7,29950,participle,1
 qEs,تَقَاعَسَ,V6,29958,headword,1
 qEs,تَقَاعُس,N6,29958,of_verb,1
-qEw,أَقْعَى,V4,30051,headword,1
 qEw,إِقْعَاء,N4,30051,of_verb,1
 qEw,قَعَا,V1,30049,headword,1
 qEw,مُقْع,A4,30051,of_verb,1
+qEy,أَقْعَى,V4,30051,headword,1
 qHT,أَقْحَطَ,V4,28118,headword,1
 qHT,قَحَط,N1,28116,verbal_noun,1
 qHT,قَحَطَ,V1,28115,headword,1
@@ -15107,8 +15112,6 @@ qwd,قَادَ,V1,31052,headword,1
 qwd,قَوَد,N1,31065,headword,1
 qwf,قَائِف,A1,31170,headword,1
 qwf,قَافَ,V1,31165,headword,1
-qwl,أَقَالَ,V4,31189,verb_form,1
-qwl,أَقَالَ,V4,31187,see,2
 qwl,إِقَالَة,N4,31189,of_verb,1
 qwl,إِقَالَة,N4,31187,see,2
 qwl,تَقَاوَلَ,V6,31191,headword,1
@@ -15249,6 +15252,7 @@ qyd,قَيْد,W,31336,phrase,2
 qyd,قَيْد,W,31337,phrase,3
 qyd,مُقَيَّد,P2,31334,headword,1
 qyd,مُقَيَّد,W,31334,headword,1
+qyl,أَقَالَ,V4,31431,verb_form,1
 qyl,اسْتَقَالَ,V10,31435,verb_form,1
 qyl,قَآئِلُون,A1,31439,headword,1
 qyl,قَيَّلَ,V2,31429,headword,1
@@ -15371,6 +15375,7 @@ rDw,تَرَضَّى,V5,10991,see,2
 rDw,تَرَٰضَ,V6,10994,verb_form,1
 rDw,رَاض,A1,11000,headword,1
 rDw,رَاضِيَة,A1,10990,of_verb,1
+rDw,رَض,W,10998,headword,1
 rDw,رَضَا,V1,10990,verb_form,1
 rDw,رَضِيَ,V1,10990,headword,1
 rDw,رَضِيّ,W,11001,headword,1
@@ -15388,8 +15393,6 @@ rDw,يُرْضُ,V4,10992,verb_form,1
 rDw,ٱرْتَضَىٰ,V8,10995,headword,1
 rDx,رَضَخَ,V1,10963,headword,1
 rDx,رَضْخ,N1,10966,headword,1
-rDy,رَض,W,10998,headword,1
-rDy,رِضَى,W,10990,verbal_noun,1
 rEb,رَعَبَ,V1,11036,headword,1
 rEb,رُعْب,N1,11041,headword,1
 rEb,رُعْب,W,11041,headword,1
@@ -16046,11 +16049,11 @@ rqq,رِقّ,W,11325,headword,1
 rqq,رِقَّة,N1,11326,headword,1
 rqq,رِقَّة,N1,11334,phrase,2
 rqq,رِقَّة,N1,11335,phrase,3
-rqw,رَقَا,V1,11421,headword,1
 rqy,ارْتَقَى,V8,11425,headword,1
 rqy,تَرْقَىٰ,V1,11421,verb_form,1
 rqy,تَرْقَىٰ,V1,11422,verb_form,2
 rqy,رَاق,A1,11429,headword,1
+rqy,رَقَا,V1,11421,headword,1
 rqy,رَقَى,V1,11421,headword,1
 rqy,رَقِيَ,V1,11422,headword,1
 rqy,رَقَّاء,A1,11431,headword,1
@@ -16166,15 +16169,12 @@ rwd,رِيدَة,N1,11844,headword,1
 rwd,مُرَاد,W,11850,headword,1
 rwd,مِرْوَد,W,11847,headword,1
 rwg,رَاغَ,V1,11893,headword,1
-rwg,مَرَاغ,N1,11893,of_verb,1
 rwm,رُومَة,W,11922,headword,1
 rwm,رُومِيّ,W,11923,headword,1
 rwm,رُومِيّ,W,11921,see,2
 rwq,أَرَاقَ,V4,11903,verb_form,1
 rwq,رُوقَةٌ,W,11907,headword,1
 rwq,رِوَاق,W,11910,headword,1
-rwq,رِيقَة,N1,11901,of_verb,1
-rwv,رَائِث,A1,11795,of_verb,1
 rwv,رَوْث,W,11796,headword,1
 rwv,رَوْثَة,N1,11795,of_verb,1
 rwy,أَرْوَى,V1,11937,headword,1
@@ -16228,6 +16228,7 @@ ryb,مُرْتَاب,A8,11959,of_verb,1
 ryb,ٱرْتَابَ,V8,11959,verb_form,1
 ryf,رِيف,W,11997,headword,1
 ryf,رِيف,W,11999,phrase,2
+ryg,مَرَاغ,N1,11992,of_verb,1
 ryh,رَائِه,A1,12019,of_verb,1
 rym,رَامَ,V1,12008,headword,1
 rym,رِيم,W,12011,headword,1
@@ -16238,7 +16239,9 @@ ryn,رَانَ,V1,12014,headword,1
 ryn,رَيَّان,A1,12014,of_verb,1
 ryq,رِيق,W,12004,headword,1
 ryq,رِيق,W,12005,phrase,2
+ryq,رِيقَة,N1,12000,of_verb,1
 rys,رَاسَ,V1,11974,headword,1
+ryv,رَائِث,A1,11964,of_verb,1
 ryv,رَاثَ,V1,11964,headword,1
 ryy,رَايَة,W,12023,headword,1
 rzA,رَزِئَ,V1,10705,headword,1
@@ -17271,13 +17274,11 @@ swr,سُور,W,14697,headword,1
 swr,سُورَة,M,14698,headword,1
 swr,سُورَة,W,14698,headword,1
 swr,سِوَار,W,14700,headword,1
-swr,مَسُور,P1,14692,of_verb,1
 swr,مِسْوَر,W,14699,headword,1
 sws,سَاسَ,V1,14705,headword,1
 sws,سُوس,W,14711,headword,1
 sws,سِيَاسَة,W,14715,headword,1
 sww,تَسْوِيَة,N2,14806,headword,1
-sww,مُسْتَو,A8,14809,headword,1
 sww,مُسْتَوِيَة,A1,14791,of_verb,1
 swx,سَاخَ,V1,14657,headword,1
 swx,مُسِيخ,A4,14658,of_verb,1
@@ -17295,6 +17296,7 @@ swy,سَوَّى,V2,14792,headword,1
 swy,سُوًى,W,14801,headword,1
 swy,سُوًى,W,14800,see,2
 swy,سِوَى,W,14800,headword,1
+swy,مُسْتَو,A8,14809,headword,1
 swy,ٱسْتَوَىٰٓ,V8,14797,headword,1
 sxT,أَسْخَطَ,V4,13326,headword,1
 sxT,تَسَخَّطَ,V5,13327,headword,1
@@ -17371,6 +17373,7 @@ syr,سَيْر,N1,14846,headword,1
 syr,سَيْر,W,14846,headword,1
 syr,سُيِّرَتْ,V2,14841,verb_form,1
 syr,سِيرَت,W,14847,headword,1
+syr,مَسُور,P1,14839,of_verb,1
 syr,مَسِير,P1,14839,verbal_noun,1
 tEb,أَتْعَبَ,V4,2875,headword,1
 tEb,تَعَب,N1,2876,headword,1
@@ -19226,6 +19229,7 @@ xft,خَافَتَ,V3,7722,headword,1
 xft,خَفَتَ,V1,7721,headword,1
 xft,مُخَافَت,P3,7722,of_verb,1
 xft,يَتَخَٰفَتُ,V6,7722,verb_form,1
+xfw,خَفَّى,V2,7779,headword,1
 xfy,أَخْفَى,V4,7779,headword,1
 xfy,أُخْفِىَ,V4,7779,verb_form,1
 xfy,إِخْفَاء,N4,7779,of_verb,1
@@ -19234,7 +19238,6 @@ xfy,خَافِيَة,A1,7776,of_verb,1
 xfy,خَفَاء,N1,7785,headword,1
 xfy,خَفِىّ,W,7787,headword,1
 xfy,خَفِيَ,V1,7778,headword,1
-xfy,خَفَّى,V2,7779,headword,1
 xfy,خُفْيَة,N1,7776,of_verb,1
 xfy,خِفَآءٌ,W,7786,headword,1
 xfy,مُخْتَف,A8,7781,of_verb,1
@@ -19654,7 +19657,6 @@ xwf,خَافَ,V1,8215,headword,1
 xwf,خَوَّفَ,V2,8216,headword,1
 xwf,خَوْف,N1,8218,headword,1
 xwf,خَوْف,W,8218,headword,1
-xwf,خَيْفَة,N1,8215,of_verb,1
 xwf,خِيفَة,N1,8220,headword,1
 xwf,خِيفَة,N1,8218,see,2
 xwf,خِيفَة,W,8220,headword,1
@@ -19718,6 +19720,7 @@ xyb,خَابَ,V1,8267,headword,1
 xyb,خَيَّبَ,V2,8268,verb_form,1
 xyb,خَيْبَة,N1,8267,verbal_noun,1
 xyf,خَيْفٌ,W,8320,headword,1
+xyf,خَيْفَة,N1,8317,of_verb,1
 xyl,اخْتَالَ,V8,8329,verb_form,1
 xyl,اخْتِيَال,N8,8329,of_verb,1
 xyl,تَخَيَّلَ,V5,8327,headword,1
@@ -20156,7 +20159,6 @@ zwd,تَزَوَّدُ,V5,12780,headword,1
 zwd,تَزَوَّدُ,V5,12778,see,2
 zwd,تَزَوَّدَ,V5,12780,headword,1
 zwd,تَزَوَّدَ,V5,12778,see,2
-zwd,زَائِد,A1,12778,of_verb,1
 zwd,زَاد,W,12782,headword,1
 zwd,زَوَّدَ,V2,12779,headword,1
 zwd,زَّاد,W,12782,headword,1
@@ -20206,6 +20208,7 @@ zyd,اسْتَزَادَ,V10,12872,verb_form,1
 zyd,تَزَايَدَ,V6,12870,headword,1
 zyd,تَزَايَدَ,V6,12869,see,2
 zyd,زاد,V1,12866,verb_form,1
+zyd,زَائِد,A1,12878,headword,1
 zyd,زَائِدَة,W,12879,headword,1
 zyd,زَادَ,V1,12866,headword,1
 zyd,زَيْد,N1,12874,headword,1

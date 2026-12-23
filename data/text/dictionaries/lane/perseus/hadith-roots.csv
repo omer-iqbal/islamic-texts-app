@@ -143,6 +143,7 @@ Arz,329,,exact,Arz
 Asd,352,,exact,Asd
 Asl,358,,exact,Asl
 Asm,359,,exact,Asm
+Asy,362,,lane_spelling,AsY
 Atm,290,,exact,Atm
 Atn,291,,exact,Atn
 Atw,292,,exact,Atw
@@ -213,7 +214,6 @@ Edm,592,,exact,Edm
 Edn,593,,exact,Edn
 EfS,696,,exact,EfS
 Efn,698,,exact,Efn
-Efy,700,,lane_spelling,EfY
 Ehr,778,,exact,Ehr
 Ejj,577,,lane_spelling,Ej
 Ejn,586,,exact,Ejn
@@ -270,6 +270,7 @@ EwD,789,,exact,EwD
 EwT,790,,exact,EwT
 Ewf,791,,exact,Ewf
 Ewh,796,,exact,Ewh
+Eww,781,,lane_spelling,Ew
 Ewy,797,,lane_spelling,EwY
 Ewz,786,,exact,Ewz
 EyS,806,,exact,EyS
@@ -402,8 +403,8 @@ Swg,1195,,exact,Swg
 Swl,1198,,exact,Swl
 SwmE,1158,13958,bare_root_passage,SwmE
 Swn,1201,,exact,Swn
+Sww,1185,,lane_spelling,Sw
 Swx,1191,,exact,Swx
-Swy,1202,,lane_spelling,SwY
 Sxb,1081,,exact,Sxb
 Syl,1213,,exact,Syl
 T$$,1258,,lane_spelling,T$
@@ -553,7 +554,6 @@ dldl,1730,,lane_spelling,dl
 dlj,1732,,exact,dlj
 dlq,1737,,exact,dlq
 dls,1733,,exact,dls
-dly,1745,,lane_spelling,dlY
 dml,1752,,exact,dml
 dmm,1746,,lane_spelling,dm
 dmn,1757,,exact,dmn
@@ -796,7 +796,6 @@ jlf,2512,,exact,jlf
 jljl,2506,,lane_spelling,jl
 jlm,2514,,exact,jlm
 jlmd,2516,,exact,jlmd
-jly,2522,,lane_spelling,jlY
 jmhr,2533,,exact,jmhr
 jmjm,2523,,lane_spelling,jm
 jmn,2532,,exact,jmn
@@ -817,7 +816,6 @@ jrs,2458,,exact,jrs
 jrw,2467,,exact,jrw
 jsr,2480,,exact,jsr
 jvy,2415,,lane_spelling,jvY
-jw$,2569,,exact,jw$
 jwAlq,2560,,exact,jwAlq
 jwH,2562,,exact,jwH
 jwh,2576,,exact,jwh
@@ -1008,7 +1006,6 @@ mtH,3177,,exact,mtH
 mtk,4584,42191,bare_root_passage,mtk
 mtt,3096,,lane_spelling,mt
 mty,3269,,lane_spelling,mtY
-mw$,3249,,exact,mw$
 mwA,3241,,lane_spelling,mwA^
 mwA,3344,,lane_spelling,mwA^
 mwm,3347,,exact,mwm
@@ -1017,6 +1014,8 @@ mwv,3243,,exact,mwv
 mwz,3247,,exact,mwz
 mxT,3119,,exact,mxT
 mxx,3115,,lane_spelling,mx
+my$,3259,,exact,my$
+my$,3351,,exact,my$
 myE,3352,,exact,myE
 myH,3254,,exact,myH
 myT,3260,,exact,myT
@@ -1163,6 +1162,7 @@ qEs,3809,34489,bare_root_passage,qEs
 qEs,3809,34490,bare_root_passage,qEs
 qEs,3809,34495,bare_root_passage,qEs
 qEss,3809,,exact,qEss
+qEy,3944,,lane_spelling,qEY
 qHT,3733,,exact,qHT
 qHf,3734,,exact,qHf
 qHf,3891,,exact,qHf
@@ -1244,7 +1244,6 @@ rAb,3999,,lane_spelling,rA^b
 rDD,4117,,lane_spelling,rD
 rDf,4122,,exact,rDf
 rDx,4120,,exact,rDx
-rDy,4124,,lane_spelling,rDY
 rEf,4138,,exact,rEf
 rEn,4139,,exact,rEn
 rErE,4130,,lane_spelling,rE
@@ -1314,6 +1313,7 @@ rxm,4063,,exact,rxm
 ryA,4239,,lane_spelling,ryA^
 ryT,4247,,exact,ryT
 ryf,4250,,exact,ryf
+ryg,4249,,exact,ryg
 ryh,4255,,exact,ryh
 rym,4253,,exact,rym
 ryq,4251,,exact,ryq
@@ -1570,6 +1570,7 @@ xdm,5019,,exact,xdm
 xdr,5014,,exact,xdr
 xfq,5104,,exact,xfq
 xfr,5101,,exact,xfr
+xfw,5105,,exact,xfw
 xjl,5010,,exact,xjl
 xlA,5108,,lane_spelling,xlA^
 xlb,5109,,exact,xlb

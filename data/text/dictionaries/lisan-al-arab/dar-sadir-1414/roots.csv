@@ -1671,6 +1671,7 @@ Ewq,1,Ewq,exact
 Ewr,1,Ewr,exact
 Ews,1,Ews,exact
 Ewv,1,Ewv,exact
+Eww,1,Ewy,weak_variant
 Ewy,1,Ewy,exact
 Ewz,1,Ewz,exact
 Ey$,1,Ey$,exact
@@ -2453,6 +2454,7 @@ Swn,1,Swn,exact
 Swq,1,Swq,exact
 Swr,1,Swr,exact
 Swt,1,Swt,exact
+Sww,1,Swy,weak_variant
 Swy,1,Swy,exact
 Sxb,1,Sxb,exact
 Sxd,1,Sxd,exact

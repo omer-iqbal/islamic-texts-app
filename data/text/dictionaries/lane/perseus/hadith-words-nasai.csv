@@ -1844,7 +1844,7 @@ nasai:79,61,1,31007,headword,1
 nasai:79,62,1,6789,headword,1
 nasai:79,63,1,18014,headword,1
 nasai:79,63,1,18015,headword,2
-nasai:79,64,2,24057,participle_verb_form,1
+nasai:79,64,2,23957,headword,1
 nasai:80,1,1,44596,verb_form,1
 nasai:80,5,1,35427,verb_form,1
 nasai:80,6,1,9892,verb_form,1
@@ -1877,9 +1877,9 @@ nasai:81,34,1,13842,verb_form,1
 nasai:81,35,1,4112,headword,1
 nasai:81,37,2,40847,verb_form,1
 nasai:82,1,1,44596,verb_form,1
-nasai:82,21,2,24057,participle_verb_form,1
+nasai:82,21,2,23957,headword,1
 nasai:82,29,1,36482,verb_form,1
-nasai:82,31,2,24057,participle_verb_form,1
+nasai:82,31,2,23957,headword,1
 nasai:82,32,1,35427,verb_form,1
 nasai:82,33,1,18014,headword,1
 nasai:82,33,1,18015,headword,2
@@ -2423,7 +2423,7 @@ nasai:95,98,1,35583,verb_headword,1
 nasai:95,99,1,35427,verb_form,1
 nasai:95,101,1,5961,verb_form,1
 nasai:95,103,1,35583,verb_form,1
-nasai:95,104,1,3057,participle_verb_form,1
+nasai:95,104,1,3055,headword,1
 nasai:95,105,2,31141,in_passage_text,1
 nasai:95,106,1,13842,verb_form,1
 nasai:95,107,1,4112,headword,1
@@ -3191,7 +3191,7 @@ nasai:114,52,2,45977,verb_form,1
 nasai:114,53,1,18338,headword,1
 nasai:114,54,2,12681,in_passage_text,1
 nasai:115,1,1,44596,verb_form,1
-nasai:115,8,1,47903,participle_verb_form,1
+nasai:115,8,1,48037,headword,1
 nasai:115,9,1,35427,verb_form,1
 nasai:115,10,1,9892,verb_form,1
 nasai:115,12,2,24061,headword,1
@@ -3997,6 +3997,7 @@ nasai:144,24,2,22275,verb_form,1
 nasai:144,25,2,23086,participle_verb_form,1
 nasai:144,26,2,35772,verb_form,1
 nasai:144,28,1,36163,verb_form,1
+nasai:144,30,1,8959,headword,1
 nasai:144,31,2,8760,headword,1
 nasai:144,32,1,3051,headword,1
 nasai:144,34,2,7816,headword,1
@@ -7719,6 +7720,7 @@ nasai:272,3,1,18015,headword,2
 nasai:272,5,1,35427,verb_form,1
 nasai:272,6,1,9892,verb_form,1
 nasai:272,7,1,3051,headword,1
+nasai:272,8,1,8959,headword,1
 nasai:272,10,2,8575,headword,1
 nasai:272,12,2,41275,headword,1
 nasai:272,13,1,30804,headword,1
@@ -8836,7 +8838,7 @@ nasai:310,125,2,26302,verb_form,1
 nasai:310,126,1,14959,verb_form,1
 nasai:310,127,2,15844,headword,1
 nasai:310,129,1,45539,participle_verb_form,1
-nasai:310,131,1,8861,participle_verb_form,1
+nasai:310,131,1,8888,headword,1
 nasai:310,133,2,10357,participle_verb_form,1
 nasai:310,135,1,28554,in_passage_text,1
 nasai:310,136,1,36816,headword,1
@@ -9280,6 +9282,7 @@ nasai:320,4,2,8441,headword,1
 nasai:320,5,1,35427,verb_form,1
 nasai:320,6,1,9892,verb_form,1
 nasai:320,7,1,3051,headword,1
+nasai:320,8,1,8959,headword,1
 nasai:320,9,1,35427,verb_form,1
 nasai:320,10,1,9892,verb_form,1
 nasai:320,11,2,8575,headword,1
@@ -16150,7 +16153,7 @@ nasai:526,45,1,11752,headword,1
 nasai:526,46,2,13842,verb_form,1
 nasai:526,47,2,16134,headword,1
 nasai:526,48,1,12540,headword,1
-nasai:526,49,1,31071,in_passage_text,1
+nasai:526,49,1,31085,verb_form,1
 nasai:526,50,2,1611,headword,1
 nasai:526,52,1,30420,participle_verb_form,1
 nasai:526,55,1,28549,verb_form,1
@@ -17763,6 +17766,7 @@ nasai:581,32,1,18014,headword,1
 nasai:581,32,1,18015,headword,2
 nasai:581,34,1,13842,verb_form,1
 nasai:581,35,2,36805,verb_form,1
+nasai:581,37,1,8959,headword,1
 nasai:581,40,2,37924,headword,1
 nasai:581,41,1,8760,headword,1
 nasai:581,42,1,22870,headword,1
@@ -20247,7 +20251,7 @@ nasai:648,19,2,36392,headword,1
 nasai:648,20,2,29412,verb_form,1
 nasai:648,21,2,3051,headword,1
 nasai:648,22,1,26301,headword,1
-nasai:648,23,2,21183,participle_verb_form,1
+nasai:648,23,2,21179,headword,1
 nasai:649,1,1,44596,verb_form,1
 nasai:649,7,1,35427,verb_form,1
 nasai:649,8,1,9892,verb_form,1
@@ -20970,6 +20974,7 @@ nasai:675,48,1,4112,headword,1
 nasai:675,49,2,1819,verb_form,1
 nasai:675,52,1,35427,verb_form,1
 nasai:675,53,1,9892,verb_form,1
+nasai:675,55,1,8959,headword,1
 nasai:675,56,1,18014,headword,1
 nasai:675,56,1,18015,headword,2
 nasai:675,57,1,3051,headword,1
@@ -20993,6 +20998,7 @@ nasai:676,14,1,18015,headword,2
 nasai:676,15,1,41425,headword,1
 nasai:676,16,1,35427,verb_form,1
 nasai:676,17,1,41042,verb_form,1
+nasai:676,18,1,8959,headword,1
 nasai:676,19,1,37118,verb_form,1
 nasai:676,20,1,4112,headword,1
 nasai:676,22,1,35427,verb_form,1
@@ -21015,6 +21021,7 @@ nasai:677,15,1,44596,verb_form,1
 nasai:677,23,1,44596,verb_form,1
 nasai:677,35,1,35427,verb_form,1
 nasai:677,37,1,8760,headword,1
+nasai:677,38,1,8959,headword,1
 nasai:677,40,1,3434,verb_form,1
 nasai:677,41,1,3457,headword,1
 nasai:677,42,2,35427,verb_form,1
@@ -21303,7 +21310,7 @@ nasai:685,93,2,9906,headword,1
 nasai:686,1,1,44596,verb_form,1
 nasai:686,13,1,35427,verb_form,1
 nasai:686,14,1,9892,verb_form,1
-nasai:686,26,1,31071,in_passage_text,1
+nasai:686,26,1,31085,verb_form,1
 nasai:686,27,1,18014,headword,1
 nasai:686,27,1,18015,headword,2
 nasai:686,28,1,5702,headword,1
@@ -24552,7 +24559,7 @@ nasai:792,64,1,13415,headword,1
 nasai:793,1,1,44596,verb_form,1
 nasai:793,10,1,2598,headword,1
 nasai:793,11,1,28487,headword,1
-nasai:793,12,1,8861,participle_verb_form,1
+nasai:793,12,1,8888,headword,1
 nasai:793,13,1,35427,verb_form,1
 nasai:793,14,1,9892,verb_form,1
 nasai:793,17,1,35427,verb_form,1
@@ -25144,6 +25151,7 @@ nasai:808,32,2,25225,verb_form,1
 nasai:808,33,1,36217,headword,1
 nasai:808,35,1,46174,headword,1
 nasai:808,36,1,25225,participle_verb_form,1
+nasai:808,37,2,33051,verb_form,1
 nasai:808,38,2,35438,verb_form,1
 nasai:808,39,1,35460,headword,1
 nasai:808,40,2,4112,headword,1
@@ -27174,6 +27182,7 @@ nasai:863,4,1,5637,headword,1
 nasai:863,5,1,4112,headword,1
 nasai:863,6,1,35427,verb_form,1
 nasai:863,7,1,9892,verb_form,1
+nasai:863,8,1,8959,headword,1
 nasai:863,9,1,18014,headword,1
 nasai:863,9,1,18015,headword,2
 nasai:863,11,1,35427,verb_form,1
@@ -33779,6 +33788,7 @@ nasai:1070,26,1,1841,headword,1
 nasai:1070,27,1,17462,headword,1
 nasai:1070,28,2,37922,participle_verb_form,1
 nasai:1070,29,1,19092,verb_form,1
+nasai:1070,33,1,7334,headword,1
 nasai:1070,34,1,7336,verb_form,1
 nasai:1070,35,1,4112,headword,1
 nasai:1070,36,2,36816,headword,1
@@ -38497,6 +38507,7 @@ nasai:1218,26,1,7608,headword,1
 nasai:1218,27,1,18014,headword,1
 nasai:1218,27,1,18015,headword,2
 nasai:1218,28,1,15792,headword,1
+nasai:1218,30,1,8959,headword,1
 nasai:1218,31,1,18014,headword,1
 nasai:1218,31,1,18015,headword,2
 nasai:1218,32,2,11398,headword,1
@@ -43015,6 +43026,7 @@ nasai:1341,21,1,41042,verb_form,1
 nasai:1341,24,1,27448,headword,1
 nasai:1341,28,1,35427,verb_form,1
 nasai:1341,29,1,27432,verb_form,1
+nasai:1341,30,1,8959,headword,1
 nasai:1341,35,1,44596,verb_form,1
 nasai:1341,36,2,2096,headword,1
 nasai:1341,37,1,41042,verb_form,1
@@ -43055,6 +43067,7 @@ nasai:1342,5,1,35427,verb_form,1
 nasai:1342,6,1,9892,verb_form,1
 nasai:1342,16,1,35427,verb_form,1
 nasai:1342,17,1,27432,verb_form,1
+nasai:1342,22,1,8959,headword,1
 nasai:1342,24,1,36816,headword,1
 nasai:1342,25,1,4112,headword,1
 nasai:1342,26,1,13842,verb_form,1
@@ -43097,9 +43110,10 @@ nasai:1343,23,1,31136,verb_form,1
 nasai:1343,24,1,24061,headword,1
 nasai:1343,25,1,43357,headword,1
 nasai:1343,32,1,27448,headword,1
-nasai:1343,33,2,24057,participle_verb_form,1
+nasai:1343,33,2,23957,headword,1
+nasai:1343,35,1,8959,headword,1
 nasai:1343,36,1,27432,verb_form,1
-nasai:1343,38,2,24057,participle_verb_form,1
+nasai:1343,38,2,23957,headword,1
 nasai:1343,40,1,27432,verb_form,1
 nasai:1343,42,2,9906,headword,1
 nasai:1343,43,1,41042,verb_form,1
@@ -50398,7 +50412,7 @@ nasai:1528,137,2,15844,headword,1
 nasai:1528,139,1,33062,headword,1
 nasai:1528,141,2,39273,headword,1
 nasai:1528,143,1,20765,verb_form,1
-nasai:1528,145,1,14211,verb_form,1
+nasai:1528,145,1,14384,verb_form,1
 nasai:1528,147,1,30804,headword,1
 nasai:1528,148,2,27055,headword,1
 nasai:1528,149,2,41835,verb_form,1
@@ -50418,7 +50432,7 @@ nasai:1529,25,1,28549,verb_form,1
 nasai:1529,27,1,40061,headword,1
 nasai:1529,28,1,18014,headword,1
 nasai:1529,28,1,18015,headword,2
-nasai:1529,29,2,7327,participle_verb_form,1
+nasai:1529,29,2,7344,headword,1
 nasai:1529,33,1,18014,headword,1
 nasai:1529,33,1,18015,headword,2
 nasai:1529,35,2,35427,verb_form,1
@@ -50471,7 +50485,7 @@ nasai:1530,25,1,28549,verb_form,1
 nasai:1530,27,1,40061,headword,1
 nasai:1530,28,1,18014,headword,1
 nasai:1530,28,1,18015,headword,2
-nasai:1530,29,2,7327,participle_verb_form,1
+nasai:1530,29,2,7344,headword,1
 nasai:1530,31,2,35427,verb_form,1
 nasai:1530,33,1,13842,verb_form,1
 nasai:1530,35,1,36816,headword,1
@@ -51186,7 +51200,7 @@ nasai:1544,52,1,18015,headword,2
 nasai:1544,53,2,17694,headword,1
 nasai:1544,54,1,26711,verb_form,1
 nasai:1544,55,1,4207,headword,1
-nasai:1544,57,1,31071,in_passage_text,1
+nasai:1544,57,1,31085,verb_form,1
 nasai:1544,59,1,31085,participle_verb_form,1
 nasai:1544,60,1,43357,headword,1
 nasai:1544,61,2,27235,verb_form,1
@@ -52911,6 +52925,7 @@ nasai:1591,11,1,35427,verb_form,1
 nasai:1591,12,1,9892,verb_form,1
 nasai:1591,23,1,35427,verb_form,1
 nasai:1591,24,1,41042,verb_form,1
+nasai:1591,25,1,8959,headword,1
 nasai:1591,26,1,38785,verb_form,1
 nasai:1591,30,2,1815,verb_form,1
 nasai:1591,32,1,36816,headword,1
@@ -53353,7 +53368,7 @@ nasai:1601,204,2,26412,headword,1
 nasai:1601,205,2,45881,participle_verb_form,1
 nasai:1601,207,1,3333,headword,1
 nasai:1601,209,2,41561,headword,1
-nasai:1601,210,2,14211,verb_form,1
+nasai:1601,210,2,14384,verb_form,1
 nasai:1601,211,1,35453,headword,1
 nasai:1601,212,2,29701,headword,1
 nasai:1601,213,1,15524,participle_verb_form,1
@@ -55132,7 +55147,7 @@ nasai:1651,37,1,8561,headword,1
 nasai:1651,38,1,35427,verb_form,1
 nasai:1651,39,1,36377,verb_form,1
 nasai:1651,40,1,4112,headword,1
-nasai:1651,41,1,3057,participle_verb_form,1
+nasai:1651,41,1,3055,headword,1
 nasai:1651,42,1,35427,verb_form,1
 nasai:1651,43,1,44596,verb_form,1
 nasai:1651,45,1,13845,headword,1
@@ -55289,7 +55304,7 @@ nasai:1652,42,1,13845,headword,1
 nasai:1652,43,1,34459,headword,1
 nasai:1652,45,1,2587,verb_form,1
 nasai:1652,46,1,28487,headword,1
-nasai:1652,47,1,8861,participle_verb_form,1
+nasai:1652,47,1,8888,headword,1
 nasai:1652,49,2,27432,participle_verb_form,1
 nasai:1652,50,2,28549,verb_form,1
 nasai:1652,51,1,9407,headword,1
@@ -60342,7 +60357,7 @@ nasai:1833,126,1,6820,verb_form,1
 nasai:1833,127,2,26412,headword,1
 nasai:1833,128,2,45009,verb_form,1
 nasai:1833,130,1,38410,headword,1
-nasai:1833,131,1,27161,participle_verb_form,1
+nasai:1833,131,1,27275,headword,1
 nasai:1833,133,1,3098,verb_form,1
 nasai:1833,135,1,18161,headword,1
 nasai:1833,136,2,3537,headword,1
@@ -65991,7 +66006,7 @@ nasai:2006,34,1,44263,verb_form,1
 nasai:2006,35,1,35427,verb_form,1
 nasai:2006,36,1,2792,verb_form,1
 nasai:2006,37,2,44263,verb_form,1
-nasai:2006,38,1,3057,participle_verb_form,1
+nasai:2006,38,1,3055,headword,1
 nasai:2006,40,1,9894,verb_form,1
 nasai:2006,41,1,9899,headword,1
 nasai:2006,43,1,3098,verb_form,1
@@ -69870,6 +69885,7 @@ nasai:2111,16,1,44596,verb_form,1
 nasai:2111,19,1,4163,headword,1
 nasai:2111,20,2,21543,headword,1
 nasai:2111,21,1,17429,verb_form,1
+nasai:2111,23,1,8959,headword,1
 nasai:2111,25,1,35427,verb_form,1
 nasai:2111,26,2,35109,verb_form,1
 nasai:2111,28,2,35252,verb_form,1
@@ -69905,6 +69921,7 @@ nasai:2111,68,2,35583,verb_headword,1
 nasai:2111,69,2,32909,headword,1
 nasai:2111,70,2,14303,verb_form,1
 nasai:2111,71,2,14303,verb_form,1
+nasai:2111,72,1,8959,headword,1
 nasai:2111,73,1,35427,verb_form,1
 nasai:2111,75,1,35583,verb_headword,1
 nasai:2111,76,1,29702,headword,1
@@ -69916,6 +69933,7 @@ nasai:2111,86,1,35583,verb_headword,1
 nasai:2111,87,2,35427,verb_form,1
 nasai:2111,90,1,28464,verb_form,1
 nasai:2111,91,2,35598,headword,1
+nasai:2111,92,1,8959,headword,1
 nasai:2111,93,2,12765,headword,1
 nasai:2111,94,1,35427,verb_form,1
 nasai:2111,97,1,4199,verb_form,1
@@ -73109,7 +73127,7 @@ nasai:2232,5,1,35427,verb_form,1
 nasai:2232,6,1,9892,verb_form,1
 nasai:2232,7,1,3051,headword,1
 nasai:2232,8,1,13305,headword,1
-nasai:2232,10,2,24057,participle_verb_form,1
+nasai:2232,10,2,23957,headword,1
 nasai:2232,12,1,5637,headword,1
 nasai:2232,13,1,4112,headword,1
 nasai:2232,14,1,18014,headword,1
@@ -74834,7 +74852,7 @@ nasai:2294,35,2,40225,headword,1
 nasai:2294,36,1,35427,verb_form,1
 nasai:2294,39,1,2598,headword,1
 nasai:2294,40,1,28487,headword,1
-nasai:2294,41,1,8861,participle_verb_form,1
+nasai:2294,41,1,8888,headword,1
 nasai:2294,43,1,2092,verb_form,1
 nasai:2294,44,1,14303,verb_form,1
 nasai:2294,46,1,2092,verb_form,1
@@ -77946,7 +77964,7 @@ nasai:2402,50,1,35801,headword,1
 nasai:2402,51,1,10779,headword,1
 nasai:2402,53,2,26525,verb_form,1
 nasai:2402,55,2,3537,headword,1
-nasai:2402,56,2,14211,verb_form,1
+nasai:2402,56,2,14384,verb_form,1
 nasai:2402,57,2,43569,headword,1
 nasai:2402,59,1,18338,headword,1
 nasai:2402,60,2,18338,headword,1
@@ -78607,7 +78625,7 @@ nasai:2425,50,1,9892,verb_form,1
 nasai:2425,51,1,43014,in_passage_text,1
 nasai:2425,52,2,40367,verb_form,1
 nasai:2425,53,2,4052,headword,1
-nasai:2425,54,2,14211,verb_form,1
+nasai:2425,54,2,14384,verb_form,1
 nasai:2425,55,1,18342,headword,1
 nasai:2426,1,1,44596,verb_form,1
 nasai:2426,5,1,35427,verb_form,1
@@ -82223,6 +82241,7 @@ nasai:2513,45,1,14239,headword,1
 nasai:2513,47,1,3955,headword,1
 nasai:2513,49,1,33113,verb_form,1
 nasai:2513,52,1,35109,verb_form,1
+nasai:2513,53,1,8959,headword,1
 nasai:2513,56,2,28549,verb_form,1
 nasai:2513,58,1,8357,verb_form,1
 nasai:2513,59,2,32909,headword,1
@@ -82362,6 +82381,7 @@ nasai:2517,39,1,3955,headword,1
 nasai:2517,41,1,33113,verb_form,1
 nasai:2517,44,1,28549,verb_form,1
 nasai:2517,46,1,8905,headword,1
+nasai:2517,47,1,8959,headword,1
 nasai:2517,48,1,35427,verb_form,1
 nasai:2517,50,1,35583,verb_form,1
 nasai:2517,53,1,41021,headword,1
@@ -83086,7 +83106,7 @@ nasai:2537,4,1,9892,verb_form,1
 nasai:2537,11,1,35427,verb_form,1
 nasai:2537,12,1,41042,verb_form,1
 nasai:2537,14,1,44490,headword,1
-nasai:2537,15,1,3047,participle_verb_form,1
+nasai:2537,15,1,3067,headword,1
 nasai:2537,16,2,29493,in_passage_text,1
 nasai:2537,17,1,35427,verb_form,1
 nasai:2537,18,1,4199,verb_form,1
@@ -83426,7 +83446,7 @@ nasai:2547,45,1,36217,headword,1
 nasai:2547,47,1,25197,headword,1
 nasai:2547,49,1,26791,headword,1
 nasai:2547,51,1,9857,headword,1
-nasai:2547,53,2,20032,verb_form,1
+nasai:2547,53,2,20115,verb_form,1
 nasai:2547,54,1,42582,headword,1
 nasai:2547,56,1,37809,participle_verb_form,1
 nasai:2547,58,1,38456,verb_form,1
@@ -88950,7 +88970,7 @@ nasai:2720,6,1,31136,verb_form,1
 nasai:2720,7,1,13305,headword,1
 nasai:2720,8,1,18014,headword,1
 nasai:2720,8,1,18015,headword,2
-nasai:2720,11,1,47903,participle_verb_form,1
+nasai:2720,11,1,48037,headword,1
 nasai:2720,13,1,31999,headword,1
 nasai:2720,15,1,1304,headword,1
 nasai:2720,16,1,35427,verb_form,1
@@ -89411,6 +89431,7 @@ nasai:2732,117,1,28549,verb_form,1
 nasai:2732,118,1,25015,headword,1
 nasai:2732,119,2,15542,verb_form,1
 nasai:2732,120,3,18268,headword,1
+nasai:2732,121,2,13552,headword,1
 nasai:2732,123,2,34245,verb_form,1
 nasai:2732,124,2,11419,verb_form,1
 nasai:2732,126,2,25068,verb_form,1
@@ -89457,6 +89478,7 @@ nasai:2732,178,1,40847,verb_form,1
 nasai:2732,179,2,13219,verb_form,1
 nasai:2732,180,2,3098,verb_form,1
 nasai:2732,182,2,15542,verb_form,1
+nasai:2732,183,2,13552,headword,1
 nasai:2732,185,1,38965,headword,1
 nasai:2732,186,1,15549,headword,1
 nasai:2732,189,1,11419,verb_form,1
@@ -89541,6 +89563,7 @@ nasai:2734,33,1,9153,headword,1
 nasai:2734,33,1,9160,headword,2
 nasai:2734,33,1,9162,headword,3
 nasai:2734,34,1,9670,verb_form,1
+nasai:2734,35,1,8959,headword,1
 nasai:2734,36,1,18014,headword,1
 nasai:2734,36,1,18015,headword,2
 nasai:2734,37,1,3051,headword,1
@@ -89645,6 +89668,7 @@ nasai:2737,9,1,35427,verb_form,1
 nasai:2737,10,1,9892,verb_form,1
 nasai:2737,18,1,35427,verb_form,1
 nasai:2737,19,1,35427,verb_form,1
+nasai:2737,20,1,8959,headword,1
 nasai:2737,21,2,18014,headword,1
 nasai:2737,21,2,18015,headword,2
 nasai:2737,22,1,5702,headword,1
@@ -89660,6 +89684,7 @@ nasai:2737,33,2,40847,verb_form,1
 nasai:2737,34,1,8760,headword,1
 nasai:2737,36,1,35427,verb_form,1
 nasai:2737,38,1,35427,verb_form,1
+nasai:2737,42,1,8959,headword,1
 nasai:2737,43,1,33373,verb_form,1
 nasai:2737,44,2,32909,headword,1
 nasai:2737,46,2,30787,headword,1
@@ -89695,9 +89720,11 @@ nasai:2738,50,1,35427,verb_form,1
 nasai:2738,52,1,35427,verb_form,1
 nasai:2738,53,2,15542,verb_form,1
 nasai:2738,54,3,18268,headword,1
+nasai:2738,55,2,13552,headword,1
 nasai:2738,58,1,11419,verb_form,1
 nasai:2738,59,2,15542,verb_form,1
 nasai:2738,60,3,18268,headword,1
+nasai:2738,61,2,13552,headword,1
 nasai:2738,64,1,3098,verb_form,1
 nasai:2738,65,1,29970,listed_in_text,1
 nasai:2738,67,1,35445,headword,1
@@ -89939,6 +89966,7 @@ nasai:2742,54,2,40847,verb_form,1
 nasai:2742,55,1,35427,verb_form,1
 nasai:2742,56,2,15542,verb_form,1
 nasai:2742,57,3,18268,headword,1
+nasai:2742,58,2,13552,headword,1
 nasai:2742,60,2,11419,verb_form,1
 nasai:2742,61,2,21664,verb_form,1
 nasai:2742,63,1,3098,verb_form,1
@@ -90181,6 +90209,7 @@ nasai:2746,82,1,26725,headword,1
 nasai:2746,84,1,35109,verb_form,1
 nasai:2746,86,2,15542,verb_form,1
 nasai:2746,87,3,18268,headword,1
+nasai:2746,88,2,13552,headword,1
 nasai:2746,91,1,48028,verb_form,1
 nasai:2746,95,1,31520,verb_form,1
 nasai:2746,97,1,11558,verb_form,1
@@ -90630,6 +90659,7 @@ nasai:2763,34,1,6708,verb_form,1
 nasai:2763,37,1,35109,verb_form,1
 nasai:2763,38,1,15542,verb_form,1
 nasai:2763,39,2,27899,headword,1
+nasai:2763,40,2,13552,headword,1
 nasai:2763,42,2,4199,verb_form,1
 nasai:2763,43,1,36816,headword,1
 nasai:2763,44,1,4112,headword,1
@@ -90696,6 +90726,7 @@ nasai:2763,129,2,44431,in_passage_text,1
 nasai:2763,132,1,15439,verb_form,1
 nasai:2763,133,1,15542,verb_form,1
 nasai:2763,134,2,27899,headword,1
+nasai:2763,135,2,13552,headword,1
 nasai:2763,138,1,35427,verb_form,1
 nasai:2763,140,1,11419,verb_form,1
 nasai:2763,142,1,9679,headword,1
@@ -90980,6 +91011,7 @@ nasai:2769,45,1,3278,headword,1
 nasai:2769,47,2,9677,headword,1
 nasai:2769,48,1,15542,verb_form,1
 nasai:2769,49,3,18268,headword,1
+nasai:2769,50,2,13552,headword,1
 nasai:2769,53,1,11429,headword,1
 nasai:2769,55,1,28472,headword,1
 nasai:2769,56,1,2096,headword,1
@@ -93776,7 +93808,7 @@ nasai:2874,60,1,4112,headword,1
 nasai:2874,62,1,2382,headword,1
 nasai:2874,63,2,2598,headword,1
 nasai:2874,64,1,28487,headword,1
-nasai:2874,65,1,8861,participle_verb_form,1
+nasai:2874,65,1,8888,headword,1
 nasai:2874,67,1,2382,headword,1
 nasai:2875,1,1,44596,verb_form,1
 nasai:2875,5,1,35427,verb_form,1
@@ -96342,6 +96374,7 @@ nasai:2961,64,1,16494,verb_form,1
 nasai:2961,66,1,16494,verb_form,1
 nasai:2961,67,1,4112,headword,1
 nasai:2961,69,2,16494,verb_form,1
+nasai:2961,70,2,13552,headword,1
 nasai:2961,71,2,37806,verb_form,1
 nasai:2961,74,1,16587,verb_form,1
 nasai:2961,76,2,18268,headword,1
@@ -96524,6 +96557,7 @@ nasai:2966,38,1,45009,verb_form,1
 nasai:2966,42,2,18161,headword,1
 nasai:2966,44,1,45009,verb_form,1
 nasai:2966,46,2,15542,verb_form,1
+nasai:2966,47,2,13552,headword,1
 nasai:2966,49,1,35427,verb_form,1
 nasai:2966,51,2,44596,verb_form,1
 nasai:2966,61,1,35427,verb_form,1
@@ -96610,6 +96644,7 @@ nasai:2968,77,2,28549,verb_form,1
 nasai:2968,79,1,25068,verb_form,1
 nasai:2968,81,1,10168,verb_form,1
 nasai:2968,83,1,15542,verb_form,1
+nasai:2968,84,2,13552,headword,1
 nasai:2968,87,1,38785,verb_form,1
 nasai:2968,88,1,36816,headword,1
 nasai:2968,89,1,4112,headword,1
@@ -96795,6 +96830,7 @@ nasai:2974,62,1,16494,verb_form,1
 nasai:2974,64,1,16494,verb_form,1
 nasai:2974,65,1,4112,headword,1
 nasai:2974,67,2,16494,verb_form,1
+nasai:2974,68,2,13552,headword,1
 nasai:2974,69,2,37806,verb_form,1
 nasai:2974,72,1,16587,verb_form,1
 nasai:2974,74,2,18268,headword,1
@@ -97186,6 +97222,7 @@ nasai:2989,17,1,18014,headword,1
 nasai:2989,17,1,18015,headword,2
 nasai:2989,18,1,40053,headword,1
 nasai:2989,20,1,7608,headword,1
+nasai:2989,22,1,8959,headword,1
 nasai:2989,23,1,35427,verb_form,1
 nasai:2989,24,1,3291,verb_form,1
 nasai:2989,26,1,14818,headword,1
@@ -97200,12 +97237,14 @@ nasai:2989,35,1,28549,verb_form,1
 nasai:2989,37,1,17462,headword,1
 nasai:2989,39,1,15542,verb_form,1
 nasai:2989,40,3,18268,headword,1
+nasai:2989,41,2,13552,headword,1
 nasai:2989,44,1,15886,headword,1
 nasai:2989,45,2,7122,headword,1
 nasai:2989,46,1,35427,verb_form,1
 nasai:2989,47,1,35002,participle_verb_form,1
 nasai:2989,48,2,32909,headword,1
 nasai:2989,49,1,32656,verb_form,1
+nasai:2989,52,1,8959,headword,1
 nasai:2990,1,1,44596,verb_form,1
 nasai:2990,15,1,35427,verb_form,1
 nasai:2990,16,1,9892,verb_form,1
@@ -97952,6 +97991,7 @@ nasai:3006,41,2,32909,headword,1
 nasai:3006,42,1,29461,verb_form,1
 nasai:3006,43,1,35427,verb_form,1
 nasai:3006,44,1,46566,verb_form,1
+nasai:3006,46,1,8959,headword,1
 nasai:3006,47,2,45009,verb_form,1
 nasai:3006,51,1,21293,headword,1
 nasai:3006,52,2,35427,verb_form,1
@@ -98067,7 +98107,7 @@ nasai:3011,25,2,6638,headword,1
 nasai:3011,26,2,37531,verb_form,1
 nasai:3011,27,1,15844,headword,1
 nasai:3011,28,1,19092,verb_form,1
-nasai:3011,29,2,31071,in_passage_text,1
+nasai:3011,29,2,31085,verb_form,1
 nasai:3011,31,1,33390,headword,1
 nasai:3011,32,2,40367,verb_form,1
 nasai:3011,33,1,45852,headword,1
@@ -100030,7 +100070,7 @@ nasai:3086,45,1,28549,verb_form,1
 nasai:3086,47,1,6829,headword,1
 nasai:3086,49,1,802,headword,1
 nasai:3086,51,1,4253,verb_form,1
-nasai:3086,52,1,14211,verb_form,1
+nasai:3086,52,1,14384,verb_form,1
 nasai:3086,53,1,2650,headword,1
 nasai:3086,54,2,35427,verb_form,1
 nasai:3086,56,1,4199,verb_form,1
@@ -100712,6 +100752,7 @@ nasai:3099,117,1,18014,headword,1
 nasai:3099,117,1,18015,headword,2
 nasai:3099,118,1,41392,participle_verb_form,1
 nasai:3099,119,2,3051,headword,1
+nasai:3099,120,1,8959,headword,1
 nasai:3099,121,2,5637,headword,1
 nasai:3099,122,2,43357,headword,1
 nasai:3099,123,1,18014,headword,1
@@ -100797,7 +100838,7 @@ nasai:3101,18,1,4112,headword,1
 nasai:3101,20,2,40847,verb_form,1
 nasai:3101,22,1,2598,headword,1
 nasai:3101,23,1,28487,headword,1
-nasai:3101,24,1,8861,participle_verb_form,1
+nasai:3101,24,1,8888,headword,1
 nasai:3101,25,1,35427,verb_form,1
 nasai:3101,26,1,3098,verb_form,1
 nasai:3101,27,2,28329,headword,1
@@ -103620,6 +103661,7 @@ nasai:3171,179,2,4521,headword,1
 nasai:3171,180,2,37847,verb_form,1
 nasai:3171,181,2,16381,headword,1
 nasai:3171,183,1,47692,headword,1
+nasai:3171,184,1,8959,headword,1
 nasai:3171,185,2,13188,verb_form,1
 nasai:3171,187,1,18386,participle_verb_form,1
 nasai:3171,188,1,12540,headword,1
@@ -105074,6 +105116,7 @@ nasai:3210,4,2,8441,headword,1
 nasai:3210,5,1,35427,verb_form,1
 nasai:3210,6,1,9892,verb_form,1
 nasai:3210,7,1,3051,headword,1
+nasai:3210,8,1,8959,headword,1
 nasai:3210,10,2,8575,headword,1
 nasai:3210,12,1,8558,headword,1
 nasai:3210,14,1,5637,headword,1
@@ -105348,7 +105391,9 @@ nasai:3219,21,1,25259,headword,1
 nasai:3219,22,1,35427,verb_form,1
 nasai:3219,24,1,35427,verb_form,1
 nasai:3219,25,1,17694,headword,1
+nasai:3219,27,1,43041,headword,1
 nasai:3219,28,2,35427,verb_form,1
+nasai:3219,29,1,43041,headword,1
 nasai:3219,30,1,35427,verb_form,1
 nasai:3219,32,1,17694,headword,1
 nasai:3219,33,1,28984,verb_form,1
@@ -105783,8 +105828,10 @@ nasai:3226,36,1,35427,verb_form,1
 nasai:3226,37,1,35427,verb_form,1
 nasai:3226,39,1,35427,verb_form,1
 nasai:3226,40,1,17694,headword,1
+nasai:3226,42,1,43041,headword,1
 nasai:3226,43,1,35427,verb_form,1
 nasai:3226,44,1,35427,verb_form,1
+nasai:3226,46,1,43041,headword,1
 nasai:3226,47,1,35427,verb_form,1
 nasai:3226,49,1,17694,headword,1
 nasai:3226,50,1,28984,verb_form,1
@@ -106436,6 +106483,7 @@ nasai:3244,116,1,4112,headword,1
 nasai:3244,118,2,40847,verb_form,1
 nasai:3244,120,1,45772,participle_verb_form,1
 nasai:3244,121,2,35427,verb_form,1
+nasai:3244,122,1,8959,headword,1
 nasai:3244,123,2,36217,headword,1
 nasai:3244,124,1,3332,headword,1
 nasai:3244,127,2,35427,verb_form,1
@@ -106443,6 +106491,7 @@ nasai:3244,128,2,31141,in_passage_text,1
 nasai:3244,129,1,13842,verb_form,1
 nasai:3244,130,1,4112,headword,1
 nasai:3244,132,2,40847,verb_form,1
+nasai:3244,134,1,8959,headword,1
 nasai:3244,136,1,23605,headword,1
 nasai:3244,138,1,23605,headword,1
 nasai:3244,141,1,2096,headword,1
@@ -106511,6 +106560,7 @@ nasai:3245,94,2,3435,verb_form,1
 nasai:3245,95,1,35427,verb_form,1
 nasai:3245,97,1,11419,verb_form,1
 nasai:3245,98,1,2587,verb_form,1
+nasai:3245,101,1,8959,headword,1
 nasai:3245,102,1,18014,headword,1
 nasai:3245,102,1,18015,headword,2
 nasai:3245,103,1,3051,headword,1
@@ -106528,6 +106578,7 @@ nasai:3245,117,1,27028,headword,1
 nasai:3245,119,1,44357,verb_form,1
 nasai:3245,120,1,7333,headword,1
 nasai:3245,122,1,5822,headword,1
+nasai:3245,124,1,8959,headword,1
 nasai:3245,125,2,13374,headword,1
 nasai:3245,127,1,31071,headword,1
 nasai:3245,130,1,32623,verb_form,1
@@ -107250,6 +107301,7 @@ nasai:3263,28,2,40847,verb_form,1
 nasai:3263,29,1,35427,verb_form,1
 nasai:3263,30,1,29412,verb_form,1
 nasai:3263,31,2,44485,headword,1
+nasai:3263,33,2,43041,headword,1
 nasai:3263,34,1,4207,headword,1
 nasai:3263,36,1,4206,verb_form,1
 nasai:3263,37,2,13894,participle_verb_form,1
@@ -107262,6 +107314,7 @@ nasai:3264,26,1,13842,verb_form,1
 nasai:3264,27,1,4112,headword,1
 nasai:3264,29,2,40847,verb_form,1
 nasai:3264,30,1,35427,verb_form,1
+nasai:3264,31,2,43041,headword,1
 nasai:3264,32,1,11250,headword,1
 nasai:3264,33,2,32363,headword,1
 nasai:3264,34,2,17694,headword,1
@@ -107284,6 +107337,7 @@ nasai:3265,23,1,4112,headword,1
 nasai:3265,25,2,40847,verb_form,1
 nasai:3265,26,1,35427,verb_form,1
 nasai:3265,28,1,32623,verb_form,1
+nasai:3265,29,2,43041,headword,1
 nasai:3265,31,1,3437,verb_form,1
 nasai:3265,33,1,32625,verb_form,1
 nasai:3265,34,2,17694,headword,1
@@ -107363,8 +107417,9 @@ nasai:3268,43,1,18014,headword,1
 nasai:3268,43,1,18015,headword,2
 nasai:3268,44,1,25992,headword,1
 nasai:3268,45,2,31998,headword,1
-nasai:3268,51,1,3057,participle_verb_form,1
+nasai:3268,51,1,3055,headword,1
 nasai:3268,52,1,47889,verb_form,1
+nasai:3268,54,1,43041,headword,1
 nasai:3268,55,2,28391,verb_form,1
 nasai:3268,57,2,3098,verb_form,1
 nasai:3268,58,1,36816,headword,1
@@ -107957,7 +108012,7 @@ nasai:3286,48,1,4163,headword,1
 nasai:3286,53,1,32625,verb_form,1
 nasai:3286,54,1,4163,headword,1
 nasai:3286,57,1,11419,verb_form,1
-nasai:3286,60,1,3057,participle_verb_form,1
+nasai:3286,60,1,3055,headword,1
 nasai:3286,61,1,3349,headword,1
 nasai:3286,63,2,37099,headword,1
 nasai:3287,1,1,44596,verb_form,1
@@ -110102,7 +110157,7 @@ nasai:3354,139,1,35427,verb_form,1
 nasai:3354,142,2,9906,headword,1
 nasai:3354,143,2,41541,headword,1
 nasai:3354,144,1,24061,headword,1
-nasai:3354,145,1,47903,participle_verb_form,1
+nasai:3354,145,1,48037,headword,1
 nasai:3355,1,1,44596,verb_form,1
 nasai:3355,5,1,35427,verb_form,1
 nasai:3355,6,1,9892,verb_form,1
@@ -110525,7 +110580,7 @@ nasai:3367,35,1,18014,headword,1
 nasai:3367,35,1,18015,headword,2
 nasai:3367,36,1,8444,headword,1
 nasai:3367,37,1,44596,verb_form,1
-nasai:3367,39,1,3057,participle_verb_form,1
+nasai:3367,39,1,3055,headword,1
 nasai:3367,43,1,44596,verb_form,1
 nasai:3367,49,1,37118,verb_form,1
 nasai:3367,50,1,4112,headword,1
@@ -114470,7 +114525,7 @@ nasai:3466,170,1,13842,verb_form,1
 nasai:3466,171,1,4112,headword,1
 nasai:3466,173,2,40847,verb_form,1
 nasai:3466,174,2,21068,in_passage_text,1
-nasai:3466,175,2,14211,verb_form,1
+nasai:3466,175,2,14384,verb_form,1
 nasai:3466,176,1,41186,headword,1
 nasai:3467,1,1,9892,verb_form,1
 nasai:3467,5,1,35427,verb_form,1
@@ -115618,7 +115673,7 @@ nasai:3488,56,2,35152,verb_form,1
 nasai:3488,57,1,18338,headword,1
 nasai:3488,58,2,29483,verb_form,1
 nasai:3488,59,2,44052,headword,1
-nasai:3488,61,1,14211,verb_form,1
+nasai:3488,61,1,14384,verb_form,1
 nasai:3488,63,2,35156,in_passage_text,1
 nasai:3488,64,2,26302,verb_form,1
 nasai:3488,66,1,42849,headword,1
@@ -117192,7 +117247,7 @@ nasai:3521,30,1,29703,in_passage_text,1
 nasai:3521,31,2,2587,verb_form,1
 nasai:3521,32,1,31,headword,1
 nasai:3521,34,2,2587,verb_form,1
-nasai:3521,43,1,8861,participle_verb_form,1
+nasai:3521,43,1,8888,headword,1
 nasai:3521,44,1,35430,headword,1
 nasai:3521,45,1,18014,headword,1
 nasai:3521,45,1,18015,headword,2
@@ -118206,6 +118261,7 @@ nasai:3545,123,1,6169,headword,1
 nasai:3545,125,1,45772,participle_verb_form,1
 nasai:3545,126,1,3051,headword,1
 nasai:3545,127,2,27028,headword,1
+nasai:3545,128,2,8959,headword,1
 nasai:3545,129,1,18014,headword,1
 nasai:3545,129,1,18015,headword,2
 nasai:3545,130,1,3051,headword,1
@@ -118222,6 +118278,7 @@ nasai:3545,144,2,27028,headword,1
 nasai:3545,145,2,36217,headword,1
 nasai:3545,146,1,46566,verb_form,1
 nasai:3545,149,2,7333,headword,1
+nasai:3545,151,1,8959,headword,1
 nasai:3545,152,2,36217,headword,1
 nasai:3545,153,1,30991,verb_form,1
 nasai:3545,155,2,31071,headword,1
@@ -118243,7 +118300,7 @@ nasai:3546,35,1,18014,headword,1
 nasai:3546,35,1,18015,headword,2
 nasai:3546,37,1,18014,headword,1
 nasai:3546,37,1,18015,headword,2
-nasai:3546,38,2,24057,participle_verb_form,1
+nasai:3546,38,2,23957,headword,1
 nasai:3546,39,2,15185,verb_form,1
 nasai:3546,40,1,3333,headword,1
 nasai:3546,41,1,42852,headword,1
@@ -119982,6 +120039,7 @@ nasai:3598,4,1,5637,headword,1
 nasai:3598,5,1,4112,headword,1
 nasai:3598,6,1,35427,verb_form,1
 nasai:3598,7,1,9892,verb_form,1
+nasai:3598,8,1,8959,headword,1
 nasai:3598,9,1,18014,headword,1
 nasai:3598,9,1,18015,headword,2
 nasai:3598,12,1,3051,headword,1
@@ -129514,6 +129572,7 @@ nasai:3911,24,1,47163,headword,1
 nasai:3911,26,1,17861,verb_form,1
 nasai:3911,28,1,3333,headword,1
 nasai:3911,29,1,46186,headword,1
+nasai:3911,30,1,8959,headword,1
 nasai:3911,35,1,44596,verb_form,1
 nasai:3911,37,2,33376,in_passage_text,1
 nasai:3911,38,1,36816,headword,1
@@ -130303,7 +130362,7 @@ nasai:3927,368,1,15886,headword,1
 nasai:3927,371,1,1841,headword,1
 nasai:3927,374,1,41349,headword,1
 nasai:3927,374,1,41350,headword,2
-nasai:3927,376,2,14211,verb_form,1
+nasai:3927,376,2,14384,verb_form,1
 nasai:3927,377,1,26725,headword,1
 nasai:3927,380,1,15844,headword,1
 nasai:3927,383,1,31085,verb_form,1
@@ -130326,7 +130385,7 @@ nasai:3927,418,2,45012,verb_form,1
 nasai:3927,420,1,15844,headword,1
 nasai:3927,421,2,15844,headword,1
 nasai:3927,422,1,28472,headword,1
-nasai:3927,424,1,14211,verb_form,1
+nasai:3927,424,1,14384,verb_form,1
 nasai:3927,427,1,15844,headword,1
 nasai:3927,428,2,38823,headword,1
 nasai:3927,429,1,33782,verb_form,1
@@ -130633,7 +130692,7 @@ nasai:3936,190,1,25073,headword,1
 nasai:3936,191,1,1841,headword,1
 nasai:3936,194,1,41349,headword,1
 nasai:3936,194,1,41350,headword,2
-nasai:3936,196,2,14211,verb_form,1
+nasai:3936,196,2,14384,verb_form,1
 nasai:3936,199,1,15844,headword,1
 nasai:3936,200,1,33950,participle_verb_form,1
 nasai:3936,202,2,684,headword,1
@@ -133741,6 +133800,7 @@ nasai:4016,52,2,42094,participle_verb_form,1
 nasai:4016,53,3,40875,headword,1
 nasai:4016,54,1,21068,participle_verb_form,1
 nasai:4016,55,2,26726,headword,1
+nasai:4016,56,2,43041,headword,1
 nasai:4016,57,2,47813,headword,1
 nasai:4016,58,2,32363,headword,1
 nasai:4016,59,3,32363,headword,1
@@ -134654,6 +134714,7 @@ nasai:4036,101,1,9359,headword,1
 nasai:4036,102,2,17492,headword,1
 nasai:4036,103,1,48028,verb_form,1
 nasai:4036,105,1,17492,headword,1
+nasai:4036,108,1,8959,headword,1
 nasai:4036,109,1,35427,verb_form,1
 nasai:4036,112,2,9906,headword,1
 nasai:4036,113,1,41650,verb_form,1
@@ -139079,7 +139140,7 @@ nasai:4165,67,1,19092,verb_form,1
 nasai:4165,68,2,15523,verb_form,1
 nasai:4165,70,1,4199,verb_form,1
 nasai:4165,72,2,10976,headword,1
-nasai:4165,75,1,17950,in_passage_text,1
+nasai:4165,75,1,17940,headword,1
 nasai:4165,77,1,3216,headword,1
 nasai:4166,1,1,44596,verb_form,1
 nasai:4166,5,1,35427,verb_form,1
@@ -141347,7 +141408,7 @@ nasai:4240,38,2,18489,verb_form,1
 nasai:4240,39,1,30880,participle_verb_form,1
 nasai:4240,41,1,47958,verb_form,1
 nasai:4240,42,1,31204,verb_form,1
-nasai:4240,45,1,14211,verb_form,1
+nasai:4240,45,1,14384,verb_form,1
 nasai:4240,46,1,1698,headword,1
 nasai:4241,1,1,44596,verb_form,1
 nasai:4241,18,1,35427,verb_form,1
@@ -143532,6 +143593,7 @@ nasai:4319,6,1,9892,verb_form,1
 nasai:4319,8,1,35427,verb_form,1
 nasai:4319,9,1,31136,verb_form,1
 nasai:4319,20,1,38785,verb_form,1
+nasai:4319,22,1,28492,verb_form,1
 nasai:4319,24,2,35427,verb_form,1
 nasai:4319,25,1,25007,verb_form,1
 nasai:4319,26,1,4163,headword,1
@@ -143689,6 +143751,7 @@ nasai:4325,21,1,13842,verb_form,1
 nasai:4325,22,1,4112,headword,1
 nasai:4325,24,2,40847,verb_form,1
 nasai:4325,25,1,33373,verb_form,1
+nasai:4325,27,1,28492,verb_form,1
 nasai:4325,28,1,28472,headword,1
 nasai:4325,30,1,32951,headword,1
 nasai:4325,32,2,38965,headword,1
@@ -143804,6 +143867,7 @@ nasai:4332,32,1,13842,verb_form,1
 nasai:4332,33,1,4112,headword,1
 nasai:4332,35,2,40847,verb_form,1
 nasai:4332,36,1,33373,verb_form,1
+nasai:4332,38,1,28492,verb_form,1
 nasai:4332,39,1,29493,in_passage_text,1
 nasai:4332,40,2,46739,headword,1
 nasai:4332,41,2,17550,headword,1
@@ -144051,6 +144115,7 @@ nasai:4342,23,1,13842,verb_form,1
 nasai:4342,24,1,4112,headword,1
 nasai:4342,26,2,40847,verb_form,1
 nasai:4342,27,1,33373,verb_form,1
+nasai:4342,29,1,28492,verb_form,1
 nasai:4342,30,1,28472,headword,1
 nasai:4342,32,1,32951,headword,1
 nasai:4342,34,2,38965,headword,1
@@ -144425,7 +144490,7 @@ nasai:4352,132,1,42307,headword,1
 nasai:4352,133,2,28549,verb_form,1
 nasai:4352,134,1,7600,verb_form,1
 nasai:4352,135,2,33516,headword,1
-nasai:4352,137,1,14211,verb_form,1
+nasai:4352,137,1,14384,verb_form,1
 nasai:4352,139,2,42303,participle_verb_form,1
 nasai:4352,141,1,21759,verb_form,1
 nasai:4352,142,1,43300,verb_form,1
@@ -145241,12 +145306,12 @@ nasai:4380,31,1,35210,verb_form,1
 nasai:4380,32,1,18338,headword,1
 nasai:4380,33,1,12765,headword,1
 nasai:4380,34,1,4918,headword,1
-nasai:4380,35,2,14211,verb_form,1
+nasai:4380,35,2,14384,verb_form,1
 nasai:4380,37,1,25655,headword,1
 nasai:4380,38,2,35427,verb_form,1
 nasai:4380,40,1,36816,headword,1
 nasai:4380,41,1,4112,headword,1
-nasai:4380,42,1,14211,verb_form,1
+nasai:4380,42,1,14384,verb_form,1
 nasai:4380,44,1,25655,headword,1
 nasai:4380,45,2,35427,verb_form,1
 nasai:4380,46,1,4906,verb_form,1
@@ -145514,7 +145579,7 @@ nasai:4393,24,2,17606,headword,1
 nasai:4393,26,1,38965,headword,1
 nasai:4393,27,2,789,verb_form,1
 nasai:4394,1,1,44596,verb_form,1
-nasai:4394,8,1,47903,participle_verb_form,1
+nasai:4394,8,1,48037,headword,1
 nasai:4394,9,1,35427,verb_form,1
 nasai:4394,10,1,31136,verb_form,1
 nasai:4394,18,1,18014,headword,1
@@ -146517,6 +146582,7 @@ nasai:4426,33,1,13842,verb_form,1
 nasai:4426,34,1,4112,headword,1
 nasai:4426,36,2,40847,verb_form,1
 nasai:4426,37,1,33373,verb_form,1
+nasai:4426,39,1,28492,verb_form,1
 nasai:4426,40,1,29493,in_passage_text,1
 nasai:4426,41,2,4918,headword,1
 nasai:4426,42,1,17462,headword,1
@@ -146551,6 +146617,7 @@ nasai:4427,62,1,4207,headword,1
 nasai:4427,63,1,32556,in_passage_text,1
 nasai:4427,65,1,28549,verb_form,1
 nasai:4427,66,1,33373,verb_form,1
+nasai:4427,69,1,28492,verb_form,1
 nasai:4427,70,1,29493,in_passage_text,1
 nasai:4427,71,2,4924,headword,1
 nasai:4427,72,1,17462,headword,1
@@ -147112,6 +147179,7 @@ nasai:4447,53,2,11772,headword,1
 nasai:4447,54,2,4446,headword,1
 nasai:4447,56,2,26428,headword,1
 nasai:4447,58,1,37872,headword,1
+nasai:4447,60,1,28492,verb_form,1
 nasai:4447,61,1,29493,in_passage_text,1
 nasai:4448,1,1,44596,verb_form,1
 nasai:4448,5,1,35427,verb_form,1
@@ -149113,6 +149181,7 @@ nasai:4539,26,1,4112,headword,1
 nasai:4539,28,2,40847,verb_form,1
 nasai:4539,29,1,36427,verb_form,1
 nasai:4539,31,1,18316,headword,1
+nasai:4539,32,2,6792,headword,1
 nasai:4539,33,2,45095,headword,1
 nasai:4539,34,1,42307,headword,1
 nasai:4540,1,1,44596,verb_form,1
@@ -149636,6 +149705,7 @@ nasai:4560,32,1,18338,headword,1
 nasai:4560,34,1,18014,headword,1
 nasai:4560,34,1,18015,headword,2
 nasai:4560,35,2,13905,headword,1
+nasai:4560,36,2,8959,headword,1
 nasai:4560,37,1,9892,verb_form,1
 nasai:4560,39,1,35427,verb_form,1
 nasai:4560,40,1,33373,participle_verb_form,1
@@ -149698,6 +149768,7 @@ nasai:4561,33,1,26708,verb_form,1
 nasai:4561,34,2,33124,headword,1
 nasai:4561,35,1,18338,headword,1
 nasai:4561,39,2,18338,headword,1
+nasai:4561,40,1,8959,headword,1
 nasai:4561,41,1,9892,verb_form,1
 nasai:4561,43,1,35427,verb_form,1
 nasai:4561,44,1,33373,participle_verb_form,1
@@ -149760,6 +149831,7 @@ nasai:4562,27,1,26708,verb_form,1
 nasai:4562,28,2,33124,headword,1
 nasai:4562,29,1,18338,headword,1
 nasai:4562,33,2,18338,headword,1
+nasai:4562,34,1,8959,headword,1
 nasai:4562,35,2,35427,verb_form,1
 nasai:4562,37,1,33373,participle_verb_form,1
 nasai:4562,38,1,36816,headword,1
@@ -149811,6 +149883,7 @@ nasai:4562,92,1,28559,in_passage_text,1
 nasai:4562,93,1,2092,verb_form,1
 nasai:4562,94,2,17861,verb_form,1
 nasai:4562,96,2,9906,headword,1
+nasai:4562,97,1,8959,headword,1
 nasai:4562,98,2,35438,verb_form,1
 nasai:4562,99,2,35427,verb_form,1
 nasai:4562,101,1,18234,headword,1
@@ -149840,6 +149913,7 @@ nasai:4562,132,1,13842,verb_form,1
 nasai:4562,133,1,4112,headword,1
 nasai:4562,135,2,40847,verb_form,1
 nasai:4562,137,1,37398,verb_form,1
+nasai:4562,138,1,8959,headword,1
 nasai:4562,139,1,46168,verb_form,1
 nasai:4562,141,1,38590,verb_form,1
 nasai:4562,143,1,40878,headword,1
@@ -150044,6 +150118,7 @@ nasai:4566,49,1,2587,verb_form,1
 nasai:4566,51,2,28449,headword,1
 nasai:4566,52,2,28449,headword,1
 nasai:4566,53,2,35427,verb_form,1
+nasai:4566,54,1,8959,headword,1
 nasai:4566,58,1,35427,verb_form,1
 nasai:4566,59,1,2096,headword,1
 nasai:4566,60,1,35427,verb_form,1
@@ -150052,6 +150127,7 @@ nasai:4566,65,1,17926,verb_form,1
 nasai:4566,68,1,28549,verb_form,1
 nasai:4566,69,2,3537,headword,1
 nasai:4566,70,1,28549,verb_form,1
+nasai:4566,72,1,8959,headword,1
 nasai:4566,74,1,1815,verb_form,1
 nasai:4566,76,1,41042,verb_form,1
 nasai:4566,77,1,36816,headword,1
@@ -150169,6 +150245,7 @@ nasai:4571,53,1,1191,verb_form,1
 nasai:4571,54,1,3278,headword,1
 nasai:4571,56,2,3332,headword,1
 nasai:4572,1,1,9892,verb_form,1
+nasai:4572,14,1,8959,headword,1
 nasai:4572,15,1,18309,verb_form,1
 nasai:4572,16,1,40445,headword,1
 nasai:4572,18,1,2797,headword,1
@@ -151778,7 +151855,9 @@ nasai:4638,104,2,6542,headword,1
 nasai:4638,105,1,35427,verb_form,1
 nasai:4638,106,2,17694,headword,1
 nasai:4638,107,1,47892,verb_form,1
+nasai:4638,109,1,43041,headword,1
 nasai:4638,110,1,35427,verb_form,1
+nasai:4638,112,1,43041,headword,1
 nasai:4638,114,1,36816,headword,1
 nasai:4638,115,1,4112,headword,1
 nasai:4638,117,1,5637,headword,1
@@ -151792,6 +151871,7 @@ nasai:4638,124,1,17694,headword,1
 nasai:4638,125,2,28391,verb_form,1
 nasai:4638,128,2,30804,headword,1
 nasai:4638,129,2,47892,verb_form,1
+nasai:4638,130,1,43041,headword,1
 nasai:4638,131,1,8356,verb_form,1
 nasai:4638,132,1,3367,verb_form,1
 nasai:4638,132,1,3385,verb_form,2
@@ -153196,6 +153276,7 @@ nasai:4680,33,1,28549,verb_form,1
 nasai:4680,34,1,8617,headword,1
 nasai:4680,36,2,15865,headword,1
 nasai:4680,39,1,27432,verb_form,1
+nasai:4680,42,1,8959,headword,1
 nasai:4680,43,1,27432,verb_form,1
 nasai:4680,47,1,36217,headword,1
 nasai:4680,48,1,39881,verb_form,1
@@ -153230,7 +153311,9 @@ nasai:4680,99,2,8549,listed_in_text,1
 nasai:4680,100,2,5922,headword,1
 nasai:4680,101,2,17429,verb_form,1
 nasai:4680,103,2,27443,headword,1
+nasai:4680,105,1,8959,headword,1
 nasai:4680,106,2,27432,verb_form,1
+nasai:4680,107,1,8959,headword,1
 nasai:4680,111,1,29412,verb_form,1
 nasai:4680,115,1,35252,verb_form,1
 nasai:4680,118,1,35252,verb_form,1
@@ -153239,10 +153322,12 @@ nasai:4680,122,2,32313,verb_form,1
 nasai:4680,124,1,4199,verb_form,1
 nasai:4680,126,2,17429,verb_form,1
 nasai:4680,128,2,27443,headword,1
+nasai:4680,129,1,8959,headword,1
 nasai:4680,130,2,35427,verb_form,1
 nasai:4680,132,1,35252,verb_form,1
 nasai:4680,135,1,44480,verb_form,1
 nasai:4680,137,1,35427,verb_form,1
+nasai:4680,138,1,8959,headword,1
 nasai:4681,1,1,9892,verb_form,1
 nasai:4681,5,1,35427,verb_form,1
 nasai:4681,6,1,9892,verb_form,1
@@ -155258,6 +155343,7 @@ nasai:4721,39,2,3278,headword,1
 nasai:4721,40,1,42852,headword,1
 nasai:4721,41,2,32363,headword,1
 nasai:4721,42,3,32363,headword,1
+nasai:4721,43,2,43041,headword,1
 nasai:4721,44,2,47813,headword,1
 nasai:4721,45,2,42094,participle_verb_form,1
 nasai:4721,46,1,20124,headword,1
@@ -158944,7 +159030,7 @@ nasai:4824,54,2,22840,headword,1
 nasai:4825,1,1,44596,verb_form,1
 nasai:4825,5,1,35427,verb_form,1
 nasai:4825,6,1,31136,verb_form,1
-nasai:4825,20,2,24057,participle_verb_form,1
+nasai:4825,20,2,23957,headword,1
 nasai:4825,21,1,18014,headword,1
 nasai:4825,21,1,18015,headword,2
 nasai:4825,25,1,28549,verb_form,1
@@ -166554,6 +166640,7 @@ nasai:5100,4,1,10134,headword,1
 nasai:5100,5,1,35427,verb_form,1
 nasai:5100,6,1,9892,verb_form,1
 nasai:5100,7,1,3051,headword,1
+nasai:5100,8,1,8959,headword,1
 nasai:5100,10,2,8575,headword,1
 nasai:5100,13,1,35427,verb_form,1
 nasai:5100,14,1,35427,verb_form,1
@@ -173170,9 +173257,11 @@ nasai:5372,24,1,18014,headword,1
 nasai:5372,24,1,18015,headword,2
 nasai:5372,27,1,14966,headword,1
 nasai:5372,28,2,3098,verb_form,1
+nasai:5372,29,1,8959,headword,1
 nasai:5372,30,1,8976,verb_form,1
 nasai:5372,31,2,17717,verb_form,1
 nasai:5372,34,2,35427,verb_form,1
+nasai:5372,35,1,8959,headword,1
 nasai:5372,37,1,17720,verb_form,1
 nasai:5372,38,1,44175,in_passage_text,1
 nasai:5372,42,2,19755,headword,1
@@ -176089,6 +176178,7 @@ nasai:5436,6,1,31136,verb_form,1
 nasai:5436,9,1,35427,verb_form,1
 nasai:5436,10,1,44596,verb_form,1
 nasai:5436,21,1,44490,headword,1
+nasai:5436,22,1,8959,headword,1
 nasai:5436,27,1,35427,verb_form,1
 nasai:5436,28,1,28549,verb_form,1
 nasai:5436,29,1,34905,verb_form,1
@@ -182863,6 +182953,7 @@ nasai:5695,2,1,48028,participle_verb_form,1
 nasai:5695,3,1,18014,headword,1
 nasai:5695,3,1,18015,headword,2
 nasai:5695,6,1,3051,headword,1
+nasai:5695,7,1,8959,headword,1
 nasai:5695,8,1,35427,verb_form,1
 nasai:5695,9,1,9892,verb_form,1
 nasai:5695,10,1,3051,headword,1
@@ -183730,7 +183821,7 @@ nasai:5735,80,1,26302,verb_form,1
 nasai:5735,82,2,35335,headword,1
 nasai:5735,83,2,26302,verb_form,1
 nasai:5735,88,1,3318,verb_form,1
-nasai:5735,89,1,14211,verb_form,1
+nasai:5735,89,1,14384,verb_form,1
 nasai:5735,90,1,45985,headword,1
 nasai:5736,1,1,44596,verb_form,1
 nasai:5736,17,1,3051,headword,1
@@ -183758,7 +183849,7 @@ nasai:5736,48,2,31204,verb_form,1
 nasai:5736,52,1,31204,verb_form,1
 nasai:5736,54,2,35328,participle_verb_form,1
 nasai:5736,57,1,3318,verb_form,1
-nasai:5736,58,1,14211,verb_form,1
+nasai:5736,58,1,14384,verb_form,1
 nasai:5736,59,1,45985,headword,1
 nasai:5737,1,1,44596,verb_form,1
 nasai:5737,5,1,35427,verb_form,1
