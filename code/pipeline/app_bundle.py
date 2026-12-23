@@ -383,10 +383,12 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
     if missing:
         errors.append(f"content: tables missing: {', '.join(missing)}")
     # written by 14_text.py: verifications and who made them, word matches, the state of the user's own
-    # passages, own hadith notes; by scan_db.py: where each print's scans are (print_scan)
-    content_tables = dict(TABLES, **{t: None for t in ("verification", "person", "word_match", "text_status",
-                                                       "print_scan") if t in present})
-    hadith_tables = dict(HADITH_TABLES, **{t: None for t in ("hadith_translation_note",) if t in present})
+    # passages, own hadith notes; by scan_db.py: where each print's scans are (print_scan, in both files
+    # the screens open, and each hadith's page on the scan, print_scan_page)
+    content_tables = dict(TABLES, **{t: None for t in ("verification", "person", "word_match", "text_status")
+                                     if t in present})
+    hadith_tables = dict(HADITH_TABLES, **{t: None for t in ("hadith_translation_note", "print_scan",
+                                                             "print_scan_page") if t in present})
     if text_root is not None and not missing:
         errors += text_errors(db, text_root)
     if errors:
@@ -409,7 +411,9 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
             counts.update(word_forms.build(out / "hadith.sqlite"))
             for name, group in OPTIONAL_DBS.items():
                 if set(group) <= present:
-                    counts.update(build_db(db, out / name, group))
+                    extra = {"print_scan": None} if name == "commentary.sqlite" and "print_scan" in present else {}
+                    counts.update({(f"commentary.{k}" if k in extra else k): v
+                                   for k, v in build_db(db, out / name, dict(group, **extra)).items()})
                 else:
                     print(f"  {name}: not built: the database lacks {', '.join(sorted(set(group) - present))}")
         except RuntimeError as e:

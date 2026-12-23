@@ -10,7 +10,8 @@ them; it decides nothing. The plan: code/docs/print-scans-plan.md.
     data/text/scans/hadith/<collection>/scans.csv            a hadith collection's print (print_id:
                                                              the collection, 'malik')
 
-Table (in output/content/content.sqlite; app_bundle.py ships it in content.sqlite)
+Tables (in output/content/content.sqlite; app_bundle.py ships print_scan in hadith.sqlite and
+commentary.sqlite, print_scan_page in hadith.sqlite)
     print_scan  print_id, kind ('commentary' or 'hadith'), and the file's columns: vol, first_page,
                 last_page, item, file, gap, evidence_first, evidence_last, pages_tested,
                 pages_agreeing, how, chosen_by, chosen_on.
@@ -20,17 +21,22 @@ Table (in output/content/content.sqlite; app_bundle.py ships it in content.sqlit
                 (file is the PDF's path in the item, its folders included, without .pdf), or, when
                 file is empty (an item with one PDF; with the file name the viewer opens at
                 the first page), https://archive.org/details/<item>/page/n<P + gap>.
+    print_scan_page  print_id, key, vol, page, how: from data/text/scans/hadith/<collection>/pages.csv
+                (scan_hadith.py): the page each hadith starts on as the scan shows it ('ocr': the scan
+                pins it; 'order': our page data kept). The app takes a hadith's page from here when it
+                has a row, else from the hadith table; a page outside every print_scan row gets no link.
 
 The script stops, writing nothing, if a file's columns are not scan_map.py's, a number is not a
 whole number, a row's pages run backwards or overlap another row of the same volume, its evidence or
 counts lie outside it, item is empty, how is not a known way, a commentary edition is not in
-editions.csv or a collection not in the database, or the table read back is not the files.
+editions.csv or a collection not in the database, a pages.csv key is not a hadith of its collection
+or not in its volume, a page is in no row of its volume, or the tables read back are not the files.
 
 Usage (from the project root, after h01 and hc_db.py)
     python code/pipeline/scan_db.py
 
 Writes
-    print_scan; output/reports/scan_db.md, .json (counts and keys only: how many of each print's
+    print_scan, print_scan_page; output/reports/scan_db.md, .json (counts and keys only: how many of each print's
     records or hadith fall on a page with a scan)
 """
 
@@ -41,12 +47,13 @@ import json
 import re
 import sqlite3
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf8_console  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 SCRIPT = "scan_db.py"
 TEXT = PROJECT_ROOT / "data" / "text"
 COMMENTARY_DIR = TEXT / "hadith-commentary"
@@ -57,6 +64,8 @@ FIELDS = ["vol", "first_page", "last_page", "item", "file", "gap", "evidence_fir
 NUMBERS = ["vol", "first_page", "last_page", "gap", "evidence_first", "evidence_last", "pages_tested",
            "pages_agreeing"]
 HOW = {"ocr", "anchors", "page_data"}  # matched by OCR, read off the scan by the user, the item's page labels
+PAGE_FIELDS = ["key", "vol", "page", "how"]   # pages.csv (scan_hadith.py)
+PAGE_HOW = {"ocr", "order"}
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 WHOLE = re.compile(r"^-?\d+$")
 
@@ -67,7 +76,11 @@ CREATE TABLE print_scan (
     evidence_first INTEGER NOT NULL, evidence_last INTEGER NOT NULL, pages_tested INTEGER NOT NULL,
     pages_agreeing INTEGER NOT NULL, how TEXT NOT NULL, chosen_by TEXT NOT NULL, chosen_on TEXT NOT NULL,
     PRIMARY KEY (print_id, vol, first_page)) WITHOUT ROWID;
+CREATE TABLE print_scan_page (
+    print_id TEXT NOT NULL, key TEXT NOT NULL, vol INTEGER NOT NULL, page INTEGER NOT NULL, how TEXT NOT NULL,
+    PRIMARY KEY (key)) WITHOUT ROWID;
 """
+TABLES = ["print_scan", "print_scan_page"]
 
 
 # ---------------------------------------------------------------- checking (tested)
@@ -106,6 +119,31 @@ def check_rows(name: str, rows: list[dict]) -> list[str]:
     return errors
 
 
+def check_pages(name: str, rows: list[dict], hadith_vol: dict[str, int], spans: list[tuple]) -> list[str]:
+    """The problems of one pages.csv: a key that is not a hadith of the collection (hadith_vol: key ->
+    its volume), a volume that is not the hadith's, a page in no row of its volume (spans: the
+    collection's table rows), a how that is not known, a key twice."""
+    errors, seen = [], set()
+    for i, r in enumerate(rows, start=2):
+        at = f"{name} line {i}"
+        if r["key"] in seen:
+            errors.append(f"{at}: {r['key']} twice")
+        seen.add(r["key"])
+        if not (WHOLE.match(r["vol"]) and WHOLE.match(r["page"])):
+            errors.append(f"{at}: vol and page must be whole numbers")
+            continue
+        v, p = int(r["vol"]), int(r["page"])
+        if r["key"] not in hadith_vol:
+            errors.append(f"{at}: {r['key']} is not a hadith of the collection")
+        elif hadith_vol[r["key"]] != v:
+            errors.append(f"{at}: {r['key']} is in volume {hadith_vol[r['key']]}, not {v}")
+        if not any(s[2] == v and s[3] <= p <= s[4] for s in spans):
+            errors.append(f"{at}: page {v}:{p} is in no row of scans.csv")
+        if r["how"] not in PAGE_HOW:
+            errors.append(f"{at}: how {r['how']!r} is not one of {sorted(PAGE_HOW)}")
+    return errors
+
+
 def table_rows(print_id: str, kind: str, rows: list[dict]) -> list[tuple]:
     """The table's rows, in the file's order: the file's text as it is, numbers as numbers."""
     return [(print_id, kind, *(int(r[f]) if f in NUMBERS else r[f] for f in FIELDS)) for r in rows]
@@ -119,11 +157,11 @@ def on_a_scan(pages: list[tuple[int, int]], rows: list[tuple]) -> int:
 
 # ---------------------------------------------------------------- run
 
-def read_file(path: Path) -> list[dict]:
+def read_file(path: Path, fields: list[str] = FIELDS) -> list[dict]:
     with open(path, encoding="utf-8", newline="") as f:
         rd = csv.DictReader(f)
-        if rd.fieldnames != FIELDS:
-            raise SystemExit(f"{path.relative_to(PROJECT_ROOT).as_posix()}: columns are not {FIELDS}")
+        if rd.fieldnames != fields:
+            raise SystemExit(f"{path.relative_to(PROJECT_ROOT).as_posix()}: columns are not {fields}")
         return list(rd)
 
 
@@ -149,10 +187,12 @@ def sources(con: sqlite3.Connection) -> tuple[list[tuple[str, str, Path]], list[
 
 
 def our_pages(con: sqlite3.Connection, print_id: str, kind: str) -> list[tuple[int, int]]:
-    """(vol, page) of each record of a commentary (its first page) or each hadith of a collection."""
+    """(vol, page) of each record of a commentary (its first page) or each hadith of a collection (its
+    page in print_scan_page when it has one, else the hadith table's)."""
     if kind == "hadith":
-        return list(con.execute("SELECT vol, page FROM hadith WHERE collection = ? AND page IS NOT NULL",
-                                (print_id,)))
+        return list(con.execute("SELECT coalesce(s.vol, h.vol), coalesce(s.page, h.page) FROM hadith h "
+                                "LEFT JOIN print_scan_page s ON s.key = h.key WHERE h.collection = ? "
+                                "AND coalesce(s.page, h.page) IS NOT NULL", (print_id,)))
     out = []
     for (fp,) in con.execute("SELECT first_page FROM hadith_commentary WHERE edition_id = ? AND first_page "
                              "GLOB '[0-9]*:[0-9]*'", (print_id,)):
@@ -167,8 +207,10 @@ def main(argv: list[str] | None = None) -> int:
     con = sqlite3.connect(CONTENT_DB)
     try:
         files, errors = sources(con)
-        con.execute("DROP TABLE IF EXISTS print_scan")
+        for t in TABLES:
+            con.execute(f"DROP TABLE IF EXISTS {t}")
         con.executescript(SCHEMA)
+        page_files = []
         report = []
         for print_id, kind, path in files:
             name = path.relative_to(TEXT).as_posix()
@@ -182,6 +224,21 @@ def main(argv: list[str] | None = None) -> int:
             back = con.execute("SELECT * FROM print_scan WHERE print_id = ?", (print_id,)).fetchall()
             if sorted(back) != sorted(tr):
                 errors.append(f"{name}: the table read back is not the file")
+            pfile = path.with_name("pages.csv")
+            by_how: Counter = Counter()
+            if kind == "hadith" and pfile.exists():
+                page_files.append(pfile)
+                prows = read_file(pfile, PAGE_FIELDS)
+                vols = dict(con.execute("SELECT key, vol FROM hadith WHERE collection = ?", (print_id,)))
+                errs = check_pages(pfile.relative_to(TEXT).as_posix(), prows, vols, tr)
+                errors += errs
+                if not errs:
+                    pr = [(print_id, r["key"], int(r["vol"]), int(r["page"]), r["how"]) for r in prows]
+                    con.executemany("INSERT INTO print_scan_page VALUES (?,?,?,?,?)", pr)
+                    if sorted(con.execute("SELECT * FROM print_scan_page WHERE print_id = ?", (print_id,))) \
+                            != sorted(pr):
+                        errors.append(f"{pfile.name}: the table read back is not the file")
+                    by_how = Counter(r["how"] for r in prows)
             pages = our_pages(con, print_id, kind)
             report.append({
                 "print": print_id, "kind": kind, "file": name, "rows": len(tr),
@@ -190,6 +247,7 @@ def main(argv: list[str] | None = None) -> int:
                 "pages_tested": sum(r[10] for r in tr), "pages_agreeing": sum(r[11] for r in tr),
                 "ours": len(pages), "ours_on_a_scan": on_a_scan(pages, tr),
                 "what": "records" if kind == "commentary" else "hadith",
+                "pages_csv": dict(by_how),
             })
         if errors:
             con.rollback()
@@ -197,6 +255,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(x)
             raise SystemExit(f"{len(errors)} problems: nothing written to the database")
         record_provenance(con, ["print_scan"], [p for _, _, p in files], PROJECT_ROOT, SCRIPT, VERSION)
+        record_provenance(con, ["print_scan_page"], page_files, PROJECT_ROOT, SCRIPT, VERSION)
         con.commit()
     finally:
         con.close()
@@ -211,13 +270,15 @@ def write_report(report: list[dict], path: Path) -> None:
     L = [f"# {SCRIPT} v{VERSION}", "",
          "Where each print's scans are: the `scans.csv` files of `data/text/` in the table `print_scan`, "
          "read back and equal to the files. Counts and keys only. \"On a page with a scan\": the record's "
-         "first page, or the hadith's page, lies inside a row.", "",
-         "| Print | Kind | Rows | Volumes | Gaps | Pages agreeing | On a page with a scan |",
-         "|---|---|---:|---:|---|---:|---:|"]
+         "first page, or the hadith's page (from pages.csv where it has one), lies inside a row. pages.csv: "
+         "the hadith whose page the scan pins (ocr) or whose page data is kept (order).", "",
+         "| Print | Kind | Rows | Volumes | Gaps | Pages agreeing | On a page with a scan | pages.csv |",
+         "|---|---|---:|---:|---|---:|---:|---|"]
     for r in report:
         L.append(f"| {r['print']} | {r['kind']} | {r['rows']} | {r['volumes']} | "
                  f"{', '.join(f'{g:+d}' for g in r['gaps'])} | {r['pages_agreeing']:,} / {r['pages_tested']:,} | "
-                 f"{r['ours_on_a_scan']:,} of {r['ours']:,} {r['what']} |")
+                 f"{r['ours_on_a_scan']:,} of {r['ours']:,} {r['what']} | "
+                 f"{', '.join(f'{k} {v:,}' for k, v in sorted(r['pages_csv'].items())) or '-'} |")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     path.with_suffix(".json").write_text(json.dumps(report, indent=1, ensure_ascii=True), encoding="utf-8")

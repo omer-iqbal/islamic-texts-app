@@ -84,3 +84,25 @@ class Rows(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CheckPages(unittest.TestCase):
+    SPANS = sd.table_rows("malik", "hadith", [row(file="", gap="30")])     # vol 1, pp. 2-100
+
+    def page(self, **kw: str) -> dict:
+        return {**{"key": "malik:1", "vol": "1", "page": "50", "how": "ocr"}, **kw}
+
+    def test_good(self):
+        self.assertEqual(sd.check_pages("p", [self.page(), self.page(key="malik:2", how="order")],
+                                        {"malik:1": 1, "malik:2": 1}, self.SPANS), [])
+
+    def test_each_problem(self):
+        vols = {"malik:1": 1, "malik:9": 2}
+        cases = {"not a hadith": self.page(key="malik:5"), "in volume 2": self.page(key="malik:9"),
+                 "in no row": self.page(page="101"), "how": self.page(how="guess"),
+                 "whole numbers": self.page(page="x")}
+        for want, r in cases.items():
+            with self.subTest(want):
+                errs = sd.check_pages("p", [r], vols, self.SPANS)
+                self.assertTrue(errs and want in errs[0], errs)
+        self.assertIn("twice", sd.check_pages("p", [self.page(), self.page()], vols, self.SPANS)[0])

@@ -2,7 +2,7 @@
 
 The plan is code/docs/print-scans-plan.md. scan_align.py found which archive.org item is our
 printing for each print; the user said yes to these (2026-12-23), listed in CHOICES (HELD: chosen,
-but not written yet, see there). For each, this
+but written by scan_hadith.py, see there). For each, this
 script matches every printed page we have (not a sample) to the item's scan pages, reads the gap
 per volume (scan_align.pool_volumes), and keeps the volumes that pass ACCEPT. It writes, once:
 
@@ -57,7 +57,7 @@ CHOICES = {
 # Chosen too, but not written: with every page tested, our hadith page data wobbles (where it says
 # a hadith starts is a page or two off in places: Malik book 29 hadith 108 is on p. 598 in our data
 # and p. 600 in the print) and these prints' volumes break into stretches that cannot be told from
-# real scan changes. They wait for the hadith page data or the user's anchors.
+# real scan changes. scan_hadith.py writes them instead, reading each hadith's page off the scan.
 HELD = {
     "bukhari": "20201128_20201128_1851",
     "muslim": "20210123_202101",
@@ -182,9 +182,9 @@ def main(argv: list[str] | None = None) -> int:
                        "changes": [(r["vol"], r["first_page"], r["gap"]) for r in rows
                                    if r["first_page"] != min(x["first_page"] for x in rows if x["vol"] == r["vol"])]})
     for pid, ident in HELD.items():
-        print(f"{pid}: held ({ident}): our hadith page data is too uneven to read page-exact stretches")
+        print(f"{pid}: held ({ident}): our hadith page data is too uneven here; scan_hadith.py writes it")
     L = [f"# scans.csv written (scan_map.py v{VERSION})", "",
-         "Held, not written (our hadith page data too uneven): "
+         "Held, written by scan_hadith.py instead (our hadith page data too uneven for this script): "
          + ", ".join(f"{k} ({v})" for k, v in HELD.items()) + ".", "",
          "| Print | Item | Volumes written | Rows | Gap changes within a volume | Volumes left out | File |",
          "|---|---|---|---:|---|---|---|"]
