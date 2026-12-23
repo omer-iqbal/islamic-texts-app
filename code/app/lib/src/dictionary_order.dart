@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'settings.dart';
 
 /// The order of the dictionaries on the Word screen, as a Settings row: a tap opens the list, and
-/// the handle drags a dictionary up or down, as for the translations. All three are always shown.
+/// the handle drags a dictionary up or down, as for the translations. All of them are always shown.
 class DictionaryOrderControl extends StatelessWidget {
   const DictionaryOrderControl({super.key});
 
@@ -11,6 +11,8 @@ class DictionaryOrderControl extends StatelessWidget {
     'salmone': ("Salmone's Dictionary", 'English, short: the word itself'),
     'lane': ("Lane's Lexicon", 'English, long: the passages that explain the word'),
     'lisan': ('Lis\u0101n al-\u02BFArab', 'Arabic: the place that explains the word, and the entries'),
+    'mufradat': ('al-Mufrad\u0101t', 'Arabic, the Quran\u2019s words: al-R\u0101ghib\u2019s entry, at this verse'),
+    'nihaya': ('al-Nih\u0101ya', 'Arabic, the hadith\u2019s words: Ibn al-Ath\u012Br\u2019s entry, at this hadith'),
   };
 
   @override

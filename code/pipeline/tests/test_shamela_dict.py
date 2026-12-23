@@ -1,6 +1,8 @@
 """shamela_dict, dict_links, d12, d22 and d13: made-up pages and words, never the source text."""
 
+import sqlite3
 import sys
+import tempfile
 import unittest
 from collections import defaultdict
 from pathlib import Path
@@ -131,7 +133,50 @@ class Quotations(unittest.TestCase):
         self.assertEqual(d22.match(["qala", "rasul"], {"ktb"}, ["ktb"], h), ("", []))
 
 
+def sample_folders(out: Path) -> dict[str, Path]:
+    """Made-up folders of both books, as d11/d12 and d21/d22 write them: one entry each, linked to ktb;
+    al-Mufradat cites the verse 1:1 for its first word (word_id 1), al-Nihaya quotes bukhari:1."""
+    fields = ",".join(sd.FIELDS)
+    out_dirs = {}
+    for book, extra in (("mufradat", ("quran.csv", "place,ref,surah,ayah,last_ayah,word_ids,found\nktb,1,1,1,1,1,words\n")),
+                        ("nihaya", ("hadith.csv", "place,quote,hadith_key,first,last,positions,rule\n"
+                                                  "ktb,1,bukhari:1,2,4,3,whole\n"))):
+        d = out / book
+        d.mkdir(parents=True)
+        (d / "edition.json").write_bytes(b'{"edition": {}}')
+        (d / "entries.csv").write_bytes(
+            (f"{fields}\n1,{book}:e:ktb,ktb,entry,ktb,ktb,1,3,1,3,text-01.md,1,\n").encode())
+        (d / "text-01.md").write_bytes(sd.write_records([("ktb", '<page n="1:3"/>KTB text \u00ab1\u00bb\n')]).encode())
+        (d / "editor-01.md").write_bytes(sd.write_records([("editor:1:3", "(1) note\n")]).encode())
+        # ten roots, all to the one entry: enough rows for SQLite to search the key rather than scan
+        keys = sorted(["ktb", "kfr", "qwl", "Elm", "smw", "qry", "nzl", "jEl", "xlq", "Ebd"])
+        (d / "roots.csv").write_bytes(("root_bw,rank,place,rule\n" + "".join(f"{k},1,ktb,exact\n" for k in keys)).encode())
+        (d / extra[0]).write_bytes(extra[1].encode())
+        out_dirs[book] = d
+    return out_dirs
+
+
 class DatabaseCopy(unittest.TestCase):
+    def test_copied_as_it_is(self):
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            db = tmp / "c.sqlite"
+            con = sqlite3.connect(db)
+            con.execute("CREATE TABLE word (word_id INTEGER, surah_no INT, ayah_no INT, word_position INT)")
+            con.execute("INSERT INTO word VALUES (1, 1, 1, 1)")
+            con.commit()
+            con.close()
+            r = d13.run(db, sample_folders(tmp))
+            self.assertEqual(r["shamela_dict_record"], {"mufradat": 1, "nihaya": 1})
+            con = sqlite3.connect(db)
+            self.assertEqual(con.execute("SELECT * FROM shamela_dict_quran_word").fetchall(),
+                             [("mufradat", "1:1:1", "ktb", 1)])
+            self.assertEqual(con.execute("SELECT * FROM shamela_dict_hadith_word").fetchall(),
+                             [("nihaya", "bukhari:1", 3, "ktb", 1, "whole")])
+            self.assertEqual(con.execute("SELECT book, place, text_in FROM shamela_dict_record").fetchall(),
+                             [("mufradat", "ktb", None), ("nihaya", "ktb", None)])
+            con.close()
+
     def test_records_must_be_the_entry_list(self):
         entries = [{"file": "text-01.md", "place": "rd", "seq": "1", "kind": "entry", "root_bw": "rd", "vol": "1",
                     "page": "1", "last_vol": "1", "last_page": "1", "text_in": ""}]

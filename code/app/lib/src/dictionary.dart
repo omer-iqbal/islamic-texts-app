@@ -9,12 +9,13 @@ import 'open_at.dart';
 import 'pinch.dart';
 import 'salmone.dart';
 import 'settings.dart';
+import 'shamela_dict.dart';
 
-enum DictionaryTab { lane, salmone, lisan }
+enum DictionaryTab { lane, salmone, lisan, mufradat, nihaya }
 
 /// Dictionary entry screen for a root, one tab per dictionary: Lane's whole
 /// entry and Salmone's, every passage in order, with the passages that explain
-/// the word it was opened from marked; and Lisan al-'Arab's entries, in Arabic.
+/// the word it was opened from marked; and Lisan al-'Arab's, al-Mufradat's and al-Nihaya's entries, in Arabic.
 class DictionaryScreen extends StatefulWidget {
   const DictionaryScreen({
     super.key,
@@ -25,6 +26,8 @@ class DictionaryScreen extends StatefulWidget {
     this.markedSalmone = const {},
     this.tab = DictionaryTab.lane,
     this.lisanFocus,
+    this.mufradatFocus,
+    this.nihayaFocus,
   });
   final Content content;
   final String rootBw, rootAr;
@@ -32,6 +35,7 @@ class DictionaryScreen extends StatefulWidget {
   final Set<int> markedSalmone; // salmone_segment ids
   final DictionaryTab tab; // shown first
   final LisanFocus? lisanFocus; // the word the Lisan tab opens at or marks
+  final LisanFocus? mufradatFocus, nihayaFocus; // the same for al-Mufradat and al-Nihaya
 
   @override
   State<DictionaryScreen> createState() => _DictionaryScreenState();
@@ -40,7 +44,7 @@ class DictionaryScreen extends StatefulWidget {
 class _DictionaryScreenState extends State<DictionaryScreen> {
   List<LaneEntry>? _entries;
   List<SalmoneEntry>? _salmone;
-  List<LisanEntry>? _lisan;
+  List<LisanEntry>? _lisan, _mufradat, _nihaya;
 
   @override
   void initState() {
@@ -54,13 +58,19 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     widget.content.lane().then((db) => lisanEntries(db, widget.rootBw)).then((e) {
       if (mounted) setState(() => _lisan = e);
     });
+    widget.content.lane().then((db) => shamelaEntries(db, mufradat, widget.rootBw)).then((e) {
+      if (mounted) setState(() => _mufradat = e);
+    });
+    widget.content.lane().then((db) => shamelaEntries(db, nihaya, widget.rootBw)).then((e) {
+      if (mounted) setState(() => _nihaya = e);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final direction = Directionality.of(context);
-    // Lane on the left, then Salmone, then Lisan, in the tab row and when swiping; the
-    // entries themselves keep the app's direction (Lisan's text is right to left).
+    // Lane on the left, then Salmone, Lisan, al-Mufradat and al-Nihaya, in the tab row and when swiping;
+    // the entries themselves keep the app's direction (the Arabic ones are right to left).
     Widget ltr(Widget child) => Directionality(textDirection: TextDirection.ltr, child: child);
     Widget page(Widget child) => _KeepAlive(
       child: Directionality(textDirection: direction, child: child),
@@ -83,11 +93,15 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(kTextTabBarHeight),
               child: ltr(
-                const TabBar(
+                TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
                   tabs: [
-                    Tab(key: ValueKey('tab_lane'), text: 'Lane'),
-                    Tab(key: ValueKey('tab_salmone'), text: 'Salmone'),
-                    Tab(key: ValueKey('tab_lisan'), text: 'Lis\u0101n'),
+                    const Tab(key: ValueKey('tab_lane'), text: 'Lane'),
+                    const Tab(key: ValueKey('tab_salmone'), text: 'Salmone'),
+                    const Tab(key: ValueKey('tab_lisan'), text: 'Lis\u0101n'),
+                    Tab(key: const ValueKey('tab_mufradat'), text: mufradat.tab),
+                    Tab(key: const ValueKey('tab_nihaya'), text: nihaya.tab),
                   ],
                 ),
               ),
@@ -99,6 +113,22 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 page(_lane(context)),
                 page(SalmoneView(entries: _salmone, marked: widget.markedSalmone)),
                 page(LisanView(entries: _lisan, onWord: lookupIn(widget.content), focus: widget.lisanFocus)),
+                for (final (book, entries, focus) in [
+                  (mufradat, _mufradat, widget.mufradatFocus),
+                  (nihaya, _nihaya, widget.nihayaFocus),
+                ])
+                  page(
+                    LisanView(
+                      entries: entries,
+                      onWord: lookupIn(widget.content),
+                      focus: focus,
+                      name: book.id,
+                      title: book.title,
+                      short: book.title,
+                      citation: book.citation,
+                      explainsHere: book.explainsHere,
+                    ),
+                  ),
               ],
             ),
           ),

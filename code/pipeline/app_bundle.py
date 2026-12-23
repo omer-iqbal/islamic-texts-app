@@ -140,6 +140,13 @@ LANE_TABLES: dict[str, list[str] | None] = {
     "lisan_note": None,  # the editors' footnotes of a page, keyed editor:V:P
     "lisan_root_link": None,  # root of any text -> Lisan entry (d03_lisan_roots.py, roots.csv)
     "lisan_word": None,  # (root, lemma) -> where Lisan explains the word (d05_lisan_words.py, words.csv)
+    # al-Mufradat and al-Nihaya, by d13_mufradat_nihaya_db.py from data/text, a book column apart
+    "shamela_dict_record": ["book", "place", "seq", "kind", "root_bw", "vol", "page", "last_vol", "last_page",
+                            "text_in", "text"],
+    "shamela_dict_note": None,  # the editors' footnotes of a page, keyed editor:V:P
+    "shamela_dict_root_link": None,  # root of any text -> entry (d12, d22: roots.csv)
+    "shamela_dict_quran_word": None,  # Quran word -> the verse reference al-Raghib explains it at (d12: quran.csv)
+    "shamela_dict_hadith_word": None,  # hadith word -> Ibn al-Athir's quotation of it (d22: hadith.csv)
 }
 # tafsir.sqlite and commentary.sqlite: built when the database has all their tables (t02, hc_db.py)
 TAFSIR_TABLES: dict[str, list[str] | None] = {

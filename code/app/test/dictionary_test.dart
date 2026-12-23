@@ -72,7 +72,84 @@ Future<Database> dictionaryDb() async {
     await db.insert('salmone_root_link', {'root_bw': root, 'entry_id': entry, 'segment_id': segment, 'rule': 'x'});
   }
   await lisanTables(db);
+  await shamelaTables(db);
   return db;
+}
+
+/// al-Mufradat and al-Nihaya (d13), made-up text. al-Mufradat's ktb (1:5) cites two verses, the second
+/// for the word 2:2:2. al-Nihaya's ktb (2:7) quotes a hadith whose word bukhari:1#5 it explains, and a
+/// note mark; its entry ktbx holds only its title, its text in ktb (text_in).
+Future<void> shamelaTables(Database db) async {
+  await db.execute(
+    'CREATE TABLE shamela_dict_record (book TEXT, place TEXT, seq INT, kind TEXT, root_bw TEXT, vol INT, page INT, '
+    'last_vol INT, last_page INT, text_in TEXT, text TEXT)',
+  );
+  await db.execute('CREATE TABLE shamela_dict_note (book TEXT, place TEXT, vol INT, page INT, text TEXT)');
+  await db.execute('CREATE TABLE shamela_dict_root_link (book TEXT, root_bw TEXT, rank INT, place TEXT, rule TEXT)');
+  await db.execute('CREATE TABLE shamela_dict_quran_word (book TEXT, word_key TEXT, place TEXT, ref INT)');
+  await db.execute(
+    'CREATE TABLE shamela_dict_hadith_word (book TEXT, hadith_key TEXT, position INT, place TEXT, quote INT, rule TEXT)',
+  );
+  for (final (book, place, seq, vol, page, textIn, text) in [
+    (
+      'mufradat',
+      'ktb',
+      1,
+      1,
+      5,
+      null,
+      '<span data-type="title" id=toc-1>\u0643\u062A\u0628</span>\nFIRST [AB/ \u0661]\nSECOND [AB/ \u0662- \u0663]\n',
+    ),
+    ('nihaya', 'ktbx', 1, 2, 7, 'ktb', '<span data-type="title" id=toc-2>(KTBX)</span>\n'),
+    (
+      'nihaya',
+      'ktb',
+      2,
+      2,
+      7,
+      null,
+      '<span data-type="title" id=toc-3>(\u0643\u062A\u0628)</span>\nIN A HADITH \u00ABQUOTED WORDS\u00BB AND \u00AB\u0661\u00BB\n',
+    ),
+  ]) {
+    await db.insert('shamela_dict_record', {
+      'book': book,
+      'place': place,
+      'seq': seq,
+      'kind': 'entry',
+      'root_bw': place,
+      'vol': vol,
+      'page': page,
+      'last_vol': vol,
+      'last_page': page,
+      'text_in': textIn,
+      'text': text,
+    });
+  }
+  await db.insert('shamela_dict_note', {
+    'book': 'nihaya',
+    'place': 'editor:2:7',
+    'vol': 2,
+    'page': 7,
+    'text': '(\u0661) NOTE-N\n',
+  });
+  for (final (book, rank, place) in [('mufradat', 1, 'ktb'), ('nihaya', 1, 'ktbx'), ('nihaya', 2, 'ktb')]) {
+    await db.insert('shamela_dict_root_link', {
+      'book': book,
+      'root_bw': 'ktb',
+      'rank': rank,
+      'place': place,
+      'rule': 'exact',
+    });
+  }
+  await db.insert('shamela_dict_quran_word', {'book': 'mufradat', 'word_key': '2:2:2', 'place': 'ktb', 'ref': 2});
+  await db.insert('shamela_dict_hadith_word', {
+    'book': 'nihaya',
+    'hadith_key': 'bukhari:1',
+    'position': 5,
+    'place': 'ktb',
+    'quote': 1,
+    'rule': 'whole',
+  });
 }
 
 /// Lisan (d04): ktb on pages 1:3-4 with a note mark on each page, and ktb-2 on 2:9; dEw and dEy both
@@ -379,14 +456,17 @@ void main() {
       const Duration(milliseconds: 400),
     );
     await tester.pumpAndSettle();
-    expect(settings.dictionaryOrder, ['lisan', 'salmone', 'lane']);
+    expect(settings.dictionaryOrder, ['lisan', 'salmone', 'lane', 'mufradat', 'nihaya']);
     expect(find.textContaining('Lis\u0101n al-\u02BFArab, Salmone'), findsOneWidget); // the row's summary
   });
 
   test('the dictionary order always has each dictionary once', () {
-    expect(settings.dictionaryOrder, ['salmone', 'lane', 'lisan']);
+    expect(settings.dictionaryOrder, ['salmone', 'lane', 'lisan', 'mufradat', 'nihaya']);
     settings.dictionaryOrder = ['lane', 'gone', 'lane'];
-    expect(settings.dictionaryOrder, ['lane', 'salmone', 'lisan']);
+    expect(settings.dictionaryOrder, ['lane', 'salmone', 'lisan', 'mufradat', 'nihaya']);
+    // an order saved before al-Mufradat and al-Nihaya came keeps its own and has them at the end
+    settings.dictionaryOrder = ['lisan', 'lane', 'salmone'];
+    expect(settings.dictionaryOrder, ['lisan', 'lane', 'salmone', 'mufradat', 'nihaya']);
   });
 
   testWidgets('a word that Salmone gives only in a phrase', (tester) async {

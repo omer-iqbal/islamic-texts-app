@@ -79,8 +79,9 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The dictionaries on the Word screen, top first: each of [dictionaries] once (the user, 2026-12-23).
-  static const dictionaries = ['salmone', 'lane', 'lisan'];
+  /// The dictionaries on the Word screen, top first: each of [dictionaries] once (the user, 2026-12-23); one
+  /// added later joins at the end of a saved order.
+  static const dictionaries = ['salmone', 'lane', 'lisan', 'mufradat', 'nihaya'];
   List<String> get dictionaryOrder {
     final saved = [
       for (final d in _prefs.getStringList('dictionary_order') ?? const <String>[])

@@ -10,12 +10,14 @@ import 'lisan.dart';
 import 'pinch.dart';
 import 'salmone.dart';
 import 'settings.dart';
+import 'shamela_dict.dart';
 import 'study/entry.dart';
 
 /// Word screen (plan section 2): the word, its segments with root, lemma and
 /// part of speech (QAC; for a hadith word, h02's analysis), then its own entry in
 /// Salmone (script 09), the Lane passage that explains it (scripts 07 and h02) and
-/// the Lisan entries of its roots (d03), each with the root's whole entry one tap away. Swipe for the next or previous
+/// the Lisan entries of its roots (d03), and al-Mufradat's and al-Nihaya's (d12, d22: opened where the author
+/// quotes this verse or hadith), each with the root's whole entry one tap away. Swipe for the next or previous
 /// word of the verse or hadith. X returns to the screen it was opened from.
 class WordScreen extends StatefulWidget {
   const WordScreen({super.key, required this.content, required this.wordKeys, required this.index, this.tapped});
@@ -96,6 +98,8 @@ class _WordBodyState extends State<_WordBody> {
   List<SalmonePassage>? _salmone;
   Map<String, List<(String, String)>>? _lisan;
   Map<String, LisanPlace> _lisanPlaces = const {};
+  final Map<String, Map<String, List<(String, String)>>> _shamela = {}; // by book, then root key
+  final Map<String, List<(String, int)>> _quotes = {}; // by book: where it quotes this verse or hadith
 
   @override
   void initState() {
@@ -113,6 +117,18 @@ class _WordBodyState extends State<_WordBody> {
       widget.content.lane().then((db) => lisanPlaces(db, _lemmas(d).entries.map((e) => (e.key, e.value)))).then((p) {
         if (mounted) setState(() => _lisanPlaces = p);
       });
+      for (final book in const [mufradat, nihaya]) {
+        widget.content.lane().then((db) async {
+          final heads = await shamelaHeads(db, book, [for (final r in _roots(d)) r.$1]);
+          final quotes = await shamelaQuotes(db, book, widget.wordKey);
+          if (mounted) {
+            setState(() {
+              _shamela[book.id] = heads;
+              _quotes[book.id] = quotes;
+            });
+          }
+        });
+      }
       final sw = Stopwatch()..start();
       widget.content.wordPassages(widget.wordKey).then((p) {
         if (!mounted) return;
@@ -250,6 +266,22 @@ class _WordBodyState extends State<_WordBody> {
                                 ),
                               ),
                         ],
+                        'mufradat' || 'nihaya' => [
+                          for (final book in const [mufradat, nihaya])
+                            if (book.id == dictionary)
+                              ShamelaWordSection(
+                                key: ValueKey('${book.id}_section'),
+                                book: book,
+                                entries: _shamela[book.id],
+                                quotes: _quotes[book.id] ?? const [],
+                                roots: [for (final r in _roots(d)) (r.$1, r.$2)],
+                                onFullEntry: (bw, ar) => _openDictionary(
+                                  bw,
+                                  ar,
+                                  book.id == 'mufradat' ? DictionaryTab.mufradat : DictionaryTab.nihaya,
+                                ),
+                              ),
+                        ],
                         _ => [
                           LisanWordSection(
                             entries: _lisan,
@@ -292,8 +324,17 @@ class _WordBodyState extends State<_WordBody> {
         markedSalmone: {for (final p in _salmone ?? const <SalmonePassage>[]) p.id},
         tab: tab,
         lisanFocus: LisanFocus(place: _lisanPlaces[rootBw], lemma: _data == null ? null : _lemmas(_data!)[rootBw]),
+        mufradatFocus: _shamelaFocus(mufradat, rootBw),
+        nihayaFocus: _shamelaFocus(nihaya, rootBw),
       ),
     ),
+  );
+
+  /// al-Mufradat's or al-Nihaya's tab: at the author's quotation of this verse or hadith, or else the word's
+  /// occurrences marked.
+  LisanFocus _shamelaFocus(ShamelaBook book, String rootBw) => LisanFocus(
+    quote: quoteFor(book, _shamela[book.id]?[rootBw] ?? const [], _quotes[book.id] ?? const []),
+    lemma: _data == null ? null : _lemmas(_data!)[rootBw],
   );
 
   /// How the passage was found, when it is a weaker match.

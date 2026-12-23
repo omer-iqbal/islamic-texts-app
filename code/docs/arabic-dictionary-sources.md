@@ -604,3 +604,71 @@ removes them; its older "pre-clean" copies of JK and Shia have none either).
 
 Every copy used is pinned in `data/raw/dictionaries/manifest.json` and checked by sha256 on each
 run; `edition.json` repeats the pins.
+
+## al-Mufradat and al-Nihaya (2026-12-23)
+
+The user's yes (2026-12-23) to the next two of the ranking above, one for each text. Both are
+Shamela 4's copies as they are, cut at the copies' own contents titles (`shamela_dict.py`), each
+page proved against the source, the editors' footnotes apart, an empty `corrections.csv` each.
+
+| | al-Mufradat | al-Nihaya |
+|---|---|---|
+| Edition | Dawudi, Dar al-Qalam / al-Dar al-Shamiyya, 1st printing 1412, 1 vol. | al-Zawi & al-Tanahi, al-Maktaba al-'Ilmiyya, Beirut 1399/1979, 5 vols. |
+| Folder | `data/text/dictionaries/mufradat/dar-al-qalam-1412/` | `data/text/dictionaries/nihaya/ilmiyya-1399/` |
+| Scripts | d11 import, d12 links | d21 import, d22 links |
+| Pages | 881 | 2,157 |
+| Entries | 1,624 (a title one level under a *kitab*, up to 6 letters) | 4,324 (a title in parentheses, up to 8 letters) |
+| Title-only entries | 18 | 14 |
+| Root links | 1,905, to 1,605 entries | 4,604, to 4,279 entries |
+| Quran words with an entry | 98.0% | 96.4% |
+| Hadith words with an entry | 94.3% | 97.5% |
+
+- **Title-only entries.** The copy sometimes sets an entry's title just before the next entry's,
+  so the first title's record holds no text (under 5 letters besides the title). `entries.csv`
+  names the record its text is in (`text_in`); the links and the app use that record.
+- **Root keys** (`dict_links.py`): Lisan's rules (d03), a final bare alif always a weak letter
+  (these works are in first-letter order, not rhyme order), and three more for al-Raghib's way
+  of heading: a two-letter heading is also the doubled root (`rd` = rdd), a bare alif in the
+  middle a hollow root (`bAb` = bwb, byb), a heading with alif madda first has a hamza (`|dm` =
+  Adm).
+- **Keys** are `mufradat:dar-al-qalam-1412:<root as printed>` and
+  `nihaya:ilmiyya-1399:<root as printed>`, as Lisan's.
+
+### What they give the word links
+
+The question (the user, 2026-12-23): do they hold data that can improve how words and lemmas are
+mapped to dictionary entries? Yes, in four ways; the first two are in the app now.
+
+1. **al-Mufradat's verse references** (d12, `quran.csv`). The editor follows every verse al-Raghib
+   quotes with `[surah/ ayah]` (in Arabic-Indic digits): 8,465 inside entries. 6,902 point to a
+   verse with a word of the entry's root: 7,765 Quran words are tied by al-Raghib himself to a
+   place inside his entry. The Word screen says so, and the entry opens at that reference.
+   1,554 do not (particles, which have no root; verses cited for another word; and words al-Raghib
+   files under another root than QAC): listed in `output/reports/d12_mufradat_links.md` for
+   review.
+2. **al-Nihaya's hadith quotations** (d22, `hadith.csv`). Ibn al-Athir sets the hadith words he
+   explains in guillemets: 20,236 in entries, 17,201 of two words or more. 1,900 are found whole
+   in our seven collections and 1,504 in part (three words in a row, one with the entry's root);
+   the rest come from hadith outside them or are worded differently. 8,649 hadith words are tied
+   to the place where Ibn al-Athir explains them, and the entry opens there. 949 whole matches
+   have no word our analysis files under the entry's root: a review list for h02's roots
+   (`output/reports/d22_nihaya_links.md`).
+3. **Lisan contains the Nihaya** (measured, not built). Of al-Nihaya's 17,248 quotations of two
+   words or more, 11,348 stand whole and 2,966 in part (three words) in the Lisan entry of the
+   same root: 83%. So for a hadith word al-Nihaya explains, the place in Lisan that quotes the same
+   hadith can be found, a better place than d05's rules give.
+4. **Lane cites both** (measured): Er-Raghib in 519 passages, IAth (Ibn al-Athir) in 792 and Nh in
+   132. With these and the verses Lane quotes (1,928 passages with a "Kur" reference), a Lane
+   passage can be aligned with al-Mufradat's place for the same root and verse.
+
+Points 3 and 4 change existing links, so they wait for the user's yes.
+
+### In the app
+
+- **Tabs** Mufradat and Nihaya on the dictionary screen, after Lisan; the entries as Lisan's are
+  shown (`LisanView`), the copy's title tag drawn as the heading.
+- **Word screen**: a section for each, in the reader's order (Settings: Dictionaries; an order
+  saved earlier gets the two at its end). "al-Raghib quotes this verse in the entry on 1:835; the
+  entry opens there", or the entries by page with the word marked where it occurs.
+- **Database**: `d13_mufradat_nihaya_db.py` copies both into `shamela_dict_*` tables (a `book`
+  column apart); `app_bundle.py` ships them in lane.sqlite.

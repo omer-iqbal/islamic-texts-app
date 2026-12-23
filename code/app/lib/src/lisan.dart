@@ -146,9 +146,12 @@ List<String> lisanParagraphs(String text) {
 String forHafs(String s) => s.replaceAll(String.fromCharCode(0x0622), String.fromCharCodes(const [0x0627, 0x0653]));
 
 final _heading = RegExp('^([\u0621-\u064A\u0640\u064B-\u0652\u0670]+)\\s*:');
+final _titleTag = RegExp(r'^<span data-type="title" id=toc-\d+>([^<]*)</span>');
 
-/// Where the heading ("root:") of an entry's first paragraph ends; 0 when there is none.
-int lisanHeadingEnd(String paragraph) => _heading.firstMatch(paragraph)?.end ?? 0;
+/// Where the heading ("root:", or the copy's title tag in al-Mufradat and al-Nihaya) of an entry's first
+/// paragraph ends; 0 when there is none.
+int lisanHeadingEnd(String paragraph) =>
+    _titleTag.firstMatch(paragraph)?.end ?? _heading.firstMatch(paragraph)?.end ?? 0;
 
 /// A paragraph for the screen: page markers as small page labels, note marks small in the accent
 /// colour, other tags left out; the heading ("root:") of the entry's first paragraph in the accent.
@@ -195,7 +198,12 @@ TextSpan lisanSpan(
 
   var at = 0;
   if (first) {
-    final h = _heading.firstMatch(paragraph);
+    final t = _titleTag.firstMatch(paragraph);
+    if (t != null) {
+      add(hafsSpan(forHafs(t[1]!), style.copyWith(color: accent, fontWeight: FontWeight.w600)));
+      at = t.end;
+    }
+    final h = t == null ? _heading.firstMatch(paragraph) : null;
     if (h != null) {
       add(hafsSpan(forHafs(h[0]!), style.copyWith(color: accent, fontWeight: FontWeight.w600)));
       at = h.end;
@@ -243,9 +251,44 @@ Future<Map<String, LisanPlace>> lisanPlaces(Database? db, Iterable<(String, Stri
 /// [lemma] in the entries (a search on the screen: the word's letters, after wa-/fa-, bi-/li-/ka- and
 /// the article).
 class LisanFocus {
-  const LisanFocus({this.place, this.lemma});
+  const LisanFocus({this.place, this.lemma, this.quote});
   final LisanPlace? place;
   final String? lemma;
+  final LisanQuote? quote; // al-Mufradat's verse reference, al-Nihaya's hadith quotation: marked first
+}
+
+/// The [n]-th match of [pattern] in the record [place] (counted on the record's whole text, as d12 and
+/// d22 count them): where al-Raghib cites a verse, or Ibn al-Athir quotes a hadith.
+class LisanQuote {
+  const LisanQuote(this.place, this.pattern, this.n);
+  final String place;
+  final RegExp pattern;
+  final int n;
+}
+
+/// The mark of [q] in [entries]: the match's first line, as a range of its paragraph.
+List<LisanMark> quoteMarks(List<LisanEntry> entries, LisanQuote q) {
+  final e = entries.indexWhere((x) => x.place == q.place);
+  if (e < 0) return const [];
+  final text = entries[e].text;
+  final ms = q.pattern.allMatches(text).toList();
+  if (q.n < 1 || q.n > ms.length) return const [];
+  final m = ms[q.n - 1];
+  var paragraph = -1, lineStart = 0;
+  for (final line in text.split('\n')) {
+    final lineEnd = lineStart + line.length;
+    if (line.trim().isNotEmpty) paragraph++;
+    if (m.start <= lineEnd && line.trim().isNotEmpty) {
+      final lead = line.length - line.trimLeft().length;
+      final p = lisanParagraphs(text);
+      if (paragraph >= p.length || p[paragraph] != line.trim()) return const [];
+      final start = (m.start - lineStart - lead).clamp(0, p[paragraph].length);
+      final end = (m.end - lineStart - lead).clamp(start, p[paragraph].length);
+      return [(entry: e, paragraph: paragraph, start: start, end: end)];
+    }
+    lineStart = lineEnd + 1;
+  }
+  return const [];
 }
 
 /// A marked word: the entry (index), its paragraph (index in [lisanParagraphs]) and the range there.
@@ -277,6 +320,11 @@ bool lisanTokenIs(String token, Set<String> targets) {
 
 /// The marks of [focus] in [entries], in reading order.
 List<LisanMark> lisanMarks(List<LisanEntry> entries, LisanFocus focus) {
+  final quote = focus.quote;
+  if (quote != null) {
+    final q = quoteMarks(entries, quote);
+    if (q.isNotEmpty) return q;
+  }
   final out = <LisanMark>[];
   final place = focus.place;
   if (place != null) {
@@ -310,10 +358,22 @@ List<LisanMark> lisanMarks(List<LisanEntry> entries, LisanFocus focus) {
 /// the tab opens at the place where Lisan explains the word, or marks each occurrence of it, with a
 /// bar to go from one to the next.
 class LisanView extends StatefulWidget {
-  const LisanView({super.key, required this.entries, this.onWord, this.focus});
+  const LisanView({
+    super.key,
+    required this.entries,
+    this.onWord,
+    this.focus,
+    this.name = 'lisan',
+    this.title = lisanTitle,
+    this.short = 'Lis\u0101n',
+    this.citation = lisanCitation,
+    this.explainsHere = 'Lis\u0101n explains the word here',
+  });
   final List<LisanEntry>? entries; // null: loading
   final WordLookup? onWord;
   final LisanFocus? focus;
+  final String name; // the keys' prefix: lisan, mufradat, nihaya
+  final String title, short, citation, explainsHere; // short: the name in a line, 'Lis\u0101n'
 
   @override
   State<LisanView> createState() => _LisanViewState();
@@ -324,6 +384,7 @@ class _LisanViewState extends State<LisanView> {
   final _current = GlobalKey();
   List<LisanEntry>? _for; // the entries [_marks] were found in
   List<LisanMark> _marks = const [];
+  bool _quoted = false; // the mark is the quotation of the focus
   int _at = 0;
   (int, int)? _currentText; // where the current mark is in its paragraph's span
 
@@ -338,6 +399,7 @@ class _LisanViewState extends State<LisanView> {
     if (entries == null || identical(entries, _for)) return;
     _for = entries;
     _marks = focus == null ? const [] : lisanMarks(entries, focus);
+    _quoted = focus?.quote != null && quoteMarks(entries, focus!.quote!).isNotEmpty;
     _at = 0;
     if (_marks.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
   }
@@ -383,7 +445,7 @@ class _LisanViewState extends State<LisanView> {
     final entries = widget.entries;
     if (entries == null) return const SizedBox.expand();
     if (entries.isEmpty) {
-      return const Center(child: Text('No Lis\u0101n entry is linked to this root.', textDirection: TextDirection.ltr));
+      return Center(child: Text('No ${widget.short} entry is linked to this root.', textDirection: TextDirection.ltr));
     }
     final pal = Palette.of(context);
     final size = Settings.of(context);
@@ -393,7 +455,7 @@ class _LisanViewState extends State<LisanView> {
     final view = LookupArea(
       onWord: widget.onWord,
       child: CustomScrollView(
-        key: const ValueKey('lisan'),
+        key: ValueKey(widget.name),
         controller: _scroll,
         slivers: [
           for (final (n, e) in entries.indexed) ...[
@@ -406,8 +468,8 @@ class _LisanViewState extends State<LisanView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '$lisanTitle  ${e.pages}',
-                        key: ValueKey('lisan_entry_${e.place}'),
+                        '${widget.title}  ${e.pages}',
+                        key: ValueKey('${widget.name}_entry_${e.place}'),
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: pal.accent),
                       ),
                       if (e.fromOtherCopy)
@@ -452,7 +514,7 @@ class _LisanViewState extends State<LisanView> {
             child: Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, _marks.isEmpty ? 32 : 80),
               child: Text(
-                '$lisanCitation Page numbers in \u2039 \u203A are the print\u2019s.',
+                '${widget.citation} Page numbers in \u2039 \u203A are the print\u2019s.',
                 textDirection: TextDirection.ltr,
                 style: small,
               ),
@@ -472,10 +534,10 @@ class _LisanViewState extends State<LisanView> {
 
   /// "Lisān explains the word here", or "The word 2 of 7 in Lisān" with the previous and next buttons.
   Widget _bar(Palette pal) {
-    final place = widget.focus?.place != null;
-    final label = place ? 'Lis\u0101n explains the word here' : 'The word ${_at + 1} of ${_marks.length} in Lis\u0101n';
+    final place = widget.focus?.place != null || _quoted;
+    final label = place ? widget.explainsHere : 'The word ${_at + 1} of ${_marks.length} in ${widget.short}';
     return Material(
-      key: const ValueKey('lisan_bar'),
+      key: ValueKey('${widget.name}_bar'),
       elevation: 3,
       color: pal.paper,
       borderRadius: BorderRadius.circular(24),
@@ -486,7 +548,7 @@ class _LisanViewState extends State<LisanView> {
           children: [
             if (!place)
               IconButton(
-                key: const ValueKey('lisan_previous'),
+                key: ValueKey('${widget.name}_previous'),
                 tooltip: 'Previous',
                 icon: const Icon(Icons.keyboard_arrow_up),
                 onPressed: _marks.length > 1 ? () => _go(-1) : null,
@@ -496,7 +558,7 @@ class _LisanViewState extends State<LisanView> {
                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                 child: Text(
                   label,
-                  key: const ValueKey('lisan_bar_label'),
+                  key: ValueKey('${widget.name}_bar_label'),
                   textAlign: TextAlign.center,
                   textDirection: TextDirection.ltr,
                   style: TextStyle(color: pal.accent),
@@ -505,7 +567,7 @@ class _LisanViewState extends State<LisanView> {
             ),
             if (!place)
               IconButton(
-                key: const ValueKey('lisan_next'),
+                key: ValueKey('${widget.name}_next'),
                 tooltip: 'Next',
                 icon: const Icon(Icons.keyboard_arrow_down),
                 onPressed: _marks.length > 1 ? () => _go(1) : null,

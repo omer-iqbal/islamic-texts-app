@@ -25,6 +25,7 @@ import common  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_d04_lisan_db as lisan_sample  # noqa: E402  (a made-up Lisan folder)
+import test_shamela_dict as shamela_sample  # noqa: E402  (made-up al-Mufradat and al-Nihaya folders)
 
 bundle = common.load_script("app_bundle.py")
 FAKE_FONT = b"\x00\x01\x00\x00" + b"\x00" * 60
@@ -58,6 +59,7 @@ def build_content(out: Path) -> Path:
     lisan = out / "lisan"
     lisan.mkdir()
     common.load_script("d04_lisan_db.py").run(lisan_sample.folder(lisan), db)
+    common.load_script("d13_mufradat_nihaya_db.py").run(db, shamela_sample.sample_folders(out / "shamela"))
     return db
 
 
@@ -212,6 +214,13 @@ class Bundle(unittest.TestCase):
             self.assertIndexed(lane, "SELECT place, occurrence, word FROM lisan_word WHERE root_bw = 'ktb' "
                                "AND lemma_ar = 'x'")
             self.assertEqual(lane.execute("SELECT count(*) FROM lisan_word").fetchone(), (1,))
+            # al-Mufradat and al-Nihaya (shamela_dict.dart): entries by book and root, quotations by word
+            self.assertEqual(lane.execute("SELECT count(*) FROM shamela_dict_record").fetchone(), (2,))
+            self.assertIndexed(lane, "SELECT place FROM shamela_dict_root_link WHERE book = 'nihaya' AND root_bw = 'ktb'")
+            self.assertIndexed(lane, "SELECT place, quote FROM shamela_dict_hadith_word WHERE book = 'nihaya' "
+                                     "AND hadith_key = 'bukhari:1' AND position = 3")
+            self.assertIndexed(lane, "SELECT place, ref FROM shamela_dict_quran_word WHERE book = 'mufradat' "
+                                     "AND word_key = '1:1:1'")
         finally:
             lane.close()
         manifest = json.loads((self.assets / "bundle.json").read_text(encoding="utf-8"))
