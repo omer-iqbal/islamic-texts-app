@@ -23,6 +23,27 @@ what "done" looks like. Rough notes are fine.
 
 (Nothing yet.)
 
+## Built, to look at in the next phone check
+
+Whoever runs the next `check.ps1 -Phone` also looks at these briefly, then
+moves them to "Done" (or back to "To do" with a note).
+
+### Surah facts removed (160a4fb, 2026-12-23)
+
+- **Where:** the Quran's surah list, and the surah page (tap a surah's name:
+  the title or the band on a page, the title or the name over ayah 1 in the
+  ruku view).
+- **Look for:** no "Meccan"/"Medinan", no ayah count, no start page
+  anywhere. The list shows the two names; the surah page says only
+  "Surah 55". (The user: these are disputed, and the app has no source.)
+
+### A heading-only opening shows the next paragraph (160a4fb, 2026-12-23)
+
+- **Where:** the surah page of al-Rahman (55), al-Qurtubi's entry.
+- **Look for:** under "[tafsir surat al-Rahman]" his next paragraph
+  ("surat al-Rahman ... makkiyya kulluha ..."), cut at 12 lines, then
+  "Read on". Before, only the heading and "Read on" showed.
+
 ## Done
 
 ### Pencil icon on the "My translation" buttons
