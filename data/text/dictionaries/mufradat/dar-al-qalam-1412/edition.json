@@ -1,0 +1,44 @@
+{
+ "edition": {
+  "id": "dar-al-qalam-1412",
+  "book": "mufradat",
+  "key": "mufradat:dar-al-qalam-1412",
+  "title": "al-Mufradat fi Gharib al-Qur'an",
+  "author": "al-Raghib al-Isfahani (al-Husayn b. Muhammad, d. c. 502 AH)",
+  "editor": "Safwan 'Adnan Dawudi",
+  "publisher": "Dar al-Qalam / al-Dar al-Shamiyya",
+  "place": "Damascus / Beirut",
+  "printing": "1st",
+  "year": "1412 AH",
+  "volumes": 1,
+  "citation": "al-Raghib al-Isfahani, al-Mufradat fi Gharib al-Qur'an, ed. Safwan 'Adnan Dawudi, 1st printing (Damascus / Beirut: Dar al-Qalam / al-Dar al-Shamiyya, 1412 AH), <page>"
+ },
+ "text": "Each page as its copy has it, character for character; Shamela's line break (CR) as LF. Added: page markers and record headings. Each record starts where one of the copy's contents titles starts. Each entry: entries.csv; each page: pages.csv.",
+ "copies": {
+  "shamela4": {
+   "name": "al-Maktaba al-Shamela 4, book 6119 (Shamela 23636)",
+   "use": "the text: every page it has",
+   "typing": "Shamela's typing of Dawudi's edition; typed, not scanned",
+   "from": "Hugging Face dataset AuthenticIlm/Shamela4_Full_DB",
+   "vowels": "as the copy has them (the Quran quotations vowelled, the rest lightly)",
+   "footnotes": "the editor's footnotes, kept apart, page by page",
+   "checked": "no review stated; its card says the numbering is the print's",
+   "dataset": "AuthenticIlm/Shamela4_Full_DB",
+   "revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+   "files": [
+    {
+     "path": "data/raw/dictionaries/mufradat/shamela4/6119/pages.jsonl",
+     "sha256": "815e0d7e100673625a353b51628db4a49a197644bc3eb5029a05d08124a52fa1",
+     "checked": true
+    },
+    {
+     "path": "data/raw/dictionaries/mufradat/shamela4/6119/toc.jsonl",
+     "sha256": "d1c7aa3fe51b6c0db23ab73b2afab100bee0b5e1e6ce430557d4649f9a154804",
+     "checked": true
+    }
+   ],
+   "pages_used": 881,
+   "vowel_marks_per_100_letters": 24.9
+  }
+ }
+}

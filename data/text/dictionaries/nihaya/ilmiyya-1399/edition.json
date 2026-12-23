@@ -1,0 +1,44 @@
+{
+ "edition": {
+  "id": "ilmiyya-1399",
+  "book": "nihaya",
+  "key": "nihaya:ilmiyya-1399",
+  "title": "al-Nihaya fi Gharib al-Hadith wa-l-Athar",
+  "author": "Ibn al-Athir (Majd al-Din al-Mubarak b. Muhammad, d. 606 AH)",
+  "editor": "Tahir Ahmad al-Zawi and Mahmud Muhammad al-Tanahi",
+  "publisher": "al-Maktaba al-'Ilmiyya",
+  "place": "Beirut",
+  "printing": "",
+  "year": "1399 AH / 1979",
+  "volumes": 5,
+  "citation": "Ibn al-Athir, al-Nihaya fi Gharib al-Hadith wa-l-Athar, ed. al-Zawi and al-Tanahi (Beirut: al-Maktaba al-'Ilmiyya, 1399 AH / 1979), <vol>:<page>"
+ },
+ "text": "Each page as its copy has it, character for character; Shamela's line break (CR) as LF. Added: page markers and record headings. Each record starts where one of the copy's contents titles starts. Each entry: entries.csv; each page: pages.csv.",
+ "copies": {
+  "shamela4": {
+   "name": "al-Maktaba al-Shamela 4, book 6151 (Shamela 23691)",
+   "use": "the text: every page it has",
+   "typing": "Shamela's typing of al-Zawi and al-Tanahi's edition; typed, not scanned",
+   "from": "Hugging Face dataset AuthenticIlm/Shamela4_Full_DB",
+   "vowels": "as the copy has them (the words explained vowelled)",
+   "footnotes": "the editors' footnotes, kept apart, page by page",
+   "checked": "no review stated; its card says the numbering is the print's",
+   "dataset": "AuthenticIlm/Shamela4_Full_DB",
+   "revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+   "files": [
+    {
+     "path": "data/raw/dictionaries/nihaya/shamela4/6151/pages.jsonl",
+     "sha256": "e91155de9dd4c069e9314a319086ad7d43fb5243f114a25a42bd7e451f9225ee",
+     "checked": true
+    },
+    {
+     "path": "data/raw/dictionaries/nihaya/shamela4/6151/toc.jsonl",
+     "sha256": "173d01352f609cba9e1ae31d6349ee84b0ffd60f91d74e9e2706f569949c2aca",
+     "checked": true
+    }
+   ],
+   "pages_used": 2157,
+   "vowel_marks_per_100_letters": 65.2
+  }
+ }
+}
