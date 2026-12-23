@@ -28,7 +28,24 @@ what "done" looks like. Rough notes are fine.
 Whoever runs the next `check.ps1 -Phone` also looks at these briefly, then
 moves them to "Done" (or back to "To do" with a note).
 
+### Word matching: Save in "Match words in all translations" (bd3e682, 2026-12-23)
+
+The rest of this item was seen on the phone on 2026-12-23 (see "Done"). Not
+seen yet, because a save changes the matches already on the phone (17:1 in
+three translations): **the user's to try**, or to say a session may save there.
+
+- **Where:** a translation's ⋮ menu on the Verse screen > "Match words in
+  all translations".
+- **Look for:** Save says "Matches saved in N translations", and every changed
+  translation shows its colours on the Verse screen.
+
+## Done
+
 ### Surah facts removed (160a4fb, 2026-12-23)
+
+**Done 2026-12-23** (seen on the phone): the surah list shows the two names only; al-Rahman's
+surah page says "Surah 55", with no Meccan/Medinan, ayah count or start page. (The works' own
+text, such as al-Zamakhshari's opening, still names them: that is their text.)
 
 - **Where:** the Quran's surah list, and the surah page (tap a surah's name:
   the title or the band on a page, the title or the name over ayah 1 in the
@@ -39,6 +56,10 @@ moves them to "Done" (or back to "To do" with a note).
 
 ### Every work's opening shown the same way (2026-12-23)
 
+**Done 2026-12-23** (seen on the phone, al-Rahman): long openings stop at 12 lines with "..."
+and "Read on"; short ones (al-Tabari's, Abu Hayyan's) are whole; al-Qurtubi's shows his heading
+and then his next paragraph.
+
 - **Where:** the surah page, every work's entry; al-Rahman (55) shows it
   best.
 - **Look for:** each opening shows its first 12 lines, with "..." and then
@@ -47,6 +68,20 @@ moves them to "Done" (or back to "To do" with a note).
   the heading and "Read on").
 
 ### Word matching: phrases, "Grammar rule", several translations (bd3e682, 2026-12-23)
+
+**Done 2026-12-23** (seen on the phone, nothing saved; Save is left above). Phrase colours: the
+matches already on the phone at 17:1 give al-Masjid al-Haram one colour, the same as "the
+Inviolable Place of Worship" (Pickthall) and its Urdu (Jalandhry); neighbours differ in English
+and Urdu. "Grammar rule" and "Understood (hadhf)", no "Added in English"; a word tagged "Grammar
+rule" turns grey, and a second tap on the option deselects it. "Match words in all translations":
+a block for each translation with its name, its count ("0 of 21 Arabic words matched") and its
+own "Not translated"; the Arabic and the options stay at the top; a chip hides a translation and
+the choice is kept after reopening (put back as it was).
+
+Seen in passing, not changed (for the user to say):
+- On the Galaxy A16 the fixed Arabic and options take about four fifths of the "all translations"
+  screen in 17:1, so the chips and blocks scroll in the bottom fifth only.
+- Leaving "Match words" with unsaved changes drops them without asking.
 
 See `code/docs/word-matching.md` for how it works. Turn on Settings >
 "Colour matched words" first.
@@ -74,8 +109,6 @@ See `code/docs/word-matching.md` for how it works. Turn on Settings >
       after leaving and reopening the screen;
     - Save says "Matches saved in N translations", and every changed
       translation shows its colours on the Verse screen.
-
-## Done
 
 ### Pencil icon on the "My translation" buttons
 
