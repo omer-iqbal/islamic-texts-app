@@ -15,6 +15,7 @@ import 'package:sqflite/sqflite.dart';
 /// The Arabic title of each book, for the home screen (the edition's record has the English one).
 const rijalTitlesAr = {
   'taqrib-al-tahdhib': '\u062A\u0642\u0631\u064A\u0628 \u0627\u0644\u062A\u0647\u0630\u064A\u0628',
+  'al-kashif-al-sitta': '\u0627\u0644\u0643\u0627\u0634\u0641',
 };
 
 /// One edition of a rijal book.
@@ -22,7 +23,7 @@ class RijalEdition {
   const RijalEdition(this.id, this.book, this.title, this.author, this.editor, this.citeAs);
   final String id, book, title, author, editor;
 
-  /// How to cite a page: `... p. <page>, no. <number>`.
+  /// How to cite a record: `... p. <page>, no. <number>`, or in a book of volumes `... <page>, no. <number>`.
   final String citeAs;
 
   String get titleAr => rijalTitlesAr[book] ?? title;
@@ -34,7 +35,9 @@ class RijalRow {
   final String place, kind;
   final int seq;
   final String? number;
-  final int? page;
+
+  /// As printed: a page (73), or in a book of volumes volume:page (1:189).
+  final String? page;
 
   /// The name part as printed (names.csv), or a heading's words; '' for the preface.
   final String name;
@@ -48,7 +51,9 @@ class RijalEntry {
   final String place, kind, text;
   final int seq;
   final String? number, note;
-  final int? page, lastPage;
+
+  /// As printed: a page (73), or in a book of volumes volume:page (1:189).
+  final String? page, lastPage;
 }
 
 /// What the stored note of a record says, for a reader.
@@ -58,6 +63,7 @@ String? rijalNote(String? note) => switch (note) {
   'number without text' => 'The copy has this number but no text.',
   'in brackets' => "The whole entry is in brackets: a reading of Abu al-Ashbal's edition.",
   'inside a line' => 'The copy runs this entry on in the line of the entry before; it starts here, at its number.',
+  'page out of order' => 'The copy marks a page here out of its order; the citation leaves it out.',
   _ when note.startsWith('filled from ') => _filled(note.substring('filled from '.length)),
   _ => note,
 };
@@ -81,10 +87,19 @@ String rijalShown(String text) => text
     .replaceAllMapped(RegExp(r'^(<page n="[^"<>]*"/>)?#+ (\|+ ?)?', multiLine: true), (m) => m[1] ?? '')
     .replaceAll(RegExp(r' \|(?= |$)', multiLine: true), '');
 
+/// A record's pages for a reader: p. 73, pp. 73–76; in a book of volumes 1:189, 1:189–190, 1:697–2:5.
+String rijalPages(String? page, [String? last]) {
+  if (page == null) return 'p. ?';
+  final range = last != null && last != page;
+  if (!page.contains(':')) return range ? 'pp. $page\u2013$last' : 'p. $page';
+  if (!range) return page;
+  final (from, to) = (page.split(':'), last.split(':'));
+  return from.length == 2 && to.length == 2 && from[0] == to[0] ? '$page\u2013${to[1]}' : '$page\u2013$last';
+}
+
 /// The citation of a record: the edition's form with its pages and number filled in.
 String rijalCitation(RijalEdition e, RijalEntry r) {
-  final range = r.page != null && r.lastPage != null && r.lastPage != r.page;
-  var s = e.citeAs.replaceAll('p. <page>', range ? 'pp. ${r.page}\u2013${r.lastPage}' : 'p. ${r.page ?? '?'}');
+  var s = e.citeAs.replaceAll(RegExp(r'(p\. )?<page>'), rijalPages(r.page, r.lastPage));
   s = r.number == null ? s.replaceAll(', no. <number>', '') : s.replaceAll('<number>', r.number!);
   return '$s.';
 }
@@ -181,7 +196,7 @@ class Rijal {
           r['seq'] as int,
           r['kind'] as String,
           r['number'] as String?,
-          r['page'] as int?,
+          r['page'] as String?,
           r['kind'] == 'head' ? _words(r['head'] as String) : names[r['place']] ?? '',
         ),
     ];
@@ -223,8 +238,8 @@ class Rijal {
           rs.first['seq'] as int,
           rs.first['kind'] as String,
           rs.first['number'] as String?,
-          rs.first['page'] as int?,
-          rs.first['last_page'] as int?,
+          rs.first['page'] as String?,
+          rs.first['last_page'] as String?,
           rs.first['note'] as String?,
           rs.first['text'] as String,
         );

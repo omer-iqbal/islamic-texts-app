@@ -171,7 +171,7 @@ class _RijalBookScreenState extends State<RijalBookScreen> {
                           overflow: TextOverflow.ellipsis,
                         ),
                   subtitle: Text(
-                    r.page == null ? what : '$what \u00B7 p. ${r.page}',
+                    r.page == null ? what : '$what \u00B7 ${rijalPages(r.page)}',
                     textDirection: TextDirection.ltr,
                     style: small,
                   ),
@@ -287,8 +287,8 @@ class _RijalEntryScreenState extends State<RijalEntryScreen> {
     }
     _taps.clear();
     final paragraphs = shamelaParagraphs(rijalShown(e.text));
-    final pages = shamelaStartPages(paragraphs, e.page?.toString());
-    String name(RijalEntry x) => x.number != null ? 'No. ${x.number}' : 'Cross-reference, p. ${x.page}';
+    final pages = shamelaStartPages(paragraphs, e.page);
+    String name(RijalEntry x) => x.number != null ? 'No. ${x.number}' : 'Cross-reference, ${rijalPages(x.page)}';
     final note = rijalNote(e.note);
     return PinchTextSize(
       child: Scaffold(

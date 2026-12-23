@@ -1,0 +1,95 @@
+{
+ "edition": {
+  "id": "al-kashif-al-sitta:dar-al-qibla-1413",
+  "book": "al-kashif-al-sitta",
+  "edition": "dar-al-qibla-1413",
+  "title": "al-Kashif fi Ma'rifat man lahu Riwaya fi al-Kutub al-Sitta",
+  "author": "al-Dhahabi (d. 748 AH)",
+  "editor": "Muhammad 'Awwama and Ahmad Muhammad Nimr al-Khatib",
+  "publisher": "Dar al-Qibla li-l-Thaqafa al-Islamiyya and Mu'assasat 'Ulum al-Qur'an, Jeddah",
+  "printing": "1st, 1413 AH / 1992",
+  "pages": "2 volumes",
+  "with": "the Hashiya of Sibt Ibn al-'Ajami (d. 841 AH), printed with the text (not in any copy used)",
+  "cite_as": "al-Dhahabi, al-Kashif, ed. Muhammad 'Awwama and Ahmad Muhammad Nimr al-Khatib (Jeddah: Dar al-Qibla, 1413 AH), <page>, no. <number>",
+  "decided_by": "omer-Iqbal",
+  "decided_on": "2026-12-23"
+ },
+ "copy": {
+  "id": "openiti-JK000111",
+  "source": "OpenITI",
+  "repo": "0750AH",
+  "commit": "ba5be3fa48bd0787c636982937df1a3da102b5af",
+  "file": "openiti/0750AH/data/0748Dhahabi/0748Dhahabi.Kashif/0748Dhahabi.Kashif.JK000111-ara1",
+  "sha256": "a68c74a930ad562d20909d9b7475339bc6adb87c46ce9ed6e3c6d4616bd81170",
+  "what": "al-Dhahabi's text (vol. 1 p. 187 to vol. 2 p. 531) as typed for al-Jami' al-Kabir (JK), in OpenITI's markup; the print's pages; no vowel marks, no footnotes; the editors' study is not in it",
+  "markup": "'# ' a paragraph, '~~' its wrapped line, '# <n> ' entry n, '# | <k> ( ... )' a heading, PageV<vv>P<ppp> the end of a page, msN a milestone, ' | ' the typist's bars; the app hides it"
+ },
+ "text": {
+  "changed": [
+   "JK's page markers written as ours, <page n=\"v:q\"/>, naming the page that begins there, in the same place",
+   "<page n=\"1:187\"/> added at the start",
+   "JK's last page marker (the end of the book) left out",
+   "the record headings ## <place>"
+  ],
+  "records": "intro, head:<v>:<p>, entries <n> (a number again: <n>-2), ref:<p>:<k>"
+ },
+ "facts": {
+  "pages": 1029,
+  "pages_by_volume": {
+   "1": 507,
+   "2": 522
+  },
+  "first_page": "1:187",
+  "last_page": "2:531",
+  "pages_jk_has_no_marker_for": [
+   "1:1 after 1:187",
+   "1:188",
+   "1:224",
+   "1:324",
+   "1:355",
+   "1:525",
+   "2:180",
+   "2:218",
+   "2:219",
+   "2:221",
+   "2:293"
+  ],
+  "records_with_a_page_out_of_order": [
+   "intro"
+  ],
+  "records": {
+   "entry": 7178,
+   "head": 88,
+   "intro": 1,
+   "ref": 1183
+  },
+  "records_by_file": {
+   "vol-01.md": 3872,
+   "vol-02.md": 4578
+  },
+  "entries_numbered": 7178,
+  "highest_number": 7179,
+  "numbers_printed_again": [
+   "5248-2",
+   "5363-2",
+   "6567-2"
+  ],
+  "numbers_missing": [
+   6497,
+   6847,
+   6848,
+   6849
+  ],
+  "headings": 88,
+  "milestones": 557,
+  "wrapped_lines": 7146,
+  "bars": 94,
+  "vowel_marks": 0,
+  "letters": 584325
+ },
+ "other_copies": {
+  "shamela4-1616": "Shamela 4 book 1616 (= Shamela 2171), the same print with its card; the source of the editors' study (r06). Its typing of the text has faults JK lacks (code/docs/rijal-sources.md)",
+  "openiti-Shia003276Vols": "OpenITI's primary version: the same print's pages; numbers missing in many places",
+  "openiti-Shamela0002171": "OpenITI's copy of the Shamela book"
+ }
+}

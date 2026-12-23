@@ -222,6 +222,33 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   letters or more ending in -i after the ism; two names joined by "or" are both listed. The rules were
   set from counts and one sample of 60 entries (2026-12-23).
 
+## al-Kashif: data/text (2026-12-23)
+
+- **`r05_kashif_import.py`** (v0.1) writes OpenITI's JK000111 as it is (the file the download manifest
+  pinned) to `data/text/rijal/al-kashif-al-sitta/dar-al-qibla-1413/`: `vol-01.md` and `vol-02.md` (the
+  records of each volume), `entries.csv` and `edition.json`, with `corrections.csv` beside the folder.
+  JK's text runs from al-Dhahabi's preface (vol. 1 p. 187) to the end (vol. 2 p. 531).
+- **Records** are cut at the start of a line: `intro` (the preface), `head:<v>:<p>` (88 headings, the
+  letters), `<n>` (7,178 entries: JK's line `# <n> `; a number again `<n>-2`), `ref:<n>:<k>` (1,183 lines
+  with letters and no number after the first entry: entries the print leaves unnumbered, mostly
+  cross-references). Keys `al-kashif-al-sitta:dar-al-qibla-1413:<place>`.
+- **Pages are volume:page**, `<page n="1:189"/>`. JK's markers (`PageV01P189`, the end of a page) are
+  written as ours in the same place, each naming the page that begins there (JK's next marker);
+  `<page n="1:187"/>` is added at the start; JK's last marker (the end of the book) is left out. A
+  record's pages are those of its first and last letters, so a record that ends with a marker is not
+  cited on the next page. The database keeps pages as text ("73", "1:189"); the app cites "1:189",
+  "1:189-190", and "p. 73" for a book with no volumes.
+- **The proof:** the records without our markers are JK's text without its markers, character for
+  character, and our markers name JK's pages in JK's order. The rest of JK's markup (`# `, `~~`, `ms`,
+  `|`) is kept and hidden by the app, as for the Taqrib's preface.
+- **Counts:** 1,029 pages (507 + 522); 7,179 numbers; missing 6497 and 6847-6849 (as in every copy);
+  printed twice 5248, 5363 and 6567 (as in every copy); no vowel marks.
+- **JK and Shamela's pages:** the same first page for 7,127 of the 7,169 entries both have. JK has no
+  marker for 9 pages that Shamela's copy has (1:224, 1:324, 1:355, 1:525, 2:180, 2:218, 2:219, 2:221,
+  2:293), so 39 entries there are cited on the page before; for 3 more (2075, 2394, 2434) a page turns
+  in another place. JK marks the two words after the preface (the book's title) as a page 1, between
+  pp. 187 and 189: the record notes "page out of order", and the citation leaves it out.
+
 ## The database and the app
 
 - **`r03_rijal_db.py`** copies every edition folder of `data/text/rijal/` into
@@ -230,7 +257,7 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   (names.csv) and `rijal_fact` (facts.csv). It stops, writing nothing, if entries.csv and the records
   differ, a key is not `<edition>:<place>` or repeats, a name or fact names no record, or the text read
   back is not the files' text. Report: `output/reports/r03_rijal_db.md` (counts only).
-- **`app_bundle.py`** ships the four tables as `rijal.sqlite` (22 MB), a file of its own, built when the
+- **`app_bundle.py`** ships the four tables as `rijal.sqlite` (26 MB with al-Kashif), a file of its own, built when the
   database has them. The app copies it out of the APK the first time it opens it
   (`code/app/lib/src/rijal/rijal.dart`), not at start.
 - **On screen** (`code/app/lib/src/rijal/rijal_screens.dart`): a home tile for each edition (the Arabic
@@ -249,4 +276,7 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
 
 - The four numbers printed twice (622, 2518, 4391, 6508), to check against the print.
 - 'Awwama's study (pp. 1-72) is in no copy downloaded.
-- The next book: al-Kashif (teachers and students for linking), then Tahdhib al-Kamal.
+- al-Kashif: the 9 page turns JK lacks, which Shamela's copy has (above): to add from Shamela in a
+  commit of their own, or to leave.
+- al-Kashif: the editors' study (vol. 1 pp. 1-186) from Shamela's copy, a commit of its own (r06); then
+  the name forms, teachers and students (for linking); then Tahdhib al-Kamal.

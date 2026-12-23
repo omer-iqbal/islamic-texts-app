@@ -26,7 +26,7 @@ Future<Database> rijalDb() async {
   );
   await db.execute(
     'CREATE TABLE rijal_entry (key TEXT PRIMARY KEY, edition_id TEXT, place TEXT, seq INTEGER, kind TEXT, '
-    'number TEXT, page INTEGER, last_page INTEGER, heads TEXT, note TEXT, text TEXT)',
+    'number TEXT, page TEXT, last_page TEXT, heads TEXT, note TEXT, text TEXT)',
   );
   await db.execute(
     'CREATE TABLE rijal_name (edition_id TEXT, place TEXT, n INTEGER, part TEXT, kind TEXT, text TEXT, match TEXT)',
@@ -49,8 +49,8 @@ Future<Database> rijalDb() async {
     int seq,
     String kind,
     String? number,
-    int page,
-    int last,
+    String page,
+    String last,
     String text, {
     String? note,
   }) => db.insert('rijal_entry', {
@@ -65,19 +65,19 @@ Future<Database> rijalDb() async {
     'note': note,
     'text': text,
   });
-  await entry('head:5', 1, 'head', null, 5, 5, '<span data-type="title" id=toc-1>$ba$alif$ba</span>');
-  await entry('1', 2, 'entry', '1', 5, 5, '1- $nafil $ibn $samrad $mim$nun');
+  await entry('head:5', 1, 'head', null, '5', '5', '<span data-type="title" id=toc-1>$ba$alif$ba</span>');
+  await entry('1', 2, 'entry', '1', '5', '5', '1- $nafil $ibn $samrad $mim$nun');
   await entry(
     '2',
     3,
     'entry',
     '2',
-    5,
-    6,
+    '5',
+    '6',
     '2- $samrad [$dal$ra] $ibn $nafil <page n="6"/>$mim$alif',
     note: 'number printed again',
   );
-  await entry('ref:2:1', 4, 'ref', null, 6, 6, '[] $ibn $samrad');
+  await entry('ref:2:1', 4, 'ref', null, '6', '6', '[] $ibn $samrad');
   Future<void> name(String place, int n, String part, String kind, String text) => db.insert('rijal_name', {
     'edition_id': ed,
     'place': place,
@@ -133,6 +133,7 @@ void main() {
     test('a stored note is said in words; an unknown one as stored', () {
       expect(rijalNote(null), isNull);
       expect(rijalNote('inside a line'), contains('runs this entry on in the line of the entry before'));
+      expect(rijalNote('page out of order'), contains('out of its order; the citation leaves it out'));
       expect(rijalNote('number printed again'), contains('likely misprint'));
       expect(rijalNote('something else'), 'something else');
       expect(
@@ -159,6 +160,20 @@ void main() {
       expect(rijalCitation(e, (await rijal.entry(ed, '1'))!), 'Author X, Book X, p. 5, no. 1.');
       expect(rijalCitation(e, (await rijal.entry(ed, '2'))!), 'Author X, Book X, pp. 5\u20136, no. 2.');
       expect(rijalCitation(e, (await rijal.entry(ed, 'ref:2:1'))!), 'Author X, Book X, p. 6.');
+    });
+
+    test('pages in a book of volumes: volume:page, a range within a volume or across two', () {
+      expect(rijalPages('1:189'), '1:189');
+      expect(rijalPages('1:189', '1:189'), '1:189');
+      expect(rijalPages('1:189', '1:190'), '1:189\u2013190');
+      expect(rijalPages('1:697', '2:5'), '1:697\u20132:5');
+      expect(rijalPages('73', '76'), 'pp. 73\u201376');
+      expect(rijalPages(null), 'p. ?');
+      const e = RijalEdition('b:e', 'b', 'Book Y', 'A', 'E', 'Author Y, Book Y, <page>, no. <number>');
+      expect(
+        rijalCitation(e, const RijalEntry('7', 9, 'entry', '7', '2:5', '2:6', null, '')),
+        'Author Y, Book Y, 2:5\u20136, no. 7.',
+      );
     });
 
     test('rows in reading order with their names; a search by any letters of a name', () async {

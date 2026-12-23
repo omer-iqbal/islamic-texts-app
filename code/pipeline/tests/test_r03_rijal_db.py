@@ -66,7 +66,7 @@ class Load(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(report[0]["records"], 3)
         self.assertEqual(con.execute("SELECT key, kind, number, page, text FROM rijal_entry WHERE place = '1'").fetchone(),
-                         (EID + ":1", "entry", "1", 5, '<page n="5"/>1- ' + M + N))
+                         (EID + ":1", "entry", "1", "5", '<page n="5"/>1- ' + M + N))
         self.assertEqual(con.execute("SELECT title, copy_id FROM rijal_edition").fetchone(), ("Book X", "copy-1"))
         self.assertEqual(con.execute("SELECT count(*) FROM rijal_name").fetchone()[0], 2)
         self.assertEqual(con.execute("SELECT tabaqa, death, books FROM rijal_fact").fetchone(), (3, None, "d s"))

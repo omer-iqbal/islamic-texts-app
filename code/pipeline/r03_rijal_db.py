@@ -11,8 +11,8 @@ Tables (in output/content/content.sqlite; app_bundle.py ships them as rijal.sqli
     rijal_edition  one row per edition folder: edition_id, book, edition, title, author, editor,
                    publisher, printing, cite_as, copy_id, doc (edition.json as it is)
     rijal_entry    one row per record: key, edition_id, place, seq (reading order), kind (entry, ref,
-                   head, intro), number (the printed number, ASCII digits), page, last_page, heads,
-                   note, text
+                   head, intro), number (the printed number, ASCII digits), page and last_page (as
+                   text: a page, 73, or in a book of volumes volume:page, 1:189), heads, note, text
     rijal_name     the name forms beside the entries (names.csv, r02): edition_id, place, n, part,
                    kind, text, match
     rijal_fact     an entry's grade, generation, death and book symbols (facts.csv, r02): edition_id,
@@ -40,7 +40,7 @@ from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf
 from dict_text import read_csv  # noqa: E402
 from hc_import import read_records  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 SCRIPT = "r03_rijal_db.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "rijal"
 TABLES = ["rijal_edition", "rijal_entry", "rijal_name", "rijal_fact"]
@@ -55,7 +55,7 @@ CREATE TABLE rijal_edition (
     cite_as TEXT NOT NULL, copy_id TEXT NOT NULL, doc TEXT NOT NULL);
 CREATE TABLE rijal_entry (
     key TEXT PRIMARY KEY, edition_id TEXT NOT NULL, place TEXT NOT NULL, seq INTEGER NOT NULL,
-    kind TEXT NOT NULL, number TEXT, page INTEGER, last_page INTEGER, heads TEXT, note TEXT,
+    kind TEXT NOT NULL, number TEXT, page TEXT, last_page TEXT, heads TEXT, note TEXT,
     text TEXT NOT NULL, UNIQUE (edition_id, place), UNIQUE (edition_id, seq));
 CREATE TABLE rijal_name (
     edition_id TEXT NOT NULL, place TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL,
@@ -113,8 +113,8 @@ def edition_rows(folder: Path) -> tuple[tuple, list[tuple], list[tuple], list[tu
         seen.add(r["key"])
         if int(r["seq"]) != n:
             errors.append(f"{r['key']}: seq {r['seq']} is not row {n}")
-        entries.append((r["key"], eid, r["place"], int(r["seq"]), r["kind"], none(r["number"]), number(r["page"]),
-                        number(r["last_page"]), none(r["heads"]), none(r["note"]), text_of.get(r["place"], "")))
+        entries.append((r["key"], eid, r["place"], int(r["seq"]), r["kind"], none(r["number"]), none(r["page"]),
+                        none(r["last_page"]), none(r["heads"]), none(r["note"]), text_of.get(r["place"], "")))
     places = {r["place"] for r in rows}
     names, facts = [], []
     if (folder / "names.csv").exists():
