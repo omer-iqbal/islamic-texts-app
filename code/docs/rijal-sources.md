@@ -431,8 +431,15 @@ looked at, by eye, in the browser; nothing was downloaded. `r09` pins the result
   Da'irat al-Ma'arif al-Nizamiyya, Hyderabad, 1st ed. 1325-1327 AH, 12 vols; the print most cited; its
   card says the copy is complete, unlike many copies of this print, and its pages match the print. The
   other three prints (Dar al-Ma'rifa 1417, al-Risala 1435, Dar al-Birr 1443) stay copies to compare.
-- **Keys:** "By page: vol:page:k (Recommended)": the print numbers no entry, so an entry is
-  `tahdhib-al-tahdhib:hyderabad-1325:<vol>:<page>:<k>`, the k-th entry that starts on that page.
+- **Keys:** first chosen by page, on my word that the print numbers no entry. That was wrong: the print
+  numbers its entries in the margin, again from 1 in each volume (scan: archive.org AAlexandrina-153202,
+  vol. 6), and Shamela's copy has the numbers at the start of its headings (12,258). Asked again, the
+  user: "start using v for volume, p for page and just bare numbers for the entry", for new keys from now
+  on (Taqrib, al-Kashif and Tahdhib al-Kamal keep theirs). Key: `tahdhib-al-tahdhib:hyderabad-1325:v6:13`
+  = vol. 6, no. 13, as printed; a repeated number `v6:13-2`. Odd numbers are checked against the scan and
+  keyed by the number the sequence needs, as in Tahdhib al-Kamal, and the app shows each correction. On
+  screen the key is never bare: "Vol. 6, no. 13", cited "6:8, no. 13" (scholars write 6/8 or 6:8 for
+  volume and page, and the entry number as "raqm" or "no.").
 
 ## The database and the app
 
