@@ -19,16 +19,23 @@ import 'surah_art.dart';
 import 'tafsir.dart';
 import 'verse.dart';
 
-/// Opens the page of [surah]. [edition]: the mushaf the reader came from, for the start page and for
-/// an ayah opened from a quotation; null for the one chosen in Settings.
+/// Opens the page of [surah]. [edition]: the mushaf the reader came from, for an ayah opened from a
+/// quotation; null for the one chosen in Settings.
+///
+/// The page names the surah only by its number: Meccan or Medinan, the number of ayahs and the start
+/// page are left out, since the scholars differ on them and the app has no source to cite (the user,
+/// 2026-12-23).
 Future<void> openSurahIntro(BuildContext context, Content content, int surah, {MushafEdition? edition}) =>
     Navigator.of(context)
         .push(SlideFromRight((_) => SurahIntroScreen(content: content, surah: surah, edition: edition)));
 
 /// How much of an introduction the page shows before "Read on": whole paragraphs up to about this
-/// many characters (the first paragraph always), at most [introLines] lines.
+/// many characters (the first paragraph always), at most [introLines] lines. While what is shown is
+/// shorter than [introHeading] characters it is only a heading (al-Qurtubi's "[tafsir surat ...]"), so the
+/// next paragraph of the introduction is shown too, however long, cut at [introLines].
 const introChars = 600;
 const introLines = 12;
+const introHeading = 120;
 
 /// The paragraphs of an introduction shown on the page, and whether there is more.
 (List<String>, bool) introStart(String text) {
@@ -36,7 +43,7 @@ const introLines = 12;
   final shown = <String>[];
   var chars = 0;
   for (final p in all) {
-    if (shown.isNotEmpty && chars + p.length > introChars) break;
+    if (chars >= introHeading && chars + p.length > introChars) break;
     shown.add(p);
     chars += p.length;
   }
@@ -104,12 +111,6 @@ class _SurahIntroScreenState extends State<SurahIntroScreen> {
       for (final e in _editions)
         if (_intros[e.id] != null) e,
     ];
-    final facts = [
-      'Surah ${s.id}',
-      s.meccan ? 'Meccan' : 'Medinan',
-      '${s.ayahCount} ${s.ayahCount == 1 ? 'ayah' : 'ayahs'}',
-      'page ${widget.content.startPage(s, widget.edition)}',
-    ];
     return PinchTextSize(
       child: Scaffold(
         appBar: AppBar(
@@ -128,7 +129,7 @@ class _SurahIntroScreenState extends State<SurahIntroScreen> {
               Text(s.nameEn, textAlign: TextAlign.center, style: theme.titleMedium),
               const SizedBox(height: 4),
               Text(
-                facts.join(' \u00B7 '),
+                'Surah ${s.id}',
                 key: const ValueKey('surah_intro_facts'),
                 textAlign: TextAlign.center,
                 style: small,

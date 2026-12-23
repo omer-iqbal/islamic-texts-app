@@ -7,6 +7,7 @@ import 'package:mushaf_study/src/mushaf.dart';
 import 'package:mushaf_study/src/mushaf_choice/edition.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/surah_intro.dart';
+import 'package:mushaf_study/src/surah_list.dart';
 import 'package:mushaf_study/src/tafsir.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -46,6 +47,17 @@ void main() {
       final (shown, more) = introStart('$p\n$p\n$p');
       expect(shown, [p, p]);
       expect(more, isTrue);
+    });
+
+    test('a heading alone: the next paragraph is shown too, however long', () {
+      // The phone check (2026-12-23): al-Qurtubi's preview showed only "[tafsir surat al-Rahman]".
+      final p = 'W' * (introChars + 100);
+      final (shown, more) = introStart('[HEADING]\n$p\nTHIRD');
+      expect(shown, ['[HEADING]', p]);
+      expect(more, isTrue);
+      final heading = 'H' * introHeading;
+      final (long, _) = introStart('$heading\n$p');
+      expect(long, [heading], reason: 'a first paragraph this long is an opening, not a heading');
     });
 
     test('the first paragraph is always shown, however long', () {
@@ -90,7 +102,10 @@ void main() {
       await pumpIntro(tester, 1);
       expect(find.text('First'), findsOneWidget, reason: 'the title');
       expect(find.text('The first'), findsOneWidget);
-      expect(find.text('Surah 1 \u00B7 Meccan \u00B7 2 ayahs \u00B7 page 1'), findsOneWidget);
+      expect(find.text('Surah 1'), findsOneWidget);
+      for (final word in ['Meccan', 'Medinan', 'ayahs', 'page']) {
+        expect(find.textContaining(word), findsNothing, reason: 'disputed, and no source cited');
+      }
       expect(find.byKey(const ValueKey('surah_intro_a')), findsOneWidget);
       expect(find.byKey(const ValueKey('surah_intro_b')), findsNothing, reason: 'work B has no introduction');
       expect(find.text('Author A \u00B7 Work A'), findsOneWidget);
@@ -123,9 +138,19 @@ void main() {
         }),
       );
       await pumpIntro(tester, 2);
-      expect(find.text('Surah 2 \u00B7 Medinan \u00B7 1 ayah \u00B7 page 1'), findsOneWidget);
+      expect(find.text('Surah 2'), findsOneWidget);
       expect(find.byKey(const ValueKey('surah_intro_more_b')), findsOneWidget);
       expect(find.textContaining('THIRD', findRichText: true), findsNothing);
+    });
+
+    testWidgets('the surah list: no Meccan or Medinan, ayah count or start page', (tester) async {
+      await tester.pumpWidget(app(settings, SurahListScreen(content: content)));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('surah_1')), findsOneWidget);
+      expect(find.textContaining('The first'), findsOneWidget, reason: 'the names stay');
+      for (final word in ['Meccan', 'Medinan', 'ayahs', 'p. ']) {
+        expect(find.textContaining(word), findsNothing, reason: 'disputed, and no source cited');
+      }
     });
 
     testWidgets('a surah no work introduces says so', (tester) async {

@@ -132,10 +132,12 @@ class _SurahListScreenState extends State<SurahListScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      '${s.nameLatin}\n${s.nameEn}\n${s.ayahCount} ayahs \u00B7 ${s.meccan ? 'Meccan' : 'Medinan'} \u00B7 p. ${content.startPage(s)}',
+                      // Not Meccan or Medinan, the ayah count or the start page: the scholars differ on them
+                      // and the app has no source to cite (the user, 2026-12-23).
+                      '${s.nameLatin}\n${s.nameEn}',
                       textDirection: TextDirection.ltr,
                       textAlign: TextAlign.left,
-                      maxLines: 3,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.35),
                     ),
