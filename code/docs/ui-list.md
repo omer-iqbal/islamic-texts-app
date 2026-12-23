@@ -37,12 +37,14 @@ moves them to "Done" (or back to "To do" with a note).
   anywhere. The list shows the two names; the surah page says only
   "Surah 55". (The user: these are disputed, and the app has no source.)
 
-### A heading-only opening shows the next paragraph (160a4fb, 2026-12-23)
+### Every work's opening shown the same way (2026-12-23)
 
-- **Where:** the surah page of al-Rahman (55), al-Qurtubi's entry.
-- **Look for:** under "[tafsir surat al-Rahman]" his next paragraph
-  ("surat al-Rahman ... makkiyya kulluha ..."), cut at 12 lines, then
-  "Read on". Before, only the heading and "Read on" showed.
+- **Where:** the surah page, every work's entry; al-Rahman (55) shows it
+  best.
+- **Look for:** each opening shows its first 12 lines, with "..." and then
+  "Read on" when it goes on; a short one is shown whole, with no "Read on".
+  Al-Qurtubi's shows his heading and then his next paragraph (before, only
+  the heading and "Read on").
 
 ## Done
 
