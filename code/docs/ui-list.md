@@ -46,6 +46,35 @@ moves them to "Done" (or back to "To do" with a note).
   Al-Qurtubi's shows his heading and then his next paragraph (before, only
   the heading and "Read on").
 
+### Word matching: phrases, "Grammar rule", several translations (bd3e682, 2026-12-23)
+
+See `code/docs/word-matching.md` for how it works. Turn on Settings >
+"Colour matched words" first.
+
+- **Phrase colours.**
+  - **Where:** the Verse screen of 17:1.
+  - **Look for:** match the two Arabic words of al-Masjid al-Haram as one
+    phrase in Match words (tap the first Arabic word, long-press the
+    second to add it, then tap the English words) and save. On the Verse screen both
+    Arabic words have one colour, the same as the English phrase.
+    Neighbouring matches still differ in colour, in English and in Urdu.
+- **"Grammar rule".**
+  - **Where:** Match words (a translation's ⋮ menu > "Match words").
+  - **Look for:** the options at the top are "Grammar rule" and
+    "Understood (hadhf)"; there is no "Added in English". A word marked
+    "Grammar rule" shows grey italic; tapping the option again deselects it.
+- **Several translations at once.**
+  - **Where:** a translation's ⋮ menu on the Verse screen > "Match words in
+    all translations".
+  - **Look for:**
+    - one block for each translation shown on the Verse screen, each with
+      the translator's name, its count and its own "Not translated";
+    - the Arabic and the options stay at the top while the blocks scroll;
+    - the "Translations" chips hide a translation, and the choice is kept
+      after leaving and reopening the screen;
+    - Save says "Matches saved in N translations", and every changed
+      translation shows its colours on the Verse screen.
+
 ## Done
 
 ### Pencil icon on the "My translation" buttons
