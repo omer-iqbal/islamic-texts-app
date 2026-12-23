@@ -19,7 +19,10 @@ class HadithChapterText {
       [collection, chapterNo],
     );
     if (r.isEmpty) return null;
-    return HadithChapterText(r.first['title_ar'] as String? ?? '', r.first['intro_ar'] as String? ?? '');
+    return HadithChapterText(
+      hidePrintMarks(r.first['title_ar'] as String? ?? ''),
+      hidePrintMarks(r.first['intro_ar'] as String? ?? ''),
+    );
   }
 }
 

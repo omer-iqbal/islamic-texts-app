@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'commentary.dart';
@@ -127,10 +128,28 @@ class HadithScreen extends StatefulWidget {
   State<HadithScreen> createState() => _HadithScreenState();
 }
 
+/// The reader's choice to show the vowels (kept between runs). Off: a hadith shows as printed.
+const hadithVowelsKey = 'hadith_vowels';
+
 class _HadithScreenState extends State<HadithScreen> {
   late final PageController _controller = PageController(initialPage: widget.index);
   late int _current = widget.index;
   final Map<String, String> _numbers = {};
+  bool _vowels = false;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      final on = p.getBool(hadithVowelsKey) ?? false;
+      if (mounted && on != _vowels) setState(() => _vowels = on);
+    });
+  }
+
+  Future<void> _toggleVowels() async {
+    setState(() => _vowels = !_vowels);
+    await (await SharedPreferences.getInstance()).setBool(hadithVowelsKey, _vowels);
+  }
 
   @override
   void dispose() {
@@ -150,7 +169,18 @@ class _HadithScreenState extends State<HadithScreen> {
             '${widget.collection.nameEn.replaceFirst('Sahih ', '')} $number  \u00B7  ${_current + 1} / ${keys.length}',
             textDirection: TextDirection.ltr,
           ),
-          actions: [textSizeAction(context), ...closeAction(context)],
+          actions: [
+            IconButton(
+              key: const ValueKey('hadith_vowels'),
+              tooltip: _vowels ? 'Show as printed' : 'Show vowels (not from the print)',
+              isSelected: _vowels,
+              onPressed: _toggleVowels,
+              // ha with a fatha
+              icon: const Text('\u062D\u064E', style: TextStyle(fontFamily: 'Hafs', fontSize: 22)),
+            ),
+            textSizeAction(context),
+            ...closeAction(context),
+          ],
         ),
         body: PageView.builder(
           key: const ValueKey('hadiths'),
@@ -162,6 +192,7 @@ class _HadithScreenState extends State<HadithScreen> {
             content: widget.content,
             name: widget.collection.nameEn.replaceFirst('Sahih ', ''),
             hadithKey: keys[i],
+            vowels: _vowels,
             onLoaded: (d) {
               if (_numbers[d.key] != d.number && mounted) setState(() => _numbers[d.key] = d.number);
             },
@@ -179,8 +210,12 @@ class _HadithBody extends StatefulWidget {
     required this.name,
     required this.hadithKey,
     required this.onLoaded,
+    this.vowels = false,
   });
   final Content content;
+
+  /// Show the vowels of the sources (Sanadset, sunnah.com) instead of the print's words.
+  final bool vowels;
 
   /// The collection's name, for the reader's own translation: 'Bukhari'.
   final String name;
@@ -249,6 +284,16 @@ class _HadithBodyState extends State<_HadithBody> {
             ),
           ),
         if (d.chapterTitle.isNotEmpty) const Divider(height: 20),
+        if (widget.vowels)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              'Vowels from Sanadset and sunnah.com, not from the print.',
+              key: const ValueKey('vowels_note'),
+              textDirection: TextDirection.ltr,
+              style: theme.bodySmall?.copyWith(color: pal.accent),
+            ),
+          ),
         Wrap(
           spacing: 7,
           runSpacing: 4,
@@ -269,7 +314,7 @@ class _HadithBodyState extends State<_HadithBody> {
                           style: TextStyle(fontSize: size.arabicSize * 0.6),
                         ),
                       TextSpan(
-                        text: w.text,
+                        text: w.shown(vowels: widget.vowels),
                         style: const TextStyle(fontFamily: 'Hafs'),
                       ),
                       if (w.post.isNotEmpty)
@@ -302,10 +347,32 @@ class _HadithBodyState extends State<_HadithBody> {
                     ),
                   ),
               const SizedBox(height: 16),
-              for (final e in d.english) ...[
-                Text('${e.$1} · sunnah.com ${e.$2}', style: theme.labelMedium?.copyWith(color: pal.accent)),
+              for (final (i, e) in d.english.indexed) ...[
+                Text(
+                  '${e.translator} · sunnah.com ${e.sunnahNumber}',
+                  style: theme.labelMedium?.copyWith(color: pal.accent),
+                ),
+                if (e.doubtful)
+                  Padding(
+                    key: ValueKey('english_doubtful_$i'),
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Row(
+                      children: [
+                        Icon(Icons.help_outline, size: 14, color: pal.accent),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            e.same == null
+                                ? 'May not be this hadith: its source has no Arabic to compare.'
+                                : 'May not be this hadith: less than half of its Arabic is the same.',
+                            style: theme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 4),
-                Text(e.$3, style: TextStyle(fontSize: 16 * size.englishScale, height: 1.5)),
+                Text(e.shown, style: TextStyle(fontSize: 16 * size.englishScale, height: 1.5)),
                 const SizedBox(height: 18),
               ],
               if (d.english.isEmpty) Text('No English translation is matched to this hadith.', style: theme.bodySmall),

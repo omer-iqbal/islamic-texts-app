@@ -1,0 +1,150 @@
+// The hadith screen (the user, 2026-12-23): the hadith as printed by default, the sources' vowels
+// on request and labelled as not from the print, the header with the print's own number only, and
+// the English as its source has it, marked where less than half its Arabic is the same.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/content.dart';
+import 'package:mushaf_study/src/hadith.dart';
+import 'package:mushaf_study/src/settings.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'mushaf_choice_test.dart' as base;
+import 'notes_test.dart' as notes;
+
+// made-up words: qal as printed, and with the vowels a source gives
+const qal = '\u0642\u0627\u0644', qalV = '\u0642\u064E\u0627\u0644\u064E';
+const naam = '\u0646\u0639\u0645';
+
+/// Muslim 1, whose print gives only its number in the book (3); sunnah.com's is 8.
+Future<Database> makeHadithDb(String path) async {
+  final h = await databaseFactoryFfiNoIsolate.openDatabase(path);
+  await h.execute(
+    'CREATE TABLE hadith (key TEXT, collection TEXT, seq INT, book_no INT, chapter_no INT, vol TEXT, page TEXT)',
+  );
+  await h.execute('CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, title_ar TEXT, intro_ar TEXT)');
+  await h.execute('CREATE TABLE hadith_ref (hadith_key TEXT, scheme TEXT, value TEXT)');
+  await h.execute('CREATE TABLE hadith_text (hadith_key TEXT, words TEXT)');
+  await h.execute(
+    'CREATE TABLE hadith_translation (id TEXT, collection TEXT, language TEXT, translator TEXT, license TEXT, '
+    'license_status TEXT, source_url TEXT, attribution TEXT)',
+  );
+  await h.execute(
+    'CREATE TABLE hadith_translation_text (translation_id TEXT, hadith_key TEXT, seq INT, sunnah_number TEXT, text TEXT)',
+  );
+  await h.execute(
+    'CREATE TABLE hadith_translation_place (translation_id TEXT, hadith_key TEXT, seq INT, sunnah_number TEXT, '
+    'same REAL)',
+  );
+  await h.insert('hadith', {'key': 'muslim:1', 'collection': 'muslim', 'seq': 1, 'book_no': 1, 'chapter_no': 1});
+  for (final (scheme, value) in [('print_number', '3'), ('abd_al_baqi_fawaz', '8.01'), ('sunnah_com', '8')]) {
+    await h.insert('hadith_ref', {'hadith_key': 'muslim:1', 'scheme': scheme, 'value': value});
+  }
+  // text, pre, post, part, analysis, the print's form (empty: the same as text)
+  await h.insert('hadith_text', {'hadith_key': 'muslim:1', 'words': '$qalV\t\t:\tm\t\t$qal\n$naam\t\t\tm\t\t'});
+  await h.insert('hadith_translation', {'id': 'en.x.muslim', 'collection': 'muslim', 'translator': 'Translator X'});
+  for (final (seq, n, text, same) in [(1, '8', 'He said', 0.3), (2, '9', 'Yes.', 0.9)]) {
+    await h.insert('hadith_translation_text', {
+      'translation_id': 'en.x.muslim',
+      'hadith_key': 'muslim:1',
+      'seq': seq,
+      'sunnah_number': n,
+      'text': text,
+    });
+    await h.insert('hadith_translation_place', {
+      'translation_id': 'en.x.muslim',
+      'hadith_key': 'muslim:1',
+      'seq': seq,
+      'sunnah_number': n,
+      'same': same,
+    });
+  }
+  return h;
+}
+
+void main() {
+  late Directory dir;
+  late Database db, hadith;
+  late Settings settings;
+  late Content content;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    settings = await Settings.load();
+    dir = await Directory.systemTemp.createTemp('hadith_screen_test');
+    db = await notes.makeDb();
+    hadith = await makeHadithDb(p.join(dir.path, 'hadith.sqlite'));
+    content = await Content.forTest(db, await SharedPreferences.getInstance(), base.surahs, hadith: hadith);
+  });
+  tearDown(() async {
+    await hadith.close();
+    await db.close();
+    await dir.delete(recursive: true);
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    // The hadith database is a file: its reads finish in real time, not on the test's clock.
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> pumpHadith(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(500, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      SettingsScope(
+        settings: settings,
+        child: MaterialApp(
+          theme: themeFor(Palette.light, Brightness.light),
+          builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+          home: HadithScreen(
+            content: content,
+            collection: const HadithCollection('muslim', '', 'Sahih Muslim'),
+            book: const HadithBook(1, '1', '', 'Faith', 1, null, null),
+            keys: const ['muslim:1'],
+            index: 0,
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  testWidgets('as printed by default; the vowels on request, said not to be from the print', (tester) async {
+    await pumpHadith(tester);
+    expect(find.text('$qal:', findRichText: true), findsOneWidget);
+    expect(find.text('$qalV:', findRichText: true), findsNothing);
+    expect(find.text(naam, findRichText: true), findsOneWidget);
+    expect(find.byKey(const ValueKey('vowels_note')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('hadith_vowels')));
+    await settle(tester);
+    expect(find.text('$qalV:', findRichText: true), findsOneWidget);
+    expect(find.text(naam, findRichText: true), findsOneWidget); // no vowels from any source: as printed
+    expect(find.text('Vowels from Sanadset and sunnah.com, not from the print.'), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getBool(hadithVowelsKey), isTrue);
+  });
+
+  testWidgets('the vowels stay on when the reader comes back', (tester) async {
+    SharedPreferences.setMockInitialValues({hadithVowelsKey: true});
+    await pumpHadith(tester);
+    expect(find.text('$qalV:', findRichText: true), findsOneWidget);
+    expect(find.byKey(const ValueKey('vowels_note')), findsOneWidget);
+  });
+
+  testWidgets("the header has the print's number only; the English is marked where it may not match", (tester) async {
+    await pumpHadith(tester);
+    expect(find.text('Muslim in book 3  \u00B7  1 / 1'), findsOneWidget);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.textContaining('8')), findsNothing);
+    expect(find.text('He said.'), findsOneWidget); // the final full stop is the app's
+    expect(find.byKey(const ValueKey('english_doubtful_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('english_doubtful_1')), findsNothing);
+    expect(find.text('Yes.'), findsOneWidget);
+  });
+}

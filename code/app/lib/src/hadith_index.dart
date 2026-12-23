@@ -62,19 +62,18 @@ class HadithChapter {
     ];
   }
 
-  /// The chapters of one book from the hadith database [h], numbered by [scheme] (or by its
-  /// fawazahmed0 copy where the print has none). One row per hadith, in the order the reader
-  /// lists them ([Content.hadithKeys]): a hadith with two numbers (569 of Muslim's have two
-  /// fawazahmed0 Abd al-Baqi numbers) must not count twice, or every chapter after it opens
-  /// late. A chapter whose hadith the import put in a neighbouring book (27 in Bukhari) is
+  /// The chapters of one book from the hadith database [h], numbered by [scheme]: the print's
+  /// own numbers only (the user, 2026-12-23). One row per hadith, in the order the reader
+  /// lists them ([Content.hadithKeys]): a hadith with two numbers must not count twice, or
+  /// every chapter after it opens late. A chapter whose hadith the import put in a neighbouring book (27 in Bukhari) is
   /// listed under that book too.
   static Future<List<HadithChapter>> query(DatabaseExecutor h, String scheme, String collection, int bookNo) async {
     const number = 'SELECT value FROM hadith_ref WHERE hadith_key = x.key AND scheme = ? ORDER BY rowid LIMIT 1';
     final hadithRows = [
       for (final r in await h.rawQuery(
-        'SELECT x.chapter_no, coalesce(($number), ($number)) v FROM hadith x '
+        'SELECT x.chapter_no, ($number) v FROM hadith x '
         'WHERE x.collection = ? AND x.book_no = ? ORDER BY x.seq',
-        [scheme, '${scheme}_fawaz', collection, bookNo],
+        [scheme, collection, bookNo],
       ))
         (r['chapter_no'] as int, (r['v'] as String?)?.split('.').first),
     ];
@@ -88,7 +87,7 @@ class HadithChapter {
     )) {
       final c = r['chapter_no'] as int;
       if (r['book_no'] != bookNo && !withHadith.contains(c)) continue;
-      chapters.add((c, r['number'] as String?, r['title_ar'] as String));
+      chapters.add((c, r['number'] as String?, hidePrintMarks(r['title_ar'] as String)));
       if (r['has_text'] == 1) withText.add(c);
     }
     return place(chapters, hadithRows, withText: withText);

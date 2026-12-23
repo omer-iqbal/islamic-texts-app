@@ -37,7 +37,12 @@ void main() {
       'intro_ar TEXT)',
     );
     // chapter 4: text and no hadith (Muslim's introduction, Malik's statements)
-    for (final (c, n, t, intro) in [(1, '1', 'a', ''), (2, null, 'b', ''), (3, '2', 'c', 'x'), (4, '3', 'd', 'y')]) {
+    for (final (c, n, t, intro) in [
+      (1, '1', 'a', ''),
+      (2, null, 'b', ''),
+      (3, '2', 'c', 'x'),
+      (4, '3', 'd @QB@e@QE@', 'y @QB@z@QE@'),
+    ]) {
       await db.insert('hadith_chapter', {
         'collection': 'muslim',
         'chapter_no': c,
@@ -47,7 +52,8 @@ void main() {
         'intro_ar': intro,
       });
     }
-    // hadith 1-2 in chapter 1, 3 in chapter 2, 4 in chapter 3; hadith 2 has two fawazahmed0 numbers
+    // hadith 1-2 in chapter 1, 3 in chapter 2, 4 in chapter 3; hadith 2 has two fawazahmed0 numbers;
+    // hadith 3 has none printed, only sunnah.com's: the print's numbers only (2026-12-23)
     for (final (seq, chapter) in [(1, 1), (2, 1), (3, 2), (4, 3)]) {
       await db.insert('hadith', {
         'key': 'muslim:$seq',
@@ -56,8 +62,11 @@ void main() {
         'chapter_no': chapter,
         'seq': seq,
       });
-      await db.insert('hadith_ref', {'hadith_key': 'muslim:$seq', 'scheme': 'abd_al_baqi', 'value': '${seq + 10}'});
+      if (seq != 3) {
+        await db.insert('hadith_ref', {'hadith_key': 'muslim:$seq', 'scheme': 'abd_al_baqi', 'value': '${seq + 10}'});
+      }
     }
+    await db.insert('hadith_ref', {'hadith_key': 'muslim:3', 'scheme': 'abd_al_baqi_fawaz', 'value': '13'});
     await db.insert('hadith_ref', {'hadith_key': 'muslim:2', 'scheme': 'abd_al_baqi_fawaz', 'value': '12'});
     await db.insert('hadith_ref', {'hadith_key': 'muslim:2', 'scheme': 'abd_al_baqi_fawaz', 'value': '12.1'});
 
@@ -66,13 +75,14 @@ void main() {
       [for (final c in chapters) (c.chapterNo, c.index, c.count, c.first, c.last, c.hasText)],
       [
         (1, 0, 2, '11', '12', false),
-        (2, 2, 1, '13', '13', false),
+        (2, 2, 1, null, null, false),
         (3, 3, 1, '14', '14', true),
         (4, null, 0, null, null, true),
       ],
     );
     final text = await HadithChapterText.query(db, 'muslim', 4);
-    expect((text?.titleAr, text?.textAr), ('d', 'y'));
+    expect((text?.titleAr, text?.textAr), ('d e', 'y z')); // the digitisation's Quran markers hidden
+    expect(chapters.last.titleAr, 'd e');
     expect(await HadithChapterText.query(db, 'muslim', 9), isNull);
   });
 

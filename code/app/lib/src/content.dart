@@ -113,22 +113,22 @@ class WordData {
 /// Sunan by the number printed at each hadith (the same as sunnah.com's).
 String hadithNumberScheme(String collection) => collection == 'muslim' ? 'abd_al_baqi' : 'print_number';
 
-/// The number a hadith's header shows, from its [refs] (scheme, value) in order: the printed
-/// number of [hadithNumberScheme]; for a Muslim hadith whose print gives no Abd al-Baqi number,
-/// sunnah.com's, labelled (its sub-number dropped: 8.01 is 8), else the printed number in its
-/// book, labelled; empty when there is none.
+/// The number a hadith's header shows, from its [refs] (scheme, value) in order: only the print's
+/// own numbers (the user, 2026-12-23): the printed number of [hadithNumberScheme]; for a Muslim
+/// hadith whose print gives no Abd al-Baqi number, the printed number in its book, labelled;
+/// empty when the print has none.
 String hadithDisplayNumber(String collection, List<(String, String)> refs) {
   String ref(String scheme) => refs.firstWhere((r) => r.$1 == scheme, orElse: () => ('', '')).$2;
   final printed = ref(hadithNumberScheme(collection));
   if (printed.isNotEmpty) return printed;
-  if (collection == 'muslim') {
-    final sunnah = ref('abd_al_baqi_fawaz').split('.').first;
-    if (sunnah.isNotEmpty) return '$sunnah (sunnah.com)';
-    final inBook = ref('print_number');
-    return inBook.isEmpty ? '' : 'in book $inBook';
-  }
-  return ref('print_number');
+  final inBook = ref('print_number');
+  return collection == 'muslim' && inBook.isNotEmpty ? 'in book $inBook' : inBook;
 }
+
+/// A print's text as the app shows it: the Quran markers the digitisation added (Shamela's
+/// @QB@ and @QE@, not printed in the book) hidden. The stored text keeps them.
+String hidePrintMarks(String text) =>
+    text.contains('@Q') ? text.replaceAll(RegExp(r'@Q[BE]@'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim() : text;
 
 /// A word key of a hadith token: the hadith key, `#` and the position, e.g. "bukhari:1#5".
 bool isHadithWord(String key) => key.contains('#');
@@ -146,21 +146,57 @@ class HadithBook {
 }
 
 class HadithWord {
-  const HadithWord(this.position, this.text, this.pre, this.post, this.part, this.analysis);
+  const HadithWord(this.position, this.text, this.pre, this.post, this.part, this.analysis, [String? printed])
+    : printed = printed ?? text;
   final int position;
-  final String text, pre, post;
+
+  /// [text] has the vowels of the sources (Sanadset, sunnah.com), not the print's; [printed] is the
+  /// word as the print has it, shown by default.
+  final String text, pre, post, printed;
   final String? part; // isnad, matn, or null when unknown
   final int? analysis; // hadith_analysis.id; null when the word has no analysis
   bool get isIsnad => part == 'isnad';
+  String shown({required bool vowels}) => vowels ? text : printed;
 
-  /// One word of hadith_text.words: text, pre, post, part (i, m or empty), analysis id, by tabs.
+  /// One word of hadith_text.words: text, pre, post, part (i, m or empty), analysis id and the
+  /// print's form (empty when it is text), by tabs.
   static HadithWord parse(int position, String line) {
     final f = line.split('\t');
-    return HadithWord(position, f[0], f[1], f[2], switch (f[3]) {
-      'i' => 'isnad',
-      'm' => 'matn',
-      _ => null,
-    }, f[4].isEmpty ? null : int.parse(f[4]));
+    return HadithWord(
+      position,
+      f[0],
+      f[1],
+      f[2],
+      switch (f[3]) {
+        'i' => 'isnad',
+        'm' => 'matn',
+        _ => null,
+      },
+      f[4].isEmpty ? null : int.parse(f[4]),
+      f.length > 5 && f[5].isNotEmpty ? f[5] : null,
+    );
+  }
+}
+
+/// An English text of a hadith, exactly as its source has it, under the source's own number.
+class HadithEnglish {
+  const HadithEnglish(this.translator, this.sunnahNumber, this.text, this.same, {this.placed = true});
+  final String translator, sunnahNumber, text;
+
+  /// The share of its Arabic record that is the same as this hadith (h01's placement); null when
+  /// the record has no Arabic to compare.
+  final double? same;
+
+  /// Whether the database says how it was placed (an older one does not).
+  final bool placed;
+
+  /// Less than half the same, or no Arabic to compare: shown with a mark (the user, 2026-12-23).
+  bool get doubtful => placed && (same == null || same! < 0.5);
+
+  /// The text with a final full stop where it has no closing punctuation: a display rule.
+  String get shown {
+    final t = text.trimRight();
+    return t.isEmpty || RegExp('[.?!:;\u2026]["\'\u201D\u2019)\\]]*\$').hasMatch(t) ? t : '$t.';
   }
 }
 
@@ -180,7 +216,7 @@ class HadithData {
   final bool firstInChapter;
   final List<HadithWord> words;
   final List<(String scheme, String value)> refs;
-  final List<(String translator, String sunnahNumber, String text)> english;
+  final List<HadithEnglish> english;
   List<String> get wordKeys => [for (final w in words) '$key#${w.position}'];
 }
 
@@ -254,6 +290,7 @@ class Content {
   Future<Database?>? _tafsir;
   Future<Database?>? _commentary;
   final Map<String, List<HadithWord>> _hadithWords = {};
+  bool? _hadithPlaced; // the hadith database has hadith_translation_place (an older one has not)
   Map<String, String>? _labels;
   late final List<HadithCollection> collections;
   late final List<Surah> surahs;
@@ -739,15 +776,14 @@ class Content {
     final h = (await hadith())!;
     // A book's range is its first and last numbered hadith in reading order: the print's
     // Abd al-Baqi numbers have a few strays inside books (a cross-reference), so min/max
-    // would mislead. Where the print has no number (Muslim 8-99), sunnah.com's is used.
+    // would mislead. Only the print's own numbers (the user, 2026-12-23).
     final scheme = hadithNumberScheme(collection);
     final range = <int, (String, String)>{};
     for (final r in await h.rawQuery(
-      'SELECT x.book_no, coalesce(p.value, f.value) v FROM hadith x '
-      'LEFT JOIN hadith_ref p ON p.hadith_key = x.key AND p.scheme = ? '
-      'LEFT JOIN hadith_ref f ON f.hadith_key = x.key AND f.scheme = ? '
-      'WHERE x.collection = ? AND coalesce(p.value, f.value) IS NOT NULL ORDER BY x.seq',
-      [scheme, '${scheme}_fawaz', collection],
+      'SELECT x.book_no, p.value v FROM hadith x '
+      'JOIN hadith_ref p ON p.hadith_key = x.key AND p.scheme = ? '
+      'WHERE x.collection = ? ORDER BY x.seq',
+      [scheme, collection],
     )) {
       final book = r['book_no'] as int;
       final v = (r['v'] as String).split('.').first;
@@ -801,23 +837,37 @@ class Content {
     ];
     final collection = x['collection'] as String;
     final number = hadithDisplayNumber(collection, refs);
+    final placed = _hadithPlaced ??= (await h.rawQuery(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'hadith_translation_place'",
+    )).isNotEmpty;
+    final place = placed
+        ? 'LEFT JOIN hadith_translation_place p ON p.translation_id = x.translation_id '
+              'AND p.hadith_key = x.hadith_key AND p.seq = x.seq '
+        : '';
     return HadithData(
       key: key,
       collection: collection,
       number: number,
-      chapterTitle: (x['title_ar'] as String?) ?? '',
-      chapterIntro: (x['intro_ar'] as String?) ?? '',
+      chapterTitle: hidePrintMarks((x['title_ar'] as String?) ?? ''),
+      chapterIntro: hidePrintMarks((x['intro_ar'] as String?) ?? ''),
       firstInChapter: x['first'] == x['seq'],
       words: await _wordsOf(key),
       refs: refs,
       english: [
         for (final r in await h.rawQuery(
-          'SELECT t.translator, x.sunnah_number, x.text FROM hadith_translation_text x '
-          'JOIN hadith_translation t ON t.id = x.translation_id WHERE x.hadith_key = ? '
+          'SELECT t.translator, x.sunnah_number, x.text, ${placed ? 'p.same' : 'NULL'} same '
+          'FROM hadith_translation_text x JOIN hadith_translation t ON t.id = x.translation_id $place'
+          'WHERE x.hadith_key = ? '
           "AND t.id NOT LIKE '%.own.%' ORDER BY x.seq", // the reader's own are shown apart (edits/own.dart)
           [key],
         ))
-          (r['translator'] as String, r['sunnah_number'] as String, r['text'] as String),
+          HadithEnglish(
+            r['translator'] as String,
+            r['sunnah_number'] as String,
+            r['text'] as String,
+            (r['same'] as num?)?.toDouble(),
+            placed: placed,
+          ),
       ],
     );
   }
