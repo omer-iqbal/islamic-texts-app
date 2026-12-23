@@ -49,12 +49,12 @@
    742
   ],
   "records": {
-   "entry": 8828,
+   "entry": 8829,
    "head": 154,
    "intro": 1,
    "ref": 3157
   },
-  "entries_numbered": 8828,
+  "entries_numbered": 8829,
   "highest_number": 8826,
   "numbers_printed_again": [
    "2518-2",
@@ -63,14 +63,14 @@
    "6508-2"
   ],
   "numbers_missing": [
-   623,
-   1070
+   623
   ],
-  "numbers_without_text": [
-   "1301"
-  ],
+  "numbers_without_text": [],
   "entries_in_brackets": [
    "7117"
+  ],
+  "entries_inside_a_line": [
+   "1070"
   ],
   "headings": 243,
   "headings_inside_an_entry": 0,
@@ -81,7 +81,7 @@
   "vowel_marks": 205
  },
  "other_copies": {
-  "openiti-JK000121": "OpenITI's primary version (reviewed, cleaned 2023), the same typing as far as checked; it has the text of entries 1070 and 1301, which this copy lacks",
+  "openiti-JK000121": "OpenITI's primary version (reviewed, cleaned 2023), a typing of the same print: the same page for 8,818 of the 8,819 entries both have, the same skipped pages and numbers printed twice; it has pp. 73-74 and the start of p. 75, which this copy lacks",
   "openiti-Shamela0008609": "OpenITI's copy of this Shamela book, no vowels",
   "openiti-ShamAY0034607": "another Shamela export",
   "openiti-Shia003326Vols": "the Shia typing; its numbers differ"

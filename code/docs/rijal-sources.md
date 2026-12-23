@@ -94,13 +94,15 @@ and *Tabsir al-Muntabih* (1745), al-Nawawi's *Tahdhib al-Asma' wa-l-Lughat* (348
   preface) are not in the copy: it starts with the end of the preface.
 - **No vowel marks** (205 marks in 804,475 letters), **no footnotes.** The Taqrib spells hard names
   out in words ("with fatha on the first letter"), and these are in the text.
-- **Entries:** each starts a line with 'Awwama's number and a hyphen. 8,828 numbered lines carry
-  8,824 numbers from 1 to 8,826:
+- **Entries:** each starts a line with 'Awwama's number and a hyphen (once, 1070, the copy runs
+  it on in the line of 1069; r01 0.2 cuts it there, note "inside a line"). 8,829 numbered entries
+  carry 8,825 numbers from 1 to 8,826:
   - **printed again:** 622, 2518, 4391, 6508, each on two narrators. At 622 the second is most
     likely 623, which is missing; the other three are followed by their next number, so they may be
     in the print itself. JK's typing has the same four; the Shia typing numbers differently here.
-  - **missing:** 623 (above) and 1070: the copy has no line for 1070 (JK's typing has the entry).
-  - **number without text:** 1301 (JK's typing has the entry).
+  - **missing:** 623 (above). (1070 and 1301 were first counted here by mistake: 1070 is inside
+    1069's line, and 1301's number ends p. 164 with its text at the top of p. 165. A number counts
+    as "without text" only if its record has none.)
   - **in brackets:** 7117 is a whole entry in square brackets, so by the card it is Abu al-Ashbal's.
 - **Cross-references:** 3,157 lines start with an empty `[]`: entries 'Awwama leaves unnumbered,
   mostly "Ibn X: he is Y" (3,212 `[]` in all; 55 stand inside a line, so their entry stays in the
@@ -122,7 +124,8 @@ data/text/rijal/taqrib-al-tahdhib/
         edition.json                   the edition, the copy (pinned), what was added, what the copy lacks
 ```
 
-- **Records** (12,140), each cut at the start of a line: 8,828 entries `<n>` (and `<n>-2`), 3,157
+- **Records** (12,141), each cut at the start of a line (or, once, at an entry's number inside a
+  line): 8,829 entries `<n>` (and `<n>-2`), 3,157
   cross-references `ref:<p>:<k>`, 154 headings `head:<page>` (`-2`, `-3` on one page), and `intro`
   (the end of the preface).
 - **Added, and nothing else:** `<page n="P"/>` where each printed page starts (one volume, so the
@@ -131,7 +134,8 @@ data/text/rijal/taqrib-al-tahdhib/
   one the manifest pinned.
 - **`entries.csv`:** `kind` is entry, ref, head or intro; `number` is the printed number in ASCII
   digits; `page` and `last_page` the print's pages; `heads` the heading tags at the start of the
-  entry's own line; `note` is "number printed again", "number without text" or "in brackets".
+  entry's own line; `note` is "number printed again", "in brackets" or "inside a line" ("number
+  without text" is defined but no entry has it now).
 - **Corrections** (`text-corrections.md`): a record may differ from a fresh import only where
   `corrections.csv` names it. Any other difference stops the run unless `--replace` (the user's yes).
   A run that would write the same bytes changes nothing.
@@ -176,10 +180,10 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   'Ali, sy 'Amal al-Yawm wa-l-Layla (these four al-Nasa'i's), q Ibn Majah, fq his Tafsir, E the six, 4
   the four Sunan, tmyyz: in none of them, named to tell him apart; the usual reading of Ibn Hajar's
   symbols, to be checked against his preface in the print) and `books_text` as printed.
-- **Counts (v0.1):** names.csv 68,996 rows for 11,985 records; of 8,828 entries, 8,269 have an ism (the others open with
-  a kunya, "Ibn X" or "Umm X"), 7,856 a nasab, 3,796 a kunya, 7,554 a nisba, 1,614 a laqab, 921 another
-  form; 8,610 a grade, 7,703 a generation (1,125 have none, as printed: mostly Companions), 3,007 a
-  death, 8,678 book symbols (576 tamyiz). All 3,157 cross-references have a `ref` row; 1,627 an `alt`.
+- **Counts (v0.1, after r01 0.2):** names.csv 69,005 rows for 11,986 records; of 8,829 entries, 8,270 have an ism (the
+  others open with a kunya, "Ibn X" or "Umm X"), 7,857 a nasab, 3,796 a kunya, 7,555 a nisba, 1,614 a laqab, 921
+  another form; 8,611 a grade, 7,704 a generation (1,125 have none, as printed: mostly Companions), 3,007 a
+  death, 8,679 book symbols (576 tamyiz). All 3,157 cross-references have a `ref` row; 1,627 an `alt`.
 - **Known limits:** a laqab that opens a cross-reference is told from an ism only by what follows
   ("al-Hasan ibn ..." is an ism, "al-A'raj" alone a laqab); a nisba without al- is any word of four
   letters or more ending in -i after the ism; two names joined by "or" are both listed. The rules were
@@ -210,8 +214,6 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
 
 ## Open, for the user
 
-- The text of entries 1070 and 1301, which the copy lacks, could be filled from JK's typing in a
-  commit of its own, as Lisan's gaps were. Not done.
 - The four numbers printed twice (622, 2518, 4391, 6508), to check against the print.
 - 'Awwama's study and the start of Ibn Hajar's preface (pp. 1-74) are not in this copy.
 - The next book: al-Kashif (teachers and students for linking), then Tahdhib al-Kamal.

@@ -54,6 +54,32 @@ class Cuts(unittest.TestCase):
                          ["head:5", "1", "ref:1:1", "ref:1:2", "2", "2-2", "ref:2-2:1", "head:6", "head:6-2"])
         self.assertEqual(cs[5]["notes"], ["number printed again"])
 
+    def test_an_entry_run_on_inside_a_line(self):
+        pages = [page(1, 1, ONE + "- " + W1 + " " + B + " " + TWO + "- " + W2, THREE + "- " + W1)]
+        cs = r01.cuts(pages)
+        self.assertEqual([(c["place"], c["notes"]) for c in cs], [("1", []), ("2", ["inside a line"]), ("3", [])])
+        recs = r01.segments(pages, cs)
+        self.assertEqual(recs[0]["text"], '<page n="1"/>' + ONE + "- " + W1 + " " + B + " ")  # the space stays before the cut
+        self.assertEqual(recs[1]["text"], TWO + "- " + W2 + "\n")
+        self.assertEqual(r01.prove(pages, r01.write_records([(r["place"], r["text"]) for r in recs])), [])
+
+    def test_a_number_inside_a_line_is_cut_only_in_its_place(self):
+        # a number that starts a line elsewhere, or is not the next one, is text
+        line1 = ONE + "- " + W1 + " " + TWO + "- " + B
+        cs = r01.cuts([page(1, 1, line1, TWO + "- " + W2)])
+        self.assertEqual([(c["place"], c["offset"]) for c in cs], [("1", 0), ("2", len(line1) + 1)])
+        cs = r01.cuts([page(1, 1, ONE + "- " + W1 + " " + THREE + "- " + B, TWO + "- " + W2)])
+        self.assertEqual([c["place"] for c in cs], ["1", "2"])
+
+    def test_a_number_whose_text_is_on_the_next_page(self):
+        pages = [page(1, 1, ONE + "- " + W1, TWO + "-"), page(2, 2, W2), page(3, 3, THREE + "-")]
+        cs = r01.cuts(pages)
+        self.assertEqual(cs[1]["notes"], ["number without text"])
+        counts = Counter()
+        with tempfile.TemporaryDirectory() as tmp:
+            files, facts = r01.build(pages, Path(tmp) / "b" / "e", False, counts)
+        self.assertEqual(facts["numbers_without_text"], ["3"])                   # 2's text opens page 2
+
     def test_refs_before_the_first_entry(self):
         cs = r01.cuts([page(1, 1, "[] " + W1, ONE + "- " + W2)])
         self.assertEqual([c["place"] for c in cs], ["ref:0:1", "1"])

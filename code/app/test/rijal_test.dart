@@ -130,6 +130,13 @@ void main() {
       expect(rijalSearchForms('  '), isEmpty);
     });
 
+    test('a stored note is said in words; an unknown one as stored', () {
+      expect(rijalNote(null), isNull);
+      expect(rijalNote('inside a line'), contains('runs this entry on in the line of the entry before'));
+      expect(rijalNote('number printed again'), contains('likely misprint'));
+      expect(rijalNote('something else'), 'something else');
+    });
+
     test('the citation: one page or a range; a cross-reference has no number', () async {
       final e = (await rijal.editions()).single;
       expect(rijalCitation(e, (await rijal.entry(ed, '1'))!), 'Author X, Book X, p. 5, no. 1.');

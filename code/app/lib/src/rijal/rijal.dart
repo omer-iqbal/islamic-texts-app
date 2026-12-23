@@ -57,6 +57,7 @@ String? rijalNote(String? note) => switch (note) {
   'number printed again' => 'The copy prints this number twice; this is the second (listed as a likely misprint).',
   'number without text' => 'The copy has this number but no text.',
   'in brackets' => "The whole entry is in brackets: a reading of Abu al-Ashbal's edition.",
+  'inside a line' => 'The copy runs this entry on in the line of the entry before; it starts here, at its number.',
   _ => note,
 };
 

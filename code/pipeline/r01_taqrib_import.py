@@ -17,7 +17,9 @@ Pages are read in Shamela 4's page_id order.
 Records, each cut at the start of a line:
     <n>             an entry: a line that starts with 'Awwama's number n and a hyphen ("622- ...",
                     once "[7117- ..." inside a bracket), up to the next record. A number printed a
-                    second time: <n>-2 (the user, 2026-12-23)
+                    second time: <n>-2 (the user, 2026-12-23). Also an entry the copy runs on in the
+                    line before: a number and hyphen after a space inside a line, when that number
+                    starts no line and follows the entry before it (once, 1070; 0.2)
     ref:<p>:<k>     an entry 'Awwama does not number, which the copy starts with "[]" (mostly a
                     cross-reference: "Ibn Abi Awfa: he is 'Abd Allah"); p is the place of the
                     last numbered entry before it (0 before the first), k counts from 1 after it
@@ -63,7 +65,7 @@ from common import PROJECT_ROOT, RAW_DIR, REPORTS_DIR, utf8_console  # noqa: E40
 from dict_text import CORRECTIONS_FIELDS, csv_bytes, json_bytes, read_csv, write_files  # noqa: E402
 from hc_import import read_records, write_records  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 BOOK, EDITION = "taqrib-al-tahdhib", "dar-al-rashid-1406"
 EDITION_ID = f"{BOOK}:{EDITION}"
 COPY = "shamela4-3076"
@@ -80,6 +82,7 @@ DIGIT = "[0-9\u0660-\u0669]"
 TITLE = re.compile(r"""<span data-type=['"]title['"][^>]*>.*?</span>""")
 LEAD_TITLES = re.compile(r"""^\s*(?:<span data-type=['"]title['"][^>]*>.*?</span>\s*)+""")
 ENTRY = re.compile(r"^(\[?)(" + DIGIT + r"{1,5})-")
+INSIDE = re.compile(r"(?<=\S) +(\[?)(" + DIGIT + r"{1,5})-")
 REF = re.compile(r"^\[\]")
 PAGE_MARK = re.compile(r'<page n="[^"<>]*"/>')
 TO_ASCII = str.maketrans("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669", "0123456789")
@@ -113,43 +116,87 @@ def line_kind(line: str) -> tuple[str, str, bool, bool, bool]:
     return "", "", False, False, False
 
 
+def line_numbers(pages: list[dict]) -> set[str]:
+    """The entry numbers that start a line somewhere in the copy."""
+    return {k[1] for p in pages for m in re.finditer(r"[^\r]+", p["body"]) if (k := line_kind(m[0]))[0] == "entry"}
+
+
+def inside(line: str, last_number: int, at_line_start: set[str]) -> list[tuple[int, str, bool]]:
+    """(offset, number, bracketed) of the entries the copy runs on inside this line: a number and
+    hyphen after a space, which starts no line anywhere and is the number after last_number."""
+    out = []
+    for m in INSIDE.finditer(line):
+        n = m[2].translate(TO_ASCII)
+        if n not in at_line_start and int(n) == last_number + 1:
+            out.append((m.start(1), n, bool(m[1])))
+            last_number += 1
+    return out
+
+
+def has_text(text: str) -> bool:
+    """Whether a record holds anything after its number (page markers and heading tags aside)."""
+    t = PAGE_MARK.sub("", text)
+    m = LEAD_TITLES.match(t)
+    t = (t[m.end():] if m else t).lstrip()
+    e = ENTRY.match(t)
+    return bool((t[e.end():] if e else t).strip())
+
+
 def cuts(pages: list[dict]) -> list[dict]:
-    """One cut per record that starts at a line: page index, offset of the line in the body, kind,
-    place, number and notes, in reading order."""
+    """One cut per record: page index, offset in the body (a line's start, or the number of an entry
+    the copy runs on inside a line), kind, place, number and notes, in reading order."""
     out: list[dict] = []
     seen: Counter = Counter()
     heads: Counter = Counter()
-    last_entry, refs_after = "0", 0
+    last_entry, refs_after, last_number = "0", 0, 0
+    at_line_start = line_numbers(pages)
+
+    def entry(i: int, offset: int, number: str, notes: list[str]) -> None:
+        nonlocal last_entry, refs_after, last_number
+        seen[number] += 1
+        place = number if seen[number] == 1 else f"{number}-{seen[number]}"
+        if seen[number] > 1:
+            notes.insert(0, "number printed again")
+        last_entry, refs_after, last_number = place, 0, int(number)
+        out.append({"page": i, "offset": offset, "kind": "entry", "place": place, "number": number,
+                    "heads": [], "notes": notes})
+
+    def line_start(i: int, p: dict, offset: int, kind: str, number: str, titled: bool, bracketed: bool,
+                   bare: bool) -> None:
+        nonlocal last_entry, refs_after, last_number
+        notes = []
+        if kind == "entry":
+            seen[number] += 1
+            place = number if seen[number] == 1 else f"{number}-{seen[number]}"
+            if seen[number] > 1:
+                notes.append("number printed again")
+            if bracketed:
+                notes.append("in brackets")
+            if bare:
+                notes.append("number without text")
+            last_entry, refs_after, last_number = place, 0, int(number)
+        elif kind == "ref":
+            refs_after += 1
+            place = f"ref:{last_entry}:{refs_after}"
+        else:
+            heads[p["page_num"]] += 1
+            n = heads[p["page_num"]]
+            place = f"head:{p['page_num']}" + ("" if n == 1 else f"-{n}")
+        head_places = []
+        if titled and kind != "head":
+            heads[p["page_num"]] += 1
+            n = heads[p["page_num"]]
+            head_places.append(f"head:{p['page_num']}" + ("" if n == 1 else f"-{n}"))
+        out.append({"page": i, "offset": offset, "kind": kind, "place": place, "number": number,
+                    "heads": head_places, "notes": notes})
+
     for i, p in enumerate(pages):
         for m in re.finditer(r"[^\r]+", p["body"]):
             kind, number, titled, bracketed, bare = line_kind(m[0])
-            if not kind:
-                continue
-            notes = []
-            if kind == "entry":
-                seen[number] += 1
-                place = number if seen[number] == 1 else f"{number}-{seen[number]}"
-                if seen[number] > 1:
-                    notes.append("number printed again")
-                if bracketed:
-                    notes.append("in brackets")
-                if bare:
-                    notes.append("number without text")
-                last_entry, refs_after = place, 0
-            elif kind == "ref":
-                refs_after += 1
-                place = f"ref:{last_entry}:{refs_after}"
-            else:
-                heads[p["page_num"]] += 1
-                n = heads[p["page_num"]]
-                place = f"head:{p['page_num']}" + ("" if n == 1 else f"-{n}")
-            head_places = []
-            if titled and kind != "head":
-                heads[p["page_num"]] += 1
-                n = heads[p["page_num"]]
-                head_places.append(f"head:{p['page_num']}" + ("" if n == 1 else f"-{n}"))
-            out.append({"page": i, "offset": m.start(), "kind": kind, "place": place, "number": number,
-                        "heads": head_places, "notes": notes})
+            if kind:
+                line_start(i, p, m.start(), kind, number, titled, bracketed, bare)
+            for off, n, br in inside(m[0], last_number, at_line_start):
+                entry(i, m.start() + off, n, ["inside a line"] + (["in brackets"] if br else []))
     return out
 
 
@@ -285,6 +332,9 @@ def check_pinned(pin: dict) -> dict[str, str]:
 def build(pages_raw: list[dict], out_dir: Path, replace: bool, counts: Counter) -> tuple[dict[str, bytes], dict]:
     pages, empty = text_pages(pages_raw)
     records = segments(pages, cuts(pages))
+    for r in records:
+        if "number without text" in r["notes"] and has_text(r["text"]):
+            r["notes"].remove("number without text")       # the text follows on the next page
     import_records = [(r["place"], r["text"]) for r in records]
     final = with_corrections(out_dir, import_records, replace, counts)
     for r, (_, text) in zip(records, final):
@@ -311,6 +361,7 @@ def build(pages_raw: list[dict], out_dir: Path, replace: bool, counts: Counter) 
         "numbers_missing": missing_numbers(records),
         "numbers_without_text": [r["place"] for r in entries if "number without text" in r["notes"]],
         "entries_in_brackets": [r["place"] for r in entries if "in brackets" in r["notes"]],
+        "entries_inside_a_line": [r["place"] for r in entries if "inside a line" in r["notes"]],
         "headings": sum(1 for _ in TITLE.finditer(text)),
         "headings_inside_an_entry": sum(len(r["heads"]) for r in records),
         "brackets_empty": text.count("[]"),
@@ -347,8 +398,9 @@ def edition_doc(facts: dict, shas: dict[str, str], pin: dict, card: str) -> dict
         },
         "facts": facts,
         "other_copies": {
-            "openiti-JK000121": "OpenITI's primary version (reviewed, cleaned 2023), the same typing as far as checked; "
-                                "it has the text of entries 1070 and 1301, which this copy lacks",
+            "openiti-JK000121": "OpenITI's primary version (reviewed, cleaned 2023), a typing of the same print: the "
+                                "same page for 8,818 of the 8,819 entries both have, the same skipped pages and numbers "
+                                "printed twice; it has pp. 73-74 and the start of p. 75, which this copy lacks",
             "openiti-Shamela0008609": "OpenITI's copy of this Shamela book, no vowels",
             "openiti-ShamAY0034607": "another Shamela export", "openiti-Shia003326Vols": "the Shia typing; its numbers differ",
         },
