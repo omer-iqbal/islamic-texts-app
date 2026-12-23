@@ -1,0 +1,50 @@
+Judging word readings in classical Arabic passages (hadith commentaries, Quran commentaries, the dictionary
+Lisan al-Arab, hadith). A study app links each word to its dictionary entry (Lane's Lexicon, Lisan al-Arab), so
+a reading must give the right headword (lemma) and root for the word as it is used in this passage.
+
+FORMAT OF THE FILES
+Each passage starts with a line "== P<id> <group> <source key>", then the passage text, then one numbered line
+per word:
+    <n> <word>: C <reading> | A <reading>
+A reading is "lemma [root] class". Class: V verb, N noun or adjective, P particle / pronoun / other function
+word, PN proper noun. "NAME" means the system decided the word is a proper name (person, place, tribe, book).
+"none" means no reading. The "| A ..." part appears only where a second system disagrees with C; where it is
+absent, both systems gave the C reading.
+
+VERDICTS (decide in this passage's context, for every shown reading)
+  OK     the right word: right lemma and right root.
+  ROOT   the right root (so the right dictionary entry) but the wrong word within it.
+  WRONG  the wrong root; "none" where the word has a reading; NAME for an ordinary word.
+
+DETAILED RULES (keep to them exactly, so that two judges give the same verdicts)
+ 1. Spelling variants of the right lemma are OK: missing or extra vowel marks, a sukun or a shadda more or
+    less where the word is still recognisable, alif maqsura vs ya, a root spelled with a weak letter or a hamza
+    variant (qwl/qyl, r'y/ry').
+ 2. A broken plural, verbal noun or participle given as its base word (plural under its singular; verbal noun
+    or participle under its own verb form) is OK. A feminine noun with its own meaning (mulamasa, waqi'a,
+    musahaba) given as the masculine participle (mulamis, waqi', musahib) is ROOT.
+ 3. A different verb form of the same root (form I vs form IV, ata vs ata 'gave'), a verb read where the word
+    is a noun with its own meaning (qat' read as qata'a), an elative read as a verb: ROOT.
+ 4. A word whose shown lemma has a hamza or a shadda that makes it another word (kana shown as ka'anna,
+    ka'ad, sa'ir) is ROOT.
+ 5. Function words: OK when it is the right particle or pronoun; they need no root. A wrong root given to one
+    makes it WRONG. an/anna/in/inna/imma/amma swapped for each other: ROOT. ay vs ayy, min vs man, kadha vs
+    dha, la'alla vs 'all: ROOT. illa read as in, hadha read as a verb, la-hu read as wali, wa-hiya read as a
+    verb: WRONG.
+ 6. NAMES, both ways (check every word):
+    - A proper name read as the ordinary word with the same letters (Anas read as uns, Malik as malik 'owner',
+      al-Azhari as azhar) is ROOT; read as a word of another root, WRONG. NAME is OK; a PN reading whose
+      lemma is the name itself is OK; ibn/abu/umm read as the noun ibn/ab/umm is OK.
+    - An ordinary word marked NAME is WRONG (ya'ni, 'ala, his father read as a name, uns 'intimacy' as Anas).
+      Be strict here: a word is a name only if in this passage it names a person, place, tribe or book.
+    - A book title read as its ordinary word (al-Muwatta') is OK.
+    In the right-reading field, write NAME for every word that is a name.
+ 7. Two words joined in print, or a misprint: judge the reading against what the print means.
+
+OUTPUT
+Only the words where at least one shown reading is not OK, one per line, tab-separated:
+    <P-id> TAB <n> TAB C=<verdict> TAB A=<verdict or -> TAB <right lemma> [<root>] <class or NAME> TAB <gloss>
+Write A=- when no A reading is shown on that line. When an A reading is shown and it is right, write A=OK.
+The right lemma may be in Arabic or in transliteration. The gloss is a short English meaning of the word in this
+passage (a few words). Every word you do not list counts as OK for every reading shown, so look at every
+numbered word. Do not output anything else: no headings, no summary.
