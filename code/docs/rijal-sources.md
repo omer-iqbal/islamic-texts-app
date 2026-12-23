@@ -71,11 +71,18 @@ and *Tabsir al-Muntabih* (1745), al-Nawawi's *Tahdhib al-Asma' wa-l-Lughat* (348
   a commit of its own). Pp. 1-72 ('Awwama's study) are in no OpenITI copy (the pre-clean JK file
   is the same size as the cleaned one).
 - **The next books:** al-Kashif, then Tahdhib al-Kamal ("Ok. Let's do it").
-- **al-Kashif:** the base is **Shamela 4's copy as it is** (book 1616 = Shamela 2171: *al-Kashif fi
-  Ma'rifat man lahu Riwaya fi al-Kutub al-Sitta*, with Sibt Ibn al-'Ajami's *Hashiya*, ed. Muhammad
-  'Awwama and Ahmad Muhammad Nimr al-Khatib, Jeddah: Dar al-Qibla and Mu'assasat 'Ulum al-Qur'an,
-  1st ed. 1413 / 1992, 2 vols); OpenITI's typings are witnesses that fill gaps, each fill its own
-  commit. **Keys:** `al-kashif-al-sitta:dar-al-qibla-1413:<no.>` (the user's own choice; unnumbered
+- **al-Kashif** (*al-Kashif fi Ma'rifat man lahu Riwaya fi al-Kutub al-Sitta*, with Sibt Ibn
+  al-'Ajami's *Hashiya*, ed. Muhammad 'Awwama and Ahmad Muhammad Nimr al-Khatib, Jeddah: Dar al-Qibla
+  and Mu'assasat 'Ulum al-Qur'an, 1st ed. 1413 / 1992, 2 vols): first "Shamela 4 copy as is"; then,
+  shown how each copy is typed, **"JK for the text, Shamela for the study"**: OpenITI's JK000111 as
+  it is for al-Dhahabi's text (vol. 1 p. 189 to vol. 2 p. 531), and the editors' study (vol. 1
+  pp. 1-188), which JK lacks, from Shamela 4's copy (book 1616 = Shamela 2171) as it is, in a commit
+  of its own. Why: Shamela's typing of the text lacks entries 95, 233, 649 and 1137, runs 204, 292
+  and 540 into the line before, mistypes 5 numbers, has p. 697 twice and three lines twice, repeats
+  text inside 162 lines, has 34 "'azza wa-jall" and honorific ligatures stuck into names, runs about
+  1,100 cross-references on inside other entries and runs words together; JK puts every checked
+  entry on the same page, lacks only the numbers every copy lacks (6497, 6847-6849) and doubles only
+  those every copy doubles (5248, 5363, 6567). **Keys:** `al-kashif-al-sitta:dar-al-qibla-1413:<no.>` (the user's own choice; unnumbered
   entries `ref:<no. before>:<k>`, a number printed twice `<no.>-2`, pages vol:page).
 - **Isnad links:** "Books first then links. We discuss the design of the links with transparency in
   the app." The link script may be built and measured along the way; nothing is written to
