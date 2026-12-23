@@ -29,6 +29,122 @@ books and a ready isnad/matn split. Its vowels and numbering must be checked on 
 download. Plan: fawazahmed0 for Bukhari and Muslim (vowelled, sunnah.com numbers), Sanadset for
 the other books, and its Bukhari/Muslim split as a free check for our splitter.
 
+### Which other collections can be imported (survey, 2026-12-23)
+
+Which hadith collections beyond the seven are in the three sources we already use. Nothing was
+downloaded or imported; this is a catalogue check only.
+
+**How it was checked.**
+- **OpenITI:** its metadata table (`OpenITI_Github_clone_metadata_light.csv` from
+  `OpenITI/kitab-metadata-automation`, 13,367 versions), searched by author and book URI.
+- **Shamela 4:** the Hugging Face export we download from (`AuthenticIlm/Shamela4_Full_DB`).
+  Listed shelves: 06 books of the Sunna (1,241 books), 08 takhrij (129), 01 creed (807),
+  23 manners and remembrance (625), 24 sira (187), 36 collections (136). Matched on folder titles.
+- **Sanadset:** `data/raw/hadith/sanadset/sanadset.csv` (956 distinct `Book` names in our copy).
+
+Matching was by title keywords, so "not found" means not under the names tried, or not on the
+shelves listed. Shamela 4 ids are its export folders, written as in `hc_download.py`
+(`shamela4-<id>`), not Shamela's own book numbers. Sanadset records are its rows, not the print's
+hadith count.
+
+**What each source gives.** OpenITI: plain text without vowels, in git (pinnable), the source of
+the seven's print text. Shamela 4: page numbers, the print card, Shamela's vowels and the footnotes
+apart, often two or three printed editions of one work (choose a print per collection, as for the
+seven); no Shi'i books. Sanadset: the isnad/matn split and narrator tags that h01 matches with.
+
+**Collections with chains: OpenITI book (versions), Shamela 4 copies, Sanadset records**
+
+| Work | OpenITI | Shamela 4 | Sanadset |
+|---|---|---|---|
+| Musnad Ahmad | `0241IbnHanbal.Musnad` (8) | 6193 (al-Risala), 8129 (Shakir, Dar al-Hadith) | 26,927 |
+| Musnad al-Tayalisi | `0204AbuDawudTayalisi.Musnad` (4) | 1298 | 2,854 |
+| Musnad al-Humaydi | `0219IbnZubayrHumaydi.Musnad` (4) | 3002 | 1,235 |
+| Musnad Ibn Abi Shayba | `0235IbnAbiShayba.Musnad` (2) | 4894 | 1,001 |
+| Musnad Ishaq ibn Rahwayh | `0238IbnRahawayh.Musnad` (4) | 4897; 1267 (Musnad Ibn Abbas part) | 2,172 |
+| al-Muntakhab, Abd ibn Humayd | `0249CabdIbnHamid.MuntakhabMinMusnad` (5) | 3874 (al-Adawi), 4908 (al-Samarra'i) | 1,603 |
+| Musnad al-Bazzar | `0292AbuBakrBazzar.BahrZakhkhar` (2) | 4743 | 3,315 |
+| Musnad Abi Ya'la | `0307AbuYaclaMawsili.Musnad` (3) | 172 (al-Sinari), 4593 (Husayn Asad) | 7,493 |
+| Musnad al-Ruyani | `0307IbnHarunRuyani.Musnad` (2) | 4899 | 1,549 |
+| Musnad al-Shashi | `0335IbnKulaybShashi.Musnad` (2) | 4817 | 1,460 |
+| Musnad Ibn al-Ja'd | `0230CaliIbnJacd.Musnad` (4) | 1780 | 3,055 |
+| Musnad al-Shafi'i | `0204Shafici.Musnad` (5) | 3347; 3448 (Sanjar's order); 5674 (al-Sindi's order) | 1,665 |
+| Musnad Abi Hanifa | `0430AbuNucaymIsbahani.MusnadAbiHanifa` (3), `0150AbuHanifa.Musnad` (1) | 2362 (Abu Nu'aym), 6516 (al-Haskafi) | 354 |
+| Musnad al-Shihab | `0454Qudaci.MusnadShihab` (3) | 4901 | 1,377 |
+| Sunan al-Darimi | `0255CabdAllahDarimi.Sunan` (7) | 5869 (Husayn Asad), 7236 (al-Zahrani) | 3,402 |
+| Sunan Sa'id ibn Mansur | `0227IbnMansurKhurasani.Sunan` (4) | 4865, 1143, 152 (parts) | 2,815 |
+| al-Sunan al-Kubra, al-Nasa'i | `0303Nasai.SunanKubra` (5) | 2975 (al-Risala) | 11,299 |
+| Sunan al-Daraqutni | `0385Daraqutni.Sunan` (4) | 3510 | 4,229 |
+| al-Sunan al-Kubra, al-Bayhaqi | `0458Bayhaqi.SunanKubra` (6) | 2855 (al-Ilmiyya) | 19,916 |
+| al-Sunan al-Saghir, al-Bayhaqi | `0458Bayhaqi.SunanSaghir` (2) | 4585 | 1,974 |
+| Ma'rifat al-Sunan, al-Bayhaqi | `0458Bayhaqi.MacrifatSunanWaAthar` (4) | not checked | 5,253 |
+| Shu'ab al-Iman, al-Bayhaqi | `0458Bayhaqi.ShucabIman` (3) | 3887 (al-Rushd), 719 (Zaghlul) | 10,453 |
+| Musannaf Abd al-Razzaq | `0211CabdRazzaqSancani.Musannaf` (4) | 4912 (al-A'zami), 79 (al-Ta'sil, 2nd) | 18,733 |
+| Musannaf Ibn Abi Shayba | `0235IbnAbiShayba.Musannaf` (6) | 315 (al-Shathri), 3612 (al-Hut) | 37,224 |
+| al-Jami', Ma'mar ibn Rashid | `0151MacmarIbnRashid.Jamic` (2) | 1897 | 1,641 |
+| al-Jami', Ibn Wahb | `0197IbnWahbQurashi.JamicFiHadith` (2) | 1231, 6426 | 692 |
+| Sahih Ibn Khuzayma | `0311IbnKhuzaymaNaysaburi.Sahih` (6) | 1290, 8169 (3rd printing) | 2,851 |
+| Sahih Ibn Hibban | `0739CalaDinIbnBalban.Ihsan` (2; Ibn Balban's order only) | 1482 (al-Ihsan), 518 (al-Taqasim wa-l-Anwa', the original order) | 7,635 |
+| al-Mustadrak, al-Hakim | `0405HakimNaysaburi.Mustadrak` (5) | 1097 (al-Minhaj al-Qawim), 1268 (al-Risala), 1631 (al-Ilmiyya) | 8,231 |
+| al-Muntaqa, Ibn al-Jarud | `0307IbnJarudNaysaburi.Muntaqa` (6) | 4822, 602; 263 (part) | none |
+| al-Ahadith al-Mukhtara | `0643DiyaDinMaqdisi.AhadithMukhatara` (2) | 3817 | none |
+| Mustakhraj Abi Awana | `0316AbuCawana.Mustakhraj` (4) | 5492, 5778 | 6,894 |
+| Abu Nu'aym's Mustakhraj on Muslim | `0430AbuNucaymIsbahani.MusnadMustakhrajCalaSahihMuslim` (2) | 1891 | 3,226 |
+| al-Mu'jam al-Kabir, al-Tabarani | `0360Tabarani.MucjamKabir` (7) | 1484; 1210, 1272 (parts) | 21,220 |
+| al-Mu'jam al-Awsat, al-Tabarani | `0360Tabarani.MucjamAwsat` (3) | 522, 218 (parts seen) | 9,676 |
+| al-Mu'jam al-Saghir, al-Tabarani | `0360Tabarani.MucjamSaghir` (3) | 4819 | 1,193 |
+| Musnad al-Shamiyyin, al-Tabarani | `0360Tabarani.MusnadShamiyyin` (3) | 4900 | 3,572 |
+| Sharh Ma'ani al-Athar, al-Tahawi | `0321Tahawi.SharhMacaniAthar` (3) | 1368, 5652 | 4,930 |
+| Sharh Mushkil al-Athar, al-Tahawi | `0321Tahawi.SharhMushkilAthar` (2) | 5920 | 5,431 |
+| Tahdhib al-Athar, al-Tabari | `0310Tabari.TahdhibAthar` (2) | not found | 2,951 |
+| Mu'jam al-Sahaba, Ibn Qani' | `0351IbnQanic.MucjamSahaba` (2) | not found | 1,972 |
+| Hilyat al-Awliya', Abu Nu'aym | `0430AbuNucaymIsbahani.HilyatAwliya` (2) | 3827 | 15,898 |
+
+**Also in all three:**
+- **One subject:** al-Adab al-Mufrad, al-Shama'il al-Muhammadiyya, the Zuhd books of Ibn al-Mubarak,
+  Ahmad, Hannad and Abu Dawud, al-Kharaiti's Makarim al-Akhlaq, al-Amwal of Abu Ubayd and of Ibn
+  Zanjawayh, Abu Dawud's al-Marasil, the Sahifa of Hammam ibn Munabbih, al-Tabarani's al-Du'a, Ibn
+  al-Sunni's Amal al-Yawm wa-l-Layla, Ibn al-Muqri's Mu'jam, and the books of Ibn Abi al-Dunya
+  (dozens in each source).
+- **Creed:** al-Sunna of Ibn Abi Asim and of al-Khallal, al-Lalaka'i's Sharh Usul I'tiqad Ahl
+  al-Sunna, al-Ajurri's al-Shari'a, Ibn Batta's al-Ibana al-Kubra, Ibn Khuzayma's al-Tawhid.
+- **Later works with chains:** al-Baghawi's Sharh al-Sunna, Ibn Hajar's al-Matalib al-Aliya,
+  al-Busiri's Ithaf al-Khiyara.
+
+**OpenITI and Sanadset only (not on the Shamela shelves listed):** al-Sunna of Abdullah ibn Ahmad,
+the Ibadi Musnad of al-Rabi' ibn Habib, the Zaydi Musnad Zayd ibn Ali (Sanadset: 686), and the two
+above (Tahdhib al-Athar, Ibn Qani').
+
+**OpenITI and Shamela, not Sanadset** (so we would split isnad from matn ourselves):
+- with chains: Ibn al-Jarud's al-Muntaqa, al-Diya's al-Ahadith al-Mukhtara (in the table);
+- later compilations, mostly without chains: Masabih al-Sunna, Mishkat al-Masabih, Jami' al-Usul,
+  Majma' al-Zawa'id, Mawarid al-Zam'an, Misbah al-Zujaja, Jam' al-Jawami', Kanz al-Ummal, Umdat
+  al-Ahkam, Bulugh al-Maram, al-Mundhiri's al-Targhib wa-l-Tarhib, Riyad al-Salihin, al-Daylami's
+  al-Firdaws.
+
+**Shamela only (with Sanadset where noted):** al-Ghaylaniyyat (shamela4-743; Sanadset 977),
+al-Khila'iyyat (in parts), Ibn Hibban's original order (above), Ibn Hajar's Zahr al-Firdaws
+(a selection from Musnad al-Firdaws).
+
+**OpenITI only (Shi'i; Shamela 4 has none):** al-Kafi (`0329IbnYacqubKulayni.Kafi`, 3), Man La
+Yahduruhu al-Faqih (`0381IbnBabawayhSaduq.ManLaYahduruhuFaqih`, 2), Tahdhib al-Ahkam
+(`0460ShaykhTusi.TahdhibAhkam`, 2), al-Istibsar (`0460ShaykhTusi.Istibsar`, 1), Wasa'il al-Shi'a
+(`1104IbnHasanHurrCamili.WasailShica`, 3), Bihar al-Anwar (`1111Majlisi.BiharAnwar`, 2),
+Mustadrak al-Wasa'il (`1320NuriTabarsi.MustadrakWasail`, 1).
+
+**Not found:** Fayd Kashani's al-Wafi; Shahrdar's Musnad al-Firdaws with its chains; Majd al-Din
+Ibn Taymiyya's Muntaqa al-Akhbar as a book of its own (perhaps inside its commentary Nayl al-Awtar,
+not checked). The lost musnads of Musaddad, Ahmad ibn Mani' and al-Harith ibn Abi Usama survive
+inside al-Matalib al-Aliya, Ithaf al-Khiyara and al-Haythami's Bughyat al-Bahith
+(`0807NurDinHaythami.BughyatBahith`, shamela4-4898), which are available.
+
+**English:** our English source (fawazahmed0's copy of sunnah.com) has nothing beyond the seven
+except Nawawi's Forty, the 40 Hadith Qudsi and Shah Waliullah's Forty. Other English sources were
+not checked.
+
+**Size:** OpenITI's token counts for the seven add up to about 2.8 million (Bukhari 611k, Muslim
+513k). The large collections are each about as big as several of the seven together: al-Bayhaqi's
+Sunan 2.6M, Musnad Ahmad 2.0M, Ibn Abi Shayba's Musannaf 1.4M, al-Tabarani's Kabir 1.6M.
+
 ### Evaluation after download (2026-12-10): fawazahmed0 vs Sanadset
 
 `python code/pipeline/hadith_sources_check.py` → `output/reports/hadith_sources_check.md` (counts only).
