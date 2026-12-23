@@ -40,7 +40,8 @@ Records, each cut at the start of a line (or where an entry's number stands insi
                     number used again: <n>-2, -3
     ref:<p>:<k>     an entry Bashshar does not number, which the copy starts with a bullet (U+2022);
                     p is the place of the last numbered entry before it, k counts from 1 after it
-                    (a bullet inside a heading tag opened on an earlier line starts nothing)
+                    (a bullet inside a heading tag opened on an earlier line starts nothing, nor
+                    does a line of bullets alone, the copy's separator: r09 0.2, the user's yes)
     head:<v>:<p>    a line that starts with one of the copy's heading tags and starts no entry or ref;
                     head:<v>:<p>-2, -3 when a page has several
     vol:<v>         a volume's opening, from its first line to its first record, when no record starts
@@ -85,7 +86,7 @@ from common import PROJECT_ROOT, RAW_DIR, REPORTS_DIR, utf8_console  # noqa: E40
 from dict_text import CORRECTIONS_FIELDS, csv_bytes, json_bytes, read_csv, write_files  # noqa: E402
 from hc_import import read_records, write_records  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 BOOK, EDITION = "tahdhib-al-kamal", "al-risala-1400"
 EDITION_ID = f"{BOOK}:{EDITION}"
 COPY = "shamela4-1716"
@@ -372,6 +373,11 @@ def checked(pages: list[dict], starts: list[dict]) -> None:
         raise SystemExit("; ".join(errors) + ": nothing written (check the print's scan, then PRINT_CHECK)")
 
 
+def separator(line: str) -> bool:
+    """A line of bullets alone (the copy's separator, "* * *"): it starts no record."""
+    return not re.sub("[\u2022*\\s]", "", TAG.sub("", line))
+
+
 def inside_headings(pages: list[dict]) -> set[tuple[int, int]]:
     """The line starts inside a heading tag opened on an earlier line (its <span> not yet closed)."""
     out, depth = set(), 0
@@ -409,7 +415,7 @@ def cuts(pages: list[dict]) -> tuple[list[dict], dict]:
             place, n, notes = entry_place(e, seen, run_from <= k <= run_to)
             last_entry, refs_after = place, 0
             out.append({"page": i, "offset": off, "kind": "entry", "place": place, "number": n, "notes": notes})
-        elif (i, off) > first and BULLET.match(line) and (i, off) not in held:
+        elif (i, off) > first and BULLET.match(line) and (i, off) not in held and not separator(line):
             refs_after += 1
             out.append({"page": i, "offset": off, "kind": "ref", "place": f"ref:{last_entry}:{refs_after}",
                         "number": "", "notes": []})

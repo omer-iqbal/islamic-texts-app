@@ -17,6 +17,8 @@ Tables (in output/content/content.sqlite; app_bundle.py ships them as rijal.sqli
                    kind, text, match
     rijal_fact     an entry's grade, generation, death and book symbols (facts.csv, r02): edition_id,
                    place, grade, tabaqa, tabaqa_text, death, books, books_text
+    rijal_editor   the modern editor's footnotes of one page (vol-NN-editor.md, records editor:V:P, as
+                   Tahdhib al-Kamal has them): edition_id, page ('6:287'), text as stored
 
 The script stops, writing nothing, if entries.csv and the records differ (a place missing on either
 side, another order, a key that is not edition:place), a key repeats, a name or fact row names a place
@@ -30,6 +32,7 @@ Writes the tables above; output/reports/r03_rijal_db.md, .json (counts and keys 
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import sys
 from collections import Counter
@@ -40,10 +43,10 @@ from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf
 from dict_text import read_csv  # noqa: E402
 from hc_import import read_records  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.3"
 SCRIPT = "r03_rijal_db.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "rijal"
-TABLES = ["rijal_edition", "rijal_entry", "rijal_name", "rijal_fact"]
+TABLES = ["rijal_edition", "rijal_entry", "rijal_name", "rijal_fact", "rijal_editor"]
 ENTRY_FIELDS = ["seq", "key", "place", "kind", "number", "page", "last_page", "heads", "note", "file"]
 NAME_FIELDS = ["place", "n", "part", "kind", "text", "match"]
 FACT_FIELDS = ["place", "grade", "tabaqa", "tabaqa_text", "death", "books", "books_text"]
@@ -63,6 +66,8 @@ CREATE TABLE rijal_name (
 CREATE TABLE rijal_fact (
     edition_id TEXT NOT NULL, place TEXT NOT NULL, grade TEXT, tabaqa INTEGER, tabaqa_text TEXT,
     death TEXT, books TEXT, books_text TEXT, PRIMARY KEY (edition_id, place));
+CREATE TABLE rijal_editor (
+    edition_id TEXT NOT NULL, page TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY (edition_id, page));
 CREATE INDEX rijal_name_kind ON rijal_name (edition_id, kind);
 """
 
@@ -78,6 +83,22 @@ def number(v: str) -> int | None:
 def edition_folders(root: Path) -> list[Path]:
     """Every book/edition folder that holds an edition.json, in name order."""
     return sorted(p.parent for p in root.glob("*/*/edition.json"))
+
+
+def editor_rows(folder: Path, eid: str) -> tuple[list[tuple], list[str], list[Path]]:
+    """The editor's footnotes of an edition folder (vol-NN-editor.md), one row per page; problems; files."""
+    rows, errors, files = [], [], []
+    for f in sorted(folder.glob("vol-*-editor.md")):
+        if not re.fullmatch(r"vol-\d\d-editor\.md", f.name):
+            continue
+        files.append(f)
+        for place, text in read_records(f.read_text(encoding="utf-8")):
+            m = re.fullmatch(r"editor:(\d+:\d+)", place)
+            if not m or not m[1].startswith(f"{int(f.name[4:6])}:"):
+                errors.append(f"{eid}: {f.name}: {place} is not editor:<its volume>:<page>")
+            else:
+                rows.append((eid, m[1], text))
+    return rows, errors, files
 
 
 def edition_rows(folder: Path) -> tuple[tuple, list[tuple], list[tuple], list[tuple], list[str], list[Path]]:
@@ -141,24 +162,30 @@ def load(con: sqlite3.Connection, root: Path) -> tuple[list[dict], list[str], li
     report, errors, sources = [], [], []
     for folder in edition_folders(root):
         edition, entries, names, facts, errs, files = edition_rows(folder)
-        errors += errs
-        sources += files
         eid = edition[0]
+        editor, eerrs, efiles = editor_rows(folder, eid)
+        errors += errs + eerrs
+        sources += files + efiles
         con.execute("INSERT INTO rijal_edition VALUES (?,?,?,?,?,?,?,?,?,?,?)", edition)
         try:
             con.executemany("INSERT INTO rijal_entry VALUES (?,?,?,?,?,?,?,?,?,?,?)", entries)
             con.executemany("INSERT INTO rijal_name VALUES (?,?,?,?,?,?,?)", names)
             con.executemany("INSERT INTO rijal_fact VALUES (?,?,?,?,?,?,?,?)", facts)
+            con.executemany("INSERT INTO rijal_editor VALUES (?,?,?)", editor)
         except sqlite3.IntegrityError as e:
             errors.append(f"{eid}: {e}")
             continue
         back = [t for (t,) in con.execute("SELECT text FROM rijal_entry WHERE edition_id = ? ORDER BY seq", (eid,))]
         if back != [e[10] for e in entries]:
             errors.append(f"{eid}: the database's text is not the files' text")
+        notes = [t for (t,) in con.execute("SELECT text FROM rijal_editor WHERE edition_id = ? ORDER BY rowid", (eid,))]
+        if notes != [e[2] for e in editor]:
+            errors.append(f"{eid}: the database's editor notes are not the files' text")
         report.append({"edition": eid, "records": len(entries), "kinds": dict(Counter(e[4] for e in entries)),
                        "name_rows": len(names), "name_kinds": dict(sorted(Counter(n[4] for n in names).items())),
                        "fact_rows": len(facts), "with_tabaqa": sum(1 for f in facts if f[3] is not None),
-                       "files": [f.relative_to(root).as_posix() for f in files]})
+                       "editor_pages": len(editor), "files": [f.relative_to(root).as_posix() for f in files],
+                       "editor_files": len(efiles)})
     return report, errors, sources
 
 
@@ -183,13 +210,15 @@ def main(argv: list[str] | None = None) -> int:
         L += [f"## {r['edition']}", "", f"- Records: {r['records']:,}: {r['kinds']}.",
               f"- Name rows: {r['name_rows']:,}: {r['name_kinds']}.",
               f"- Fact rows: {r['fact_rows']:,}; with a generation: {r['with_tabaqa']:,}.",
+              f"- Editor's footnotes: {r['editor_pages']:,} pages in {r['editor_files']} files.",
               f"- Files: {', '.join(r['files'])}.", ""]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(L), encoding="utf-8")
     path.with_suffix(".json").write_text(json.dumps({"version": VERSION, "editions": report}, indent=1) + "\n",
                                          encoding="utf-8")
     for r in report:
-        print(f"{r['edition']}: {r['records']:,} records, {r['name_rows']:,} name rows, {r['fact_rows']:,} facts")
+        print(f"{r['edition']}: {r['records']:,} records, {r['name_rows']:,} name rows, {r['fact_rows']:,} facts, "
+              f"{r['editor_pages']:,} editor pages")
     return 0
 
 

@@ -25,7 +25,8 @@ A, B, M, N = "\u0627", "\u0628", "\u0645", "\u0646"
 EID = "book-x:print-1400"
 
 
-def make(root: Path, *, key_prefix: str = EID, extra_name: str | None = None, swap: bool = False) -> Path:
+def make(root: Path, *, key_prefix: str = EID, extra_name: str | None = None, swap: bool = False,
+         editor: list[tuple[str, str]] | None = None) -> Path:
     folder = root / "book-x" / "print-1400"
     folder.mkdir(parents=True)
     doc = {"edition": {"id": EID, "book": "book-x", "edition": "print-1400", "title": "Book X", "author": "A",
@@ -48,6 +49,8 @@ def make(root: Path, *, key_prefix: str = EID, extra_name: str | None = None, sw
     facts = [{"place": "1", "grade": B, "tabaqa": 3, "tabaqa_text": M, "death": "", "books": "d s",
               "books_text": N}]
     (folder / "facts.csv").write_bytes(csv_bytes(r03.FACT_FIELDS, facts))
+    if editor is not None:
+        (folder / "vol-01-editor.md").write_bytes(write_records(editor).encode("utf-8"))
     return folder
 
 
@@ -70,6 +73,17 @@ class Load(unittest.TestCase):
         self.assertEqual(con.execute("SELECT title, copy_id FROM rijal_edition").fetchone(), ("Book X", "copy-1"))
         self.assertEqual(con.execute("SELECT count(*) FROM rijal_name").fetchone()[0], 2)
         self.assertEqual(con.execute("SELECT tabaqa, death, books FROM rijal_fact").fetchone(), (3, None, "d s"))
+
+    def test_editor_notes_one_row_per_page(self):
+        report, errors, con = self.run_load(editor=[("editor:1:5", "(1) " + M + N), ("editor:1:6", "(1) " + B)])
+        self.assertEqual(errors, [])
+        self.assertEqual(report[0]["editor_pages"], 2)
+        self.assertEqual(con.execute("SELECT page, text FROM rijal_editor ORDER BY page").fetchall(),
+                         [("1:5", "(1) " + M + N), ("1:6", "(1) " + B)])
+
+    def test_an_editor_note_of_another_volume_stops(self):
+        _, errors, _ = self.run_load(editor=[("editor:2:5", A)])
+        self.assertEqual(errors, [EID + ": vol-01-editor.md: editor:2:5 is not editor:<its volume>:<page>"])
 
     def test_a_key_that_is_not_edition_place_stops(self):
         _, errors, _ = self.run_load(key_prefix="other:print")

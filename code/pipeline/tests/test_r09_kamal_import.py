@@ -151,6 +151,16 @@ class Entries(unittest.TestCase):
         self.assertEqual([p for k, p, _ in got if k == "ref"], ["ref:2:1"])  # the bullet inside 5's heading is 5's
 
 
+class Separator(unittest.TestCase):
+    def test_a_line_of_bullets_starts_nothing(self):
+        pages = book([str(n) for n in range(1, 6)], per_page=10)
+        pages[0]["body"] = pages[0]["body"].replace(f"\r{entry('3')}", f"\r{BULLET} {BULLET} {BULLET}\r{entry('3')}")
+        got = places(pages, **NO_CHECKS)
+        self.assertEqual([p for k, p, _ in got if k == "ref"], [])
+        self.assertTrue(r09.separator(f" {BULLET} {BULLET} {BULLET}"))
+        self.assertFalse(r09.separator(f"{BULLET} {B}{A}{N}"))
+
+
 class Files(unittest.TestCase):
     def pages(self) -> list[dict]:
         ps = book([str(n) for n in range(1, 9)]) + book(["9", "10", "11", "12"], part=2, first_id=50, intro=False)
