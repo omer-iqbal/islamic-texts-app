@@ -1,0 +1,23 @@
+{
+ "collection": "sunan-darimi",
+ "print": "sunan-al-darimi:dar-al-mughni-1421",
+ "copy": "shamela4-5869",
+ "dataset": "AuthenticIlm/Shamela4_Full_DB",
+ "revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+ "folder": "06__كتب-السنة/5869__مسند-الدارمي-ت-حسين-أسد",
+ "source": "data/raw/hadith/shamela4/5869/pages.jsonl",
+ "source_sha256": "8225dc837811d11b22a285e1dc2ee0bfb5e7827f82123224feeb06f67506bb1e",
+ "added": [
+  "<page n=\"V:P\"/> before each record of the copy (its volume and page)",
+  "the editor's notes in vol-VV-editor.md, as <note> blocks, and <note n=\"K\"/> where each stood",
+  "Shamela's line break (CR) written as LF"
+ ],
+ "counts": {
+  "records": 4840,
+  "volumes": 4,
+  "records without a page": 1,
+  "editor notes": 3422,
+  "pages with footnotes": 0,
+  "letters in the text": 626975
+ }
+}

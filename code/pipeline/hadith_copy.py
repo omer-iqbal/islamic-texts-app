@@ -1,0 +1,271 @@
+"""hadith_copy - a hadith print's Shamela 4 copy, as it is, written to data/text/hadith (the user, 2026-12-23).
+
+The user's decisions (omer-Iqbal, 2026-12-23; code/docs/hadith-sources.md):
+  - Musnad al-Imam Ahmad ibn Hanbal, Mu'assasat al-Risala 1421 (ed. al-Arna'ut and others):
+    musnad-ahmad-ibn-hanbal:al-risala-1421, keys musnad-ahmad:N;
+  - Musnad al-Darimi (Sunan al-Darimi), Dar al-Mughni (ed. Husayn Salim Asad al-Darani):
+    sunan-al-darimi:dar-al-mughni-1421, keys sunan-darimi:N;
+  - the base of each is Shamela 4's copy (books 6193 and 5869), "if we can keep the editor notes
+    separate": the editor's notes go in files of their own.
+
+What a Shamela 4 record holds (pages.jsonl): part (the volume), page_num (the print's page), body (lines
+separated by CR; Shamela's own markup, kept: <span data-type="title" ...> titles, and in al-Darimi the print's
+page turns inside the text, U+2997 N U+2998), footnotes (Ahmad: al-Arna'ut's notes of the page, which the
+body cites "(N)"). The records are read in Shamela's page order (shamela_page_id): the file's order is not
+the book's. Ahmad's copy has one record per printed page; al-Darimi's one per hadith, each with the page it
+starts on.
+
+Written, for each volume VV of the print, in data/text/hadith/<folder>/<print>/:
+    vol-VV.md         every record of the volume, in order: a line <page n="V:P"/> (the record's volume and
+                      page; <page n="V"/> for a record without a page), then the record's body. In al-Darimi
+                      each of the editor's notes, a line that starts <span data-type="title">[ta'liq
+                      al-muhaqqiq]</span>, is the line <note n="K"/> (K counts the notes from 1).
+    vol-VV-editor.md  the editor's notes, each a block of lines: <note page="V:P">, the page's footnotes,
+                      </note> (Ahmad); <note n="K">, the note's line, </note> (al-Darimi).
+    copy.json         the copy (pinned: the download's revision and SHA-256) and what was added.
+
+Added, and nothing else: the <page> lines, the <note n="K"/> lines where al-Darimi's notes stood, and the
+editor files' <note> lines. Shamela's line break (CR) is written as LF. The script proves, by reading its
+files back, that they give every record's body and footnotes character for character, in order, each with
+its volume and page, and that the download is the one the manifest pinned; it stops if not.
+
+data/text/ is the text once written: a run that would write anything different stops, unless --replace is
+given (only after the user's yes). A run that would write the same bytes changes nothing.
+
+Usage (from the project root)
+    .venv\\Scripts\\python.exe -I code/pipeline/hadith_copy.py [--replace]
+Writes output/reports/hadith_copy.md (counts only, never text).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import RAW_DIR, REPORTS_DIR  # noqa: E402
+import hadith_text as ht  # noqa: E402
+
+VERSION = "0.1"
+MANIFEST = RAW_DIR / "hadith" / "manifest-musnad-ahmad-sunan-darimi.json"
+# collection -> where its print goes and which copy it comes from (the user, 2026-12-23)
+COPIES = {
+    "musnad-ahmad": {"folder": "musnad-ahmad-ibn-hanbal", "print": "al-risala-1421", "shamela4": "6193",
+                     "notes": "footnotes"},
+    "sunan-darimi": {"folder": "sunan-al-darimi", "print": "dar-al-mughni-1421", "shamela4": "5869",
+                     "notes": "lines"},
+}
+TALIQ = "\u062a\u0639\u0644\u064a\u0642 \u0627\u0644\u0645\u062d\u0642\u0642"    # ta'liq al-muhaqqiq
+NOTE_LINE = re.compile(r'<span data-type="title">\[' + TALIQ + r"\]</span>")
+PAGE_LINE = re.compile(r'<page n="(\d+)(?::(\d+))?"/>')
+NOTE_MARK = re.compile(r'<note n="(\d+)"/>')
+OPEN = re.compile(r'<note (page|n)="([0-9:-]+)">')
+OWN = re.compile(r"vol-\d\d(-editor)?\.md|copy\.json")
+OURS = re.compile(r"</?(page|note|hadith|chapter|book)[\s>/]")
+
+
+class CopyError(SystemExit):
+    """The copy, or what data/text holds, is not what this script expects: nothing written."""
+
+
+def print_dir(coll: str, root: Path = ht.HADITH_DIR) -> Path:
+    c = COPIES[coll]
+    return root / c["folder"] / c["print"]
+
+
+def source(coll: str, raw: Path = RAW_DIR) -> Path:
+    return raw / "hadith" / "shamela4" / COPIES[coll]["shamela4"] / "pages.jsonl"
+
+
+def read_records(path: Path) -> list[dict]:
+    """The copy's records in the book's order (shamela_page_id)."""
+    recs = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+    recs.sort(key=lambda r: r["shamela_page_id"])
+    for r in recs:
+        for k in ("body", "footnotes"):
+            if "\n" in (r.get(k) or "") or OURS.search(r.get(k) or ""):
+                raise CopyError(f"hadith_copy: record {r['shamela_page_id']}: its {k} holds a line feed or text "
+                                "like one of our tags; nothing written.")
+    return recs
+
+
+def marker(r: dict) -> str:
+    return f'<page n="{int(r["part"])}"/>' if r["page_num"] is None else f'<page n="{int(r["part"])}:{r["page_num"]}"/>'
+
+
+def lf(s: str | None) -> str:
+    return (s or "").replace("\r", "\n")
+
+
+def files(coll: str, recs: list[dict]) -> dict[str, str]:
+    """{file name: content} for the records (in order); the notes counted from 1."""
+    how = COPIES[coll]["notes"]
+    text: dict[str, list[str]] = {}
+    notes: dict[str, list[str]] = {}
+    k = 0
+    seen: Counter = Counter()
+    for r in recs:
+        v = f"vol-{int(r['part']):02d}"
+        body = lf(r["body"])
+        page = marker(r)[9:-3]
+        seen[page] += 1
+        if how == "lines":
+            lines = body.split("\n")
+            for i, line in enumerate(lines):
+                if NOTE_LINE.match(line):
+                    k += 1
+                    notes.setdefault(v, []).append(f'<note n="{k}">\n{line}\n</note>\n')
+                    lines[i] = f'<note n="{k}"/>'
+            body = "\n".join(lines)
+            if NOTE_LINE.search(body):
+                raise CopyError(f"hadith_copy: {coll}: an editor's note inside a line (record on {page}); nothing written.")
+        elif r.get("footnotes"):
+            # a page the copy gives twice: its second footnotes are <note page="V:P-2">
+            key = page if seen[page] == 1 else f"{page}-{seen[page]}"
+            notes.setdefault(v, []).append(f'<note page="{key}">\n{lf(r["footnotes"])}\n</note>\n')
+        text.setdefault(v, []).append(f"{marker(r)}\n{body}\n")
+    out = {f"{v}.md": "".join(t) for v, t in text.items()}
+    out.update({f"{v}-editor.md": "".join(t) for v, t in notes.items()})
+    return out
+
+
+def read_back(coll: str, contents: dict[str, str]) -> list[dict]:
+    """The records the files give: [{part, page_num, body, footnotes}] in order (CR again for LF)."""
+    how = COPIES[coll]["notes"]
+    notes: dict[str, str] = {}
+    for name in sorted(n for n in contents if n.endswith("-editor.md")):
+        lines = contents[name].split("\n")
+        i = 0
+        while i < len(lines) - 1:
+            m = OPEN.fullmatch(lines[i])
+            if not m:
+                raise CopyError(f"hadith_copy: {name} line {i + 1} is not a note's opening line.")
+            j = lines.index("</note>", i + 1)
+            notes[m.group(2)] = "\n".join(lines[i + 1:j])
+            i = j + 1
+    out = []
+    used = set()
+    seen: Counter = Counter()
+    for name in sorted(n for n in contents if re.fullmatch(r"vol-\d\d\.md", n)):
+        c = contents[name]
+        if not c.endswith("\n"):
+            raise CopyError(f"hadith_copy: {name} does not end with a line break.")
+        starts = [m for m in re.finditer(r"(?m)^" + PAGE_LINE.pattern + r"\n", c)]
+        if not starts or starts[0].start() != 0:
+            raise CopyError(f"hadith_copy: {name} does not start with a page line.")
+        for n, m in enumerate(starts):
+            end = starts[n + 1].start() if n + 1 < len(starts) else len(c)
+            body = c[m.end():end - 1]
+            if how == "lines":
+                def put(x: re.Match) -> str:
+                    used.add(x.group(1))
+                    return notes[x.group(1)]
+                body = re.sub(r"(?m)^" + NOTE_MARK.pattern + "$", put, body)
+            page = f"{m.group(1)}:{m.group(2)}" if m.group(2) else m.group(1)
+            seen[page] += 1
+            key = page if seen[page] == 1 else f"{page}-{seen[page]}"
+            foot = notes.get(key) if how == "footnotes" else None
+            if foot is not None:
+                used.add(key)
+            out.append({"part": m.group(1), "page_num": int(m.group(2)) if m.group(2) else None,
+                        "body": body.replace("\n", "\r"), "footnotes": None if foot is None else foot.replace("\n", "\r")})
+    if used != set(notes):
+        raise CopyError(f"hadith_copy: {coll}: {len(set(notes) - used)} editor notes have no place in the text.")
+    return out
+
+
+def prove(coll: str, recs: list[dict], contents: dict[str, str]) -> None:
+    """Stop unless the files give back every record exactly (volume, page, body, footnotes)."""
+    back = read_back(coll, contents)
+    want = [{"part": str(int(r["part"])), "page_num": r["page_num"], "body": r["body"],
+             "footnotes": r["footnotes"] or None} for r in recs]
+    if back != want:
+        bad = next((i for i, (a, b) in enumerate(zip(back, want)) if a != b), min(len(back), len(want)))
+        raise CopyError(f"hadith_copy: {coll}: the files do not give back the copy (record {bad:,} of {len(want):,}); "
+                        "nothing written.")
+    for name in contents:
+        if not OWN.fullmatch(name):
+            raise CopyError(f"hadith_copy: {name}: not a file of this format.")
+
+
+def pinned(coll: str, raw: Path = RAW_DIR) -> dict:
+    """The download as the manifest pinned it: stop if the file is not that one."""
+    sid = COPIES[coll]["shamela4"]
+    m = json.loads((raw / "hadith" / MANIFEST.name).read_text(encoding="utf-8"))
+    want = m["shamela4"][sid]["files"]["pages.jsonl"]["sha256"]
+    got = hashlib.sha256(source(coll, raw).read_bytes()).hexdigest()
+    if got != want:
+        raise CopyError(f"hadith_copy: {coll}: {source(coll, raw).name} is not the file the manifest pinned.")
+    return {"copy": f"shamela4-{sid}", "dataset": "AuthenticIlm/Shamela4_Full_DB", "revision": m["shamela4_revision"],
+            "folder": m["shamela4"][sid]["folder"], "source": f"data/raw/hadith/shamela4/{sid}/pages.jsonl",
+            "source_sha256": got}
+
+
+def counts(coll: str, recs: list[dict], contents: dict[str, str]) -> dict:
+    c = Counter()
+    c["records"] = len(recs)
+    c["volumes"] = len({r["part"] for r in recs})
+    c["records without a page"] = sum(1 for r in recs if r["page_num"] is None)
+    c["editor notes"] = sum(len(OPEN.findall(t)) for n, t in contents.items() if n.endswith("-editor.md"))
+    c["pages with footnotes"] = sum(1 for r in recs if r.get("footnotes"))
+    c["letters in the text"] = sum(1 for n, t in contents.items() if not n.endswith("-editor.md") for ch in t
+                                   if "\u0621" <= ch <= "\u064a")
+    return dict(c)
+
+
+def run(colls: list[str], raw: Path = RAW_DIR, root: Path = ht.HADITH_DIR, replace: bool = False,
+        report: Path | None = REPORTS_DIR / "hadith_copy.md") -> dict[str, dict]:
+    done: dict[str, dict] = {}
+    for coll in colls:
+        recs = read_records(source(coll, raw))
+        contents = files(coll, recs)
+        prove(coll, recs, contents)
+        meta = {"collection": coll, "print": f"{COPIES[coll]['folder']}:{COPIES[coll]['print']}",
+                **pinned(coll, raw), "added": [
+                    '<page n="V:P"/> before each record of the copy (its volume and page)',
+                    "the editor's notes in vol-VV-editor.md, as <note> blocks"
+                    + (', and <note n="K"/> where each stood' if COPIES[coll]["notes"] == "lines" else ""),
+                    "Shamela's line break (CR) written as LF"],
+                "counts": counts(coll, recs, contents)}
+        contents["copy.json"] = json.dumps(meta, indent=1, ensure_ascii=False) + "\n"
+        d = print_dir(coll, root)
+        status = Counter()
+        old = {p.name for p in d.glob("*") if OWN.fullmatch(p.name)} if d.exists() else set()
+        if old - set(contents) and not replace:
+            raise CopyError(f"hadith_copy: {coll}: the folder holds files this run would not write; nothing written.")
+        for name, text in sorted(contents.items()):
+            path = d / name
+            if path.exists() and name.endswith(".md") and ht.read(path) != text and ht.strip(ht.read(path)) == text:
+                status["same (with the hadith tags)"] += 1      # h01's tags, added later, change no text
+                continue
+            status[ht.write_once(path, text, replace)] += 1
+        meta["files"] = dict(status)
+        done[coll] = meta
+    if report is not None:
+        lines = ["# hadith_copy (counts only)", "", f"hadith_copy.py {VERSION}", ""]
+        for coll, m in done.items():
+            lines += [f"## {coll} ({m['print']}, {m['copy']})", ""]
+            lines += [f"- {k}: {v:,}" for k, v in m["counts"].items()]
+            lines += [f"- files {k}: {v}" for k, v in m["files"].items()] + [""]
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text("\n".join(lines), encoding="utf-8")
+        print("\n".join(lines))
+    return done
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--replace", action="store_true", help="replace files that differ (only after the user's yes)")
+    ap.add_argument("--collection", choices=sorted(COPIES), action="append", help="default: all")
+    a = ap.parse_args()
+    run(a.collection or list(COPIES), replace=a.replace)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

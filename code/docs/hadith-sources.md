@@ -401,6 +401,42 @@ same number); before, the 711 whose Arabic record was not placed were dropped.
 - **Hidden:** Shamela's @QB@/@QE@ in chapter titles and texts. The words already hide them, and
   the space before closing punctuation.
 
+#### Musnad Ahmad and Sunan al-Darimi: Shamela 4's copies (2026-12-23)
+
+The user chose Shamela 4's copy as the base of both prints, "if we can keep the editor notes
+separate". Shamela 4 keeps what the OpenITI copies of the same typing drop: the vowel marks typed
+from the print (Ahmad 4.68 M, al-Darimi 0.54 M), every page's volume and page (OpenITI gives about
+1 page in 5 for Ahmad), and al-Arna'ut's footnotes (12.6 M letters of takhrij and grading, not in
+OpenITI). `hadith_copy.py` writes each copy, as it is, to
+`data/text/hadith/<folder>/<print>/` (`musnad-ahmad-ibn-hanbal/al-risala-1421/`,
+`sunan-al-darimi/dar-al-mughni-1421/`; the keys stay `musnad-ahmad:N`, `sunan-darimi:N`):
+
+- **`vol-VV.md`**: the volume's records in Shamela's page order (`shamela_page_id`; the download's
+  line order is not the book's), each a line `<page n="V:P"/>` and then its text, Shamela's line
+  break (CR) written as LF. Ahmad's copy has one record per printed page (23,339 in 45 volumes; vol.
+  1 pp. 1-176 are al-Turki's and the editors' introduction, the Musnad starts at 1:177). Al-Darimi's
+  has one record per hadith (4,840 in 4 volumes), with the page it starts on, so a page's marker can
+  repeat; the print's page turns inside a record are Shamela's own `⦗N⦘` (1,019). Its first record,
+  the print card, has no page: `<page n="1"/>`.
+- **The editor's notes** in `vol-VV-editor.md`, each a block `<note ...>` .. `</note>`:
+  - Ahmad: the footnotes of a page, as Shamela gives them, `<note page="V:P">` (23,136 pages; the
+    text cites them "(N)", the numbers start again on each page; a footnote that runs on from the
+    page before starts "="). The copy gives page 29:241 twice: the second's footnotes are
+    `<note page="29:241-2">`.
+  - Al-Darimi: Husayn Asad's grading, which Shamela gives as a line of its own after the hadith,
+    starting with Shamela's title tag around "[ta'liq al-muhaqqiq]" (3,422). In the text the line is
+    `<note n="K"/>`, K counting from 1; the editor file has `<note n="K">` and the line.
+- **`copy.json`**: the copy (Shamela 4 book, the dataset's revision, the download's SHA-256), what was
+  added, and counts.
+- **Added, and nothing else:** the `<page>` lines, al-Darimi's `<note n="K"/>` lines, the editor
+  files' `<note>` lines, and LF for CR. The proof: read back, the files give every record's text and
+  footnotes character for character, in order, with its volume and page; the download is the one
+  `data/raw/hadith/manifest-musnad-ahmad-sunan-darimi.json` pinned. Shamela's own markup stays (its
+  `<span data-type="title">` titles); the app hides it.
+- **Written once:** a run that would write anything different stops, unless `--replace` (the user's
+  yes). The hadith tags h01 adds later (`<hadith>`, `<chapter>`, `<book>` lines) change no text, and
+  a rerun accepts them.
+
 ### Import (h01, decided 2026-12-11)
 
 `python code/pipeline/h01_hadith_import.py` builds the hadith tables in content.sqlite and the
