@@ -420,6 +420,20 @@ looked at, by eye, in the browser; nothing was downloaded. `r09` pins the result
 - **Used again, marked so by the print:** 1767 (alif, 8:407), 3487 (mukarrar, 15:440), 5636 (ba,
   26:518), 6123 (ba and jim, 28:353); 2531 twice unmarked (11:454, 12:5).
 
+## Round 3: Tahdhib al-Tahdhib (the user's decisions, omer-Iqbal, 2026-12-24)
+
+- **The next books** (asked for 3-5 books that would benefit scholars): Tahdhib al-Tahdhib first, and
+  "yes download the three": Mizan al-I'tidal (Shamela 4 1465), Lisan al-Mizan (4459, 7289) and al-Jarh
+  wa-l-Ta'dil (1615), with every OpenITI version of each (the round 2 rule: "If those are also available
+  from OpenITI then add them too"). Downloaded (295a0dc); r00 keeps the first download's revisions, so
+  nothing already in data/raw changes.
+- **The base print:** "Hyderabad 1325 (Recommended)": Shamela 4 book 1689 (Shamela 3310), Matba'at
+  Da'irat al-Ma'arif al-Nizamiyya, Hyderabad, 1st ed. 1325-1327 AH, 12 vols; the print most cited; its
+  card says the copy is complete, unlike many copies of this print, and its pages match the print. The
+  other three prints (Dar al-Ma'rifa 1417, al-Risala 1435, Dar al-Birr 1443) stay copies to compare.
+- **Keys:** "By page: vol:page:k (Recommended)": the print numbers no entry, so an entry is
+  `tahdhib-al-tahdhib:hyderabad-1325:<vol>:<page>:<k>`, the k-th entry that starts on that page.
+
 ## The database and the app
 
 - **`r03_rijal_db.py`** copies every edition folder of `data/text/rijal/` into
