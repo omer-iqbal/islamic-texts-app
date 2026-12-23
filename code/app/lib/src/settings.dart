@@ -150,8 +150,16 @@ class Palette extends ThemeExtension<Palette> {
 /// engine then replaces the whole list, so such a span names this font too (hafsSpan).
 const arabicFallback = 'NotoNaskhArabic';
 
+/// The font of text that names none (English, the interface): Android's own name for its system
+/// font. The theme's default, Roboto, is not a font name on the phone, so the engine skipped it and
+/// started at [arabicFallback]: spaces and punctuation came from Noto Naskh, letters from the
+/// system font, and a lit band had marks at each space (Noto's taller line). The engine adds the
+/// system font only when no font in the list exists.
+const latinFamily = 'sans-serif';
+
 ThemeData themeFor(Palette p, Brightness b) => ThemeData(
   brightness: b,
+  fontFamily: latinFamily,
   fontFamilyFallback: const [arabicFallback],
   colorScheme: ColorScheme.fromSeed(seedColor: p.accent, brightness: b, surface: p.paper),
   scaffoldBackgroundColor: p.paper,

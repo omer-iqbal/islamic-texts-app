@@ -42,4 +42,37 @@ void main() {
       expect(themeFor(Palette.light, b).textTheme.bodyMedium?.fontFamilyFallback, [arabicFallback]);
     }
   });
+
+  // Roboto, the default, is no font name on Android: the engine skipped it and drew spaces in the
+  // backup font (marks at each space in a lit band). integration_test/font_test.dart checks it on the phone.
+  test('English text names the system font before the backup font', () {
+    for (final b in Brightness.values) {
+      final theme = themeFor(Palette.light, b);
+      for (final style in [theme.textTheme.bodyMedium, theme.textTheme.titleMedium, theme.textTheme.labelLarge]) {
+        expect(style?.fontFamily, latinFamily);
+        expect(style?.fontFamilyFallback, [arabicFallback]);
+      }
+    }
+  });
+
+  testWidgets('English text takes the system font; a Hafs text keeps its own', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeFor(Palette.light, Brightness.light),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              Text('that book'),
+              Text('\u0643\u062A\u0627\u0628', style: TextStyle(fontFamily: 'Hafs')),
+            ],
+          ),
+        ),
+      ),
+    );
+    final english = tester.renderObject<RenderParagraph>(find.text('that book'));
+    expect(english.text.style?.fontFamily, latinFamily);
+    final arabic = tester.renderObject<RenderParagraph>(find.text('\u0643\u062A\u0627\u0628'));
+    expect(arabic.text.style?.fontFamily, 'Hafs');
+    expect(arabic.text.style?.fontFamilyFallback, [arabicFallback]);
+  });
 }
