@@ -91,7 +91,10 @@ and *Tabsir al-Muntabih* (1745), al-Nawawi's *Tahdhib al-Asma' wa-l-Lughat* (348
   own commit"; vol. 2's title pages (pp. 1, 3, 4), "Add them, moving the marker" (the marker that
   opens vol. 2 moves from the end of vol. 1's last entry to after them; its own commit). The page
   turns were then found not to be missing (below, "JK and Shamela's pages"): nothing was added for
-  them, and the question went back to the user.
+  them, and the question went back to the user. Shown the 8 places the copies number differently:
+  **"Check a scan of the print"**: JK's numbers stay; a scan of the 1413 print is looked for (the user
+  asked before any download: file, source, size), the 8 places checked, and the print's numbers shown
+  to the user before any marker changes.
 - **Tahdhib al-Kamal** (*Tahdhib al-Kamal fi Asma' al-Rijal*, al-Mizzi, ed. Bashshar 'Awwad Ma'ruf,
   Beirut: Mu'assasat al-Risala, 1400-1413 AH / 1980-1992, 35 vols): **"Shamela as is, in the app"**,
   Shamela 4 book 1716 (= Shamela 3722) as it is, the print's vowel marks and Bashshar's footnotes
@@ -359,6 +362,6 @@ text stays the authority.
 
 - The four numbers printed twice (622, 2518, 4391, 6508), to check against the print.
 - 'Awwama's study (pp. 1-72) is in no copy downloaded.
-- al-Kashif: the 8 pages the two copies number differently (above): JK's numbers stay, to check
-  against the print.
+- al-Kashif: the 8 pages the two copies number differently (above): JK's numbers stay; a scan of the
+  print is being looked for (the user's choice).
 - Next: Tahdhib al-Kamal; then the isnad links.
