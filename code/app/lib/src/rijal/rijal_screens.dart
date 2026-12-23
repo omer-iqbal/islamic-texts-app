@@ -5,6 +5,11 @@
 /// labels, heading tags headings. The copy's square brackets stay where they are, drawn smaller and
 /// grey: a tap says what they are (the user, 2026-12-23): text in brackets is a reading of Abu
 /// al-Ashbal's edition; an empty pair at the start opens an entry 'Awwama does not number.
+///
+/// Every correction shows (the user, 2026-12-23): where an entry's number or key differs from the print, the
+/// list says so in a word (corrected, second run, used again) and the entry says what the print has; a
+/// number the print gives to more than one entry is shown with its key's place (3400-2). The modern editor's
+/// footnotes of the entry's pages (Tahdhib al-Kamal) are under its text, closed until tapped.
 library;
 
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
@@ -155,8 +160,9 @@ class _RijalBookScreenState extends State<RijalBookScreen> {
                     ),
                   );
                 }
+                final tags = rijalTags(r.note);
                 final what = switch (r.kind) {
-                  'entry' => 'No. ${r.number}',
+                  'entry' => ['No. ${rijalNo(r.place, r.number)}', ...tags].join(' \u00B7 '),
                   'ref' => 'Cross-reference',
                   'front' => 'Front matter',
                   _ => 'Preface',
@@ -211,6 +217,7 @@ class RijalEntryScreen extends StatefulWidget {
 class _RijalEntryScreenState extends State<RijalEntryScreen> {
   late RijalEntry _e = widget.entry;
   RijalEntry? _before, _after;
+  List<(String, String)> _notes = const [];
   final _scroll = ScrollController();
   final _taps = <TapGestureRecognizer>[];
 
@@ -234,10 +241,12 @@ class _RijalEntryScreenState extends State<RijalEntryScreen> {
     final front = e.kind == 'front' || e.kind == 'intro';
     final before = await widget.rijal.step(widget.edition.id, e.seq, -1, front: front);
     final after = await widget.rijal.step(widget.edition.id, e.seq, 1, front: front);
+    final notes = await widget.rijal.editorNotes(widget.edition.id, rijalPageList(e.page, e.lastPage));
     if (!mounted || e != _e) return;
     setState(() {
       _before = before;
       _after = after;
+      _notes = notes;
     });
   }
 
@@ -245,6 +254,7 @@ class _RijalEntryScreenState extends State<RijalEntryScreen> {
     setState(() {
       _e = e;
       _before = _after = null;
+      _notes = const [];
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     _around();
@@ -291,17 +301,17 @@ class _RijalEntryScreenState extends State<RijalEntryScreen> {
     final paragraphs = shamelaParagraphs(rijalShown(e.text));
     final pages = shamelaStartPages(paragraphs, e.page);
     String name(RijalEntry x) => switch (x.kind) {
-      _ when x.number != null => 'No. ${x.number}',
+      _ when x.number != null => 'No. ${rijalNo(x.place, x.number)}',
       'front' => 'Front matter, ${rijalPages(x.page)}',
       'intro' => 'Preface',
       _ => 'Cross-reference, ${rijalPages(x.page)}',
     };
-    final note = rijalNote(e.note);
+    final note = rijalNote(e.note, place: e.place, number: e.number);
     return PinchTextSize(
       child: Scaffold(
         appBar: AppBar(
           title: Text(switch (e.kind) {
-            _ when e.number != null => 'No. ${e.number}',
+            _ when e.number != null => 'No. ${rijalNo(e.place, e.number)}',
             'ref' => 'Cross-reference',
             'front' => 'Front matter',
             _ => widget.edition.title,
@@ -348,6 +358,51 @@ class _RijalEntryScreenState extends State<RijalEntryScreen> {
                 ),
               ),
             ),
+            if (_notes.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                sliver: SliverToBoxAdapter(
+                  child: ExpansionTile(
+                    key: const ValueKey('rijal_editor'),
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+                    title: Text(
+                      "The editor's footnotes on these pages (${widget.edition.editor}; not the author's)",
+                      textDirection: TextDirection.ltr,
+                      style: label,
+                    ),
+                    children: [
+                      for (final (page, notes) in _notes) ...[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
+                            child: Text(
+                              rijalPages(page),
+                              key: ValueKey('rijal_editor_$page'),
+                              textDirection: TextDirection.ltr,
+                              style: small,
+                            ),
+                          ),
+                        ),
+                        for (final para in shamelaParagraphs(notes))
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            child: Text.rich(
+                              shamelaSpan(
+                                para,
+                                TextStyle(fontSize: size.arabicSize * 0.6, height: 1.8, color: pal.ink),
+                                pal.accent,
+                                markers: false,
+                              ),
+                              textDirection: TextDirection.rtl,
+                              textAlign: TextAlign.justify,
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               sliver: SliverToBoxAdapter(

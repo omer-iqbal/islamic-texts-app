@@ -16,6 +16,7 @@ import 'package:sqflite/sqflite.dart';
 const rijalTitlesAr = {
   'taqrib-al-tahdhib': '\u062A\u0642\u0631\u064A\u0628 \u0627\u0644\u062A\u0647\u0630\u064A\u0628',
   'al-kashif-al-sitta': '\u0627\u0644\u0643\u0627\u0634\u0641',
+  'tahdhib-al-kamal': '\u062A\u0647\u0630\u064A\u0628 \u0627\u0644\u0643\u0645\u0627\u0644',
 };
 
 /// One edition of a rijal book.
@@ -32,10 +33,13 @@ class RijalEdition {
 /// One record of an edition, for the list: an entry, a cross-reference, a heading, the preface or a part of the
 /// front matter (an editors' study).
 class RijalRow {
-  const RijalRow(this.place, this.seq, this.kind, this.number, this.page, this.name);
+  const RijalRow(this.place, this.seq, this.kind, this.number, this.page, this.name, {this.note});
   final String place, kind;
   final int seq;
   final String? number;
+
+  /// The stored note (entries.csv): where the number or key differs from the print, among others.
+  final String? note;
 
   /// As printed: a page (73), or in a book of volumes volume:page (1:189).
   final String? page;
@@ -58,9 +62,67 @@ class RijalEntry {
   final String? page, lastPage;
 }
 
-/// What the stored note of a record says, for a reader.
-String? rijalNote(String? note) => switch (note) {
-  null => null,
+/// A stored note's parts: r09 joins several with '; ' (a part may itself hold '; ').
+List<String> rijalNoteParts(String? note) =>
+    note == null || note.isEmpty ? const [] : note.split(RegExp('; (?=number |second run |inside a line)'));
+
+/// How an entry is numbered on screen: its number, or where the print gives that number to more than one
+/// entry, its key's place (3400-2), so that the two are told apart (the user, 2026-12-23).
+String rijalNo(String place, String? number) => number == null ? '' : (place.startsWith('$number-') ? place : number);
+
+/// Short words for the list where an entry's number or key differs from the print (the user, 2026-12-23: show
+/// every correction): corrected, second run, used again.
+List<String> rijalTags(String? note) => [
+  for (final n in rijalNoteParts(note))
+    if (n.startsWith('number corrected'))
+      'corrected'
+    else if (n.startsWith('second run'))
+      'second run'
+    else if (n == 'number used again in the print')
+      'used again',
+];
+
+/// The number as the print has it, for the citation: a misprint of the print is cited as printed.
+String? rijalPrinted(String? number, String? note) {
+  for (final n in rijalNoteParts(note)) {
+    final m = RegExp(r'^number corrected: the print has (\d+), a misprint$').firstMatch(n);
+    if (m != null) return m[1];
+  }
+  return number;
+}
+
+/// What the stored note of a record says, for a reader; [place] and [number] fill in what a note about the
+/// number leaves out.
+String? rijalNote(String? note, {String? place, String? number}) {
+  final parts = rijalNoteParts(note);
+  if (parts.isEmpty) return null;
+  return parts.map((n) => _note(n, place, number)).join(' ');
+}
+
+String _note(String note, String? place, String? number) {
+  var m = RegExp(r'^number corrected: the copy types (.+); the print has (\d+)$').firstMatch(note);
+  if (m != null) {
+    return 'Number corrected: the copy types ${m[1]}; the print has ${m[2]} (checked in a scan of the print), '
+        'and the entry is listed under it.';
+  }
+  m = RegExp(r'^number corrected: the print has (\d+), a misprint$').firstMatch(note);
+  if (m != null) {
+    return 'Number corrected: the print numbers this entry ${m[1]}, a misprint (checked in a scan of the print). '
+        'It is listed here as ${number ?? '?'}, the number between the entries before and after it.';
+  }
+  m = RegExp(r'^second run of (\d+)-(\d+) in the print$').firstMatch(note);
+  if (m != null) {
+    return 'The print numbers ${m[1]}\u2013${m[2]} twice: after ${m[2]} it starts again at ${m[1]}. This entry is '
+        'in the second run: the print has ${number ?? '?'}, listed here as ${place ?? '?'}.';
+  }
+  if (note == 'number used again in the print') {
+    return 'The print gives the number ${number ?? '?'} to more than one entry; this one is listed here as '
+        '${place ?? '?'}.';
+  }
+  return _said(note);
+}
+
+String _said(String note) => switch (note) {
   'number printed again' => 'The copy prints this number twice; this is the second (listed as a likely misprint).',
   'number without text' => 'The copy has this number but no text.',
   'in brackets' => "The whole entry is in brackets: a reading of Abu al-Ashbal's edition.",
@@ -115,10 +177,26 @@ String rijalFrontTitle(String text) {
   return m == null ? '' : m[1]!.replaceAll(RegExp('<[^<>]*>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
+/// A record's pages one by one, for its editor's notes: 6:287 to 6:289 is 6:287, 6:288, 6:289; across two
+/// volumes, the first and the last; at most 40.
+List<String> rijalPageList(String? page, [String? last]) {
+  if (page == null) return const [];
+  if (last == null || last == page) return [page];
+  final (a, b) = (page.split(':'), last.split(':'));
+  if (a.length == 2 && b.length == 2 && a[0] == b[0]) {
+    final (from, to) = (int.tryParse(a[1]), int.tryParse(b[1]));
+    if (from != null && to != null && to >= from && to - from < 40) {
+      return [for (var p = from; p <= to; p++) '${a[0]}:$p'];
+    }
+  }
+  return [page, last];
+}
+
 /// The citation of a record: the edition's form with its pages and number filled in.
 String rijalCitation(RijalEdition e, RijalEntry r) {
   var s = e.citeAs.replaceAll(RegExp(r'(p\. )?<page>'), rijalPages(r.page, r.lastPage));
-  s = r.number == null ? s.replaceAll(', no. <number>', '') : s.replaceAll('<number>', r.number!);
+  final printed = rijalPrinted(r.number, r.note);
+  s = printed == null ? s.replaceAll(', no. <number>', '') : s.replaceAll('<number>', printed);
   return '$s.';
 }
 
@@ -205,7 +283,7 @@ class Rijal {
     }
     return [
       for (final r in await db.rawQuery(
-        "SELECT place, seq, kind, number, page, CASE WHEN kind IN ('head', 'front') THEN text END head "
+        "SELECT place, seq, kind, number, page, note, CASE WHEN kind IN ('head', 'front') THEN text END head "
         'FROM rijal_entry WHERE edition_id = ? ORDER BY seq',
         [edition],
       ))
@@ -220,8 +298,28 @@ class Rijal {
             'front' => rijalFrontTitle(r['head'] as String),
             _ => names[r['place']] ?? '',
           },
+          note: r['note'] as String?,
         ),
     ];
+  }
+
+  /// The modern editor's footnotes printed on [pages] ('V:P'), in their order: (page, text). None where the
+  /// edition has none, or the database is from before the table (r03 0.3).
+  Future<List<(String, String)>> editorNotes(String edition, List<String> pages) async {
+    if (pages.isEmpty) return const [];
+    try {
+      final rows = await db.rawQuery(
+        'SELECT page, text FROM rijal_editor WHERE edition_id = ? AND page IN (${pages.map((_) => '?').join(',')})',
+        [edition, ...pages],
+      );
+      final by = {for (final r in rows) r['page'] as String: r['text'] as String};
+      return [
+        for (final p in pages)
+          if (by[p] != null) (p, by[p]!),
+      ];
+    } on DatabaseException {
+      return const [];
+    }
   }
 
   /// The places whose name (any form of it: the heading's, another the entry gives, a

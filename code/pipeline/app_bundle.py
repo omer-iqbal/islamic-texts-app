@@ -159,7 +159,7 @@ COMMENTARY_TABLES: dict[str, list[str] | None] = {
 }
 # rijal.sqlite: the rijal books, narrator biographies (r03_rijal_db.py, from data/text/rijal)
 RIJAL_TABLES: dict[str, list[str] | None] = {"rijal_edition": None, "rijal_entry": None, "rijal_name": None,
-                                             "rijal_fact": None}
+                                             "rijal_fact": None, "rijal_editor": None}
 OPTIONAL_DBS = {"tafsir.sqlite": TAFSIR_TABLES, "commentary.sqlite": COMMENTARY_TABLES, "rijal.sqlite": RIJAL_TABLES}
 DB_FILES = ("content.sqlite", "lane.sqlite", "hadith.sqlite", *OPTIONAL_DBS)
 

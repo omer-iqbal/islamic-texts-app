@@ -143,6 +143,39 @@ void main() {
       );
     });
 
+    test('a number that differs from the print: said with what the print has, tagged, cited as printed', () {
+      const copy = 'number corrected: the copy types 1295; the print has 1259';
+      const print = 'number corrected: the print has 1956, a misprint';
+      const run = 'second run of 3400-3999 in the print';
+      expect(rijalNoteParts('$run; $print'), [run, print]);
+      expect(rijalNoteParts(copy), [copy]); // its own '; ' does not split it
+      expect(rijalNote(copy, place: '1259', number: '1259'), contains('the copy types 1295; the print has 1259'));
+      expect(rijalNote(print, place: '1596', number: '1596'), contains('numbers this entry 1956, a misprint'));
+      expect(rijalNote(print, place: '1596', number: '1596'), contains('listed here as 1596'));
+      expect(
+        rijalNote(run, place: '3400-2', number: '3400'),
+        contains('second run: the print has 3400, listed here as 3400-2'),
+      );
+      expect(
+        rijalNote('number used again in the print', place: '6123-3', number: '6123'),
+        contains('this one is listed here as 6123-3'),
+      );
+      expect(rijalTags('$run; $print'), ['second run', 'corrected']);
+      expect(rijalTags('number used again in the print'), ['used again']);
+      expect(rijalTags('inside a line'), isEmpty);
+      expect(rijalNo('3400-2', '3400'), '3400-2');
+      expect(rijalNo('3400', '3400'), '3400');
+      expect(rijalPrinted('1596', print), '1956');
+      expect(rijalPrinted('1259', copy), '1259');
+    });
+
+    test("an entry's pages one by one, for its editor's notes", () {
+      expect(rijalPageList('6:287', '6:289'), ['6:287', '6:288', '6:289']);
+      expect(rijalPageList('6:287', null), ['6:287']);
+      expect(rijalPageList('6:540', '7:5'), ['6:540', '7:5']);
+      expect(rijalPageList(null), isEmpty);
+    });
+
     test("an OpenITI typing's markup is hidden, the text and page markers kept", () {
       const page73 = '<page n="73"/>', page74 = '<page n="74"/>';
       final stored =
@@ -308,6 +341,49 @@ void main() {
       await settle(tester);
       expect(find.byType(RijalEntryScreen), findsOneWidget);
       expect(find.text('Author X, Book X, pp. 5\u20136, no. 2.'), findsOneWidget);
+    });
+
+    testWidgets("corrections in the list and the entry; the editor's footnotes of its pages", (tester) async {
+      await tester.runAsync(() async {
+        await db.execute('CREATE TABLE rijal_editor (edition_id TEXT, page TEXT, text TEXT)');
+        await db.insert('rijal_editor', {'edition_id': ed, 'page': '7', 'text': '(1) $nafil $samrad'});
+        for (final (place, seq, number, note) in [
+          ('3', 5, '3', 'number corrected: the print has 9, a misprint'),
+          ('3-2', 6, '3', 'second run of 3-4 in the print'),
+        ]) {
+          await db.insert('rijal_entry', {
+            'key': '$ed:$place',
+            'edition_id': ed,
+            'place': place,
+            'seq': seq,
+            'kind': 'entry',
+            'number': number,
+            'page': '7',
+            'last_page': '7',
+            'note': note,
+            'text': '$number- $nafil (1)',
+          });
+        }
+      });
+      final e = (await tester.runAsync(rijal.editions))!.single;
+      await pump(tester, RijalBookScreen(rijal: rijal, edition: e));
+      expect(find.text('No. 3 \u00B7 corrected \u00B7 p. 7'), findsOneWidget);
+      expect(find.text('No. 3-2 \u00B7 second run \u00B7 p. 7'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('rijal_3')));
+      await settle(tester);
+      expect(find.text('Author X, Book X, p. 7, no. 9.'), findsOneWidget); // cited as printed
+      expect(find.textContaining('listed here as 3'), findsOneWidget);
+      expect(find.byKey(const ValueKey('rijal_editor_7')), findsNothing); // closed until tapped
+      await tester.tap(find.byKey(const ValueKey('rijal_editor')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('rijal_editor_7')), findsOneWidget);
+      expect(find.textContaining(samrad, findRichText: true), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('rijal_after')));
+      await settle(tester);
+      expect(find.text('No. 3-2'), findsOneWidget); // the app bar
+      expect(find.textContaining('listed here as 3-2'), findsOneWidget);
     });
 
     testWidgets('an entry: its note, page label, brackets explained on a tap, and the entries around it', (
