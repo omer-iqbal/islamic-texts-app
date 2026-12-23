@@ -3,8 +3,8 @@
 /// The links (tafsir_ayah) are the files' own; an ayah in no passage's range shows the nearest one,
 /// said so. The Quran quotations in a passage (tafsir_quote, found once by t03_tafsir_quotes.py) are
 /// drawn in the accent colour, each with a label of the ayah it quotes that opens that ayah.
-/// The QUL tafsirs in English and Urdu (t04_qul_tafsir_import.py) are QUL's HTML, drawn by
-/// qul_text.dart; their language is in edition.json.
+/// The tafsirs in English and Urdu (t04_qul_tafsir_import.py, t05_tazkir_print_import.py) are HTML,
+/// drawn by qul_text.dart; their language is in edition.json.
 library;
 
 import 'dart:convert';
@@ -25,7 +25,7 @@ class TafsirEdition {
   final String id, title, author, died, print;
   final List<String> about;
 
-  /// 'ar' (Shamela's text), or 'en' and 'ur' (QUL's HTML).
+  /// 'ar' (Shamela's text), or 'en' and 'ur' (HTML).
   final String language;
 
   /// The order of the works on the screen: by the author's death.
@@ -66,14 +66,15 @@ class TafsirPassage {
     _ => firstAyah == lastAyah ? 'Surah $surah, ayah $firstAyah' : 'Surah $surah, ayahs $firstAyah\u2013$lastAyah',
   };
 
-  /// 'vol. 3, pp. 5-20' from the print's pages.
+  /// 'vol. 3, pp. 5-20' from the print's pages; 'pp. 5-20' for a print in one volume.
   String get pages {
     final a = firstPage, b = lastPage;
     if (a == null) return '';
     final (va, pa) = _volPage(a);
-    if (b == null || b == a) return 'vol. $va, p. $pa';
+    final vol = va.isEmpty ? '' : 'vol. $va, ';
+    if (b == null || b == a) return '${vol}p. $pa';
     final (vb, pb) = _volPage(b);
-    return va == vb ? 'vol. $va, pp. $pa\u2013$pb' : 'vol. $va, p. $pa \u2013 vol. $vb, p. $pb';
+    return va == vb ? '${vol}pp. $pa\u2013$pb' : '${vol}p. $pa \u2013 vol. $vb, p. $pb';
   }
 }
 

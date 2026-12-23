@@ -1,16 +1,19 @@
-/// The text of the QUL tafsirs (Tazkirul Quran in English and Urdu, Maariful Quran in English;
-/// code/pipeline/t04_qul_tafsir_import.py), drawn from QUL's HTML as it is stored: each `<p>` a
-/// paragraph, `<br>` a line break, a `<quran ref="/s/a-b">` quotation in the accent colour with a label
-/// of its ayahs that opens them. Every other tag is hidden, and the common HTML entities are shown as
-/// their characters; the stored text keeps them all (CLAUDE.md: clean up only when showing it).
+/// The text of the English and Urdu tafsirs: QUL's (Tazkirul Quran in Urdu, Maariful Quran in English;
+/// code/pipeline/t04_qul_tafsir_import.py) and the English Tazkirul Quran from the print's PDF
+/// (t05_tazkir_print_import.py). It is drawn from the stored HTML: each `<p>` a paragraph, `<br>` a line
+/// break, `<i>` italics, a `<quran ref="/s/a-b">` quotation in the accent colour with a label of its
+/// ayahs that opens them. Every other tag is hidden, several spaces are shown as one, and the common
+/// HTML entities as their characters; the stored text keeps them all (CLAUDE.md: clean up only when
+/// showing it).
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 /// A run of a paragraph: plain text, or a Quran quotation of ayahs [surah]:[ayah]-[toAyah].
 class QulRun {
-  const QulRun(this.text, {this.surah, this.ayah, this.toAyah, this.last = true});
+  const QulRun(this.text, {this.surah, this.ayah, this.toAyah, this.last = true, this.italic = false});
   final String text;
+  final bool italic;
   final int? surah, ayah, toAyah;
 
   /// False for a part of a quotation that goes on in the next run (after a `<br>`): the label comes
@@ -28,21 +31,24 @@ class QulRun {
       other.surah == surah &&
       other.ayah == ayah &&
       other.toAyah == toAyah &&
-      other.last == last;
+      other.last == last &&
+      other.italic == italic;
 
   @override
-  int get hashCode => Object.hash(text, surah, ayah, toAyah, last);
+  int get hashCode => Object.hash(text, surah, ayah, toAyah, last, italic);
 
   @override
-  String toString() => isQuote ? 'QulRun($text, $label)' : 'QulRun($text)';
+  String toString() => 'QulRun($text${isQuote ? ', $label' : ''}${italic ? ', italic' : ''})';
 }
 
 final _paragraph = RegExp(r'<p\b[^>]*>(.*?)</p>', dotAll: true);
-final _token = RegExp(r'<quran\s+ref="/(\d+)/(\d+)(?:-(\d+))?"\s*>|</quran>|<br\s*/?>|<[^>]*>');
+final _token = RegExp(r'<quran\s+ref="/(\d+)/(\d+)(?:-(\d+))?"\s*>|</quran>|</?i>|<br\s*/?>|<[^>]*>');
 const _entities = {'&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': '\u00A0'};
 final _entity = RegExp(_entities.keys.join('|'));
 
-String _decode(String s) => s.replaceAllMapped(_entity, (m) => _entities[m[0]]!);
+final _spaces = RegExp(' {2,}');
+
+String _decode(String s) => s.replaceAll(_spaces, ' ').replaceAllMapped(_entity, (m) => _entities[m[0]]!);
 
 /// The paragraphs of a passage, each as its runs. Text outside any `<p>` is a paragraph of its own.
 List<List<QulRun>> qulParagraphs(String html) {
@@ -67,15 +73,16 @@ List<QulRun> _runs(String s) {
   var at = 0;
   (int, int, int)? quote;
   var inQuote = false; // the last run added is a part of the open quotation
+  var italic = false;
   void text(String t) {
     if (t.isEmpty) return;
     final d = _decode(t);
     final q = quote;
     if (q != null && inQuote && runs.isNotEmpty) {
       final p = runs.removeLast();
-      runs.add(QulRun(p.text, surah: p.surah, ayah: p.ayah, toAyah: p.toAyah, last: false));
+      runs.add(QulRun(p.text, surah: p.surah, ayah: p.ayah, toAyah: p.toAyah, last: false, italic: p.italic));
     }
-    runs.add(q == null ? QulRun(d) : QulRun(d, surah: q.$1, ayah: q.$2, toAyah: q.$3));
+    runs.add(QulRun(d, surah: q?.$1, ayah: q?.$2, toAyah: q?.$3, italic: italic));
     inQuote = q != null;
   }
 
@@ -90,6 +97,8 @@ List<QulRun> _runs(String s) {
     } else if (t == '</quran>') {
       quote = null;
       inQuote = false;
+    } else if (t == '<i>' || t == '</i>') {
+      italic = t == '<i>';
     } else if (t.startsWith('<br')) {
       text('\n');
     }
@@ -132,7 +141,15 @@ class QulParagraphs extends StatelessWidget {
   );
 
   List<InlineSpan> _spans(QulRun r, int paragraph) {
-    if (!r.isQuote) return [TextSpan(text: r.text)];
+    final slant = r.italic ? FontStyle.italic : null;
+    if (!r.isQuote) {
+      return [
+        TextSpan(
+          text: r.text,
+          style: slant == null ? null : TextStyle(fontStyle: slant),
+        ),
+      ];
+    }
     final small = TextStyle(fontSize: (style.fontSize ?? 18) * 0.6, height: 1.3, color: accent);
     final box = Container(
       padding: const EdgeInsets.symmetric(horizontal: 5),
@@ -143,7 +160,7 @@ class QulParagraphs extends StatelessWidget {
     return [
       TextSpan(
         text: r.text,
-        style: TextStyle(color: accent),
+        style: TextStyle(color: accent, fontStyle: slant),
       ),
       if (r.last)
         WidgetSpan(

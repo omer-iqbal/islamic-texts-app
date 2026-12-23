@@ -256,7 +256,7 @@ downloads need an account).
 
 | Edition | Work | QUL resource, version | Passages (groups) | On one ayah | Largest | Ayahs continued |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `tazkirulquran-en-qul` | Tazkirul Quran, Maulana Wahiduddin Khan (d. 2021), English | tazkirul-quran-maulana-wahiduddin-khan-english, 1697223362 | 1,952 | 475 | 33 | 113 |
+| `tazkirulquran-en-qul` (replaced 2026-12-23 by the print's text, below) | Tazkirul Quran, Maulana Wahiduddin Khan (d. 2021), English | tazkirul-quran-maulana-wahiduddin-khan-english, 1697223362 | 1,952 | 475 | 33 | 113 |
 | `tazkirulquran-ur-qul` | the same, Urdu | tazkirul-quran-maulana-wahiduddin-khan-urdu, 1697223906 | 1,558 | 206 | 214 | 258 |
 | `maarifulquran-en-qul` | Maariful Quran, Mufti Muhammad Shafi (d. 1396 AH), English | maarif-ul-quran, 1697223421 | 3,037 | 1,892 | 26 | 40 |
 
@@ -283,7 +283,7 @@ downloads need an account).
   - English Tazkirul Quran, 15: 57:29, 64:15-18, 71:27-28, 78:36-40, 81:20-29, 82:13-19, 84:25, 86:4-17,
     87:4-19, 88:22-26, 89:28-30, 90:11-20, 92:17-21, 95:7-8, 109:2-6.
   - Urdu Tazkirul Quran, 7: 34:51-54, 62:9-11, 63:9-11, 82:1-19, 84:1-25, 96:1-19, 100:1-11.
-    **These texts are on the wrong ayahs** (see the print check below), in both languages.
+    **These texts are on the wrong ayahs** (see the print's import below), in both languages.
   - Maariful Quran, 23, most of them one or two ayahs at a surah's start: 8:75, 14:48-52, 23:118, 25:77,
     26:224-227, 27:91-93, 28:88, 29:69, 30:55-60, 31:34, 33:73, 38:86-88, 39:74-75, 40:85, 42:52-53, 43:89,
     44:56-59, 45:28-37, 63:10-11, 70:33-44, 81:19-29, 87:18-19, 91:14-15.
@@ -296,42 +296,52 @@ downloads need an account).
   ayah linked `continued` says "with the end of the surah before". Tests: `test/qul_text_test.dart`,
   `tests/test_t04_qul_tafsir_import.py`.
 - **Not done:** 2,871 of Maariful Quran's passages have Arabic-script text, with no markup, so it is
-  drawn in the system's fallback font, not Hafs; the Urdu and
-  Maariful Quran have not been compared with a print.
+  drawn in the system's fallback font, not Hafs; the Urdu
+  and Maariful Quran have not been compared with a print.
 
-### The English print's PDF, compared with QUL (2026-12-23)
+### The English Tazkirul Quran from the print's PDF (imported 2026-12-23)
 
-The user found the publisher's PDF:
-https://www.cpsglobal.org/sites/default/files/2023-10/Quran-Commentary-English_compressed.pdf
-(*The Quran: English Translation, Commentary and Parallel Arabic Text*, translation and commentary by
-Maulana Wahiduddin Khan, ed. Farida Khanam, Goodword Books, first published 2011, reprinted 2016, ISBN
-978-81-7898-746-0; 1,795 PDF pages, 12,461,916 bytes, sha256 c6b9c82d...). It has a real text layer. It was
-read from a scratch copy: nothing is imported, and it is not in `data/raw`.
+The user's decision (2026-12-23): the print is the source, with its edition named; QUL's copy is the
+cross-check. `tazkirulquran-en-goodword-2016` replaced `tazkirulquran-en-qul` (its last version is in commit
+d192bac; QUL's file stays in `data/raw`).
 
-- **Layout:** the translation, with a letter after the last ayah of a group; the commentary for that group
-  is the note with that letter, below on the page.
-- **Same text:** 1,883 of QUL's 1,952 passages are word for word in the print (case and punctuation not
-  compared).
-- **Reworded:** about 18 passages have 4 or more words that the print lacks, so QUL's copy is from another
-  revision there: 2:1, 4:92-93, 5:9-10, 5:27, 5:33-35, 5:52-53, 5:57-59, 5:113-114, 8:29, 9:44, 10:59-60,
-  23:12-14, 23:45-47, 26:7-9, 31:10-11, 34:1-2, 36:48-49, 38:34-35. Six short ones were not found (2:34, and
-  "See note to 2:191" at 3:195, 4:74, 8:12, 8:63-65, 9:123). 4:58-60 could not be compared: PDF page 242's
-  text layer is garbled.
-- **Missing from QUL:** notes or parts of notes on 22 PDF pages, about 2,400 words, most of them a second or
-  third note on one ayah: 24, 42, 69, 94, 96, 106, 120, 126, 140, 476, 720, 775, 845, 873, 899, 1297, 1372, 1373,
-  1390, 1391, 1425, 1556.
-- **Paragraphs lost:** all but one of QUL's passages are a single paragraph; the print has about 2,100
-  paragraph breaks inside notes.
-- **The groups that cross a surah's end are on the wrong ayahs.** Where a surah's last ayahs have no note in
-  the print, QUL ran the group on to the next marker, which is the next surah's first note. All 15 English
-  texts are printed on the page where the next surah starts, and are about it (57:29 holds the note to 58:1;
-  109:2-6 the note to 110:1-3). For the 13 markers the script could read, the marker's ayah is the group's last.
-- **The Urdu's 7 are the same,** from reading the start of each: the text belongs to the last surah the
-  group reaches. 34:51-54 is on 35:1-2, 62:9-11 on 63:1-3, 63:9-11 on 64:1-4, 82:1-19 on surah 83, 84:1-25 on
-  surah 94, 96:1-19 on 97, 100:1-11 on 102. So what QUL's Urdu copy lacks is the comment on 82, 84 to 93, 96, 100,
-  101, and on 34:51-54, 62:9-11 and 63:9-11, unless the Urdu print has none there either.
-- **Not checked:** Maariful Quran's 23 crossing groups, which may have the same fault; and about 46 other English
-  groups whose marker the script read on another ayah than QUL's last (no one has looked at those pages).
+- **The print:** *The Quran: English Translation, Commentary and Parallel Arabic Text*, translation and commentary
+  by Maulana Wahiduddin Khan, ed. Farida Khanam, Goodword Books, first published 2011, reprinted 2016, ISBN
+  978-81-7898-746-0. The publisher's PDF has 1,795 pages and a real text layer. A printed page number is the
+  PDF's page less 21: use printed numbers when talking about a page.
+- **How it is read:** `pdf_text.py` (standard library only) gives every character with its font, size and
+  place; `t05_tazkir_print_import.py` tells the translation, the ayah numbers, the notes' letters and the notes
+  apart by size. Its first lines describe the page and the stored format.
+- **What is stored:** the 1,963 notes in 4,277 paragraphs, with the printed page, the note's letter, the italics,
+  and the 47 line-end hyphens that only split a word (`<hyphen/>`) as tags the app hides or draws. Left out: the
+  introduction and chronological table before the Quran, the translation and Arabic, the index after it.
+- **The proof:** the files give back every paragraph of every note exactly; the 6,235 printed ayah numbers are the
+  Quran's, in order (1:1 has none); every page's printed number fits. As a one-off check, another reader
+  (`pdftotext`) found 47,114 of 47,136 strings of up to eight words on the same page; 21 of the other 22 are on
+  printed page 221 (below).
+- **A note's ayahs** run from the last note's letter to its own. A note of 20 words or fewer whose letter is inside
+  an ayah explains a word there, and does not end the group. 20 notes whose letter is missing in the translation,
+  4 letters without a note and 2 wrong letters were settled one by one, from reading them (`PLACED`,
+  `NOT_NOTES`, `READ_AS` in t05). `markers.csv` has every letter's place in the translation.
+- **85 ayahs have no note after them,** at the ends of 14 surahs: 57:29, 64:15-18, 71:27-28, 78:36-40, 81:20-29,
+  82:13-19, 84:25, 86:4-17, 87:4-19, 88:22-26, 89:28-30, 90:11-20, 92:17-21, 95:7-8. They open the surah's last
+  note, `nearby`. QUL had put the next surah's first note there: 15 texts on the wrong ayahs (109:2-6 too, which
+  the print's one note on surah 109 covers).
+- **Printed page 221 (4:58-60) was changed by the publisher in the PDF:** white boxes cover the old text, and the
+  page is set again on top. One sentence differs: the old text, and QUL's, say what Muslims *must* do if they can
+  form a government; the text on top says what they *could* do. The text on top is stored. **For the user:** what does
+  the printed copy have?
+- **Against QUL's 1,952 texts:** 1,885 are word for word the same (case and punctuation not compared). 24 notes are
+  not in QUL, most of them second notes on an ayah. QUL has 6 short texts the print lacks ("See note to 2:191" at
+  3:195, 4:74, 8:12, 8:63-65, 9:123; a gloss at 2:34). About 18 are worded differently. QUL's group ends on another
+  ayah than the print's letter in about 40 places. Every difference:
+  `output/reports/t05_tazkir_vs_qul.csv`.
+- **In the app:** `qul_text.dart` draws the italics and shows several spaces as one; the page is "p. 221", with no
+  volume.
+- **The Urdu's 7 groups across a surah's end** are on the wrong ayahs too, from reading the start of each: the text
+  belongs to the last surah the group reaches. 34:51-54 is on 35:1-2, 62:9-11 on 63:1-3, 63:9-11 on 64:1-4, 82:1-19 on
+  surah 83, 84:1-25 on surah 94, 96:1-19 on 97, 100:1-11 on 102.
+- **Not checked:** Maariful Quran's 23 crossing groups, which may have the same fault.
 
 ## In short
 

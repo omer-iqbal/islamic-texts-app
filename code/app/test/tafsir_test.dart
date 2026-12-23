@@ -183,6 +183,14 @@ void main() {
       expect(shamelaPages(p.text, p.firstPage), ['1:2', '1:3', '1:4']);
     });
 
+    test('the pages of a print in one volume are given without a volume', () {
+      TafsirPassage p(String? a, String? b) => TafsirPassage('e', '1:1', 1, 1, 1, 1, a, b, 'TEXT', 'ayahs');
+      expect(p('24', '24').pages, 'p. 24');
+      expect(p('24', '26').pages, 'pp. 24\u201326');
+      expect(p('1:24', '2:3').pages, 'vol. 1, p. 24 \u2013 vol. 2, p. 3');
+      expect(p(null, null).pages, '');
+    });
+
     test("a passage's quotations, in text order; none in a build without the table", () async {
       final p = (await tafsirFor(tafsir, 1, 1))['a']!.single;
       expect(await tafsirQuotes(tafsir, p), isEmpty);

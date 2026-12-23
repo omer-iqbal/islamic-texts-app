@@ -1,4 +1,6 @@
-"""t04 - The QUL tafsirs (English and Urdu) copied into data/text/tafsir/, unchanged, with their ayah links.
+"""t04 - The QUL tafsirs (Tazkirul Quran in Urdu, Maariful Quran in English) copied into data/text/tafsir/,
+unchanged, with their ayah links. QUL's English Tazkirul Quran was one of them until 2026-12-23: the app now has the
+print's own text (t05_tazkir_print_import.py), and QUL's copy is its cross-check.
 
 QUL (qul.tarteel.ai, Tarteel) gives each tafsir as an SQLite file: one row per ayah (ayah_key 's:a'),
 the ayah's group (group_ayah_key, the group's first ayah) and, on the group's first row only, the
@@ -56,14 +58,6 @@ QUL_DIR = RAW_DIR / "tafsir" / "tarteel"
 DOWNLOADED = "2026-12-22"
 
 EDITIONS = [
-    {
-        "id": "tazkirulquran-en-qul", "file": "tazkirul-quran-en.db", "language": "en",
-        "work": "tazkirulquran", "title": "Tazkirul Quran", "author": "Maulana Wahiduddin Khan (d. 2021 CE)",
-        "author_name": "Maulana Wahiduddin Khan", "author_died": "1442 AH (2021 CE)",
-        "print": "English; as QUL gives it (the print it was typed from is not stated)",
-        "qul_slug": "tazkirul-quran-maulana-wahiduddin-khan-english", "qul_version": "1697223362",
-        "qul_licence": "Copyright free",
-    },
     {
         "id": "tazkirulquran-ur-qul", "file": "tazkiru-quran-ur.db", "language": "ur",
         "work": "tazkirulquran", "title": "Tazkirul Quran", "author": "Maulana Wahiduddin Khan (d. 2021 CE)",

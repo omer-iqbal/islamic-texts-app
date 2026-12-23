@@ -64,6 +64,21 @@ void main() {
         [const QulRun('One & '), const QulRun('two')],
         [const QulRun('Three'), const QulRun('\n'), const QulRun('four')],
       ]);
+      expect(
+        qulParagraphs(
+          '<page n="24"/><note n="a"/><p>The <i>first</i> <page n="25"/>w<hyphen/>ord.   So.</p>\n<p>Two.</p>',
+        ),
+        [
+          [
+            const QulRun('The '),
+            const QulRun('first', italic: true),
+            const QulRun(' '),
+            const QulRun('w'),
+            const QulRun('ord. So.'),
+          ],
+          [const QulRun('Two.')],
+        ],
+      );
       expect(qulParagraphs('<p>See <quran ref="/2/255-257">it</quran>, and <quran ref="/3/7">this</quran>.</p>'), [
         [
           const QulRun('See '),
