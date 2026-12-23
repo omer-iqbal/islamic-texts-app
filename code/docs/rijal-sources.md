@@ -59,6 +59,28 @@ and *Tabsir al-Muntabih* (1745), al-Nawawi's *Tahdhib al-Asma' wa-l-Lughat* (348
   stored text; the app shows them **as a variant**: smaller and grey, and a tap says they are the
   reading of Abu al-Ashbal's edition (Dar al-'Asima, 1416).
 
+### Round 2 (omer-Iqbal, 2026-12-23)
+
+- **Taqrib's gaps:** "Yes a commit of its own. As long as it's the same print, it can go in the
+  same file. Basically the file represents the actual data our print would have." Pages 1-74: "If
+  those are also available from OpenITI then add them too." Findings since: entries 1070 and 1301
+  are in Shamela's copy after all (1070 runs on in 1069's line; 1301's number ends p. 164 and its
+  text opens p. 165), so the import now cuts them (r01 0.2) and no other copy is needed for them.
+  JK000121 is the same print (same pages for 8,818 of 8,819 shared entries, the same skipped pages
+  and doubled numbers); it has pp. 73-74 and the start of p. 75, which Shamela's copy lacks (filled,
+  a commit of its own). Pp. 1-72 ('Awwama's study) are in no OpenITI copy (the pre-clean JK file
+  is the same size as the cleaned one).
+- **The next books:** al-Kashif, then Tahdhib al-Kamal ("Ok. Let's do it").
+- **al-Kashif:** the base is **Shamela 4's copy as it is** (book 1616 = Shamela 2171: *al-Kashif fi
+  Ma'rifat man lahu Riwaya fi al-Kutub al-Sitta*, with Sibt Ibn al-'Ajami's *Hashiya*, ed. Muhammad
+  'Awwama and Ahmad Muhammad Nimr al-Khatib, Jeddah: Dar al-Qibla and Mu'assasat 'Ulum al-Qur'an,
+  1st ed. 1413 / 1992, 2 vols); OpenITI's typings are witnesses that fill gaps, each fill its own
+  commit. **Keys:** `al-kashif-al-sitta:dar-al-qibla-1413:<no.>` (the user's own choice; unnumbered
+  entries `ref:<no. before>:<k>`, a number printed twice `<no.>-2`, pages vol:page).
+- **Isnad links:** "Books first then links. We discuss the design of the links with transparency in
+  the app." The link script may be built and measured along the way; nothing is written to
+  data/text until the design (and how the app shows why each link was made) is discussed.
+
 ## Taqrib al-Tahdhib: the copy
 
 - **The print** (from the copy's card): *Taqrib al-Tahdhib*, ed. Muhammad 'Awwama, Dar al-Rashid,
