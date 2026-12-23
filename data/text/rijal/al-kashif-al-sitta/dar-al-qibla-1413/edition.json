@@ -30,9 +30,10 @@
    "<page n=\"1:187\"/> added at the start",
    "JK's last page marker (the end of the book) left out",
    "the record headings ## <place>",
-   "vol. 1 pp. 1:1-1:185 (the editors' study) added from shamela4-1616 (r06_kashif_study.py; edition.json 'added'; pages.csv)"
+   "vol. 1 pp. 1:1-1:185 (the editors' study) added from shamela4-1616 (r06_kashif_study.py; edition.json 'added'; pages.csv)",
+   "vol. 2's title pages (pp. 2:1, 2:3, 2:4) added from shamela4-1616, and the marker that opens vol. 2 moved after them (r08_kashif_pages.py; edition.json 'added'; pages.csv)"
   ],
-  "records": "intro, head:<v>:<p>, entries <n> (a number again: <n>-2), ref:<p>:<k>; front:1:<p> (the editors' study, from Shamela)"
+  "records": "intro, head:<v>:<p>, entries <n> (a number again: <n>-2), ref:<p>:<k>; front:1:<p> (the editors' study, from Shamela); front:2:1 (vol. 2's title pages, from Shamela)"
  },
  "facts": {
   "pages": 1029,
@@ -113,6 +114,28 @@
    "script": "r06_kashif_study.py 0.1",
    "note": "from shamela4-1616: the editors' study",
    "how": "Shamela's pages as they are, before r05's first record: <page n=\"1:P\"/> where each page starts, its line break (CR) written as LF; records cut at its headings"
+  },
+  {
+   "what": "vol. 2's title pages",
+   "copy": "shamela4-1616",
+   "pages": [
+    "2:1",
+    "2:3",
+    "2:4"
+   ],
+   "records": 1,
+   "letters": 361,
+   "file": {
+    "path": "shamela4/1616/pages.jsonl",
+    "sha256": "4fce530987ea73242de98a3e4170286b514aa162a7d41a0d87700b6f3dc291ef",
+    "revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+    "dataset": "AuthenticIlm/Shamela4_Full_DB"
+   },
+   "decided_by": "omer-Iqbal",
+   "decided_on": "2026-12-23",
+   "script": "r08_kashif_pages.py 0.1",
+   "note": "from shamela4-1616: vol. 2's title pages",
+   "how": "Shamela's pages as they are, as record front:2:1 before vol. 2's first record: <page n=\"2:P\"/> where each page starts, then its text with CR as LF; the marker that opens vol. 2 (<page n=\"2:5\"/>) moved from the end of vol. 1's last record to the end of this record"
   }
  ]
 }

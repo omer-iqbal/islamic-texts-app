@@ -89,7 +89,9 @@ and *Tabsir al-Muntabih* (1745), al-Nawawi's *Tahdhib al-Asma' wa-l-Lughat* (348
   data/text until the design (and how the app shows why each link was made) is discussed.
 - **al-Kashif, after the import** (shown the counts): the 9 page turns JK lacks, "Add from Shamela,
   own commit"; vol. 2's title pages (pp. 1, 3, 4), "Add them, moving the marker" (the marker that
-  opens vol. 2 moves from the end of vol. 1's last entry to after them; its own commit).
+  opens vol. 2 moves from the end of vol. 1's last entry to after them; its own commit). The page
+  turns were then found not to be missing (below, "JK and Shamela's pages"): nothing was added for
+  them, and the question went back to the user.
 - **Tahdhib al-Kamal** (*Tahdhib al-Kamal fi Asma' al-Rijal*, al-Mizzi, ed. Bashshar 'Awwad Ma'ruf,
   Beirut: Mu'assasat al-Risala, 1400-1413 AH / 1980-1992, 35 vols): **"Shamela as is, in the app"**,
   Shamela 4 book 1716 (= Shamela 3722) as it is, the print's vowel marks and Bashshar's footnotes
@@ -251,11 +253,30 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   `|`) is kept and hidden by the app, as for the Taqrib's preface.
 - **Counts:** 1,029 pages (507 + 522); 7,179 numbers; missing 6497 and 6847-6849 (as in every copy);
   printed twice 5248, 5363 and 6567 (as in every copy); no vowel marks.
-- **JK and Shamela's pages:** the same first page for 7,127 of the 7,169 entries both have. JK has no
-  marker for 9 pages that Shamela's copy has (1:224, 1:324, 1:355, 1:525, 2:180, 2:218, 2:219, 2:221,
-  2:293), so 39 entries there are cited on the page before; for 3 more (2075, 2394, 2434) a page turns
-  in another place. JK marks the two words after the preface (the book's title) as a page 1, between
-  pp. 187 and 189: the record notes "page out of order", and the citation leaves it out.
+- **JK and Shamela's pages:** the same first page for 7,127 of the 7,169 entries both have; for 3
+  (2075, 2394, 2434) a page turns in another place. JK marks the two words after the preface (the
+  book's title) as a page 1, between pp. 187 and 189: the record notes "page out of order", and the
+  citation leaves it out.
+- **Numbered differently** (`r08_kashif_pages.py --compare`, which places each of Shamela's text pages
+  in JK's text by its first letters): 1,021 of Shamela's text pages begin at JK's marker of the same
+  number (933 exactly there, the rest within a line or two). At 8 places the two copies give the same
+  page different numbers (39 entries); JK lacks no page turn there. An earlier count read them as 9
+  page turns JK lacks, and the user's yes to adding them was given on that reading.
+
+  | JK | Shamela | JK's marker |
+  |---|---|---|
+  | 1:223 | 1:224, after a page 1:223 typed as ".." | 136 letters later |
+  | 1:323 | 1:324; no page 1:323 | 213 letters later |
+  | 1:354 | 1:355, after a page 1:354 typed as ".." | the same place |
+  | 1:524 | 1:525; no page 1:524 | the same place |
+  | 2:179 | 2:180; no page 2:179 | the same place |
+  | 2:217 | 2:219, after pp. 2:217 and 2:218 typed as "blank page" | the same place |
+  | 2:220 | 2:221, after a p. 2:220 typed as "blank page" | the same place |
+  | 2:292 | 2:293, after a p. 2:292 typed as "blank page" | the same place |
+
+  Only the print can say which numbers are right. Shamela's "blank" pages may be pages that hold only
+  Sibt Ibn al-'Ajami's notes (its footnote field is empty on every page; whether either copy types the
+  notes was not checked). JK's numbers stay until the user decides.
 
 ## al-Kashif: the editors' study, from Shamela (2026-12-23)
 
@@ -272,9 +293,14 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   stops on this folder, which holds more than JK's text.
 - **`pages.csv`** lists every page marker of the edition in reading order with the copy it comes from:
   1,209 rows, 180 from `shamela4-1616` and 1,029 from `openiti-JK000111`.
-- **Not added:** vol. 2's title pages (pp. 1, 3, 4), which Shamela's copy has and JK lacks. The marker
-  that opens vol. 2 (p. 5) sits at the end of vol. 1's last record, where JK ends vol. 1, so adding
-  them would mean moving it.
+- **Vol. 2's title pages** (pp. 1, 3, 4: the half-title, the title page, the copyright page), which
+  JK lacks, were added by **`r08_kashif_pages.py`** (v0.1, the user's yes, a commit of its own) as
+  one record `front:2:1` (361 letters) at the start of vol-02.md, each page as r06 writes one. The
+  marker that opens vol. 2's text (`<page n="2:5"/>`) moved from the end of vol. 1's last record
+  (3677), where JK ends vol. 1, to the end of the new record; the line break after it stayed. The proof:
+  every record's text without markers is as before, the markers are as before with 2:1, 2:3, 2:4
+  before 2:5, and every record keeps its pages. entries.csv has 8,470 rows; pages.csv has 1,212 (183
+  from Shamela, 1,029 from JK, 2:5 among them).
 
 ## al-Kashif: name forms, teachers, students and facts (2026-12-23)
 
@@ -333,5 +359,6 @@ text stays the authority.
 
 - The four numbers printed twice (622, 2518, 4391, 6508), to check against the print.
 - 'Awwama's study (pp. 1-72) is in no copy downloaded.
-- Next: al-Kashif's 9 page turns and vol. 2's title pages from Shamela; Tahdhib al-Kamal; then the
-  isnad links.
+- al-Kashif: the 8 pages the two copies number differently (above): JK's numbers stay, to check
+  against the print.
+- Next: Tahdhib al-Kamal; then the isnad links.
