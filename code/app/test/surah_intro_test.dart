@@ -36,38 +36,16 @@ Widget app(Settings settings, Widget home) => SettingsScope(
 
 void main() {
   group('introStart', () {
-    test('a short introduction is shown whole', () {
-      final (shown, more) = introStart('ONE\n\nTWO');
+    test('whole paragraphs, enough for the lines shown', () {
+      final (shown, cut) = introStart('ONE\n\nTWO');
       expect(shown, ['ONE', 'TWO']);
-      expect(more, isFalse);
-    });
-
-    test('a long one: whole paragraphs up to the limit, then "Read on"', () {
-      final p = 'W' * 300;
-      final (shown, more) = introStart('$p\n$p\n$p');
-      expect(shown, [p, p]);
-      expect(more, isTrue);
-    });
-
-    test('a heading alone: the next paragraph is shown too, however long', () {
-      // The phone check (2026-12-23): al-Qurtubi's preview showed only "[tafsir surat al-Rahman]".
-      final p = 'W' * (introChars + 100);
-      final (shown, more) = introStart('[HEADING]\n$p\nTHIRD');
-      expect(shown, ['[HEADING]', p]);
-      expect(more, isTrue);
-      final heading = 'H' * introHeading;
-      final (long, _) = introStart('$heading\n$p');
-      expect(long, [heading], reason: 'a first paragraph this long is an opening, not a heading');
-    });
-
-    test('the first paragraph is always shown, however long', () {
-      final p = 'W' * (introChars + 100);
-      final (shown, more) = introStart('$p\nB');
-      expect(shown, [p]);
-      expect(more, isTrue);
-      final (alone, more2) = introStart(p);
-      expect(alone, [p]);
-      expect(more2, isTrue, reason: 'one paragraph, longer than the page shows');
+      expect(cut, isFalse);
+      final p = 'W' * 1000;
+      final (long, cut2) = introStart('$p\n$p\n$p\n$p');
+      expect(long, [p, p, p]);
+      expect(cut2, isTrue);
+      final (alone, _) = introStart('W' * (introLaidOut + 1));
+      expect(alone, hasLength(1), reason: 'the first paragraph always');
     });
   });
 
@@ -87,6 +65,10 @@ void main() {
       await tafsir.close();
       await db.close();
     });
+
+    RichText introText(WidgetTester tester, String id) => tester.widget<RichText>(
+      find.descendant(of: find.byKey(ValueKey('surah_intro_text_$id')), matching: find.byType(RichText)),
+    );
 
     Future<void> pumpIntro(WidgetTester tester, int surah) async {
       tester.view.physicalSize = const Size(500, 1600);
@@ -140,7 +122,33 @@ void main() {
       await pumpIntro(tester, 2);
       expect(find.text('Surah 2'), findsOneWidget);
       expect(find.byKey(const ValueKey('surah_intro_more_b')), findsOneWidget);
-      expect(find.textContaining('THIRD', findRichText: true), findsNothing);
+      expect(introText(tester, 'b').maxLines, introLines);
+    });
+
+    testWidgets('every opening is shown the same way: a heading and a long paragraph, 12 lines, "Read on"', (
+      tester,
+    ) async {
+      // The phone check (2026-12-23): al-Qurtubi's preview showed only his heading, "[tafsir surat al-Rahman]".
+      final p = 'word ' * 400;
+      await tester.runAsync(
+        () => tafsir.insert('tafsir_passage', {
+          'edition_id': 'b',
+          'place': '2:intro',
+          'seq': 3,
+          'surah': 2,
+          'first_ayah': 0,
+          'last_ayah': 0,
+          'first_page': '2:12',
+          'last_page': '2:12',
+          'text': '[HEADING]\n$p',
+          'kind': 'surah_intro',
+        }),
+      );
+      await pumpIntro(tester, 2);
+      final text = introText(tester, 'b');
+      expect(text.text.toPlainText(), contains('word word'), reason: 'the paragraph after the heading');
+      expect(text.maxLines, introLines);
+      expect(find.byKey(const ValueKey('surah_intro_more_b')), findsOneWidget);
     });
 
     testWidgets('the surah list: no Meccan or Medinan, ayah count or start page', (tester) async {

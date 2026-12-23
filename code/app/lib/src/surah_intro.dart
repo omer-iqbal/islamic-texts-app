@@ -29,25 +29,24 @@ Future<void> openSurahIntro(BuildContext context, Content content, int surah, {M
     Navigator.of(context)
         .push(SlideFromRight((_) => SurahIntroScreen(content: content, surah: surah, edition: edition)));
 
-/// How much of an introduction the page shows before "Read on": whole paragraphs up to about this
-/// many characters (the first paragraph always), at most [introLines] lines. While what is shown is
-/// shorter than [introHeading] characters it is only a heading (al-Qurtubi's "[tafsir surat ...]"), so the
-/// next paragraph of the introduction is shown too, however long, cut at [introLines].
-const introChars = 600;
+/// How much of an introduction the page shows: its first [introLines] lines, the same for every
+/// work, then "Read on" when there is more (the user, 2026-12-23).
 const introLines = 12;
-const introHeading = 120;
 
-/// The paragraphs of an introduction shown on the page, and whether there is more.
+/// Enough of an introduction to fill [introLines] lines at any text size: whole paragraphs up to
+/// [introLaidOut] characters (the first always), so a long introduction is not laid out whole. True
+/// when paragraphs were left out.
+const introLaidOut = 3000;
 (List<String>, bool) introStart(String text) {
   final all = shamelaParagraphs(text);
   final shown = <String>[];
   var chars = 0;
   for (final p in all) {
-    if (chars >= introHeading && chars + p.length > introChars) break;
+    if (shown.isNotEmpty && chars + p.length > introLaidOut) break;
     shown.add(p);
     chars += p.length;
   }
-  return (shown, shown.length < all.length || chars > introChars);
+  return (shown, shown.length < all.length);
 }
 
 class SurahIntroScreen extends StatefulWidget {
@@ -166,7 +165,7 @@ class _Intro extends StatelessWidget {
     final size = Settings.of(context);
     final small = Theme.of(context).textTheme.bodySmall;
     final style = TextStyle(fontSize: size.arabicSize * 0.7, height: 1.9, color: pal.ink);
-    final (shown, more) = introStart(passage.text);
+    final (shown, cut) = introStart(passage.text);
     return InkWell(
       key: ValueKey('surah_intro_${edition.id}'),
       onTap: onOpen,
@@ -189,25 +188,45 @@ class _Intro extends StatelessWidget {
             if (passage.pages.isNotEmpty) Text(passage.pages, style: small),
             const SizedBox(height: 4),
             // The editors' footnotes were not imported (edition.json, left_out): their markers lead nowhere.
-            Text.rich(
-              TextSpan(
-                children: [
-                  for (final (i, p) in shown.indexed) ...[
-                    if (i > 0) const TextSpan(text: '\n'),
-                    shamelaSpan(p, style, pal.accent, markers: false),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final span = TextSpan(
+                  children: [
+                    for (final (i, p) in shown.indexed) ...[
+                      if (i > 0) const TextSpan(text: '\n'),
+                      shamelaSpan(p, style, pal.accent, markers: false),
+                    ],
                   ],
-                ],
-              ),
-              textDirection: TextDirection.rtl,
-              maxLines: introLines,
-              overflow: TextOverflow.ellipsis,
+                );
+                // "Read on" when the lines shown are not the whole introduction.
+                final painter = TextPainter(
+                  text: span,
+                  textDirection: TextDirection.rtl,
+                  textScaler: MediaQuery.textScalerOf(context),
+                  maxLines: introLines,
+                )..layout(maxWidth: constraints.maxWidth);
+                final more = cut || painter.didExceedMaxLines;
+                painter.dispose();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text.rich(
+                      span,
+                      key: ValueKey('surah_intro_text_${edition.id}'),
+                      textDirection: TextDirection.rtl,
+                      maxLines: introLines,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (more)
+                      Text(
+                        'Read on',
+                        key: ValueKey('surah_intro_more_${edition.id}'),
+                        style: small?.copyWith(color: pal.accent),
+                      ),
+                  ],
+                );
+              },
             ),
-            if (more)
-              Text(
-                'Read on',
-                key: ValueKey('surah_intro_more_${edition.id}'),
-                style: small?.copyWith(color: pal.accent),
-              ),
           ],
         ),
       ),
