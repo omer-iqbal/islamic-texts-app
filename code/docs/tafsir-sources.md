@@ -283,8 +283,7 @@ downloads need an account).
   - English Tazkirul Quran, 15: 57:29, 64:15-18, 71:27-28, 78:36-40, 81:20-29, 82:13-19, 84:25, 86:4-17,
     87:4-19, 88:22-26, 89:28-30, 90:11-20, 92:17-21, 95:7-8, 109:2-6.
   - Urdu Tazkirul Quran, 7: 34:51-54, 62:9-11, 63:9-11, 82:1-19, 84:1-25, 96:1-19, 100:1-11.
-    **Likely gaps in QUL's copy, for the user:** the group at 84:1 runs through the end of surah 94 (surahs
-    85 to 94, 189 ayahs), and 82:1 takes in all of surah 83, so those surahs have no comment of their own.
+    **These texts are on the wrong ayahs** (see the print check below), in both languages.
   - Maariful Quran, 23, most of them one or two ayahs at a surah's start: 8:75, 14:48-52, 23:118, 25:77,
     26:224-227, 27:91-93, 28:88, 29:69, 30:55-60, 31:34, 33:73, 38:86-88, 39:74-75, 40:85, 42:52-53, 43:89,
     44:56-59, 45:28-37, 63:10-11, 70:33-44, 81:19-29, 87:18-19, 91:14-15.
@@ -297,7 +296,42 @@ downloads need an account).
   ayah linked `continued` says "with the end of the surah before". Tests: `test/qul_text_test.dart`,
   `tests/test_t04_qul_tafsir_import.py`.
 - **Not done:** 2,871 of Maariful Quran's passages have Arabic-script text, with no markup, so it is
-  drawn in the system's fallback font, not Hafs; no one has compared any of the three with a print.
+  drawn in the system's fallback font, not Hafs; the Urdu and
+  Maariful Quran have not been compared with a print.
+
+### The English print's PDF, compared with QUL (2026-12-23)
+
+The user found the publisher's PDF:
+https://www.cpsglobal.org/sites/default/files/2023-10/Quran-Commentary-English_compressed.pdf
+(*The Quran: English Translation, Commentary and Parallel Arabic Text*, translation and commentary by
+Maulana Wahiduddin Khan, ed. Farida Khanam, Goodword Books, first published 2011, reprinted 2016, ISBN
+978-81-7898-746-0; 1,795 PDF pages, 12,461,916 bytes, sha256 c6b9c82d...). It has a real text layer. It was
+read from a scratch copy: nothing is imported, and it is not in `data/raw`.
+
+- **Layout:** the translation, with a letter after the last ayah of a group; the commentary for that group
+  is the note with that letter, below on the page.
+- **Same text:** 1,883 of QUL's 1,952 passages are word for word in the print (case and punctuation not
+  compared).
+- **Reworded:** about 18 passages have 4 or more words that the print lacks, so QUL's copy is from another
+  revision there: 2:1, 4:92-93, 5:9-10, 5:27, 5:33-35, 5:52-53, 5:57-59, 5:113-114, 8:29, 9:44, 10:59-60,
+  23:12-14, 23:45-47, 26:7-9, 31:10-11, 34:1-2, 36:48-49, 38:34-35. Six short ones were not found (2:34, and
+  "See note to 2:191" at 3:195, 4:74, 8:12, 8:63-65, 9:123). 4:58-60 could not be compared: PDF page 242's
+  text layer is garbled.
+- **Missing from QUL:** notes or parts of notes on 22 PDF pages, about 2,400 words, most of them a second or
+  third note on one ayah: 24, 42, 69, 94, 96, 106, 120, 126, 140, 476, 720, 775, 845, 873, 899, 1297, 1372, 1373,
+  1390, 1391, 1425, 1556.
+- **Paragraphs lost:** all but one of QUL's passages are a single paragraph; the print has about 2,100
+  paragraph breaks inside notes.
+- **The groups that cross a surah's end are on the wrong ayahs.** Where a surah's last ayahs have no note in
+  the print, QUL ran the group on to the next marker, which is the next surah's first note. All 15 English
+  texts are printed on the page where the next surah starts, and are about it (57:29 holds the note to 58:1;
+  109:2-6 the note to 110:1-3). For the 13 markers the script could read, the marker's ayah is the group's last.
+- **The Urdu's 7 are the same,** from reading the start of each: the text belongs to the last surah the
+  group reaches. 34:51-54 is on 35:1-2, 62:9-11 on 63:1-3, 63:9-11 on 64:1-4, 82:1-19 on surah 83, 84:1-25 on
+  surah 94, 96:1-19 on 97, 100:1-11 on 102. So what QUL's Urdu copy lacks is the comment on 82, 84 to 93, 96, 100,
+  101, and on 34:51-54, 62:9-11 and 63:9-11, unless the Urdu print has none there either.
+- **Not checked:** Maariful Quran's 23 crossing groups, which may have the same fault; and about 46 other English
+  groups whose marker the script read on another ayah than QUL's last (no one has looked at those pages).
 
 ## In short
 
