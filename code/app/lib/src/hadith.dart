@@ -27,6 +27,11 @@ TextSpan hafsSpan(String text, TextStyle style) {
   return TextSpan(style: style, children: out);
 }
 
+/// Whether a hadith's reference [value] is shown in its list of numbers: not when every number in it
+/// is 0, as in sunnah.com's "0:0" for a hadith it gives no book and number (424 hadith; the user,
+/// 2026-12-23). The stored reference stays as the source has it.
+bool hadithRefShown(String value) => !RegExp(r'^[0:.\s]+$').hasMatch(value);
+
 /// A hadith collection: its books (kitab) in the order of the print. A book
 /// opens the hadith view at its first hadith; its arrow lists its chapters (baab),
 /// each opening the book at the chapter's first hadith.
@@ -276,6 +281,7 @@ class _HadithBodyState extends State<_HadithBody> {
     // schemes in a fixed order, values of one scheme joined
     final refs = <String, List<String>>{};
     for (final r in d.refs) {
+      if (!hadithRefShown(r.$2)) continue;
       refs.putIfAbsent(r.$1, () => []).add(r.$2);
     }
     return ListView(

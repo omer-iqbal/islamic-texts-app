@@ -174,6 +174,30 @@ void main() {
     expect(find.text('Muslim  \u00B7  1 / 1'), findsOneWidget);
   });
 
+  test('a reference whose numbers are all 0 is not shown', () {
+    for (final v in ['0:0', '0', '0.0']) {
+      expect(hadithRefShown(v), isFalse, reason: v);
+    }
+    for (final v in ['1:1', '0:3', '10', '8.01', '1:36', '']) {
+      expect(hadithRefShown(v), isTrue, reason: v);
+    }
+  });
+
+  // sunnah.com's "0:0" (no book and number) on 424 hadith: hidden, the user 2026-12-23.
+  testWidgets("sunnah.com's 0:0 is left out of the list of numbers", (tester) async {
+    await hadith.insert('hadith_ref', {'hadith_key': 'muslim:1', 'scheme': 'sunnah_com_inbook', 'value': '0:0'});
+    await pumpHadith(tester);
+    expect(find.text('sunnah.com book:hadith'), findsNothing);
+    expect(find.text('0:0'), findsNothing);
+    expect(find.text('sunnah.com'), findsOneWidget); // the others stay
+
+    await hadith.update('hadith_ref', {'value': '1:8'}, where: "scheme = 'sunnah_com_inbook'");
+    await tester.pumpWidget(const SizedBox());
+    await pumpHadith(tester);
+    expect(find.text('sunnah.com book:hadith'), findsOneWidget);
+    expect(find.text('1:8'), findsOneWidget);
+  });
+
   testWidgets('the vowels button shows when it is on', (tester) async {
     await pumpHadith(tester);
     Color? colour() => tester.widget<Text>(find.text('\u062D\u064E')).style?.color;
