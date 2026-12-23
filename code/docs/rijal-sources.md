@@ -379,11 +379,12 @@ data/text/rijal/tahdhib-al-kamal/
   in 9.81 M letters) and the footnotes of each page (5.26 M letters; the body cites them "(N)"). The
   copy skips pages only in vol. 1 (2-4, 8, 50, 72, 110-142, 144, 194) and at 4:308, 5:182, 24:244,
   24:292, 34:210.
-- **Records** (11,949), each cut at the start of a line, or at an entry's number inside a line:
-  8,650 entries `<n>` (`<n>-2`, `-3`), 2,624 cross-references `ref:<p>:<k>` (a line the copy starts
+- **Records** (11,875), each cut at the start of a line, or at an entry's number inside a line:
+  8,650 entries `<n>` (`<n>-2`, `-3`), 2,550 cross-references `ref:<p>:<k>` (a line the copy starts
   with a bullet, mostly in vols. 33-35: kunyas, women and "X is Y"), 640 headings `head:<v>:<p>`, and 35
   volume openings `vol:<v>` (vol:1 is the start of Bashshar's introduction; the entries start at
-  1:245). A bullet inside a heading tag opened on an earlier line starts nothing (twice).
+  1:245). A bullet inside a heading tag opened on an earlier line starts nothing (twice), nor does a line
+  of bullets alone (the copy's separator, 74 times; r09 0.2).
 - **Added, and nothing else:** `<page n="V:P"/>` where each page starts, the record headings, and
   Shamela's line break (CR) as LF. The proof: the records without the markers give back the 19,002
   pages character for character, the editor files give back every page's footnotes, and the source file
@@ -448,6 +449,10 @@ looked at, by eye, in the browser; nothing was downloaded. `r09` pins the result
 - 'Awwama's study (pp. 1-72) is in no copy downloaded.
 - al-Kashif: JK's "@ 324" and "@ 293" (typists' notes of the page) are shown in the app as they are;
   to hide them, or not.
-- Tahdhib al-Kamal: the app shows the corrected numbers and the -2 keys (the user's principle), and
-  Bashshar's footnotes (vol-NN-editor.md), which r03 does not load yet.
+- Tahdhib al-Kamal is in the app (309c95e): the list tags a corrected or repeated number ("corrected",
+  "second run", "used again"; a repeated number shows its key's place, 3400-2), the entry says what the
+  print has, the citation gives the print's number, and Bashshar's footnotes of the entry's pages are under
+  its text (r03 0.3's rijal_editor). names.csv by r10 0.1 (76,485 rows; 5 entries and 51 cross-references
+  without a name). r09 0.2 (the user's yes to --replace): a line of bullets alone, the copy's separator (74
+  in vols. 12-20), starts no cross-reference: 2,550 of them, 11,875 records.
 - Next: the isnad links.
