@@ -213,21 +213,32 @@ def cmap_table(data: bytes) -> dict[int, str]:
         stack = []
 
 
-# The glyph names of a simple font's /Differences that are not a letter's own name.
-GLYPHS = {
-    "space": " ", "quoteright": "\u2019", "quoteleft": "\u2018", "quotedblleft": "\u201c", "quotedblright": "\u201d",
-    "emdash": "\u2014", "endash": "\u2013", "hyphen": "-", "period": ".", "comma": ",", "colon": ":",
-    "semicolon": ";", "question": "?", "exclam": "!", "parenleft": "(", "parenright": ")", "bracketleft": "[",
-    "bracketright": "]", "slash": "/", "ellipsis": "\u2026", "zero": "0", "one": "1", "two": "2", "three": "3",
-    "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9", "fi": "fi", "fl": "fl",
-}
+# The names of the characters of Windows' Latin set, 0x20-0x7E, 0x80-0x9F and 0xA1-0xFF ('.': no name there).
+LATIN = [(0x20, """space exclam quotedbl numbersign dollar percent ampersand quotesingle parenleft parenright asterisk
+    plus comma hyphen period slash zero one two three four five six seven eight nine colon semicolon less equal
+    greater question at A B C D E F G H I J K L M N O P Q R S T U V W X Y Z bracketleft backslash bracketright
+    asciicircum underscore grave a b c d e f g h i j k l m n o p q r s t u v w x y z braceleft bar braceright
+    asciitilde"""),
+         (0x80, """Euro . quotesinglbase florin quotedblbase ellipsis dagger daggerdbl circumflex perthousand Scaron
+    guilsinglleft OE . Zcaron . . quoteleft quoteright quotedblleft quotedblright bullet endash emdash tilde
+    trademark scaron guilsinglright oe . zcaron Ydieresis"""),
+         (0xA1, """exclamdown cent sterling currency yen brokenbar section dieresis copyright ordfeminine
+    guillemotleft logicalnot . registered macron degree plusminus twosuperior threesuperior acute mu paragraph
+    periodcentered cedilla onesuperior ordmasculine guillemotright onequarter onehalf threequarters questiondown
+    Agrave Aacute Acircumflex Atilde Adieresis Aring AE Ccedilla Egrave Eacute Ecircumflex Edieresis Igrave
+    Iacute Icircumflex Idieresis Eth Ntilde Ograve Oacute Ocircumflex Otilde Odieresis multiply Oslash Ugrave
+    Uacute Ucircumflex Udieresis Yacute Thorn germandbls agrave aacute acircumflex atilde adieresis aring ae
+    ccedilla egrave eacute ecircumflex edieresis igrave iacute icircumflex idieresis eth ntilde ograve oacute
+    ocircumflex otilde odieresis divide oslash ugrave uacute ucircumflex udieresis yacute thorn ydieresis""")]
+GLYPHS = {name: bytes([first + k]).decode("cp1252") for first, names in LATIN
+          for k, name in enumerate(names.split()) if name != "."}
+GLYPHS |= {"fi": "fi", "fl": "fl", "mu1": "\u00b5"}
 
 
 def glyph_text(name: str) -> str:
-    if len(name) == 1:
-        return name
+    """The text of a glyph name: a Latin character's name, or uniXXXX."""
     m = re.fullmatch(r"uni([0-9A-F]{4})", name)
-    return chr(int(m[1], 16)) if m else GLYPHS.get(name, MISSING)
+    return chr(int(m[1], 16)) if m else GLYPHS.get(str(name), MISSING)
 
 
 class Font:

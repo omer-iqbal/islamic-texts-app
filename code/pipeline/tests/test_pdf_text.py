@@ -14,7 +14,7 @@ from pathlib import Path
 PIPELINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE))
 
-from pdf_text import MISSING, Lexer, Pdf, cmap_table, unpredict  # noqa: E402
+from pdf_text import MISSING, Lexer, Pdf, cmap_table, glyph_text, unpredict  # noqa: E402
 
 CMAP = b"""1 begincodespacerange <0000> <FFFF> endcodespacerange
 2 beginbfchar <0003> <0041> <0004> <00660069> endbfchar
@@ -62,6 +62,12 @@ class Objects(unittest.TestCase):
 
     def test_a_cmap_gives_text_for_single_codes_and_ranges(self):
         self.assertEqual(cmap_table(CMAP), {3: "A", 4: "fi", 16: "a", 17: "b", 18: "c", 32: "x", 33: "y"})
+
+    def test_glyph_names(self):
+        self.assertEqual([glyph_text(n) for n in ("A", "space", "quoteright", "Euro", "Zcaron", "Ydieresis", "mu", "Agrave",
+                                                  "germandbls", "ydieresis", "uni0627", "nothing")],
+                         ["A", " ", "\u2019", "\u20ac", "\u017d", "\u0178", "\u00b5", "\u00c0", "\u00df", "\u00ff",
+                          "\u0627", MISSING])
 
     def test_the_png_predictor_is_undone(self):
         # Row 1 as it is, row 2 as the difference from the row above, row 3 from the byte before.

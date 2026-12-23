@@ -283,7 +283,7 @@ downloads need an account).
   - English Tazkirul Quran, 15: 57:29, 64:15-18, 71:27-28, 78:36-40, 81:20-29, 82:13-19, 84:25, 86:4-17,
     87:4-19, 88:22-26, 89:28-30, 90:11-20, 92:17-21, 95:7-8, 109:2-6.
   - Urdu Tazkirul Quran, 7: 34:51-54, 62:9-11, 63:9-11, 82:1-19, 84:1-25, 96:1-19, 100:1-11.
-    **These texts are on the wrong ayahs** (see the print's import below), in both languages.
+    **These texts are on the wrong ayahs** (see the prints below), in both languages, and 29 more in the Urdu.
   - Maariful Quran, 23, most of them one or two ayahs at a surah's start: 8:75, 14:48-52, 23:118, 25:77,
     26:224-227, 27:91-93, 28:88, 29:69, 30:55-60, 31:34, 33:73, 38:86-88, 39:74-75, 40:85, 42:52-53, 43:89,
     44:56-59, 45:28-37, 63:10-11, 70:33-44, 81:19-29, 87:18-19, 91:14-15.
@@ -338,10 +338,35 @@ d192bac; QUL's file stays in `data/raw`).
   `output/reports/t05_tazkir_vs_qul.csv`.
 - **In the app:** `qul_text.dart` draws the italics and shows several spaces as one; the page is "p. 221", with no
   volume.
-- **The Urdu's 7 groups across a surah's end** are on the wrong ayahs too, from reading the start of each: the text
-  belongs to the last surah the group reaches. 34:51-54 is on 35:1-2, 62:9-11 on 63:1-3, 63:9-11 on 64:1-4, 82:1-19 on
-  surah 83, 84:1-25 on surah 94, 96:1-19 on 97, 100:1-11 on 102.
 - **Not checked:** Maariful Quran's 23 crossing groups, which may have the same fault.
+
+### The Urdu print's PDF (read as a test 2026-12-23, not imported)
+
+The user found it too: https://cpsglobal.org/sites/default/files/2026-05/Urdu%20Tazkeer-ul-Quran.pdf (in
+`data/raw/tafsir/cpsglobal/`, 36,488,303 bytes, sha256 3e80ca14...). Goodword Books, first published 1985,
+reprinted 2023, ISBN 978-93-91969-29-5; 1,493 pages, 489 of them stored sideways.
+
+- **The text layer is not Unicode.** It is in InPage's Nastaliq fonts: a character of font DEHLN001 to DEHLN0nn is a
+  whole joined group of letters. The codes were learned by lining the print's comments up with QUL's Urdu: about
+  2,000 codes seen 5 times or more, nearly all with one answer (the rest is mostly QUL's own mix of Arabic and Urdu
+  kaf, yeh and heh). The typical comment then agrees with QUL in 99.7% of its letter groups.
+- **What a reading of the PDF cannot give directly:** the spaces between words are gaps, not characters, so they
+  must be worked out (from QUL where the texts agree, from the gaps and a word list elsewhere); rare codes need a look
+  at the page.
+- **The print's layout gives the ayahs:** each comment stands under the ayahs it explains, with their numbers.
+- **QUL's Urdu is on the wrong surah in 36 places:**
+  - 29 texts (57 ayahs) whose key lost a digit, so that a comment on 22:10 is at 2:10, 23:11 at 2:11, 71:20 at
+    7:20, 100:11 at 10:11. They are at 2:8-10, 2:11, 2:104, 3:10, 3:11, 3:14-16, 3:100-101 (this one matched by half
+    only), 4:11, 4:12, 4:15-16, 5:7-10, 5:18, 6:7-10, 6:12, 7:1-7, 7:10-14, 7:16, 7:17, 7:19, 7:20, 8:17, 8:20-22, 8:26,
+    9:20, 9:21, 10:11, 21:71, 24:43-44, 26:83-86.
+  - the 7 groups across a surah's end. From reading the start of each, the text belongs to the last surah the
+    group reaches: 34:51-54 is on 35:1-2, 62:9-11 on 63:1-3, 63:9-11 on 64:1-4, 82:1-19 on surah 83, 84:1-25 on
+    surah 94, 96:1-19 on 97, 100:1-11 on 102.
+- **QUL lacks comments the print has:** 47 blocks of the print matched no QUL text (some hold two or three
+  comments on short surahs), and 37 QUL texts were not found, most likely on pages set in another size, which the
+  test did not read.
+- **For the user to decide:** the Urdu from this print, as for the English, or QUL's Urdu with these places
+  corrected.
 
 ## In short
 
