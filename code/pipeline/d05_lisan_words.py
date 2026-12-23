@@ -32,8 +32,10 @@ rules that take wrong places away. Judged on samples weighted by use: 40 better,
                 vowel, it is an adverb or interrogative (LOC, T, INTG), it is built on a fatha or
                 always accusative (FATHA_BUILT: 'inda, kayfa, subhana ...), or a genitive with the
                 article follows (subhana llahi)
-Quran words keep the rules of 1.0 (the user, 2026-12-23: these changes are not to touch the Quran's links): a
-(root, lemma) the Quran uses is placed as 1.0 places it.
+v1.2 (the user's yes, 2026-12-23): the four rules for the Quran's words too. v1.1 kept a (root, lemma) the
+Quran uses on 1.0's rules; the Quran's roots and lemmas, and the Lisan entry each word opens, never change
+here, only the place in the entry. The rules changed 74 Quran lemmas' places (judged: 20 better, 1 worse,
+11 the same).
 
 Usage (from the project root, after d04 and h01)
     python code/pipeline/d05_lisan_words.py [--check] [--replace]
@@ -67,7 +69,7 @@ from common import CONTENT_DB, REPORTS_DIR, utf8_console  # noqa: E402
 from word_forms import bare, normalized  # noqa: E402
 
 SCRIPT = "d05_lisan_words.py"
-VERSION = "1.1"
+VERSION = "1.2"
 RELIABLE = ("head", "verb")
 FIELDS = ["root_bw", "lemma_ar", "place", "occurrence", "word", "rule"]
 
@@ -313,7 +315,7 @@ def choose(records: list[tuple[str, str]], lemma: str, pos: str = "", root_ar: s
 def place_of(text: str, lemma: str, pos: str = "", root_ar: str = "", fixes: bool = True,
              reading: str | None = None) -> tuple[int, str, str] | None:
     """(offset, word, rule) of the place in [text] where [lemma] (a verb when [pos] is 'V') is explained;
-    None when it is not there. [fixes]: v1.1's rules (False: 1.0's, for the Quran's words). [reading]:
+    None when it is not there. [fixes]: v1.1's rules (False: 1.0's, kept to compare them). [reading]:
     the dagger alif read as an alif ('alif') or left out ('drop'); None: either. Rules, in order:
     (a verb tries 'verb' first, and its 'head' has the colon right after it or its run)
         head    the word opens a clause (after a full stop, colon, comma, line start, or wa-amma, fa-huwa
@@ -429,12 +431,6 @@ def lemmas(con: sqlite3.Connection) -> tuple[Counter, dict, dict]:
     return out, {k: c.most_common(1)[0][0] for k, c in pos.items()}, roots
 
 
-def quran_lemmas(con: sqlite3.Connection) -> set[tuple[str, str]]:
-    """(root_bw, lemma_ar) of every Quran stem with a root: these keep the rules of 1.0."""
-    return set(con.execute("SELECT DISTINCT m.root_bw, l.lemma_ar FROM morph m JOIN lemma l USING (lemma_bw) "
-                           "WHERE m.segment_type = 'STEM' AND m.root_bw IS NOT NULL"))
-
-
 def occurrence(text: str, offset: int, word: str) -> int:
     """Which occurrence of [word]'s text, counted from 1 and without overlaps, starts at [offset]."""
     return text[:offset].count(word) + 1
@@ -453,7 +449,6 @@ def run(db: Path, reports: Path, folder: Path = d01.TEXT_DIR, check_only: bool =
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     try:
         lem, pos, roots = lemmas(con)
-        quran = quran_lemmas(con)
         entries: dict[str, list[tuple[str, str]]] = defaultdict(list)
         for r, place, text in con.execute(
                 "SELECT l.root_bw, l.place, r.text FROM lisan_root_link l JOIN lisan_record r USING (place) "
@@ -468,8 +463,7 @@ def run(db: Path, reports: Path, folder: Path = d01.TEXT_DIR, check_only: bool =
             st["no entry"] += 1
             wst["no entry"] += n
             continue
-        fixes = (root, lemma) not in quran
-        hit = choose(entries[root], lemma, pos.get((root, lemma), ""), roots.get(root, ""), fixes)
+        hit = choose(entries[root], lemma, pos.get((root, lemma), ""), roots.get(root, ""))
         if hit:
             hit = (*hit, occurrence(dict(entries[root])[hit[0]], hit[1], hit[2]))
         rule = hit[3] if hit else "not found"
@@ -495,11 +489,10 @@ def run(db: Path, reports: Path, folder: Path = d01.TEXT_DIR, check_only: bool =
     else:
         path.write_bytes(content)
         written = "written"
-    quran_n = sum(1 for k in lem if k in quran)
     total, wtotal = sum(st.values()), sum(wst.values())
     lines = [f"# {SCRIPT} v{VERSION}: where Lisan explains each word", "",
              f"words.csv: {written}, {sum(st[k] for k in RELIABLE):,} places (rules {', '.join(RELIABLE)}).",
-             f"{quran_n:,} of the {total:,} lemmas are the Quran's: placed by the rules of 1.0.", "",
+             f"{total:,} lemmas of the Quran and hadith.", "",
              "| rule | lemmas | % | uses in Quran and hadith | % |", "|---|---|---|---|---|"]
     for k in ("head", "verb", "clause", "first", "name", "not found", "no entry"):
         lines.append(f"| {k} | {st[k]:,} | {100 * st[k] / total:.1f} | {wst[k]:,} | {100 * wst[k] / wtotal:.1f} |")

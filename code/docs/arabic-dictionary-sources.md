@@ -415,9 +415,13 @@ rules, head and verb, and marks every occurrence otherwise: the user, 2026-12-22
 **d05 1.1 (the user's yes, 2026-12-23):** four rules that take wrong places away (research fixes 4-5,
 `research/word-linking-2026-12-23/`): a dagger alif read as an alif first; a head whose meaning names a
 person, place or thing tried last; the vowelled root label is no place; a noun is not placed at a form that
-looks like a perfect verb. Of 85 judged changes, 40 better, 3 worse, 42 the same. **The Quran's words keep
-1.0's places** (the user, 2026-12-23: these changes are not to touch the Quran's links): the rules would have changed 74 Quran
-lemmas (judged: 20 better, 1 worse, 11 the same), and are applied to them only on the user's word.
+looks like a perfect verb. Of 85 judged changes, 40 better, 3 worse, 42 the same. 1.1 kept the Quran's
+words on 1.0's rules.
+
+**d05 1.2 (the user's yes, 2026-12-23):** the four rules for the Quran's words too. The place inside the
+entry is ours, made by rules and not reviewed word by word. The Quran's roots and lemmas (its verified
+analysis) and the entry each word opens (d03, by root) do not change. The rules changed 74 Quran lemmas'
+places (judged: 20 better, 1 worse, 11 the same).
 
 ## Lisan import
 

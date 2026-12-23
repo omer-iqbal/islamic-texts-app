@@ -78,7 +78,7 @@ class Place(unittest.TestCase):
 
 
 class Fixes(unittest.TestCase):
-    """v1.1's four rules, and 1.0's places when they are off (the Quran's words)."""
+    """v1.1's four rules, and 1.0's places when they are off."""
 
     def place(self, text: str, lemma: str, pos: str = "N", fixes: bool = True) -> tuple[str, str] | None:
         p = d.place_of(A(text), A(lemma), pos, "", fixes)
@@ -181,9 +181,9 @@ class Run(unittest.TestCase):
             self.assertEqual(d.run(db, tmp / "reports", tmp, check_only=True)["written"], "not written (--check)")
             self.assertEqual(d.run(db, tmp / "reports", tmp, replace=True)["written"], "written")
 
-    def test_the_quran_words_keep_the_places_of_1_0(self):
-        # the same record for a Quran word and a hadith-only word: the root label (vowelled) is a place
-        # only under 1.0's rules
+    def test_the_quran_words_follow_the_same_rules(self):
+        # the same record for a Quran word and a hadith-only word: the vowelled root label is no place for
+        # either (v1.1 kept the Quran's words on 1.0's rules, where it was one; v1.2 does not)
         with tempfile.TemporaryDirectory() as t:
             tmp = Path(t)
             db = self.db(tmp)
@@ -199,9 +199,9 @@ class Run(unittest.TestCase):
             con.close()
             r = d.run(db, tmp / "reports", tmp)
             words = (tmp / "words.csv").read_bytes().decode("utf-8").splitlines()
-            self.assertIn(f"Hkm,{A('Hukom')},Hkm,1,{A('Hukom')},head", words)        # the Quran's: 1.0
-            self.assertIn(f"Hlm,{A('Hulom')},Hlm,1,{A('wAlHulomu')},head", words)     # hadith only: v1.1
-            self.assertIn("4 of the 5 lemmas are the Quran's: placed by the rules of 1.0.", r["lines"])
+            self.assertIn(f"Hkm,{A('Hukom')},Hkm,1,{A('wAlHukomu')},head", words)     # the Quran's
+            self.assertIn(f"Hlm,{A('Hulom')},Hlm,1,{A('wAlHulomu')},head", words)     # hadith only
+            self.assertIn("5 lemmas of the Quran and hadith.", r["lines"])
 
 
 if __name__ == "__main__":

@@ -464,6 +464,8 @@ Quran's links do not change.
   - A lemma the Quran uses keeps the 1.0 rules: all 1,696 of the Quran's placed lemmas keep their places.
   - The four rules would have changed 74 Quran lemmas (56 lost, 18 moved; judged 20 better, 1 worse,
     11 the same). They are left for the user to decide.
+  - **d05 1.2 (the user's yes, the same day):** the rules apply to the Quran's lemmas too. Only the place
+    inside the entry changes: the Quran's roots and lemmas, and the entry each word opens, stay.
   - Hadith-only lemmas: 258 lose a place and 59 move, as in the research. With fix 2, 15 (root, lemma)
     pairs are new and 17 are gone.
   - words.csv: 6,509 to 6,249 places.
