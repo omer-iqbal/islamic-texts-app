@@ -2,7 +2,8 @@
 
 **Status (2026-12-23):** five works downloaded, every copy; Ibn Hajar's *Taqrib al-Tahdhib* chosen
 first and written to `data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/` (`r01_taqrib_import.py`).
-The name forms, the database and the app view follow below as they are built. The plan for linking
+Each entry's name forms and facts are in `names.csv` and `facts.csv` beside it
+(`r02_taqrib_names.py`). The database and the app view follow below as they are built. The plan for linking
 the narrators of the isnads to the entries is `rijal-isnad-link-plan.md`.
 
 All figures were counted with count-only scripts. Excerpts were read under the limits of
@@ -112,6 +113,55 @@ data/text/rijal/taqrib-al-tahdhib/
 - **Corrections** (`text-corrections.md`): a record may differ from a fresh import only where
   `corrections.csv` names it. Any other difference stops the run unless `--replace` (the user's yes).
   A run that would write the same bytes changes nothing.
+
+## Taqrib al-Tahdhib: name forms and facts (for linking)
+
+`r02_taqrib_names.py` (count-only report `output/reports/r02_taqrib_names.md`) reads the records and
+`entries.csv` and writes two lists beside them. They are what a script can find in Ibn Hajar's
+wording, made by rules, not checked by a person: the text stays the authority. Like the corrections,
+a list that already holds other bytes is not overwritten without `--replace` (the user's yes), since
+it may have been checked by then.
+
+```
+data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
+    names.csv     place, n, part, kind, text, match     one row per name form
+    facts.csv     place, grade, tabaqa, tabaqa_text, death, books, books_text     one row per entry
+```
+
+- **`place`** is the entry's place; `entries.csv` gives its key.
+- **`part`:** `head`, the name the entry opens with; `ref`, the name a cross-reference opens with;
+  `alt`, another form given after "and it is said", "his name is", "he is" or "its correct form is".
+  A cross-reference's `alt` names the entry it points to (not resolved to a key yet).
+- **`kind`:** `name`, the whole name part as printed, from the start to the grade, the generation or
+  the death (spelling notes included); then each form found in it, in order: `ism`; `nasab`, each
+  "ibn X" ("ibn akhi X" too, a name used for the nephew); `kunya`, "Abu X" or "Umm X", also after "he
+  is called Abu"; `nisba`, al-...i, or ...i without al- ("Kufi") after the ism; `laqab`, another al-
+  word after the ism, a word after "his laqab", "known as", "nicknamed", or a title such as al-Qadi;
+  `nazil`, where he settled; `asl`, where his family came from; `mawla`, whose client he was ("mawla
+  X"; "mawlahum" points at the nisba before it and adds no row); `halif`, whose ally.
+- **Left out:** Ibn Hajar's spelling notes ("with fatha on the first letter, then ..."), the readings
+  of Abu al-Ashbal's edition in brackets, page markers, punctuation, and names that belong to someone
+  else ("brother of X", "on the pattern of X").
+- **`text`** is the words as printed, joined by single spaces. **`match`** is the same with letters
+  only and no spaces, the form of `hadith_narrator.name_match`, so the two can be compared directly.
+- **`facts.csv`** for the 8,828 entries: `grade` is the words between the name and the generation;
+  `tabaqa` the generation 1-12 ("of the third", "of the senior third" = 3, "of the twelfth" = 12) and
+  `tabaqa_text` its phrase; `death` from "died" or "was killed" to the symbols; `books` the symbols in
+  Buckwalter (x al-Bukhari, xt his ta'liq, bx al-Adab al-Mufrad, Ex Khalq Af'al al-'Ibad, r Juz'
+  al-Qira'a, y Raf' al-Yadayn, m Muslim, mq his introduction, d Abu Dawud, md his Marasil, qd al-Qadar,
+  xd al-Nasikh, f al-Tafarrud, Sd Fada'il al-Ansar, l al-Masa'il, kd Musnad Malik (these seven Abu
+  Dawud's), t al-Tirmidhi, tm al-Shama'il, s al-Nasa'i, Es Musnad 'Ali, kn Musnad Malik, S Khasa'is
+  'Ali, sy 'Amal al-Yawm wa-l-Layla (these four al-Nasa'i's), q Ibn Majah, fq his Tafsir, E the six, 4
+  the four Sunan, tmyyz: in none of them, named to tell him apart; the usual reading of Ibn Hajar's
+  symbols, to be checked against his preface in the print) and `books_text` as printed.
+- **Counts (v0.1):** names.csv 68,996 rows for 11,985 records; of 8,828 entries, 8,269 have an ism (the others open with
+  a kunya, "Ibn X" or "Umm X"), 7,856 a nasab, 3,796 a kunya, 7,554 a nisba, 1,614 a laqab, 921 another
+  form; 8,610 a grade, 7,703 a generation (1,125 have none, as printed: mostly Companions), 3,007 a
+  death, 8,678 book symbols (576 tamyiz). All 3,157 cross-references have a `ref` row; 1,627 an `alt`.
+- **Known limits:** a laqab that opens a cross-reference is told from an ism only by what follows
+  ("al-Hasan ibn ..." is an ism, "al-A'raj" alone a laqab); a nisba without al- is any word of four
+  letters or more ending in -i after the ism; two names joined by "or" are both listed. The rules were
+  set from counts and one sample of 60 entries (2026-12-23).
 
 ## Open, for the user
 
