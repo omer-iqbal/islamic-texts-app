@@ -257,7 +257,7 @@ downloads need an account).
 | Edition | Work | QUL resource, version | Passages (groups) | On one ayah | Largest | Ayahs continued |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `tazkirulquran-en-qul` (replaced 2026-12-23 by the print's text, below) | Tazkirul Quran, Maulana Wahiduddin Khan (d. 2021), English | tazkirul-quran-maulana-wahiduddin-khan-english, 1697223362 | 1,952 | 475 | 33 | 113 |
-| `tazkirulquran-ur-qul` | the same, Urdu | tazkirul-quran-maulana-wahiduddin-khan-urdu, 1697223906 | 1,558 | 206 | 214 | 258 |
+| `tazkirulquran-ur-qul` (replaced 2026-12-24 by the print's text, below) | the same, Urdu | tazkirul-quran-maulana-wahiduddin-khan-urdu, 1697223906 | 1,558 | 206 | 214 | 258 |
 | `maarifulquran-en-qul` | Maariful Quran, Mufti Muhammad Shafi (d. 1396 AH), English | maarif-ul-quran, 1697223421 | 3,037 | 1,892 | 26 | 40 |
 
 - **QUL's format.** One table `tafsir`, one row per ayah (6,236 in each file). A group's text and its
@@ -296,8 +296,8 @@ downloads need an account).
   ayah linked `continued` says "with the end of the surah before". Tests: `test/qul_text_test.dart`,
   `tests/test_t04_qul_tafsir_import.py`.
 - **Not done:** 2,871 of Maariful Quran's passages have Arabic-script text, with no markup, so it is
-  drawn in the system's fallback font, not Hafs; the Urdu
-  and Maariful Quran have not been compared with a print.
+  drawn in the system's fallback font, not Hafs; Maariful
+  Quran has not been compared with a print.
 
 ### The English Tazkirul Quran from the print's PDF (imported 2026-12-23)
 
@@ -338,23 +338,41 @@ d192bac; QUL's file stays in `data/raw`).
   `output/reports/t05_tazkir_vs_qul.csv`.
 - **In the app:** `qul_text.dart` draws the italics and shows several spaces as one; the page is "p. 221", with no
   volume.
-- **Not checked:** Maariful Quran's 23 crossing groups, which may have the same fault.
+- **Maariful Quran does not have this fault** (checked 2026-12-24 by the references in its texts): the 23 groups that run
+  past a surah's end hold the comment on the surah where they start, and the next surah's first ayahs have none of their
+  own; no key looks like one that lost a digit.
 
-### The Urdu print's PDF (read as a test 2026-12-23, not imported)
+### The Urdu Tazkirul Quran from the print's PDF (imported 2026-12-24)
 
-The user found it too: https://cpsglobal.org/sites/default/files/2026-05/Urdu%20Tazkeer-ul-Quran.pdf (in
-`data/raw/tafsir/cpsglobal/`, 36,488,303 bytes, sha256 3e80ca14...). Goodword Books, first published 1985,
-reprinted 2023, ISBN 978-93-91969-29-5; 1,493 pages, 489 of them stored sideways.
+The user's decision (2026-12-23): the print is the source for the Urdu too, QUL's copy is the cross-check.
+`tazkirulquran-ur-goodword-2023` replaced `tazkirulquran-ur-qul` (its last version is in commit d192bac; QUL's file
+stays in `data/raw`).
 
-- **The text layer is not Unicode.** It is in InPage's Nastaliq fonts: a character of font DEHLN001 to DEHLN0nn is a
-  whole joined group of letters. The codes were learned by lining the print's comments up with QUL's Urdu: about
-  2,000 codes seen 5 times or more, nearly all with one answer (the rest is mostly QUL's own mix of Arabic and Urdu
-  kaf, yeh and heh). The typical comment then agrees with QUL in 99.7% of its letter groups.
-- **What a reading of the PDF cannot give directly:** the spaces between words are gaps, not characters, so they
-  must be worked out (from QUL where the texts agree, from the gaps and a word list elsewhere); rare codes need a look
-  at the page.
-- **The print's layout gives the ayahs:** each comment stands under the ayahs it explains, with their numbers.
-- **QUL's Urdu is on the wrong surah in 36 places:**
+- **The print:** Goodword Books, first published 1985, reprinted 2023, ISBN 978-93-91969-29-5. The publisher's PDF
+  (https://cpsglobal.org/sites/default/files/2026-05/Urdu%20Tazkeer-ul-Quran.pdf, in `data/raw/tafsir/cpsglobal/`) has
+  1,493 pages, 489 of them stored sideways. The PDF's page is the printed page.
+- **The PDF has shapes, not letters.** The Urdu is in InPage's Nastaliq: each character is a whole joined piece of a
+  word. Arabic quotations, English words and most numbers are only outlines, and 13 pages are outlines altogether.
+- **How the letters were read:** once, shape by shape, into three tables in `data/overrides/tazkirulquran-ur/`:
+  `letters.csv` (4,063 shapes: 2,494 by lining the print up with QUL, 1,569 by looking at the shape), `placed.csv` (words
+  pieced together from strokes, and outlined words, by their place) and `outlined_pages.csv`. A shape whose reading QUL
+  never confirms was checked by the words it makes. `t06_tazkir_urdu_print_import.py` and `urdu_print.py` do the rest;
+  their first lines describe the tables, the page and the stored format.
+- **What is stored:** 1,600 comments in 4,364 paragraphs, with the printed page. The last paragraph is the author's date
+  line (page 1492). Left out: the introduction, the translation and Arabic, the ornament at the end.
+- **The proof:** every one of the 768,284 shapes and every row of the tables is used once, in the print's order; the
+  files give that text back exactly; the 6,236 ayah numbers are read in order. Every ayah has its comment.
+- **The spaces between words are ours.** The PDF does not store them. Of the places between two pieces of a word or two
+  words, 358,503 are settled by the letters (a joining letter that ends a shape ends a word), 378,622 are as in QUL's
+  copy, 1,511 as in QUL's though the count of words says otherwise, 1,863 not as QUL has them (slips of its typing: words
+  run together, a word cut in two), and 33,654, where QUL has no such text, are by the count of words. The 470 closest
+  calls are in `output/reports/t06_tazkir_urdu_spaces.csv`. On texts left out of the count, about 2% came out
+  unlike QUL's copy; most of these are phrases QUL itself writes both ways. Rare names are the likeliest to be wrong.
+- **Against QUL's 1,558 texts:** all are in the print; 1,313 comments are letter for letter the same, 242 differ, and 45
+  are not in QUL. The print has about 79,000 letters more: the reprint adds whole passages, many of them references and
+  hadith texts, most in the late surahs. Six passages are only in QUL (3:59-63, 5:27-29, 6:40-41, 34:48-50, 40:26-27,
+  surah 114). Every difference: `output/reports/t06_tazkir_urdu_vs_qul.csv`.
+- **QUL's Urdu was on the wrong ayahs in 36 places,** all right now:
   - 29 texts (57 ayahs) whose key lost a digit, so that a comment on 22:10 is at 2:10, 23:11 at 2:11, 71:20 at
     7:20, 100:11 at 10:11. They are at 2:8-10, 2:11, 2:104, 3:10, 3:11, 3:14-16, 3:100-101 (this one matched by half
     only), 4:11, 4:12, 4:15-16, 5:7-10, 5:18, 6:7-10, 6:12, 7:1-7, 7:10-14, 7:16, 7:17, 7:19, 7:20, 8:17, 8:20-22, 8:26,
@@ -362,11 +380,10 @@ reprinted 2023, ISBN 978-93-91969-29-5; 1,493 pages, 489 of them stored sideways
   - the 7 groups across a surah's end. From reading the start of each, the text belongs to the last surah the
     group reaches: 34:51-54 is on 35:1-2, 62:9-11 on 63:1-3, 63:9-11 on 64:1-4, 82:1-19 on surah 83, 84:1-25 on
     surah 94, 96:1-19 on 97, 100:1-11 on 102.
-- **QUL lacks comments the print has:** 47 blocks of the print matched no QUL text (some hold two or three
-  comments on short surahs), and 37 QUL texts were not found, most likely on pages set in another size, which the
-  test did not read.
-- **For the user to decide:** the Urdu from this print, as for the English, or QUL's Urdu with these places
-  corrected.
+- **Likely misprints, stored as printed:** "cony" (p. 360), "Desius" (p. 775), "commonsense" (p. 1044), "membrance"
+  (p. 1158).
+- **Gone with QUL's copy:** its 187 marked Quran quotations (the coloured ones with a label that opens the ayah). The
+  print's own references, such as (15:9), are in the text.
 
 ## In short
 

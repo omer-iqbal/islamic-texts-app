@@ -3,8 +3,8 @@
 /// The links (tafsir_ayah) are the files' own; an ayah in no passage's range shows the nearest one,
 /// said so. The Quran quotations in a passage (tafsir_quote, found once by t03_tafsir_quotes.py) are
 /// drawn in the accent colour, each with a label of the ayah it quotes that opens that ayah.
-/// The tafsirs in English and Urdu (t04_qul_tafsir_import.py, t05_tazkir_print_import.py) are HTML,
-/// drawn by qul_text.dart; their language is in edition.json.
+/// The tafsirs in English and Urdu (t04_qul_tafsir_import.py, t05_tazkir_print_import.py,
+/// t06_tazkir_urdu_print_import.py) are HTML, drawn by qul_text.dart; their language is in edition.json.
 library;
 
 import 'dart:convert';

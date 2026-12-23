@@ -1,6 +1,6 @@
-/// The text of the English and Urdu tafsirs: QUL's (Tazkirul Quran in Urdu, Maariful Quran in English;
-/// code/pipeline/t04_qul_tafsir_import.py) and the English Tazkirul Quran from the print's PDF
-/// (t05_tazkir_print_import.py). It is drawn from the stored HTML: each `<p>` a paragraph, `<br>` a line
+/// The text of the English and Urdu tafsirs: QUL's Maariful Quran in English
+/// (code/pipeline/t04_qul_tafsir_import.py) and Tazkirul Quran from the PDFs of its prints
+/// (t05_tazkir_print_import.py, t06_tazkir_urdu_print_import.py). It is drawn from the stored HTML: each `<p>` a paragraph, `<br>` a line
 /// break, `<i>` italics, a `<quran ref="/s/a-b">` quotation in the accent colour with a label of its
 /// ayahs that opens them. Every other tag is hidden, several spaces are shown as one, and the common
 /// HTML entities as their characters; the stored text keeps them all (CLAUDE.md: clean up only when

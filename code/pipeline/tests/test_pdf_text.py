@@ -97,6 +97,21 @@ class Characters(unittest.TestCase):
         self.assertEqual([(c.text, c.x, c.y, c.size, c.font) for c in g],
                          [("A", 20, 40, 10, "Wide,Italic"), ("fi", 24, 40, 10, "Wide,Italic"), ("a", 28.5, 40, 10, "Wide,Italic")])
 
+    def test_the_font_object_of_a_character(self):
+        g = self.glyphs(b"BT /F1 10 Tf (A) Tj /F2 10 Tf <0003> Tj ET")
+        self.assertEqual([(c.text, c.face) for c in g], [("A", 5), ("A", 6)])
+
+    def test_places_as_a_reader_sees_them_on_a_turned_page(self):
+        o = book(b"BT /F1 10 Tf 30 50 Td (A) Tj ET")
+        for turn, place in ((b"", (20, 45)), (b"/Rotate 90", (45, 80)), (b"/Rotate 180", (80, 155)), (b"/Rotate 270", (155, 20))):
+            with self.subTest(turn=turn):       # the page is 100 wide and 200 high, its corner at 10, 5
+                o[2] = book(b"")[2][:-2] + b"/MediaBox [10 5 110 205] " + turn + b" >>"
+                doc = Pdf(pdf(o))
+                g, = doc.glyphs(doc.pages()[0], upright=True)
+                self.assertEqual((g.x, g.y), place)
+                g, = doc.glyphs(doc.pages()[0])
+                self.assertEqual((g.x, g.y), (30, 50))
+
     def test_a_character_without_unicode_is_counted_not_dropped(self):
         self.assertEqual([c.text for c in self.glyphs(b"BT /F1 10 Tf (D) Tj /F2 10 Tf <0099> Tj ET")], [MISSING, MISSING])
 

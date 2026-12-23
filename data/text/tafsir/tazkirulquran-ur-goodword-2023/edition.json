@@ -1,0 +1,80 @@
+{
+ "edition_id": "tazkirulquran-ur-goodword-2023",
+ "language": "ur",
+ "work": {
+  "title": "Tazkirul Quran",
+  "author": "Maulana Wahiduddin Khan",
+  "author_died": "1442 AH (2021 CE)"
+ },
+ "print": "Tazkirul Quran (Urdu), Goodword Books, first published 1985, reprinted 2023, ISBN 978-93-91969-29-5, 1 vol.",
+ "source": {
+  "name": "Centre for Peace and Spirituality (CPS), the publisher's PDF of the print",
+  "url": "https://cpsglobal.org/sites/default/files/2026-05/Urdu%20Tazkeer-ul-Quran.pdf",
+  "downloaded": "2026-12-23",
+  "files": [
+   {
+    "file": "data/raw/tafsir/cpsglobal/Urdu Tazkeer-ul-Quran.pdf",
+    "bytes": 36488303,
+    "sha256": "3e80ca14613ccb7bdb47dc16fdea72c4b714dc1bcb539cd9d4619575cd3c51c3"
+   }
+  ]
+ },
+ "left_out": [
+  "the introduction before the Quran",
+  "the translation and the Arabic text",
+  "the running heads and the surahs' titles"
+ ],
+ "import": {
+  "script": "t06_tazkir_urdu_print_import.py",
+  "version": "1.0",
+  "read_with": [
+   "data/overrides/tazkirulquran-ur/letters.csv",
+   "data/overrides/tazkirulquran-ur/placed.csv",
+   "data/overrides/tazkirulquran-ur/outlined_pages.csv"
+  ],
+  "added": [
+   "a heading per comment: its ayahs",
+   "the print's page and paragraphs as tags",
+   "the spaces between words, which the PDF does not store"
+  ],
+  "not_stored": [
+   "line breaks",
+   "the ornament under the last comment"
+  ],
+  "proof": "passed: every glyph of every comment line is in the files once, in the print's order",
+  "counts": {
+   "comments that go on over a page": 658,
+   "figures in the translation's words": 3,
+   "glyphs read by letters.csv": 768284,
+   "paragraphs": 4364,
+   "spaces: as in QUL's copy": 378622,
+   "spaces: as in QUL's copy, against the count of words": 1511,
+   "spaces: by the count of words": 33654,
+   "spaces: by the fixed rules": 358503,
+   "spaces: not as QUL has it there, a slip of typing": 31,
+   "spaces: not as QUL has it there, but as it has the words elsewhere": 1832,
+   "strokes of the translation far from its lines": 1
+  },
+  "against_qul": {
+   "QUL's texts": 1558,
+   "found in the print": 1558,
+   "comments with a text in QUL": 1555,
+   "comments not in QUL": 45,
+   "letter for letter the same": 1313,
+   "differences listed": 506
+  }
+ },
+ "ayah_links": {
+  "method": "print_layout",
+  "explained": "The print sets a comment under the ayahs it explains.",
+  "passages": 1600,
+  "ayahs_without_a_note": []
+ },
+ "checked_by_a_person": null,
+ "about": [
+  "Tazkirul Quran by Maulana Wahiduddin Khan (d. 1442 AH, 2021 CE), in Urdu: the comments printed under his translation of the Quran.",
+  "The text is the print's: Tazkirul Quran (Urdu), Goodword Books, first published 1985, reprinted 2023, ISBN 978-93-91969-29-5, 1 vol. It was read from the publisher's own PDF (https://cpsglobal.org/sites/default/files/2026-05/Urdu%20Tazkeer-ul-Quran.pdf), downloaded on 2026-12-23. That PDF stores the shapes of the print, not its letters: the letters were read from the shapes, and the spaces between words were put in by rule.",
+  "It was compared with the copy in the Quranic Universal Library (QUL, Tarteel); where they differ, the print's wording is kept. 45 of the comments are not in that copy.",
+  "Each of the 1,600 comments is shown with the ayahs above it in the print."
+ ]
+}

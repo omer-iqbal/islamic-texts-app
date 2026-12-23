@@ -8,6 +8,10 @@ text operators. It draws nothing. Images, colours and clipping are passed over.
     for page in doc.pages():
         for g in doc.glyphs(page): g.text, g.x, g.y, g.size, g.font, g.width
 
+g.face is the number of the font's object: a PDF can hold several cuts of one font, and where a font's
+characters are only shapes, two cuts can have another shape for the same character.
+glyphs(page, upright=True) gives the places as a reader sees them, on a page that the PDF turns or shifts.
+
 A PDF object is read as: a dict (names as str keys), a list, Name (a str), bytes (a string), int, float, bool,
 None, Ref, or Stream. A character with no Unicode is given as U+FFFD, so that a caller can count it.
 """
@@ -51,6 +55,7 @@ class Glyph:
     size: float
     font: str
     width: float
+    face: int = 0
 
 
 class Lexer:
@@ -244,6 +249,7 @@ def glyph_text(name: str) -> str:
 class Font:
     def __init__(self, doc: Pdf, info: dict):
         self.name = str(info.get("BaseFont", "")).split("+")[-1]
+        self.face = 0
         self.wide = info.get("Subtype") == "Type0"
         tu = doc.get(info.get("ToUnicode"))
         self.uni = cmap_table(doc.data(tu)) if isinstance(tu, Stream) else {}
@@ -382,32 +388,41 @@ class Pdf:
         return out
 
     def pages(self) -> list[dict]:
-        """Every page in reading order, with the Resources it inherits."""
+        """Every page in reading order, with the Resources, MediaBox and Rotate it inherits."""
         out = []
 
-        def walk(ref, res):
+        def walk(ref, above):
             n = self.get(ref)
-            res = n.get("Resources", res)
+            here = {**above, **{k: n[k] for k in above if k in n}}
             if "Kids" in n:
                 for k in self.get(n["Kids"]):
-                    walk(k, res)
+                    walk(k, here)
             else:
-                out.append({**n, "Resources": res})
+                out.append({**n, **here})
 
-        walk(self.get(self.trailer["Root"])["Pages"], None)
+        walk(self.get(self.trailer["Root"])["Pages"], {"Resources": None, "MediaBox": None, "Rotate": 0})
         return out
 
     def font(self, ref) -> Font:
         key = ref if isinstance(ref, Ref) else id(ref)
         if key not in self.fonts:
             self.fonts[key] = Font(self, self.get(ref))
+            self.fonts[key].face = ref.num if isinstance(ref, Ref) else 0
         return self.fonts[key]
 
-    def glyphs(self, page: dict) -> list[Glyph]:
+    def upright(self, page: dict) -> tuple:
+        """The matrix from the page's own measures to its picture: its lower left corner is 0, 0."""
+        a, b, c, d = (self.get(v) for v in self.get(page["MediaBox"]))
+        turn = (self.get(page["Rotate"]) or 0) % 360
+        return {0: (1, 0, 0, 1, -a, -b), 90: (0, -1, 1, 0, -b, c), 180: (-1, 0, 0, -1, c, d),
+                270: (0, 1, -1, 0, d, -a)}[turn]
+
+    def glyphs(self, page: dict, upright: bool = False) -> list[Glyph]:
         c = self.get(page.get("Contents"))
         parts = [self.get(x) for x in c] if isinstance(c, list) else [c] if c else []
         out: list[Glyph] = []
-        self._run(b"\n".join(self.data(x) for x in parts), self.get(page["Resources"]) or {}, (1, 0, 0, 1, 0, 0), out)
+        ctm = self.upright(page) if upright else (1, 0, 0, 1, 0, 0)
+        self._run(b"\n".join(self.data(x) for x in parts), self.get(page["Resources"]) or {}, ctm, out)
         return out
 
     def _run(self, body: bytes, res: dict, ctm, out: list[Glyph]) -> None:
@@ -424,7 +439,7 @@ class Pdf:
                 m = mul((g["size"] * g["tz"], 0, 0, g["size"], 0, g["ts"]), mul(tm, g["ctm"]))
                 size = (m[2] ** 2 + m[3] ** 2) ** 0.5
                 adv = (w * g["size"] + g["tc"] + (g["tw"] if code == 32 and not f.wide else 0)) * g["tz"]
-                out.append(Glyph(f.uni.get(code, MISSING), m[4], m[5], size, f.name, w * m[0]))
+                out.append(Glyph(f.uni.get(code, MISSING), m[4], m[5], size, f.name, w * m[0], f.face))
                 tm = mul((1, 0, 0, 1, adv, 0), tm)
 
         def move(x, y):
