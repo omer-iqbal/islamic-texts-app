@@ -3,6 +3,7 @@
 // the English as its source has it, marked where less than half its Arabic is the same.
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
@@ -93,9 +94,14 @@ void main() {
     }
   }
 
-  Future<void> pumpHadith(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(500, 1400);
-    tester.view.devicePixelRatio = 1;
+  Future<void> pumpHadith(
+    WidgetTester tester, {
+    Size size = const Size(500, 1400),
+    double ratio = 1,
+    List<String> keys = const ['muslim:1'],
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = ratio;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       SettingsScope(
@@ -107,7 +113,7 @@ void main() {
             content: content,
             collection: const HadithCollection('muslim', '', 'Sahih Muslim'),
             book: const HadithBook(1, '1', '', 'Faith', 1, null, null),
-            keys: const ['muslim:1'],
+            keys: keys,
             index: 0,
           ),
         ),
@@ -146,5 +152,35 @@ void main() {
     expect(find.byKey(const ValueKey('english_doubtful_0')), findsOneWidget);
     expect(find.byKey(const ValueKey('english_doubtful_1')), findsNothing);
     expect(find.text('Yes.'), findsOneWidget);
+  });
+
+  // The phone run of 2026-12-23: beside the vowels button, "al-Bukhari 1543 · 31 / 255" was cut to
+  // "al-Bukhari 1543 · 3...".
+  testWidgets('the header fits on a phone, whole', (tester) async {
+    await pumpHadith(
+      tester,
+      size: const Size(1080, 2340), // the Galaxy A16
+      ratio: 2.625,
+      keys: ['muslim:1', for (var i = 2; i <= 255; i++) 'muslim:$i'],
+    );
+    const title = 'Muslim in book 3  \u00B7  1 / 255';
+    expect(find.text(title), findsOneWidget);
+    expect(tester.renderObject<RenderParagraph>(find.text(title)).didExceedMaxLines, isFalse);
+  });
+
+  testWidgets('a hadith whose print has no number: the name and place, with no gap', (tester) async {
+    await hadith.delete('hadith_ref', where: "scheme = 'print_number'");
+    await pumpHadith(tester);
+    expect(find.text('Muslim  \u00B7  1 / 1'), findsOneWidget);
+  });
+
+  testWidgets('the vowels button shows when it is on', (tester) async {
+    await pumpHadith(tester);
+    Color? colour() => tester.widget<Text>(find.text('\u062D\u064E')).style?.color;
+    expect(colour(), isNull);
+    await tester.tap(find.byKey(const ValueKey('hadith_vowels')));
+    await settle(tester);
+    final context = tester.element(find.byKey(const ValueKey('hadith_vowels')));
+    expect(colour(), Theme.of(context).colorScheme.primary);
   });
 }

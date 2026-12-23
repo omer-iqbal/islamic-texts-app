@@ -161,13 +161,21 @@ class _HadithScreenState extends State<HadithScreen> {
   Widget build(BuildContext context) {
     final keys = widget.keys;
     final number = _numbers[keys[_current]] ?? '';
+    final name = widget.collection.nameEn.replaceFirst('Sahih ', '');
+    // ha with a fatha: in the theme's accent while the vowels are shown
+    const vowelsIcon = TextStyle(fontFamily: 'Hafs', fontSize: 22);
     return PinchTextSize(
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: Text(
-            '${widget.collection.nameEn.replaceFirst('Sahih ', '')} $number  \u00B7  ${_current + 1} / ${keys.length}',
-            textDirection: TextDirection.ltr,
+          // Shrunk to fit on one line rather than cut: a long number and place ("al-Bukhari 1543 · 31 / 255")
+          // beside the three buttons is wider than a phone.
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${number.isEmpty ? name : '$name $number'}  \u00B7  ${_current + 1} / ${keys.length}',
+              textDirection: TextDirection.ltr,
+            ),
           ),
           actions: [
             IconButton(
@@ -175,8 +183,11 @@ class _HadithScreenState extends State<HadithScreen> {
               tooltip: _vowels ? 'Show as printed' : 'Show vowels (not from the print)',
               isSelected: _vowels,
               onPressed: _toggleVowels,
-              // ha with a fatha
-              icon: const Text('\u062D\u064E', style: TextStyle(fontFamily: 'Hafs', fontSize: 22)),
+              icon: const Text('\u062D\u064E', style: vowelsIcon),
+              selectedIcon: Text(
+                '\u062D\u064E',
+                style: vowelsIcon.copyWith(color: Theme.of(context).colorScheme.primary),
+              ),
             ),
             textSizeAction(context),
             ...closeAction(context),
