@@ -1,0 +1,452 @@
+seed 20261223; linked stems by rule: {'headword': 26919, 'headword_letters': 174, 'in_passage_text': 1107, 'listed_in_text': 537, 'override': 5, 'participle_verb_form': 1061, 'verb_form': 19016, 'verb_headword': 37}
+[C0] headword
+37:149:3#2 lemma=banaAt N [FP] root=bny DET
+   -> headword 17999:bnY#10 itype=- hw=banaAtN | opens: '# # # : pl. of # ; and somet' | before the word: ''
+[C1] headword
+7:53:15#1 lemma=rasuwl N [MP] root=rsl
+   -> headword 36816:rsl#15 itype=- hw=rasuwlN | opens: '# i. q. # : (S, M, K:) see t' | before the word: ''
+[C2] headword
+16:119:19#1 lemma=r~aHiym ADJ [MS,INDEF] root=rHm
+   -> headword 36397:rHm#21 itype=- hw=raHiymu | opens: '# : see # , in seven places.' | before the word: ''
+[C3] headword
+28:86:14#1 lemma=Zahiyr N [MS,INDEF] root=Zhr
+   -> headword 16144:Zhr#20 itype=- hw=ZahiyrN | opens: '# : see # . -A2- Also An aid' | before the word: ''
+[C4] headword
+85:15:2#2 lemma=Earo$ N [] root=Er$ DET
+   -> headword 6560:Er$#6 itype=- hw=Earo$N | opens: '# A booth, or shed, or thing' | before the word: ''
+[C5] headword
+21:81:2#2 lemma=riyH N [] root=rwH DET
+   -> headword 38410:rwH#13 itype=- hw=riyHN | opens: '# originally # , the # being' | before the word: ''
+[C6] headword
+2:250:9#1 lemma=Sabor N [INDEF] root=Sbr
+   -> headword 12643:Sbr#10 itype=- hw=SaborN | opens: '# [inf. n. of 1, q. v. -b2- ' | before the word: ''
+[C7] headword
+21:72:5#1 lemma=naAfilap N [INDEF] root=nfl
+   -> headword 33289:nfl#4 itype=- hw=naAfilapN | opens: '# : the pl. # , is explained' | before the word: ''
+[C8] headword
+5:68:29#2 lemma=qawom N [] root=qwm DET
+   -> headword 35445:qwm#8 itype=- hw=qawomN | opens: '# [ A people, or body of per' | before the word: ''
+[C9] headword
+14:7:3#1 lemma=rab~ N [] root=rbb
+   -> headword 35627:rb#11 itype=- hw=rab~N | opens: '# A lord, a possessor, an ow' | before the word: ''
+[C10] headword
+32:17:3#1 lemma=nafos N [FS,INDEF] root=nfs
+   -> headword 32363:nfs#7 itype=- hw=nafosN | opens: '# The soul; the spirit; the ' | before the word: ''
+[C11] headword
+53:32:27#1 lemma=nafos N [FP] root=nfs
+   -> headword 32363:nfs#7 itype=- hw=nafosN | opens: '# The soul; the spirit; the ' | before the word: ''
+[C12] headword
+28:60:6#2 lemma=Hayaw`p N [] root=Hyy DET
+   -> headword 12404:HY: or HY and Hyw#14 itype=- hw=HayaApN | opens: '# # # # # , or # , (as in di' | before the word: ''
+[C13] headword
+5:33:2#1 lemma=jazaA^' N [] root=jzy
+   -> headword 26122:jzY#8 itype=- hw=jazaA='N | opens: '# # Repayment, requital, com' | before the word: ''
+[C14] headword
+101:7:3#1 lemma=Eiy$ap N [INDEF] root=Ey$
+   -> headword 9288:Ey$#8 itype=- hw=Eiy$apN | opens: '# [see 1, in two places. -b2' | before the word: ''
+[C15] headword
+39:9:9#2 lemma=A^xir N [FS] root=Axr DET
+   -> headword 3333:Axr#17 itype=- hw=A=xirN | opens: '# # , (S, Msb, K,) an epithe' | before the word: ''
+[C16] headword
+3:50:4#1 lemma=yad N [FD] root=ydy
+   -> headword 15844:yd#1 itype=- hw=yadN | opens: '# The arm, from the shoulder' | before the word: ''
+[C17] headword
+9:111:26#2 lemma=Eahod N [] root=Ehd
+   -> headword 8905:Ehd#8 itype=- hw=EahodN | opens: '# [an inf. n. of 1, q. v.: u' | before the word: ''
+[C18] headword
+38:87:5#3 lemma=Ea`lamiyn N [MP] root=Elm DET
+   -> headword 8382:Elm#27 itype=- hw=AlEaAlamu | opens: '# , (S, Msb, K, &c.,) said b' | before the word: "hers: I'Ab is related to have explained"
+[C19] headword
+16:125:3#1 lemma=sabiyl N [] root=sbl
+   -> headword 39041:sbl#10 itype=- hw=sabiylN | opens: '# A way, road, or path; (S, ' | before the word: ''
+[C20] headword
+27:61:14#1 lemma=HaAjiz N [INDEF] root=Hjz
+   -> headword 9761:Hjz#16 itype=- hw=HaAjizN | opens: '# # A thing intervening, as ' | before the word: ''
+[C21] headword
+54:40:3#2 lemma=quro'aAn PN [] root=qrA DET
+   -> headword 33821:qrA^#12 itype=- hw=AlquroA=nu | opens: '# is said by some of the eru' | before the word: ''
+[C22] headword
+83:15:6#2 lemma=maHojuwbuwn N [PASS,PCPL,MP] root=Hjb
+   -> headword 9715:Hjb#14 itype=- hw=maHojuwbN | opens: '# # [pass. part. n. of 1]. Y' | before the word: ''
+[C23] headword
+85:9:5#3 lemma=>aroD N [] root=ArD DET
+   -> headword 3537:ArD#6 itype=- hw=AlA^aroDu | opens: '# [ The earth; ] that whereo' | before the word: ''
+[C24] headword
+70:11:7#1 lemma=Ea*aAb N [] root=E*b
+   -> headword 6306:E*b#15 itype=- hw=Ea*aAbN | opens: '# Punishment, castigation, o' | before the word: ''
+[C25] headword
+23:8:4#2 lemma=Eahod N [] root=Ehd
+   -> headword 8905:Ehd#8 itype=- hw=EahodN | opens: '# [an inf. n. of 1, q. v.: u' | before the word: ''
+[C26] headword
+58:14:6#1 lemma=qawom N [INDEF] root=qwm
+   -> headword 35445:qwm#8 itype=- hw=qawomN | opens: '# [ A people, or body of per' | before the word: ''
+[C27] headword
+24:31:50#1 lemma=gayor N [] root=gyr
+   -> headword 24061:gyr#8 itype=- hw=gayorN | opens: '# signifies i. q. # [ Other ' | before the word: ''
+[C28] headword
+2:11:7#2 lemma=>aroD N [] root=ArD DET
+   -> headword 3537:ArD#6 itype=- hw=AlA^aroDu | opens: '# [ The earth; ] that whereo' | before the word: ''
+[C29] headword
+37:17:2#2 lemma=>aw~al ADJ [MP] root=Awl DET
+   -> headword 4521:Awl#15 itype=- hw=A^aw~alu | opens: '# and its variations &c., se' | before the word: ''
+[C30] headword
+6:93:22#1 lemma={ll~ah PN [] root=Alh
+   -> headword 4112:Alh#13 itype=- hw=All~`hu | opens: '# # # , [written with the di' | before the word: ''
+[C31] headword
+31:27:11#1 lemma=baEod N [] root=bEd
+   -> headword 17462:bEd#9 itype=- hw=baEodu | opens: '# # # an adv. n. of time, si' | before the word: ''
+[C32] headword
+3:179:3#1 lemma={ll~ah PN [] root=Alh
+   -> headword 4112:Alh#13 itype=- hw=All~`hu | opens: '# # # , [written with the di' | before the word: ''
+[C33] headword
+23:53:5#1 lemma=kul~ N [] root=kll
+   -> headword 28472:kl#5 itype=- hw=kul~N | opens: '# when preceded by a negativ' | before the word: ''
+[C34] headword
+3:75:14#2 lemma=diynaAr N [INDEF] root=dnr
+   -> headword 19717:dnr#4 itype=- hw=diynaArN | opens: '# # , an arabicized word, (M' | before the word: ''
+[C35] headword
+88:8:1#1 lemma=wajoh N [MP,INDEF] root=wjh
+   -> headword 44187:wjh#6 itype=- hw=wajohN | opens: '# -b2- # I resigned, or resi' | before the word: ''
+[C36] headword
+10:4:21#1 lemma=$araAb N [INDEF] root=$rb
+   -> headword 599:$rb#19 itype=- hw=$araAbN | opens: '# A beverage, or drink, (Mgh' | before the word: ''
+[C37] headword
+55:10:1#3 lemma=>aroD N [] root=ArD DET
+   -> headword 3537:ArD#6 itype=- hw=AlA^aroDu | opens: '# [ The earth; ] that whereo' | before the word: ''
+[C38] headword
+22:69:1#1 lemma={ll~ah PN [] root=Alh
+   -> headword 4112:Alh#13 itype=- hw=All~`hu | opens: '# # # , [written with the di' | before the word: ''
+[C39] headword
+99:8:3#1 lemma=mivoqaAl N [] root=vql
+   -> headword 42803:vql#23 itype=- hw=mivoqaAlN | opens: '# # The weight ( # , JK, S, ' | before the word: ''
+[C40] headword
+3:61:14#2 lemma={bon N [MP] root=bny
+   -> headword 18014:bnY#25 itype=- hw=AibonN | opens: '# # # # # # # # # , meaning ' | before the word: ''
+   -> headword 18015:bnY#26 itype=- hw=Aibonu All~ayoli | opens: '# # and # The thief, or robb' | before the word: ''
+[C41] headword
+27:61:6#1 lemma=xila`l N [] root=xll
+   -> headword 45997:xl#22 itype=- hw=xilaAlN | opens: '# # A thing with which one p' | before the word: ''
+[C42] headword
+51:15:5#2 lemma=Eayon N [FP,INDEF] root=Eyn
+   -> headword 9359:Eyn#4 itype=- hw=EayonN | opens: '# is a homonym, applying to ' | before the word: ''
+[C43] headword
+2:179:4#1 lemma=Hayaw`p N [INDEF] root=Hyy
+   -> headword 12404:HY: or HY and Hyw#14 itype=- hw=HayaApN | opens: '# # # # # , or # , (as in di' | before the word: ''
+[C44] headword
+6:58:4#1 lemma=Eind LOC [] root=End
+   -> headword 8760:End#8 itype=- hw=EinodN | opens: '# and # and # , (O, K,) acco' | before the word: ''
+[C45] headword
+43:17:7#1 lemma=maval N [INDEF] root=mvl
+   -> headword 30805:mvl#9 itype=- hw=mavalN | opens: '# i. q. # [as meaning A desc' | before the word: ''
+[C46] headword
+4:143:2#1 lemma=bayon LOC [] root=byn
+   -> headword 18338:byn#10 itype=- hw=bayonN | opens: '# # # # has two contr. signi' | before the word: ''
+[C47] headword
+46:35:22#1 lemma=bala`g N [INDEF] root=blg
+   -> headword 17875:blg#15 itype=- hw=balaAgN | opens: '# # # is a subst. from # and' | before the word: ''
+[C48] headword
+2:213:8#1 lemma=muba$~ir N [ACT,PCPL,(II),MP] root=b$r
+   -> headword 17194:b$r#25 itype=- hw=muba$~irN | opens: '# and # : see # .' | before the word: ''
+[C49] headword
+22:39:7#1 lemma={ll~ah PN [] root=Alh
+   -> headword 4112:Alh#13 itype=- hw=All~`hu | opens: '# # # , [written with the di' | before the word: ''
+[C50] headword
+10:104:9#1 lemma=diyn N [] root=dyn
+   -> headword 20124:dyn#10 itype=- hw=diynN | opens: '# # # [is an inf. n. of 1: a' | before the word: ''
+[C51] headword
+41:40:26#1 lemma=baSiyr N [MS,INDEF] root=bSr
+   -> headword 17234:bSr#17 itype=- hw=baSiyrN | opens: '# # Seeing; i. q. # ; (M, K;' | before the word: ''
+[C52] headword
+14:10:2#1 lemma=rasuwl N [MP] root=rsl
+   -> headword 36816:rsl#15 itype=- hw=rasuwlN | opens: '# i. q. # : (S, M, K:) see t' | before the word: ''
+[C53] headword
+12:65:19#1 lemma=>ax N [MS] root=Axw
+   -> headword 3349:Axw#7 itype=- hw=A^axN | opens: '# , (S, Msb, K,) originally ' | before the word: ''
+[C54] headword
+72:28:11#1 lemma=kul~ N [] root=kll
+   -> headword 28472:kl#5 itype=- hw=kul~N | opens: '# when preceded by a negativ' | before the word: ''
+[C55] headword
+2:92:4#3 lemma=bay~inap N [FP] root=byn DET
+   -> headword 18345:byn#17 itype=- hw=bay~inapN | opens: '# # # # # # An evidence, an ' | before the word: ''
+[C56] headword
+50:11:2#3 lemma=Eabod N [MP] root=Ebd DET
+   -> headword 5637:Ebd#8 itype=- hw=EabodN | opens: '# , originally an epithet, b' | before the word: ''
+[C57] headword
+2:25:27#1 lemma=muta$a`bih N [ACT,PCPL,(VI),INDEF] root=$bh
+   -> headword 184:$bh#19 itype=- hw=muta$aAbihN | opens: '# Consimilar, or conformable' | before the word: ''
+[C58] headword
+26:63:6#2 lemma=EaSaA2 N [] root=ESw
+   -> headword 7333:ESw#7 itype=- hw=EaSFA | opens: '# i. q. # [as meaning A staf' | before the word: ''
+[C59] headword
+48:29:9#1 lemma=r~aHiym ADJ [MP] root=rHm
+   -> headword 36397:rHm#21 itype=- hw=raHiymu | opens: '# : see # , in seven places.' | before the word: ''
+[C60] headword
+9:71:22#1 lemma={ll~ah PN [] root=Alh
+   -> headword 4112:Alh#13 itype=- hw=All~`hu | opens: '# # # , [written with the di' | before the word: ''
+[C61] headword
+17:64:12#2 lemma=maAl N [MP] root=mwl DET
+   -> headword 31071:mwl#2 itype=- hw=maAlN | opens: '# Whatever one possesses: (K' | before the word: ''
+[C62] headword
+31:16:17#2 lemma=>aroD N [] root=ArD DET
+   -> headword 3537:ArD#6 itype=- hw=AlA^aroDu | opens: '# [ The earth; ] that whereo' | before the word: ''
+[C63] headword
+7:49:9#2 lemma=jan~ap PN [] root=jnn DET
+   -> headword 26790:jn#9 itype=- hw=jan~apN | opens: '# # # # A [ garden, such as ' | before the word: ''
+[C64] headword
+73:13:3#1 lemma=guS~ap N [INDEF] root=gSS
+   -> headword 23192:gS#4 itype=- hw=guS~apN | opens: '# A thing lying across in th' | before the word: ''
+[C65] headword
+2:221:37#3 lemma=n~aAs N [MP] root=nws DET
+   -> headword 32909:nws#4 itype=- hw=naAsN | opens: '# is applied to Men, and to ' | before the word: ''
+[C66] headword
+18:39:8#1 lemma={ll~ah PN [] root=Alh
+   -> headword 4112:Alh#13 itype=- hw=All~`hu | opens: '# # # , [written with the di' | before the word: ''
+[C67] headword
+31:27:21#1 lemma=Hakiym ADJ [MS,INDEF] root=Hkm
+   -> headword 11401:Hkm#13 itype=- hw=HakiymN | opens: '# # Possessing knowledge or ' | before the word: ''
+[C68] headword
+9:59:18#1 lemma={ll~ah PN [] root=Alh
+   -> headword 4112:Alh#13 itype=- hw=All~`hu | opens: '# # # , [written with the di' | before the word: ''
+[C69] headword
+43:19:11#1 lemma=$aha`dap N [] root=$hd
+   -> headword 1825:$hd#11 itype=- hw=$ahaAdapN | opens: '# [see 1:] Information of wh' | before the word: ''
+[C70] headword
+2:219:7#1 lemma=<ivom N [INDEF] root=Avm
+   -> headword 3180:Avm#5 itype=- hw=A_ivomN | opens: '# # # # # [accord. to some, ' | before the word: ''
+[C71] headword
+9:47:7#1 lemma=xabaAl N [INDEF] root=xbl
+   -> headword 44677:xbl#10 itype=- hw=xabaAlN | opens: '# # Corruptness, unsoundness' | before the word: ''
+[C72] headword
+86:12:3#2 lemma=S~adoE N [] root=SdE DET
+   -> headword 12944:SdE#5 itype=- hw=SadoEN | opens: '# [originally an inf. n.] A ' | before the word: ''
+[C73] headword
+9:33:14#2 lemma=mu$orik N [ACT,PCPL,(IV),MP] root=$rk DET
+   -> headword 802:$rk#19 itype=- hw=mu$orikN | opens: '# and # , (S, O, K,) like as' | before the word: ''
+[C74] headword
+29:28:7#2 lemma=fa`Hi$ap N [] root=fH$ DET
+   -> headword 20504:fH$#12 itype=- hw=faAHi$apN | opens: '# [ An excess; an enormity; ' | before the word: ''
+[C75] headword
+21:69:4#1 lemma=barod N [INDEF] root=brd
+   -> headword 16775:brd#7 itype=- hw=barodN | opens: '# # # and # [originally inf.' | before the word: ''
+[C76] headword
+20:124:7#1 lemma=maEiy$ap N [INDEF] root=Ey$
+   -> headword 9293:Ey$#13 itype=- hw=maEiy$apN | opens: '# inf. n. of # [q. v.]. (K.)' | before the word: ''
+[C77] headword
+13:22:12#2 lemma=EalaAniyap N [INDEF] root=Eln
+   -> headword 8406:Eln#11 itype=- hw=EalaAniyapN | opens: '# an inf. n. of 1 [q. v.]: (' | before the word: ''
+[C78] headword
+76:11:8#2 lemma=suruwr N [INDEF] root=srr
+   -> headword 39679:sr#18 itype=- hw=suruwrN | opens: '# , (S, M, A, Msb,) or # , w' | before the word: ''
+[C79] headword
+55:37:5#1 lemma=warodap N [INDEF] root=wrd
+   -> headword 43483:wrd#11 itype=- hw=warodapN | opens: '# [ A bright, or yellowish, ' | before the word: ''
+[C80] headword
+2:252:2#1 lemma='aAyap N [FP] root=Ayy
+   -> headword 4589:AY#19 itype=- hw=A=yapN | opens: '# # # A sign, token, or mark' | before the word: ''
+[C81] headword
+44:41:6#1 lemma=mawolaY` N [INDEF] root=wly
+   -> headword 44490:wlY#12 itype=- hw=mawolFY | opens: '# A lord, or chief; syn. # .' | before the word: ''
+[C82] headword
+11:89:17#1 lemma=Sa`liH2 PN [] root=SlH
+   -> headword 13743:SlH#13 itype=- hw=SaAliHN | opens: '# , (MA, L, Msb, K,) from # ' | before the word: ''
+[C83] headword
+2:113:4#2 lemma=naSoraAniy~ PN [] root=nSr DET
+   -> headword 31989:nSr#13 itype=- hw=naSoraAniY~N | opens: '# , (S, A, Msb, K, &c.) and ' | before the word: ''
+[C84] headword
+3:40:11#1 lemma=EaAqir N [ACT,PCPL,INDEF] root=Eqr
+   -> headword 7910:Eqr#26 itype=- hw=EaAqirN | opens: '# ; see # . -A2- Also, appli' | before the word: ''
+[C85] headword
+4:43:31#2 lemma=gaA^}iT N [] root=gwT DET
+   -> headword 23981:gwT#13 itype=- hw=gaAy^iTN | opens: '# A wide, depressed piece of' | before the word: ''
+[C86] headword
+4:157:34#1 lemma=yaqiyn N [MS,INDEF] root=yqn
+   -> headword 15861:yqn#5 itype=- hw=yaqiynN | opens: '# is of the measure # in the' | before the word: ''
+[C87] headword
+7:54:32#2 lemma=Ea`lamiyn N [MP] root=Elm DET
+   -> headword 8382:Elm#27 itype=- hw=AlEaAlamu | opens: '# , (S, Msb, K, &c.,) said b' | before the word: "hers: I'Ab is related to have explained"
+[C88] headword
+7:167:7#1 lemma=yawom N [] root=ywm
+   -> headword 15886:ywm#1 itype=- hw=yawomN | opens: '# A time, whether night or d' | before the word: ''
+[C89] headword
+4:171:38#1 lemma=wa`Hid N [MS,INDEF] root=wHd
+   -> headword 43357:wHd#16 itype=- hw=waAHidN | opens: '# One; the first of the numb' | before the word: ''
+[C90] verb_form
+46:30:6#1 lemma=>anzala V [PASS,(IV)] root=nzl
+   -> verb_form 33115:nzl#3 itype=4 hw=A^anozalato | opens: "4 # Her (a camel's) milk des" | before the word: 'ant upon thee ]. (S in art. # .) And'
+[C91] verb_form
+2:20:13#1 lemma=qaAma V [] root=qwm
+   -> verb_form 35438:qwm#1 itype=1 hw=qaAma | opens: '1 # He stood still (Ksh and ' | before the word: '1'
+[C92] verb_form
+57:20:16#1 lemma=>aEojaba V [(IV)] root=Ejb
+   -> verb_form 5963:Ejb#3 itype=4 hw=AEjbhu | opens: '4 # It (a thing, or an affai' | before the word: ''
+[C93] verb_form
+31:12:14#1 lemma=kafara V [] root=kfr
+   -> verb_form 27970:kfr#1 itype=1 hw=kafara Al$~aYo'a | opens: '1 # , (S, A, Mgh, Msb, K, &c' | before the word: '1'
+[C94] verb_form
+2:210:16#1 lemma=rajaEa V [PASS] root=rjE
+   -> verb_form 36163:rjE#1 itype=1 hw=rajaEa | opens: '1 # , aor. # , inf. n. # (S,' | before the word: '1'
+[C95] verb_form
+7:158:31#1 lemma={hotadaY` V [(VIII)] root=hdy
+   -> verb_form 25009:hdY#4 itype=8 hw=AihotadaY | opens: '8 # He became rightly direct' | before the word: '8'
+[C96] verb_form
+27:41:12#1 lemma={hotadaY` V [(VIII)] root=hdy
+   -> verb_form 25009:hdY#4 itype=8 hw=AihotadaY | opens: '8 # He became rightly direct' | before the word: '8'
+[C97] verb_form
+9:124:15#2 lemma=zaAda V [] root=zyd
+   -> verb_form 48028:zyd#1 itype=1 hw=zaAda | opens: '1 # , (S, A, Mgh, Msb, K,) a' | before the word: '1'
+[C98] verb_form
+9:95:9#2 lemma=>aEoraDa V [(IV)] root=ErD
+   -> verb_form 6584:ErD#4 itype=4 hw=AErD | opens: '4 # : see 1, first sentence;' | before the word: ''
+[C99] verb_form
+11:47:4#1 lemma=Eu*o V [] root=Ew*
+   -> verb_form 9007:Ew*#1 itype=1 hw=EaA*a bihi | opens: '1 # , aor. # , (S, A, O, L, ' | before the word: ''
+[C100] verb_form
+5:108:9#1 lemma=xaAfa V [] root=xwf
+   -> verb_form 46566:xwf#1 itype=1 hw=xaAfa | opens: '1 # # # , (S, Msb, K, &c.,) ' | before the word: '1'
+[C101] verb_form
+33:27:7#1 lemma=yaTa_#u V [] root=wTA
+   -> verb_form 43697:wTA^#1 itype=1 hw=waTiy^a | opens: '1 # , aor. # ; (S, K;) the #' | before the word: '1 # , aor.'
+[C102] verb_form
+20:64:10#1 lemma={sotaEolaY` V [(X)] root=Elw
+   -> verb_form 8418:Elw#8 itype=10 hw=A_isotaEolawa | opens: '10 # see 1, in seven places.' | before the word: 'urrent upon my tongue. (TA.) -b3- And'
+[C103] verb_form
+26:40:5#1 lemma=kaAna V [] root=kwn
+   -> verb_form 28549:kwn#1 itype=1 hw=kaAna | opens: '1 # He or it was. A verb of ' | before the word: '1'
+[C104] verb_form
+7:20:11#2 lemma=qaAla V [] root=qwl
+   -> verb_form 35427:qwl#1 itype=1 hw=qaAla | opens: '1 # . The objective compleme' | before the word: '1'
+[C105] verb_form
+4:127:29#1 lemma=qaAma V [] root=qwm
+   -> verb_form 35438:qwm#1 itype=1 hw=qaAma | opens: '1 # He stood still (Ksh and ' | before the word: '1'
+[C106] verb_form
+3:167:13#1 lemma=qaAla V [] root=qwl
+   -> verb_form 35427:qwl#1 itype=1 hw=qaAla | opens: '1 # . The objective compleme' | before the word: '1'
+[C107] verb_form
+3:103:17#2 lemma=>aSobaHa V [(IV)] root=SbH
+   -> verb_form 12602:SbH#3 itype=4 hw=ASbH | opens: '4 # He entered upon the time' | before the word: 'By the following words of EshShemmkh,'
+[C108] verb_form
+6:94:5#1 lemma=xalaqa V [] root=xlq
+   -> verb_form 46208:xlq#1 itype=1 hw=xaloqN | opens: '1 # # # signifies The act of' | before the word: '. (Msb, TA, and Bd ubi supr.) You say,'
+[C109] verb_form
+19:30:1#1 lemma=qaAla V [] root=qwl
+   -> verb_form 35427:qwl#1 itype=1 hw=qaAla | opens: '1 # . The objective compleme' | before the word: '1'
+[C110] verb_form
+4:92:22#1 lemma=taSad~aqa V [(V)] root=Sdq
+   -> verb_form 12988:Sdq#5 itype=5 hw=tSd~q Ealayohi | opens: '5 # He gave him (i. e. the p' | before the word: 'ex. voce # . The saying, in a trad.,'
+[C111] verb_form
+26:62:1#1 lemma=qaAla V [] root=qwl
+   -> verb_form 35427:qwl#1 itype=1 hw=qaAla | opens: '1 # . The objective compleme' | before the word: '1'
+[C112] verb_form
+24:58:10#1 lemma=balaga V [] root=blg
+   -> verb_form 17861:blg#1 itype=1 hw=buluwgN | opens: '1 # # [inf. n. of # ] and # ' | before the word: '1 # # [inf. n. of'
+[C113] verb_form
+18:55:2#1 lemma=m~anaEa V [] root=mnE
+   -> verb_form 31033:mnE#1 itype=1 hw=manaEa | opens: '1 # He prevented, hindered, ' | before the word: '1'
+[C114] verb_form
+20:47:1#2 lemma=>ataY V [] root=Aty
+   -> verb_form 3098:AtY#1 itype=1 hw=A^ataY | opens: '1 # , aor. # , (Msb,) and, i' | before the word: '1'
+[C115] verb_form
+22:29:2#2 lemma=qaDaY`^ V [] root=qDy
+   -> verb_form 35252:qDY#1 itype=1 hw=qaDaY | opens: '1 # He finished a thing enti' | before the word: '1'
+[C116] verb_form
+39:51:6#1 lemma=Zalama V [] root=Zlm
+   -> verb_form 16044:Zlm#1 itype=1 hw=Zalama | opens: '1 # , aor. # , has for its i' | before the word: '1'
+[C117] verb_form
+76:8:1#2 lemma=>aToEama V [(IV)] root=TEm
+   -> verb_form 14932:TEm#4 itype=4 hw=ATEmhu | opens: '4 # , (Msb, K,) or # , (S,) ' | before the word: "is said on the authority of Mo'wiyeh,"
+[C118] verb_form
+16:48:5#1 lemma=xalaqa V [] root=xlq
+   -> verb_form 46208:xlq#1 itype=1 hw=xaloqN | opens: '1 # # # signifies The act of' | before the word: '. (Msb, TA, and Bd ubi supr.) You say,'
+[C119] verb_form
+9:119:4#1 lemma={t~aqaY` V [(VIII)] root=wqy
+   -> verb_form 44436:wqY#3 itype=8 hw=Ait~aqY | opens: '8 # He preserved, or guarded' | before the word: 'careful of his religious duties. -b3-'
+[C120] verb_form
+2:48:1#2 lemma={t~aqaY` V [(VIII)] root=wqy
+   -> verb_form 44436:wqY#3 itype=8 hw=Ait~aqY | opens: '8 # He preserved, or guarded' | before the word: 'careful of his religious duties. -b3-'
+[C121] verb_form
+62:6:16#1 lemma=kaAna V [] root=kwn
+   -> verb_form 28549:kwn#1 itype=1 hw=kaAna | opens: '1 # He or it was. A verb of ' | before the word: '1'
+[C122] verb_form
+21:105:10#1 lemma=wariva V [] root=wrv
+   -> verb_form 43451:wrv#1 itype=1 hw=wariva | opens: '1 # , aor. # , (S, K,) an in' | before the word: '1'
+[C123] verb_form
+9:66:2#1 lemma=yaEota*iru V [(VIII)] root=E*r
+   -> verb_form 6320:E*r#6 itype=8 hw=AEt*r | opens: '8 # , (S, O, Msb, &c.,) inf.' | before the word: ''
+[C124] verb_form
+15:33:6#1 lemma=xalaqa V [] root=xlq
+   -> verb_form 46208:xlq#1 itype=1 hw=xaloqN | opens: '1 # # # signifies The act of' | before the word: '. (Msb, TA, and Bd ubi supr.) You say,'
+[C125] verb_form
+40:42:1#1 lemma=daEaA V [] root=dEw
+   -> verb_form 19092:dEw#1 itype=1 hw=daEawotu | opens: '1 # and # signify the same: ' | before the word: 'ng, or demanding. (KT.) -b2- You say,'
+[C126] verb_form
+40:64:3#1 lemma=jaEala V [] root=jEl
+   -> verb_form 26302:jEl#1 itype=1 hw=jaEala | opens: '1 # # , aor. # , inf. n. # (' | before the word: '1'
+[C127] verb_form
+40:21:10#1 lemma=kaAna V [] root=kwn
+   -> verb_form 28549:kwn#1 itype=1 hw=kaAna | opens: '1 # He or it was. A verb of ' | before the word: '1'
+[C128] verb_form
+3:44:8#1 lemma=kaAna V [] root=kwn
+   -> verb_form 28549:kwn#1 itype=1 hw=kaAna | opens: '1 # He or it was. A verb of ' | before the word: '1'
+[C129] verb_form
+51:35:1#2 lemma=>axoraja V [(IV)] root=xrj
+   -> verb_form 45012:xrj#4 itype=4 hw=Axrjhu | opens: '4 # # # # # # , (S, Msb, K, ' | before the word: 'r it: ] and # , also, is syn. with'
+[C130] verb_form
+29:33:3#1 lemma=jaA^'a V [] root=jyA
+   -> verb_form 27235:jyA^#1 itype=1 hw=jaA='a | opens: '1 # # , aor. # , inf. n. # (' | before the word: '1'
+[C131] verb_form
+7:53:30#1 lemma=Eamila V [] root=Eml
+   -> verb_form 8594:Eml#1 itype=1 hw=Eamila | opens: '1 # , aor. # , inf. n. # , (' | before the word: '1'
+[C132] verb_form
+11:70:2#1 lemma=ra'aA V [] root=rAy
+   -> verb_form 35583:rA^Y#1 itype=- hw=raA^aY | opens: '# , (S, M, &c.,) for which s' | before the word: ''
+[C133] verb_form
+30:53:11#1 lemma='aAmana V [(IV)] root=Amn
+   -> verb_form 4253:Amn#3 itype=4 hw=A=mana | opens: '4 # # is originally # ; the ' | before the word: '4'
+[C134] verb_form
+67:14:2#1 lemma=Ealima V [] root=Elm
+   -> verb_form 8356:Elm#1 itype=1 hw=Ealimahu | opens: '1 # , aor. # , inf. n. # , H' | before the word: 'he TA, but not without controversy:] or'
+[C135] verb_form
+4:10:8#1 lemma=>akala V [] root=Akl
+   -> verb_form 3974:Akl#1 itype=1 hw=A^akalahu | opens: '1 # , [aor. # ,] inf. n. # a' | before the word: 'hat they would eat: (TA:) [for you say,'
+[C136] verb_form
+3:91:3#1 lemma=kafara V [] root=kfr
+   -> verb_form 27970:kfr#1 itype=1 hw=kafara Al$~aYo'a | opens: '1 # , (S, A, Mgh, Msb, K, &c' | before the word: '1'
+[C137] verb_form
+7:179:2#1 lemma=*ara>a V [] root=*rA
+   -> verb_form 2396:*rA^#1 itype=1 hw=*araA^a | opens: '1 # , (T, S, M, &c.,) aor. #' | before the word: '1'
+[C138] verb_form
+42:29:7#1 lemma=bav~a V [] root=bvv
+   -> verb_form 16270:bv#1 itype=1 hw=bav~ahu | opens: '1 # # # # , (Lth, T, S, M, A' | before the word: 'be a mistake, arising from confounding'
+[C139] verb_form
+57:14:3#1 lemma=kaAna V [] root=kwn
+   -> verb_form 28549:kwn#1 itype=1 hw=kaAna | opens: '1 # He or it was. A verb of ' | before the word: '1'
+[C140] verb_form
+2:236:5#1 lemma=Tal~aqa V [(II)] root=Tlq
+   -> verb_form 15185:Tlq#2 itype=2 hw=Tl~q naAqatahu | opens: '2 # He left, left alone, or ' | before the word: ': (S, O:) inf. n. as above. (K.) -b5-'
+[C141] verb_form
+4:136:3#1 lemma='aAmana V [(IV)] root=Amn
+   -> verb_form 4253:Amn#3 itype=4 hw=A=mana | opens: '4 # # is originally # ; the ' | before the word: '4'
+[C142] verb_form
+53:10:1#2 lemma=>awoHaY`^ V [(IV)] root=wHy
+   -> verb_form 44203:wHY#1 itype=4 hw=A^awoHaY A_ilayohi | opens: '4 # He (God) revealed to him' | before the word: '4'
+[C143] verb_form
+2:211:16#1 lemma=jaA^'a V [] root=jyA
+   -> verb_form 27235:jyA^#1 itype=1 hw=jaA='a | opens: '1 # # , aor. # , inf. n. # (' | before the word: '1'
+[C144] verb_form
+9:15:1#2 lemma=>a*ohaba V [(IV)] root=*hb
+   -> verb_form 2794:*hb#3 itype=4 hw=A^a*ohaba | opens: '4 # see 1, in the former hal' | before the word: '4'
+[C145] verb_form
+69:45:1#2 lemma=>axa*a V [] root=Ax*
+   -> verb_form 3291:Ax*#1 itype=1 hw=A^xa*a | opens: '1 # , (S, A, L, &c.,) in the' | before the word: 'ter phrase being redundant. (Msb.) [And'
+[C146] verb_form
+7:51:2#1 lemma={t~axa*a V [(VIII)] root=Ax*
+   -> verb_form 3295:Ax*#5 itype=8 hw=Ay^tx* | opens: '8 # [written with the disjun' | before the word: 'its original form; and is changed into'
+[C147] verb_form
+42:5:10#2 lemma={sotagofara V [(X)] root=gfr
+   -> verb_form 23386:gfr#7 itype=10 hw=Astgfr A@ll~`ha | opens: '10 # , (Msb,) and # , (S, K,' | before the word: ''
+[C148] verb_form
+19:21:13#2 lemma=kaAna V [] root=kwn
+   -> verb_form 28549:kwn#1 itype=1 hw=kaAna | opens: '1 # He or it was. A verb of ' | before the word: '1'
+[C149] verb_form
+27:80:6#1 lemma=>asomaEa V [(IV)] root=smE
+   -> verb_form 41044:smE#3 itype=4 hw=AsmEhu | opens: '4 # , inf. n. # : see 2, in ' | before the word: ''

@@ -107,4 +107,5 @@ Drawn on 2026-12-23 from the full data (after fd4d49c), into
 - `h02_analyses.tsv` (754 links): h02's own sample (`h02_link_sample.tsv`, 40 links per source and rule,
   machine-analysed stems only), copied out of `output/reports/`, which each h02 run rewrites.
 
-`output/` is not committed. Where a judged sample is kept for good is for the user to decide.
+The user's decision (2026-12-23): the samples are kept in git, in `research/precision-2026-12-23/`
+(copied there; `research/README.md` says how to judge them). The judgments go in those files.

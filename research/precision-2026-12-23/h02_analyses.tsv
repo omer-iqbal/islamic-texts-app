@@ -1,0 +1,755 @@
+id	source	rule	hadith_key	position	pos	features	lemma_bw	root_bw	segment_id	headword_bw	itype	judgment	note
+cam-hea1	camel 1.6.0 + qalsadi 0.5.1	headword	muslim:2683	27	N	STEM|POS:N	Safiy~N	Sfw	13562	SafiY~N			
+cam-hea2	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:2209	54	N	STEM|POS:N	miSor	mSr	30251	miSorN			
+cam-hea3	camel 1.6.0 + qalsadi 0.5.1	headword	abudawud:5192	106	N	STEM|POS:N	sitor	str	39080	sitorN			
+cam-hea4	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:5772	40	N	STEM|POS:N	Tiyrap	Tyr	15702	TiyorapN			
+cam-hea5	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:5934	18	N	STEM|POS:N	Safiy~N	Sfw	13562	SafiY~N			
+cam-hea6	camel 1.6.0 + qalsadi 0.5.1	headword	tirmidhi:238	44	N	STEM|POS:N	fariyDap	frD	20984	fariyDapN			
+cam-hea7	camel 1.6.0 + qalsadi 0.5.1	headword	ibnmajah:904	90	N	STEM|POS:N	majiyd	mjd	29775	majiydN			
+cam-hea8	camel 1.6.0 + qalsadi 0.5.1	headword	nasai:3156	63	N	STEM|POS:N	xaTiy}ap	xTA	45766	xaTiyoy^apN			
+cam-hea9	camel 1.6.0 + qalsadi 0.5.1	headword	malik:1142	15	N	STEM|POS:N	bariy~ap	brA	16732	Albariy~apu			
+cam-hea10	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:1395	85	N	STEM|POS:N	faqiyr	fqr	21788	faqiyrN			
+cam-hea11	camel 1.6.0 + qalsadi 0.5.1	headword	nasai:375	18	N	STEM|POS:N	maEonaY	Eny	8888	maEonFY			
+cam-hea12	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:3720	86	N	STEM|POS:N	fidaY	fdy	20679	fidFY			
+cam-hea13	camel 1.6.0 + qalsadi 0.5.1	headword	malik:248	38	N	STEM|POS:N	rijol	rjl	36215	rijolN			
+cam-hea14	camel 1.6.0 + qalsadi 0.5.1	headword	nasai:1777	30	N	STEM|POS:N	xafiyf	xff	45890	xafiyfN			
+cam-hea15	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:3566	44	N	STEM|POS:N	waDuw'	wDA	43655	waDuwo'N			
+cam-hea16	camel 1.6.0 + qalsadi 0.5.1	headword	muslim:2682	25	N	STEM|POS:N	Safiy~N	Sfw	13562	SafiY~N			
+cam-hea17	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:3836	36	N	STEM|POS:N	>abN	Abw	3051	A^abN			
+cam-hea18	camel 1.6.0 + qalsadi 0.5.1	headword	tirmidhi:2779	60	N	STEM|POS:N	zawoj	zwj	47896	zawojN			
+cam-hea19	camel 1.6.0 + qalsadi 0.5.1	headword	tirmidhi:1712	58	N	STEM|POS:N	xaTiy}ap	xTA	45766	xaTiyoy^apN			
+cam-hea20	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:7563	33	N	STEM|POS:N	xafiyf	xff	45890	xafiyfN			
+cam-hea21	camel 1.6.0 + qalsadi 0.5.1	headword	tirmidhi:2540	63	N	STEM|POS:N	maEonaY	Eny	8888	maEonFY			
+cam-hea22	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:2035	90	N	STEM|POS:N	Safiy~N	Sfw	13562	SafiY~N			
+cam-hea23	camel 1.6.0 + qalsadi 0.5.1	headword	muslim:2909	4	N	STEM|POS:N	waliymap	wlm	44475	waliymapN			
+cam-hea24	camel 1.6.0 + qalsadi 0.5.1	headword	ibnmajah:1924	48	N	STEM|POS:N	dubor	dbr	18442	duborN			
+cam-hea25	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:2038	63	N	STEM|POS:N	Safiy~N	Sfw	13562	SafiY~N			
+cam-hea26	camel 1.6.0 + qalsadi 0.5.1	headword	nasai:3978	49	N	STEM|POS:N	dam	dmy	19680	damN			
+cam-hea27	camel 1.6.0 + qalsadi 0.5.1	headword	nasai:4745	49	N	STEM|POS:N	dam	dmy	19680	damN			
+cam-hea28	camel 1.6.0 + qalsadi 0.5.1	headword	tirmidhi:3646	28	N	STEM|POS:N	fam	fmm	22116	famN			
+cam-hea29	camel 1.6.0 + qalsadi 0.5.1	headword	abudawud:3911	34	N	STEM|POS:N	Tiyrap	Tyr	15702	TiyorapN			
+cam-hea30	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:6357	60	N	STEM|POS:N	majiyd	mjd	29775	majiydN			
+cam-hea31	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:4919	128	N	STEM|POS:N	$awaY	$wy	2068	$awFY			
+cam-hea32	camel 1.6.0 + qalsadi 0.5.1	headword	ibnmajah:1914	32	N	STEM|POS:N	waliymap	wlm	44475	waliymapN			
+cam-hea33	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:5927	41	N	STEM|POS:N	fam	fmm	22116	famN			
+cam-hea34	camel 1.6.0 + qalsadi 0.5.1	headword	abudawud:2946	112	N	STEM|POS:N	Euforap	Efr	7696	EuforapN			
+cam-hea35	camel 1.6.0 + qalsadi 0.5.1	headword	ibnmajah:1638	67	N	STEM|POS:N	fam	fmm	22116	famN			
+cam-hea36	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:4797	52	N	STEM|POS:N	majiyd	mjd	29775	majiydN			
+cam-hea37	camel 1.6.0 + qalsadi 0.5.1	headword	tirmidhi:3647	32	N	STEM|POS:N	fam	fmm	22116	famN			
+cam-hea38	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:5934	59	N	STEM|POS:N	Safiy~N	Sfw	13562	SafiY~N			
+cam-hea39	camel 1.6.0 + qalsadi 0.5.1	headword	tirmidhi:246	79	N	STEM|POS:N	maEonaY	Eny	8888	maEonFY			
+cam-hea40	camel 1.6.0 + qalsadi 0.5.1	headword	bukhari:2731	1114	N	STEM|POS:N	janodal	jndl	26884	janodalN			
+cam-hea1	camel 1.6.0 + qalsadi 0.5.1	headword_letters	abudawud:198	103	N	STEM|POS:N	rabiy}ap	rbA	35675	rabiyoy^pN			
+cam-in_1	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	abudawud:948	91	N	STEM|POS:N	muSal~aY	Slw	13847	muSal~FY			
+cam-in_2	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	tirmidhi:1413	113	N	STEM|POS:N	majuwsiy~	mjs	29784	mj~shu	2		
+cam-in_3	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	nasai:792	46	N	STEM|POS:N	muSal~aY	Slw	13847	muSal~FY			
+cam-in_4	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	abudawud:5075	81	N	STEM|POS:N	qAl	qwl	35427	qaAla	1		
+cam-in_5	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	bukhari:6315	75	N	STEM|POS:N	qAl	qwl	35427	qaAla	1		
+cam-in_6	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	muslim:4397	26	N	STEM|POS:N	majuwsiy~	mjs	29784	mj~shu	2		
+cam-in_7	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	muslim:1725	54	N	STEM|POS:N	muSal~aY	Slw	13847	muSal~FY			
+cam-in_8	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	ibnmajah:3549	45	N	STEM|POS:N	wajiE	wjE	44175	wajiEa raA^osahu	1		
+cam-in_9	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	malik:368	28	N	STEM|POS:N	muSal~aY	Slw	13847	muSal~FY			
+cam-in_10	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	ibnmajah:4117	62	N	STEM|POS:N	bAkiy	bky	17725	baAkK			
+cam-in_11	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	muslim:1761	85	N	STEM|POS:N	muSal~aY	Slw	13847	muSal~FY			
+cam-in_12	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	bukhari:1331	17	N	STEM|POS:N	junodub	jndb	26881	junodabN			
+cam-in_13	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	malik:1044	194	N	STEM|POS:N	majuwsiy~	mjs	29784	mj~shu	2		
+cam-in_14	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	bukhari:981	41	N	STEM|POS:N	muSal~aY	Slw	13847	muSal~FY			
+cam-in_15	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	tirmidhi:1107	94	V	STEM|POS:V	zaw~aj	zwj	47899	zawojiy~apN			
+cam-in_16	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	abudawud:2740	59	N	STEM|POS:N	balA'	blw	17926	laA A^abaAliyhi	3		
+cam-in_17	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	nasai:1206	51	N	STEM|POS:N	muSal~aY	Slw	13847	muSal~FY			
+cam-in_18	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	bukhari:639	42	N	STEM|POS:N	muSal~aY	Slw	13847	muSal~FY			
+cam-in_19	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	muslim:2725	101	N	STEM|POS:N	qAl	qwl	35427	qaAla	1		
+cam-in_20	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	bukhari:2780	72	N	STEM|POS:N	jAm	jAm	25183	jaAmN			
+cam-in_21	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	bukhari:2780	89	N	STEM|POS:N	jAm	jAm	25183	jaAmN			
+cam-in_22	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	tirmidhi:273	28	N	STEM|POS:N	EaZum	EZm	7636	EaZuma	1		
+cam-in_23	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	tirmidhi:3060	53	N	STEM|POS:N	jAm	jAm	25183	jaAmN			
+cam-in_24	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	bukhari:4773	29	N	STEM|POS:N	Dal~al	Dll	5237	Dul~N			
+cam-in_25	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	abudawud:312	42	N	STEM|POS:N	junodub	jndb	26881	junodabN			
+cam-in_26	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	bukhari:5426	25	N	STEM|POS:N	majuwsiy~	mjs	29784	mj~shu	2		
+cam-in_27	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	ibnmajah:2193	56	N	STEM|POS:N	Eurobuwn	Erbn	6476	Earobanahu	Q. 1		
+cam-in_28	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	tirmidhi:897	45	N	STEM|POS:N	junodub	jndb	26881	junodabN			
+cam-in_29	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	abudawud:1184	25	N	STEM|POS:N	junodub	jndb	26881	junodabN			
+cam-in_30	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	bukhari:2396	92	N	STEM|POS:N	>awofaY	wfy	44406	A^awofaY Ealayohi	4		
+cam-in_31	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	nasai:4220	24	N	STEM|POS:N	junodub	jndb	26881	junodabN			
+cam-in_32	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	muslim:1290	35	N	STEM|POS:N	muSal~aY	Slw	13847	muSal~FY			
+cam-in_33	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	bukhari:6511	16	N	STEM|POS:N	jAfiy	jfw	26401	jaAfK			
+cam-in_34	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	malik:1044	161	N	STEM|POS:N	majuwsiy~	mjs	29784	mj~shu	2		
+cam-in_35	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	ibnmajah:1178	35	N	STEM|POS:N	qAl	qwl	35427	qaAla	1		
+cam-in_36	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	malik:1048	67	N	STEM|POS:N	majuwsiy~	mjs	29784	mj~shu	2		
+cam-in_37	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	abudawud:778	17	N	STEM|POS:N	junodub	jndb	26881	junodabN			
+cam-in_38	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	malik:777	31	N	STEM|POS:N	>akol	Akl	3974	A^akalahu	1		
+cam-in_39	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	abudawud:5067	29	N	STEM|POS:N	qAl	qwl	35427	qaAla	1		
+cam-in_40	camel 1.6.0 + qalsadi 0.5.1	in_passage_text	malik:1558	12	N	STEM|POS:N	junodub	jndb	26881	junodabN			
+cam-lis1	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	tirmidhi:3320	166	N	STEM|POS:N	Zuhuwr	Zhr	16133	ZahorN			
+cam-lis2	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	abudawud:1935	44	N	STEM|POS:N	quzaH	qzH	34041	quzoHapN			
+cam-lis3	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	tirmidhi:885	93	N	STEM|POS:N	quzaH	qzH	34041	quzoHapN			
+cam-lis4	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	abudawud:4847	30	N	STEM|POS:N	rabiybap	rbb	35639	rabiybN			
+cam-lis5	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	tirmidhi:885	98	N	STEM|POS:N	quzaH	qzH	34041	quzoHapN			
+cam-lis6	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	ibnmajah:193	123	N	STEM|POS:N	Zuhuwr	Zhr	16133	ZahorN			
+cam-lis7	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	ibnmajah:346	67	N	STEM|POS:N	miqoraD	qrD	33963	Aibonu miqoraDK			
+cam-lis8	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	abudawud:4104	45	N	STEM|POS:N	riqaAqN	rqq	37660	raq~apN			
+cam-lis9	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	bukhari:7325	57	N	STEM|POS:N	Huluwq	Hlq	11565	HaloqN			
+cam-lis10	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	muslim:567	33	N	STEM|POS:N	miqoraD	qrD	33963	Aibonu miqoraDK			
+cam-lis11	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	nasai:30	62	N	STEM|POS:N	miqoraD	qrD	33963	Aibonu miqoraDK			
+cam-lis12	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	abudawud:3070	24	N	STEM|POS:N	rabiybap	rbb	35639	rabiybN			
+cam-lis13	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	tirmidhi:1474	64	N	STEM|POS:N	buTuwn	bTn	17396	baTonN			
+cam-lis14	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	malik:829	59	N	STEM|POS:N	SiyaAmN	Swm	14310	SaAy^imN			
+cam-lis15	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	abudawud:1146	67	N	STEM|POS:N	Huluwq	Hlq	11565	HaloqN			
+cam-lis16	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	tirmidhi:91	40	N	STEM|POS:N	>uxoraY	Axr	3332	A=xaru			
+cam-lis17	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	tirmidhi:1564	41	N	STEM|POS:N	buTuwn	bTn	17396	baTonN			
+cam-lis18	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	nasai:4645	54	N	STEM|POS:N	buTuwn	bTn	17396	baTonN			
+cam-lis19	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	abudawud:1935	41	N	STEM|POS:N	quzaH	qzH	34041	quzoHapN			
+cam-lis20	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	tirmidhi:2402	51	N	STEM|POS:N	miqoraD	qrD	33963	Aibonu miqoraDK			
+cam-lis21	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	tirmidhi:2224	34	N	STEM|POS:N	riqaAqN	rqq	37660	raq~apN			
+cam-lis22	camel 1.6.0 + qalsadi 0.5.1	listed_in_text	bukhari:5249	72	N	STEM|POS:N	Huluwq	Hlq	11565	HaloqN			
+cam-ver1	camel 1.6.0 + qalsadi 0.5.1	verb_form	muslim:5941	1506	V	STEM|POS:V	sAmaY	smw	41148	samaA	1		
+cam-ver2	camel 1.6.0 + qalsadi 0.5.1	verb_form	muslim:4308	37	V	STEM|POS:V	>arowaY	rwy	38590	rawiYa mina AlmaA='i	1		
+cam-ver3	camel 1.6.0 + qalsadi 0.5.1	verb_form	bukhari:4141	518	V	STEM|POS:V	{it~axa*	Ax*	3291	A^xa*a	1		
+cam-ver4	camel 1.6.0 + qalsadi 0.5.1	verb_form	bukhari:46	41	V	STEM|POS:V	>afoqah	fqh	21843	faqiha	1		
+cam-ver5	camel 1.6.0 + qalsadi 0.5.1	verb_form	nasai:3646	96	V	STEM|POS:V	saliy	slw	40888	salaA Eanohu	1		
+cam-ver6	camel 1.6.0 + qalsadi 0.5.1	verb_form	bukhari:876	57	V	STEM|POS:V	hadaY	hdy	25006	hadaAhu	1		
+cam-ver7	camel 1.6.0 + qalsadi 0.5.1	verb_form	abudawud:1433	33	V	STEM|POS:V	wadaE	wdE	44217	waduEa	1		
+cam-ver8	camel 1.6.0 + qalsadi 0.5.1	verb_form	bukhari:4678	56	V	STEM|POS:V	>abolaY	bly	17946	baliYa	1		
+cam-ver9	camel 1.6.0 + qalsadi 0.5.1	verb_form	muslim:318	106	V	STEM|POS:V	tarak	trk	42094	tarakahu	1		
+cam-ver10	camel 1.6.0 + qalsadi 0.5.1	verb_form	bukhari:5459	36	V	STEM|POS:V	>arowaY	rwy	38590	rawiYa mina AlmaA='i	1		
+cam-ver11	camel 1.6.0 + qalsadi 0.5.1	verb_form	bukhari:466	107	V	STEM|POS:V	{it~axa*	Ax*	3291	A^xa*a	1		
+cam-ver12	camel 1.6.0 + qalsadi 0.5.1	verb_form	muslim:5807	77	V	STEM|POS:V	jaEal	jEl	26302	jaEala	1		
+cam-ver13	camel 1.6.0 + qalsadi 0.5.1	verb_form	abudawud:3765	53	V	STEM|POS:V	>adorak	drk	18932	daraka	1		
+cam-ver14	camel 1.6.0 + qalsadi 0.5.1	verb_form	ibnmajah:2287	43	V	STEM|POS:V	mAraY	mry	30862	Alr~iyHu tamoriY Als~aHaAba	1		
+cam-ver15	camel 1.6.0 + qalsadi 0.5.1	verb_form	malik:1654	61	V	STEM|POS:V	>arowaY	rwy	38590	rawiYa mina AlmaA='i	1		
+cam-ver16	camel 1.6.0 + qalsadi 0.5.1	verb_form	bukhari:5122	180	V	STEM|POS:V	tarak	trk	42094	tarakahu	1		
+cam-ver17	camel 1.6.0 + qalsadi 0.5.1	verb_form	nasai:844	40	V	STEM|POS:V	{it~axa*	Ax*	3291	A^xa*a	1		
+cam-ver18	camel 1.6.0 + qalsadi 0.5.1	verb_form	ibnmajah:1920	33	V	STEM|POS:V	wa*ir	w*r	43436	wa*irahu	1		
+cam-ver19	camel 1.6.0 + qalsadi 0.5.1	verb_form	ibnmajah:748	45	V	STEM|POS:V	{ut~uxi*	Ax*	3291	A^xa*a	1		
+cam-ver20	camel 1.6.0 + qalsadi 0.5.1	verb_form	nasai:3944	120	V	STEM|POS:V	>axobar	xbr	44593	xabura	1		
+cam-ver21	camel 1.6.0 + qalsadi 0.5.1	verb_form	ibnmajah:2062	66	V	STEM|POS:V	wavab	wvb	43220	wavaba	1		
+cam-ver22	camel 1.6.0 + qalsadi 0.5.1	verb_form	nasai:3647	94	V	STEM|POS:V	saliy	slw	40888	salaA Eanohu	1		
+cam-ver23	camel 1.6.0 + qalsadi 0.5.1	verb_form	bukhari:7227	45	V	STEM|POS:V	qAl	qwl	35427	qaAla	1		
+cam-ver24	camel 1.6.0 + qalsadi 0.5.1	verb_form	nasai:3520	43	V	STEM|POS:V	>afotaY	ftw	20340	fatuwa	1		
+cam-ver25	camel 1.6.0 + qalsadi 0.5.1	verb_form	bukhari:5874	27	V	STEM|POS:V	{it~axa*	Ax*	3291	A^xa*a	1		
+cam-ver26	camel 1.6.0 + qalsadi 0.5.1	verb_form	abudawud:4413	38	V	STEM|POS:V	tawaf~aY	wfy	44403	wafaY biAlEahodi	1		
+cam-ver27	camel 1.6.0 + qalsadi 0.5.1	verb_form	nasai:2429	41	V	STEM|POS:V	tarak	trk	42094	tarakahu	1		
+cam-ver28	camel 1.6.0 + qalsadi 0.5.1	verb_form	abudawud:2563	26	V	STEM|POS:V	Han~ak	Hnk	12058	Hanaka AlS~abiY~a	1		
+cam-ver29	camel 1.6.0 + qalsadi 0.5.1	verb_form	tirmidhi:206	73	V	STEM|POS:V	tarak	trk	42094	tarakahu	1		
+cam-ver30	camel 1.6.0 + qalsadi 0.5.1	verb_form	muslim:5050	127	V	STEM|POS:V	saliy	slw	40888	salaA Eanohu	1		
+cam-ver31	camel 1.6.0 + qalsadi 0.5.1	verb_form	ibnmajah:520	54	V	STEM|POS:V	>arowaY	rwy	38590	rawiYa mina AlmaA='i	1		
+cam-ver32	camel 1.6.0 + qalsadi 0.5.1	verb_form	nasai:1368	56	V	STEM|POS:V	hadaY	hdy	25006	hadaAhu	1		
+cam-ver33	camel 1.6.0 + qalsadi 0.5.1	verb_form	nasai:288	31	V	STEM|POS:V	jAmaE	jmE	26708	jamaEa	1		
+cam-ver34	camel 1.6.0 + qalsadi 0.5.1	verb_form	bukhari:7310	63	V	STEM|POS:V	Eal~am	Elm	8356	Ealimahu	1		
+cam-ver35	camel 1.6.0 + qalsadi 0.5.1	verb_form	tirmidhi:748	56	V	STEM|POS:V	SAm	Swm	14303	SaAma	1		
+cam-ver36	camel 1.6.0 + qalsadi 0.5.1	verb_form	ibnmajah:4281	71	V	STEM|POS:V	wa*ir	w*r	43436	wa*irahu	1		
+cam-ver37	camel 1.6.0 + qalsadi 0.5.1	verb_form	abudawud:4223	78	V	STEM|POS:V	{it~axa*	Ax*	3291	A^xa*a	1		
+cam-ver38	camel 1.6.0 + qalsadi 0.5.1	verb_form	bukhari:1618	26	V	STEM|POS:V	manaE	mnE	31033	manaEa	1		
+cam-ver39	camel 1.6.0 + qalsadi 0.5.1	verb_form	ibnmajah:4099	47	V	STEM|POS:V	{it~axa*	Ax*	3291	A^xa*a	1		
+cam-ver40	camel 1.6.0 + qalsadi 0.5.1	verb_form	muslim:6346	147	V	STEM|POS:V	SAm	Swm	14303	SaAma	1		
+cam-ver1	camel 1.6.0 + qalsadi 0.5.1	verb_headword	bukhari:4708	190	V	STEM|POS:V	{isotaqoSaY	qSy	35243	AisotaqoSaY	10		
+far-hea1	farahidi 0.4.0	headword	tirmidhi:124	66	N	STEM|POS:N|MS	baAb	bwb	18161	baAbN			
+far-hea2	farahidi 0.4.0	headword	bukhari:2422	36	PN	STEM|POS:PN|MS	Aibon	bny	18014	AibonN			
+far-hea3	farahidi 0.4.0	headword	ibnmajah:170	70	N	STEM|POS:N|MS	SaAmit	Smt	13905	SaAmitN			
+far-hea4	farahidi 0.4.0	headword	ibnmajah:2254	91	N	STEM|POS:N|MS	$aEiyr	$Er	1072	$aEiyrN			
+far-hea5	farahidi 0.4.0	headword	abudawud:3430	34	N	STEM|POS:N|ACT|PCPL|MS	HaAj~	Hjj	9687	HaAj~N			
+far-hea6	farahidi 0.4.0	headword	bukhari:712	59	N	STEM|POS:N|MS	bakor	bkr	17692	bakorN			
+far-hea7	farahidi 0.4.0	headword	bukhari:2854	62	N	STEM|POS:N|VN|MS	sawoT	swT	41595	sawoTN			
+far-hea8	farahidi 0.4.0	headword	abudawud:430	49	N	STEM|POS:N|FS	>um~ap	Amm	4166	A^um~apN			
+far-hea9	farahidi 0.4.0	headword	abudawud:1681	36	N	STEM|POS:N|VN|MS	saEod	sEd	40053	saEodN			
+far-hea10	farahidi 0.4.0	headword	tirmidhi:2409	55	N	STEM|POS:N|ACT|PCPL|MS	HaAzim	Hzm	10503	HaAzimN			
+far-hea11	farahidi 0.4.0	headword	muslim:2584	40	N	STEM|POS:N|MS	magorib	grb	22876	magoribN			
+far-hea12	farahidi 0.4.0	headword	malik:1371	184	N	STEM|POS:N|FS	siloEap	slE	40766	siloEapN			
+far-hea13	farahidi 0.4.0	headword	abudawud:2114	2	N	STEM|POS:N|MS	EuvomaAn	Evm	5922	EuvomaAnN			
+far-hea14	farahidi 0.4.0	headword	abudawud:388	72	N	STEM|POS:N|MS	dam	dmw	19680	damN			
+far-hea15	farahidi 0.4.0	headword	bukhari:6285	181	N	STEM|POS:N|FS	vaAniY	vny	43011	vaAnK			
+far-hea16	farahidi 0.4.0	headword	ibnmajah:718	44	N	STEM|POS:N|MS	qawol	qwl	35430	qawolN			
+far-hea17	farahidi 0.4.0	headword	tirmidhi:1093	39	N	STEM|POS:N|MS	$aw~aAl	$wl	2030	$aw~aAlN			
+far-hea18	farahidi 0.4.0	headword	tirmidhi:86	56	N	STEM|POS:N|MS	waAHid	wHd	43357	waAHidN			
+far-hea19	farahidi 0.4.0	headword	nasai:4902	119	N	STEM|POS:N|MS	DaEiyf	DEf	5154	DaEiyfN			
+far-hea20	farahidi 0.4.0	headword	ibnmajah:3973	48	N	STEM|POS:N|MS	Eamal	Eml	8602	EamalN			
+far-hea21	farahidi 0.4.0	headword	ibnmajah:52	77	N	STEM|POS:N|ACT|PCPL|MS	EaAlim	Elm	8383	EaAlimN			
+far-hea22	farahidi 0.4.0	headword	abudawud:1607	58	N	STEM|POS:N|MS	kaviyr	kvr	27509	kaviyrN			
+far-hea23	farahidi 0.4.0	headword	muslim:3796	101	N	STEM|POS:N|ACT|PCPL|(II)|FS	mujan~ib	jnb	26857	mujan~ibN			
+far-hea24	farahidi 0.4.0	headword	bukhari:4015	76	N	STEM|POS:N|MS	maAl	mwl	31071	maAlN			
+far-hea25	farahidi 0.4.0	headword	muslim:2934	92	N	STEM|POS:N|ACT|PCPL|MS	DaAHik	DHk	4892	DaAHikN			
+far-hea26	farahidi 0.4.0	headword	tirmidhi:730	76	N	STEM|POS:N|PASS|PCPL|MS	mawoquwf	wqf	44432	mawoquwfu EalaY Had~i kuforK			
+far-hea27	farahidi 0.4.0	headword	bukhari:2307	127	N	STEM|POS:N|ACT|PCPL|MP	taA}ib	twb	42374	taAy^ibN			
+far-hea28	farahidi 0.4.0	headword	bukhari:3973	20	N	STEM|POS:N|VN|FP	Darobap	Drb	4993	DarobapN			
+far-hea29	farahidi 0.4.0	headword	tirmidhi:3659	190	N	STEM|POS:N|MS	gariyb	grb	22871	gariybN			
+far-hea30	farahidi 0.4.0	headword	nasai:2834	34	N	STEM|POS:N|MS	kalob	klb	28024	kalobN			
+far-hea31	farahidi 0.4.0	headword	tirmidhi:1522	82	N	STEM|POS:N|FS	Eaqiyq	Eqq	7797	EaqiyqN			
+far-hea32	farahidi 0.4.0	headword	malik:290	42	PN	STEM|POS:PN|S	sahom	shm	41440	sahomN			
+far-hea33	farahidi 0.4.0	headword	abudawud:1296	60	N	STEM|POS:N|VN|MS	xidaAj	xdj	44810	xidaAjN			
+far-hea34	farahidi 0.4.0	headword	abudawud:2463	38	N	STEM|POS:N|FS	layol	lyl	29701	layolN			
+far-hea35	farahidi 0.4.0	headword	ibnmajah:2236	52	N	STEM|POS:N|FS	tijaArap	tjr	41964	tijaArapN			
+far-hea36	farahidi 0.4.0	headword	tirmidhi:421	50	PN	STEM|POS:PN|MS	Aibon	bny	18014	AibonN			
+far-hea37	farahidi 0.4.0	headword	malik:241	39	N	STEM|POS:N|VN|(IV)|MS	<iymaAn	Amn	4271	A_iymaAnN			
+far-hea38	farahidi 0.4.0	headword	tirmidhi:3008	60	N	STEM|POS:N|MS	Hadiyv	Hdv	9906	HadiyvN			
+far-hea39	farahidi 0.4.0	headword	tirmidhi:138	30	N	STEM|POS:N|MS	vawob	vwb	43036	vawobN			
+far-hea40	farahidi 0.4.0	headword	ibnmajah:3956	44	N	STEM|POS:N	bayona	byn	18338	bayonN			
+far-hea1	farahidi 0.4.0	headword_letters	ibnmajah:708	176	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea2	farahidi 0.4.0	headword_letters	muslim:53	41	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea3	farahidi 0.4.0	headword_letters	bukhari:6443	276	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea4	farahidi 0.4.0	headword_letters	muslim:1510	41	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea5	farahidi 0.4.0	headword_letters	bukhari:5159	78	N	STEM|POS:N|MS	mad~	mdd	29878	md~N			
+far-hea6	farahidi 0.4.0	headword_letters	tirmidhi:3107	41	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea7	farahidi 0.4.0	headword_letters	nasai:2035	48	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea8	farahidi 0.4.0	headword_letters	tirmidhi:2180	69	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea9	farahidi 0.4.0	headword_letters	nasai:632	206	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea10	farahidi 0.4.0	headword_letters	bukhari:2319	40	N	STEM|POS:N|MS	kaAmil	kml	28506	kaAmlN			
+far-hea11	farahidi 0.4.0	headword_letters	muslim:3678	50	N	STEM|POS:N|MS	wa>od	wAd	43126	wA^odN			
+far-hea12	farahidi 0.4.0	headword_letters	bukhari:4381	45	N	STEM|POS:N|MS	>amiyn	Amn	4265	A^amynN			
+far-hea13	farahidi 0.4.0	headword_letters	bukhari:4636	243	N	STEM|POS:N|MS	ba}iys	bAs	16200	bay^ysN			
+far-hea14	farahidi 0.4.0	headword_letters	bukhari:1750	73	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea15	farahidi 0.4.0	headword_letters	muslim:269	92	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea16	farahidi 0.4.0	headword_letters	tirmidhi:3265	37	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea17	farahidi 0.4.0	headword_letters	abudawud:5077	35	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea18	farahidi 0.4.0	headword_letters	bukhari:4766	42	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea19	farahidi 0.4.0	headword_letters	abudawud:502	115	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea20	farahidi 0.4.0	headword_letters	nasai:631	47	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea21	farahidi 0.4.0	headword_letters	muslim:6245	122	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea22	farahidi 0.4.0	headword_letters	muslim:736	57	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea23	farahidi 0.4.0	headword_letters	ibnmajah:4299	59	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea24	farahidi 0.4.0	headword_letters	muslim:3770	184	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea25	farahidi 0.4.0	headword_letters	muslim:1783	46	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea26	farahidi 0.4.0	headword_letters	ibnmajah:1893	63	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea27	farahidi 0.4.0	headword_letters	abudawud:760	229	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea28	farahidi 0.4.0	headword_letters	ibnmajah:3930	305	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea29	farahidi 0.4.0	headword_letters	tirmidhi:1119	37	N	STEM|POS:N|ACT|PCPL|(IV)|MS	muHil~	Hll	11452	muHl~N			
+far-hea30	farahidi 0.4.0	headword_letters	tirmidhi:625	50	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea31	farahidi 0.4.0	headword_letters	muslim:6108	50	N	STEM|POS:N|MP	<ilah	Alh	4105	A_ilhN			
+far-hea32	farahidi 0.4.0	headword_letters	abudawud:772	3	N	STEM|POS:N|MS	kaAmil	kml	28506	kaAmlN			
+far-hea33	farahidi 0.4.0	headword_letters	malik:933	121	N	STEM|POS:N|MS	mad~	mdd	29878	md~N			
+far-hea34	farahidi 0.4.0	headword_letters	muslim:510	191	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea35	farahidi 0.4.0	headword_letters	muslim:6152	54	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea36	farahidi 0.4.0	headword_letters	abudawud:4637	50	N	STEM|POS:N|MS	EaraAqiy~	Erq	6684	ErqY			
+far-hea37	farahidi 0.4.0	headword_letters	abudawud:2640	29	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea38	farahidi 0.4.0	headword_letters	tirmidhi:481	182	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea39	farahidi 0.4.0	headword_letters	bukhari:5827	53	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-hea40	farahidi 0.4.0	headword_letters	bukhari:7431	39	N	STEM|POS:N|MS	<ilah	Alh	4105	A_ilhN			
+far-in_1	farahidi 0.4.0	in_passage_text	ibnmajah:3525	53	N	STEM|POS:N|MS	$ayoTaAn	$yTn	950	$ayoTana	Q. Q. 1		
+far-in_2	farahidi 0.4.0	in_passage_text	bukhari:6276	32	N	STEM|POS:N|FS	qibolap	qbl	35062	maA lahu qibolapN walaA diborapN			
+far-in_3	farahidi 0.4.0	in_passage_text	tirmidhi:2393	89	N	STEM|POS:N|MS	miqodaAd	qdd	33659	qad~N			
+far-in_4	farahidi 0.4.0	in_passage_text	ibnmajah:1885	27	N	STEM|POS:N|MS	$igaAr	$gr	1134	$Agrhu	3		
+far-in_5	farahidi 0.4.0	in_passage_text	muslim:431	32	N	STEM|POS:N|FS	$afaAEap	$fE	1231	$afaEahu	1		
+far-in_6	farahidi 0.4.0	in_passage_text	abudawud:4459	47	V	STEM|POS:V|PERF|(IV)|3	>aHal~a	Hll	11421	HAl~hu	3		
+far-in_7	farahidi 0.4.0	in_passage_text	abudawud:1111	28	N	STEM|POS:N|MS	maqodis	qds	33746	muqad~asN			
+far-in_8	farahidi 0.4.0	in_passage_text	muslim:530	49	N	STEM|POS:N|MS	nabiy~	nbA	31141	nabiYo'N			
+far-in_9	farahidi 0.4.0	in_passage_text	tirmidhi:306	115	N	STEM|POS:N|MS	$aAfiEiy~	$fE	1233	t$f~E	5		
+far-in_10	farahidi 0.4.0	in_passage_text	muslim:664	122	N	STEM|POS:N	kayofa	kyf	28559	kay~afotuhu fatakay~afa	2		
+far-in_11	farahidi 0.4.0	in_passage_text	abudawud:1327	24	N	STEM|POS:N|FS	qiraA'ap	qrA	33810	qaraA^a Al$~aYo'a	1		
+far-in_12	farahidi 0.4.0	in_passage_text	bukhari:3150	34	N	STEM|POS:N|MS	>aqoraE	qrE	35152	A^aqoraEa bayonahumo	4		
+far-in_13	farahidi 0.4.0	in_passage_text	muslim:3887	32	N	STEM|POS:N|FS	hurayorap	hrr	24470	hir~N			
+far-in_14	farahidi 0.4.0	in_passage_text	muslim:5072	26	N	STEM|POS:N|FS	hurayorap	hrr	24470	hir~N			
+far-in_15	farahidi 0.4.0	in_passage_text	muslim:2435	146	N	STEM|POS:N|MP	mawoqif	wqf	44431	HabiTa mawoqifu Alfarasi			
+far-in_16	farahidi 0.4.0	in_passage_text	bukhari:2661	187	N	STEM|POS:N|MS	baEiyriy~	bEr	17482	baEiyrN			
+far-in_17	farahidi 0.4.0	in_passage_text	ibnmajah:1889	44	N	STEM|POS:N|MS	xaAtam	xtm	44731	xitaAmN			
+far-in_18	farahidi 0.4.0	in_passage_text	nasai:3972	5	N	STEM|POS:N|FS	qiraA'ap	qrA	33810	qaraA^a Al$~aYo'a	1		
+far-in_19	farahidi 0.4.0	in_passage_text	abudawud:3612	231	N	STEM|POS:N|MS	nabiy~	nbA	31141	nabiYo'N			
+far-in_20	farahidi 0.4.0	in_passage_text	bukhari:1366	138	N	STEM|POS:N|FS	tawob	twb	42370	taAba	1		
+far-in_21	farahidi 0.4.0	in_passage_text	nasai:2805	59	N	STEM|POS:N|FS	Earafap	Erf	6642	EarafaAtN			
+far-in_22	farahidi 0.4.0	in_passage_text	tirmidhi:3356	54	N	STEM|POS:N|MS	maA'	mwh	31076	A^amaAha	4		
+far-in_23	farahidi 0.4.0	in_passage_text	bukhari:185	86	N	STEM|POS:N|MS	makaAn	kwn	28554	makaAnapN			
+far-in_24	farahidi 0.4.0	in_passage_text	muslim:5759	58	N	STEM|POS:N|MS	baAE	byE	18309	baAEahu	1		
+far-in_25	farahidi 0.4.0	in_passage_text	malik:1170	272	N	STEM|POS:N|FS	>amap	Amw	4166	A^um~apN			
+far-in_26	farahidi 0.4.0	in_passage_text	abudawud:3606	52	V	STEM|POS:V|PERF|3	jaAma	jwm	27209	jaAmN			
+far-in_27	farahidi 0.4.0	in_passage_text	muslim:1610	33	N	STEM|POS:N|MS	mufaS~al	fSl	21463	EiqodN mufaS~alN			
+far-in_28	farahidi 0.4.0	in_passage_text	bukhari:5316	94	N	STEM|POS:N|MS	laHom	lHm	29493	tamorN lahu laHomN			
+far-in_29	farahidi 0.4.0	in_passage_text	tirmidhi:3703	123	N	STEM|POS:N|MS	maA'	mwh	31076	A^amaAha	4		
+far-in_30	farahidi 0.4.0	in_passage_text	tirmidhi:154	96	N	STEM|POS:N|MS	$aAfiEiy~	$fE	1233	t$f~E	5		
+far-in_31	farahidi 0.4.0	in_passage_text	nasai:1630	53	N	STEM|POS:N|MS	niSof	nSf	33174	Tubixa EalaY Aln~iSofi			
+far-in_32	farahidi 0.4.0	in_passage_text	malik:1363	185	N	STEM|POS:N|MS	niSof	nSf	33174	Tubixa EalaY Aln~iSofi			
+far-in_33	farahidi 0.4.0	in_passage_text	tirmidhi:2549	34	N	STEM|POS:N|FS	hurayorap	hrr	24470	hir~N			
+far-in_34	farahidi 0.4.0	in_passage_text	tirmidhi:3612	63	N	STEM|POS:N|MS	qawiY~	qwy	35468	qawiYa	1		
+far-in_35	farahidi 0.4.0	in_passage_text	abudawud:1314	36	N	STEM|POS:N|MS	Amori}	mrA	29970	maro'N			
+far-in_36	farahidi 0.4.0	in_passage_text	malik:931	196	N	STEM|POS:N|MS	mawoDiE	wDE	44365	huwa mawoDiEu sir~iY			
+far-in_37	farahidi 0.4.0	in_passage_text	nasai:2831	41	N	STEM|POS:N|MS	nabiy~	nbA	31141	nabiYo'N			
+far-in_38	farahidi 0.4.0	in_passage_text	tirmidhi:755	59	N	STEM|POS:N|MS	$aAfiEiy~	$fE	1233	t$f~E	5		
+far-in_39	farahidi 0.4.0	in_passage_text	muslim:6019	45	N	STEM|POS:N|MS	waraq	wrq	44249	A^aworaAq			
+far-in_40	farahidi 0.4.0	in_passage_text	bukhari:5189	313	N	STEM|POS:N|MS	xaT~iy~	xTT	45746	rimaAHN xaT~iy~apN			
+far-lis1	farahidi 0.4.0	listed_in_text	bukhari:1640	114	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis2	farahidi 0.4.0	listed_in_text	bukhari:3007	192	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis3	farahidi 0.4.0	listed_in_text	muslim:3341	4	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis4	farahidi 0.4.0	listed_in_text	bukhari:4011	32	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis5	farahidi 0.4.0	listed_in_text	malik:1671	9	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis6	farahidi 0.4.0	listed_in_text	bukhari:1283	21	N	STEM|POS:N|FS	Amora>ap	mrA	29970	maro'N			
+far-lis7	farahidi 0.4.0	listed_in_text	tirmidhi:3695	67	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis8	farahidi 0.4.0	listed_in_text	bukhari:3663	90	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis9	farahidi 0.4.0	listed_in_text	tirmidhi:353	32	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis10	farahidi 0.4.0	listed_in_text	bukhari:6329	37	N	STEM|POS:N|MS	fuDuwl	fDl	21543	faDolN			
+far-lis11	farahidi 0.4.0	listed_in_text	bukhari:5205	19	N	STEM|POS:N|FS	Amora>ap	mrA	29970	maro'N			
+far-lis12	farahidi 0.4.0	listed_in_text	ibnmajah:4000	39	N	STEM|POS:N|FS	Hulowap	Hlw	11654	HulowN			
+far-lis13	farahidi 0.4.0	listed_in_text	bukhari:280	14	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis14	farahidi 0.4.0	listed_in_text	malik:711	9	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis15	farahidi 0.4.0	listed_in_text	tirmidhi:435	94	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis16	farahidi 0.4.0	listed_in_text	muslim:6183	83	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis17	farahidi 0.4.0	listed_in_text	bukhari:1778	51	N	STEM|POS:N|FS	waAHidap	wHd	43357	waAHidN			
+far-lis18	farahidi 0.4.0	listed_in_text	tirmidhi:1703	38	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis19	farahidi 0.4.0	listed_in_text	muslim:5052	90	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis20	farahidi 0.4.0	listed_in_text	muslim:317	63	N	STEM|POS:N|FS	waAHidap	wHd	43357	waAHidN			
+far-lis21	farahidi 0.4.0	listed_in_text	malik:1011	20	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis22	farahidi 0.4.0	listed_in_text	bukhari:6632	73	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis23	farahidi 0.4.0	listed_in_text	malik:1423	49	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis24	farahidi 0.4.0	listed_in_text	muslim:4565	146	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis25	farahidi 0.4.0	listed_in_text	ibnmajah:489	37	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis26	farahidi 0.4.0	listed_in_text	nasai:2110	30	N	STEM|POS:N|FS	Amora>ap	mrA	29970	maro'N			
+far-lis27	farahidi 0.4.0	listed_in_text	nasai:1224	68	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis28	farahidi 0.4.0	listed_in_text	bukhari:7087	60	N	STEM|POS:N|FS	Amora>ap	mrA	29970	maro'N			
+far-lis29	farahidi 0.4.0	listed_in_text	tirmidhi:1186	55	N	STEM|POS:N|FS	Amora>ap	mrA	29970	maro'N			
+far-lis30	farahidi 0.4.0	listed_in_text	bukhari:5252	18	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis31	farahidi 0.4.0	listed_in_text	ibnmajah:668	52	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis32	farahidi 0.4.0	listed_in_text	bukhari:2581	191	N	STEM|POS:N|FS	Amora>ap	mrA	29970	maro'N			
+far-lis33	farahidi 0.4.0	listed_in_text	bukhari:6899	452	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis34	farahidi 0.4.0	listed_in_text	bukhari:4082	92	N	STEM|POS:N|FS	vamarap	vmr	42924	vamarN			
+far-lis35	farahidi 0.4.0	listed_in_text	tirmidhi:1375	20	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis36	farahidi 0.4.0	listed_in_text	tirmidhi:689	59	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis37	farahidi 0.4.0	listed_in_text	ibnmajah:102	32	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis38	farahidi 0.4.0	listed_in_text	muslim:4782	18	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis39	farahidi 0.4.0	listed_in_text	abudawud:2650	168	PN	STEM|POS:PN|MS	Eumar	Emr	8549	EumorapN			
+far-lis40	farahidi 0.4.0	listed_in_text	bukhari:4047	95	N	STEM|POS:N|FS	vamarap	vmr	42924	vamarN			
+far-par1	farahidi 0.4.0	participle_verb_form	abudawud:2035	8	N	STEM|POS:N|ACT|PCPL|MS	ham~aAm	hmm	25089	ham~a	1		
+far-par2	farahidi 0.4.0	participle_verb_form	tirmidhi:1454	151	N	STEM|POS:N|ACT|PCPL|MS	waA}il	wAl	44133	waA^ala	1		
+far-par3	farahidi 0.4.0	participle_verb_form	tirmidhi:331	67	N	STEM|POS:N|VN|(IV)|MS	<isoHaAq	sHq	39347	AsHqhu	4		
+far-par4	farahidi 0.4.0	participle_verb_form	abudawud:3538	33	N	STEM|POS:N|ACT|PCPL|MS	ham~aAm	hmm	25089	ham~a	1		
+far-par5	farahidi 0.4.0	participle_verb_form	tirmidhi:1111	97	N	STEM|POS:N|VN|MS	nikaAH	nkH	32623	nakaHa	1		
+far-par6	farahidi 0.4.0	participle_verb_form	bukhari:3040	49	N	STEM|POS:N|ACT|PCPL|(V)|MS	mutaqal~id	qld	34628	tql~d	5		
+far-par7	farahidi 0.4.0	participle_verb_form	abudawud:2511	44	N	STEM|POS:N|ACT|PCPL|MS	xaAliE	xlE	46141	xalaEahu	1		
+far-par8	farahidi 0.4.0	participle_verb_form	nasai:1652	49	N	STEM|POS:N|PASS|PCPL|FS	makotuwb	ktb	27432	katabahu	1		
+far-par9	farahidi 0.4.0	participle_verb_form	tirmidhi:2761	40	N	STEM|POS:N|ACT|PCPL|(IV)|FS	mugiyr	gyr	24057	AgAr A^aholahu	4		
+far-par10	farahidi 0.4.0	participle_verb_form	muslim:5330	13	N	STEM|POS:N|VN|(IV)|MS	<isoHaAq	sHq	39347	AsHqhu	4		
+far-par11	farahidi 0.4.0	participle_verb_form	malik:1017	54	N	STEM|POS:N|ACT|PCPL|MS	naAfiE	nfE	33273	nafaEahu	1		
+far-par12	farahidi 0.4.0	participle_verb_form	malik:760	58	N	STEM|POS:N|VN|(IV)|MS	<itomaAm	tmm	42274	Atm~	4		
+far-par13	farahidi 0.4.0	participle_verb_form	muslim:1746	64	N	STEM|POS:N|VN|FS	qiTorap	qTr	34381	qaTara	1		
+far-par14	farahidi 0.4.0	participle_verb_form	bukhari:6982	339	N	STEM|POS:N|VN|MS	miraAr	mrr	29935	mar~a	1		
+far-par15	farahidi 0.4.0	participle_verb_form	malik:1286	255	N	STEM|POS:N|VN|(II)|FS	tasomiyap	smw	41149	sm~Ahu fulaAnFA	2		
+far-par16	farahidi 0.4.0	participle_verb_form	bukhari:6285	40	N	STEM|POS:N|VN|FS	mi$oyap	m$y	30918	ma$aY	1		
+far-par17	farahidi 0.4.0	participle_verb_form	bukhari:4050	63	N	STEM|POS:N|VN|MS	nisaA'	nsw	33159	1a2V3a	1		
+far-par18	farahidi 0.4.0	participle_verb_form	tirmidhi:3163	108	N	STEM|POS:N|VN|(V)|MS	tamak~uv	mkv	30421	tamak~ava	5		
+far-par19	farahidi 0.4.0	participle_verb_form	malik:1510	69	N	STEM|POS:N|VN|(VIII)|MS	AEotiraAf	Erf	6631	AEtrf bihi	8		
+far-par20	farahidi 0.4.0	participle_verb_form	tirmidhi:2506	132	N	STEM|POS:N|PASS|PCPL|MS	makoHuwl	kHl	28347	kaHala	1		
+far-par21	farahidi 0.4.0	participle_verb_form	bukhari:6308	75	N	STEM|POS:N|VN|FS	maholak	hlk	25075	halaka	1		
+far-par22	farahidi 0.4.0	participle_verb_form	tirmidhi:2824	34	N	STEM|POS:N|ACT|PCPL|FS	daAb~	dbb	18386	dab~a	1		
+far-par23	farahidi 0.4.0	participle_verb_form	bukhari:806	419	N	STEM|POS:N|VN|MS	duxuwl	dxl	18706	daxala	1		
+far-par24	farahidi 0.4.0	participle_verb_form	tirmidhi:2240	301	N	STEM|POS:N|ACT|PCPL|MS	waADiE	wDE	44357	waDaEahu	1		
+far-par25	farahidi 0.4.0	participle_verb_form	muslim:2057	41	N	STEM|POS:N|ACT|PCPL|MS	HaAriv	Hrv	10153	Harava	1		
+far-par26	farahidi 0.4.0	participle_verb_form	abudawud:5067	27	N	STEM|POS:N|ACT|PCPL|(IV)|MS	muron	rnw	38224	ArnAhu	4		
+far-par27	farahidi 0.4.0	participle_verb_form	bukhari:4755	21	N	STEM|POS:N|ACT|PCPL|MS	Has~aAn	Hsn	10626	Hasuna	1		
+far-par28	farahidi 0.4.0	participle_verb_form	muslim:5242	194	N	STEM|POS:N|VN|MS	jazaE	jzE	26057	jazoEN	1		
+far-par29	farahidi 0.4.0	participle_verb_form	bukhari:1360	87	N	STEM|POS:N|ACT|PCPL|(VIII)|MS	muT~alib	Tlb	15109	A_iTotalaba	8		
+far-par30	farahidi 0.4.0	participle_verb_form	tirmidhi:2906	156	N	STEM|POS:N|VN|MS	jan~	jnn	26782	jan~ahu	1		
+far-par31	farahidi 0.4.0	participle_verb_form	bukhari:3887	42	N	STEM|POS:N|ACT|PCPL|(VIII)|MS	muDoTajiE	DjE	4845	AiDoTajaEa	8		
+far-par32	farahidi 0.4.0	participle_verb_form	muslim:5807	12	N	STEM|POS:N|VN|(IV)|MS	<isoHaAq	sHq	39347	AsHqhu	4		
+far-par33	farahidi 0.4.0	participle_verb_form	muslim:3847	26	N	STEM|POS:N|VN|FS	nisowap	nsw	33159	1a2V3a	1		
+far-par34	farahidi 0.4.0	participle_verb_form	abudawud:2174	166	N	STEM|POS:N|VN|MS	nisaA'	nsw	33159	1a2V3a	1		
+far-par35	farahidi 0.4.0	participle_verb_form	muslim:5881	2	N	STEM|POS:N|VN|(IV)|MS	<isoHaAq	sHq	39347	AsHqhu	4		
+far-par36	farahidi 0.4.0	participle_verb_form	abudawud:2874	51	N	STEM|POS:N|VN|MS	>akol	Akl	3974	A^akalahu	1		
+far-par37	farahidi 0.4.0	participle_verb_form	bukhari:4634	86	N	STEM|POS:N|PASS|PCPL|MS	mamonuwE	mnE	31033	manaEa	1		
+far-par38	farahidi 0.4.0	participle_verb_form	abudawud:3944	2	N	STEM|POS:N|VN|MS	maxolad	xld	46056	xalada	1		
+far-par39	farahidi 0.4.0	participle_verb_form	nasai:3484	18	N	STEM|POS:N|ACT|PCPL|MS	waq~aAS	wqS	43945	waqaSa Eunuqaha	1		
+far-par40	farahidi 0.4.0	participle_verb_form	abudawud:1297	69	N	STEM|POS:N|VN|MS	xiSaAl	xSl	45577	xaSala	1		
+far-ver1	farahidi 0.4.0	verb_form	malik:1496	63	V	STEM|POS:V|PERF|3	$aA'a	$yA	2092	$aA='ahu	1		
+far-ver2	farahidi 0.4.0	verb_form	muslim:2194	65	V	STEM|POS:V|PERF|(II)|3	Had~ava	Hdv	9892	Hd~vhu	2		
+far-ver3	farahidi 0.4.0	verb_form	bukhari:4237	1	V	STEM|POS:V|PERF|(II)|3	Had~ava	Hdv	9892	Hd~vhu	2		
+far-ver4	farahidi 0.4.0	verb_form	muslim:4927	12	V	STEM|POS:V|PERF|1	Hadava	Hdv	9891	Hadava	1		
+far-ver5	farahidi 0.4.0	verb_form	abudawud:3579	31	V	STEM|POS:V|IMPF|(X)|1	AsotaEomala	Eml	8601	AstEmlhu	10		
+far-ver6	farahidi 0.4.0	verb_form	bukhari:3861	313	V	STEM|POS:V|PERF|3	Daraba	Drb	4981	Darabahu	1		
+far-ver7	farahidi 0.4.0	verb_form	tirmidhi:2568	118	V	STEM|POS:V|PERF|(II)|3	Had~ava	Hdv	9892	Hd~vhu	2		
+far-ver8	farahidi 0.4.0	verb_form	abudawud:3789	28	V	STEM|POS:V|PERF|(II)|3	sal~ama	slm	40847	sl~mhu	2		
+far-ver9	farahidi 0.4.0	verb_form	bukhari:3906	81	V	STEM|POS:V|PERF|1	Earafa	Erf	6626	Earafahu	1		
+far-ver10	farahidi 0.4.0	verb_form	abudawud:1574	81	V	STEM|POS:V|PERF|(II)|3	Sal~aY	Slw	13842	Sl~Y	2		
+far-ver11	farahidi 0.4.0	verb_form	nasai:2993	41	V	STEM|POS:V|PERF|3	>abaA	Abw	3047	A^abawotu	1		
+far-ver12	farahidi 0.4.0	verb_form	muslim:3887	42	V	STEM|POS:V|PERF|(II)|3	EaZ~ama	EZm	7637	EZ~mhu	2		
+far-ver13	farahidi 0.4.0	verb_form	nasai:5459	11	V	STEM|POS:V|PERF|(II)|3	Had~ava	Hdv	9892	Hd~vhu	2		
+far-ver14	farahidi 0.4.0	verb_form	abudawud:952	31	V	STEM|POS:V|PERF|(II)|3	sal~ama	slm	40847	sl~mhu	2		
+far-ver15	farahidi 0.4.0	verb_form	muslim:5540	61	V	STEM|POS:V|PERF|(III)|1	$aAraTa	$rT	678	$ArThu	3		
+far-ver16	farahidi 0.4.0	verb_form	muslim:122	28	V	STEM|POS:V|IMPF|2	daxala	dxl	18706	daxala	1		
+far-ver17	farahidi 0.4.0	verb_form	nasai:754	14	V	STEM|POS:V|PERF|1	samiEa	smE	41042	samiEahu	1		
+far-ver18	farahidi 0.4.0	verb_form	bukhari:2731	1041	V	STEM|POS:V|IMPF|3	rasafa	rsf	36798	rasafa	1		
+far-ver19	farahidi 0.4.0	verb_form	muslim:2562	42	V	STEM|POS:V|PERF|(IV)|3	>aHorama	Hrm	10370	AHrAm	4		
+far-ver20	farahidi 0.4.0	verb_form	ibnmajah:3713	35	V	STEM|POS:V|PERF|PASS|3	qaAla	qwl	35427	qaAla	1		
+far-ver21	farahidi 0.4.0	verb_form	muslim:1102	1	V	STEM|POS:V|PERF|(II)|3	Had~ava	Hdv	9892	Hd~vhu	2		
+far-ver22	farahidi 0.4.0	verb_form	abudawud:1526	5	V	STEM|POS:V|PERF|(II)|3	Had~ava	Hdv	9892	Hd~vhu	2		
+far-ver23	farahidi 0.4.0	verb_form	malik:1500	344	V	STEM|POS:V|IMPF|3	taraka	trk	42094	tarakahu	1		
+far-ver24	farahidi 0.4.0	verb_form	muslim:3411	17	V	STEM|POS:V|PERF|(IV)|3	>axobara	xbr	44596	Axbrhu	4		
+far-ver25	farahidi 0.4.0	verb_form	bukhari:3246	86	V	STEM|POS:V|IMPF|3	EanaY	Eny	8876	EanaAhu AlA^amoru	1		
+far-ver26	farahidi 0.4.0	verb_form	bukhari:3631	1	V	STEM|POS:V|PERF|(II)|3	Had~ava	Hdv	9892	Hd~vhu	2		
+far-ver27	farahidi 0.4.0	verb_form	abudawud:1105	11	V	STEM|POS:V|IMPF|3	EanaY	Eny	8876	EanaAhu AlA^amoru	1		
+far-ver28	farahidi 0.4.0	verb_form	muslim:2156	24	V	STEM|POS:V|PERF|3	SaAma	Swm	14303	SaAma	1		
+far-ver29	farahidi 0.4.0	verb_form	abudawud:3692	72	V	STEM|POS:V|IMPF|1	daEaA	dEw	19092	daEawotu	1		
+far-ver30	farahidi 0.4.0	verb_form	nasai:535	58	V	STEM|POS:V|IMPF|(VIII)|3	AnotaZara	nZr	32129	AntZrh	8		
+far-ver31	farahidi 0.4.0	verb_form	abudawud:804	51	V	STEM|POS:V|PERF|1	Hazara	Hzr	10456	Hazarahu	1		
+far-ver32	farahidi 0.4.0	verb_form	tirmidhi:1021	36	V	STEM|POS:V|IMPF|(II)|1	ba$~ara	b$r	17171	b$~rhu	2		
+far-ver33	farahidi 0.4.0	verb_form	tirmidhi:306	70	V	STEM|POS:V|PERF|PASS|3	rawaY	rwy	38590	rawiYa mina AlmaA='i	1		
+far-ver34	farahidi 0.4.0	verb_form	muslim:1439	36	V	STEM|POS:V|PERF|(II)|3	sal~ama	slm	40847	sl~mhu	2		
+far-ver35	farahidi 0.4.0	verb_form	ibnmajah:2863	126	V	STEM|POS:V|IMPF|1	mazaHa	mzH	30117	mazaHa	1		
+far-ver36	farahidi 0.4.0	verb_form	bukhari:3598	50	V	STEM|POS:V|PERF|PASS|3	fataHa	ftH	20215	fataHa	1		
+far-ver37	farahidi 0.4.0	verb_form	abudawud:2100	37	V	STEM|POS:V|IMPF|(X)|PASS|3	Asota>omara	Amr	4206	A_isotaAomara	10		
+far-ver38	farahidi 0.4.0	verb_form	bukhari:2655	1	V	STEM|POS:V|PERF|(II)|3	Had~ava	Hdv	9892	Hd~vhu	2		
+far-ver39	farahidi 0.4.0	verb_form	muslim:2216	7	V	STEM|POS:V|IMPF|3	EanaY	Eny	8876	EanaAhu AlA^amoru	1		
+far-ver40	farahidi 0.4.0	verb_form	tirmidhi:767	109	V	STEM|POS:V|PERF|3	qaAla	qwl	35427	qaAla	1		
+far-ver1	farahidi 0.4.0	verb_headword	bukhari:4698	96	V	STEM|POS:V|IMPF|1	ra>aY	rAy	35583	raA^aY			
+far-ver2	farahidi 0.4.0	verb_headword	bukhari:345	58	V	STEM|POS:V|IMPF|1	ra>aY	rAy	35583	raA^aY			
+far-ver3	farahidi 0.4.0	verb_headword	muslim:1578	86	V	STEM|POS:V|PERF|1	ra>aY	rAy	35583	raA^aY			
+far-ver4	farahidi 0.4.0	verb_headword	ibnmajah:1235	117	V	STEM|POS:V|PERF|3	mataY	mty	30796	mataY			
+far-ver5	farahidi 0.4.0	verb_headword	bukhari:705	31	V	STEM|POS:V|IMPF|3	ra>aY	rAy	35583	raA^aY			
+far-ver6	farahidi 0.4.0	verb_headword	bukhari:6573	82	V	STEM|POS:V|IMPF|2	ra>aY	rAy	35583	raA^aY			
+far-ver7	farahidi 0.4.0	verb_headword	muslim:3879	53	V	STEM|POS:V|IMPF|1	ra>aY	rAy	35583	raA^aY			
+far-ver8	farahidi 0.4.0	verb_headword	bukhari:4821	45	V	STEM|POS:V|IMPF|3	ra>aY	rAy	35583	raA^aY			
+far-ver9	farahidi 0.4.0	verb_headword	bukhari:806	144	V	STEM|POS:V|PERF|2	ra>aY	rAy	35583	raA^aY			
+far-ver10	farahidi 0.4.0	verb_headword	ibnmajah:177	57	V	STEM|POS:V|IMPF|2	ra>aY	rAy	35583	raA^aY			
+far-ver11	farahidi 0.4.0	verb_headword	muslim:1756	197	V	STEM|POS:V|PERF|1	ra>aY	rAy	35583	raA^aY			
+far-ver12	farahidi 0.4.0	verb_headword	muslim:4544	42	V	STEM|POS:V|PERF|1	ra>aY	rAy	35583	raA^aY			
+far-ver13	farahidi 0.4.0	verb_headword	abudawud:5062	46	V	STEM|POS:V|IMPF|3	ra>aY	rAy	35583	raA^aY			
+far-ver14	farahidi 0.4.0	verb_headword	abudawud:2946	111	V	STEM|POS:V|PERF|1	ra>aY	rAy	35583	raA^aY			
+far-ver15	farahidi 0.4.0	verb_headword	abudawud:401	51	V	STEM|POS:V|PERF|1	ra>aY	rAy	35583	raA^aY			
+far-ver16	farahidi 0.4.0	verb_headword	bukhari:2273	45	V	STEM|POS:V|IMPF|3	ra>aY	rAy	35583	raA^aY			
+far-ver17	farahidi 0.4.0	verb_headword	muslim:4023	46	V	STEM|POS:V|IMPF|1	ra>aY	rAy	35583	raA^aY			
+far-ver18	farahidi 0.4.0	verb_headword	muslim:532	55	V	STEM|POS:V|PERF|1	ra>aY	rAy	35583	raA^aY			
+far-ver19	farahidi 0.4.0	verb_headword	muslim:6188	20	V	STEM|POS:V|PERF|2	ra>aY	rAy	35583	raA^aY			
+far-ver20	farahidi 0.4.0	verb_headword	muslim:2844	66	V	STEM|POS:V|IMPF|3	ra>aY	rAy	35583	raA^aY			
+far-ver21	farahidi 0.4.0	verb_headword	abudawud:5127	29	V	STEM|POS:V|IMPF|1	ra>aY	rAy	35583	raA^aY			
+far-ver22	farahidi 0.4.0	verb_headword	malik:1110	88	V	STEM|POS:V|IMPF|PASS|1	ra>aY	rAy	35583	raA^aY			
+far-ver23	farahidi 0.4.0	verb_headword	bukhari:110	29	V	STEM|POS:V|PERF|3	ra>aY	rAy	35583	raA^aY			
+far-ver24	farahidi 0.4.0	verb_headword	muslim:8	295	V	STEM|POS:V|IMPF|3	ra>aY	rAy	35583	raA^aY			
+far-ver25	farahidi 0.4.0	verb_headword	ibnmajah:2810	38	V	STEM|POS:V|PERF|3	ra>aY	rAy	35583	raA^aY			
+far-ver26	farahidi 0.4.0	verb_headword	tirmidhi:2293	59	V	STEM|POS:V|IMPF|1	ra>aY	rAy	35583	raA^aY			
+far-ver27	farahidi 0.4.0	verb_headword	tirmidhi:815	98	V	STEM|POS:V|PERF|1	ra>aY	rAy	35583	raA^aY			
+far-ver28	farahidi 0.4.0	verb_headword	nasai:3352	28	V	STEM|POS:V|PERF|3	ra>aY	rAy	35583	raA^aY			
+far-ver29	farahidi 0.4.0	verb_headword	muslim:8	289	V	STEM|POS:V|IMPF|3	ra>aY	rAy	35583	raA^aY			
+far-ver30	farahidi 0.4.0	verb_headword	bukhari:184	86	V	STEM|POS:V|PERF|1	ra>aY	rAy	35583	raA^aY			
+far-ver31	farahidi 0.4.0	verb_headword	ibnmajah:1621	142	V	STEM|POS:V|IMPF|PASS|1	ra>aY	rAy	35583	raA^aY			
+far-ver32	farahidi 0.4.0	verb_headword	bukhari:3355	29	V	STEM|POS:V|IMPV|2	ra>aY	rAy	35583	raA^aY			
+far-ver33	farahidi 0.4.0	verb_headword	muslim:1770	159	V	STEM|POS:V|IMPF|1	ra>aY	rAy	35583	raA^aY			
+far-ver34	farahidi 0.4.0	verb_headword	bukhari:1007	52	V	STEM|POS:V|IMPF|3	ra>aY	rAy	35583	raA^aY			
+far-ver35	farahidi 0.4.0	verb_headword	bukhari:3241	32	V	STEM|POS:V|PERF|1	ra>aY	rAy	35583	raA^aY			
+far-ver36	farahidi 0.4.0	verb_headword	bukhari:3299	6	V	STEM|POS:V|PERF|3	ra>aY	rAy	35583	raA^aY			
+far-ver37	farahidi 0.4.0	verb_headword	abudawud:2917	125	V	STEM|POS:V|IMPF|1	ra>aY	rAy	35583	raA^aY			
+far-ver38	farahidi 0.4.0	verb_headword	abudawud:863	111	V	STEM|POS:V|PERF|1	ra>aY	rAy	35583	raA^aY			
+far-ver39	farahidi 0.4.0	verb_headword	bukhari:6144	93	V	STEM|POS:V|IMPF|1	ra>aY	rAy	35583	raA^aY			
+far-ver40	farahidi 0.4.0	verb_headword	bukhari:5786	21	V	STEM|POS:V|PERF|1	ra>aY	rAy	35583	raA^aY			
+for-hea1	form_reuse 1.0	headword	bukhari:7003	113	PN	STEM|POS:PN|LEM:{ll~ah|ROOT:Alh	{ll~ah	Alh	4112	All~`hu			
+for-hea2	form_reuse 1.0	headword	malik:1129	60	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+for-hea3	form_reuse 1.0	headword	muslim:3785	352	N	STEM|POS:N|LEM:DaEiyf|ROOT:DEf	DaEiyf	DEf	5154	DaEiyfN			
+for-hea4	form_reuse 1.0	headword	bukhari:5744	28	N	STEM|POS:N|LEM:ba>os|ROOT:bAs	ba>os	bAs	16192	baA^osN			
+for-hea5	form_reuse 1.0	headword	tirmidhi:1506	24	N	STEM|POS:N	waAjib	wjb	43277	waAjibN			
+for-hea6	form_reuse 1.0	headword	ibnmajah:1402	107	PN	STEM|POS:PN|LEM:{ll~ah|ROOT:Alh	{ll~ah	Alh	4112	All~`hu			
+for-hea7	form_reuse 1.0	headword	bukhari:4052	26	N	STEM|POS:N|LEM:bikor|ROOT:bkr	bikor	bkr	17694	bikorN			
+for-hea8	form_reuse 1.0	headword	bukhari:5559	26	N	STEM|POS:N	saraf	srf	39868	sarafo			
+for-hea9	form_reuse 1.0	headword	muslim:3537	64	N	STEM|POS:N	>ay~im	Aym	4645	A^ay~imN			
+for-hea10	form_reuse 1.0	headword	ibnmajah:1619	30	N	STEM|POS:N|LEM:ba>os|ROOT:bAs	ba>os	bAs	16192	baA^osN			
+for-hea11	form_reuse 1.0	headword	bukhari:5750	34	N	STEM|POS:N|LEM:ba>os|ROOT:bAs	ba>os	bAs	16192	baA^osN			
+for-hea12	form_reuse 1.0	headword	bukhari:1915	55	N	STEM|POS:N|LEM:Eind|ROOT:End	Eind	End	8760	EinodN			
+for-hea13	form_reuse 1.0	headword	abudawud:4246	117	T	STEM|POS:T|LEM:baEod|ROOT:bEd	baEod	bEd	17462	baEodu			
+for-hea14	form_reuse 1.0	headword	bukhari:53	141	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+for-hea15	form_reuse 1.0	headword	tirmidhi:3438	40	N	STEM|POS:N	<iSobaE	SbE	12681	A_iSobaEN			
+for-hea16	form_reuse 1.0	headword	abudawud:3700	30	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+for-hea17	form_reuse 1.0	headword	abudawud:2831	24	N	STEM|POS:N	EatiyrapN	Etr	5812	EatiyrapN			
+for-hea18	form_reuse 1.0	headword	muslim:5194	51	N	STEM|POS:N	>ay~im	Aym	4645	A^ay~imN			
+for-hea19	form_reuse 1.0	headword	muslim:2418	49	N	STEM|POS:N	saraf	srf	39868	sarafo			
+for-hea20	form_reuse 1.0	headword	nasai:2092	96	PN	STEM|POS:PN|LEM:{ll~ah|ROOT:Alh	{ll~ah	Alh	4112	All~`hu			
+for-hea21	form_reuse 1.0	headword	nasai:5623	20	N	STEM|POS:N|LEM:HaraAm|ROOT:Hrm	HaraAm	Hrm	10387	HaraAmN			
+for-hea22	form_reuse 1.0	headword	tirmidhi:13	20	N	STEM|POS:N	subaATapN	sbT	38949	subaATapN			
+for-hea23	form_reuse 1.0	headword	abudawud:453	168	N	STEM|POS:N|LEM:A^xar|ROOT:Axr	A^xar	Axr	3332	A=xaru			
+for-hea24	form_reuse 1.0	headword	muslim:4894	55	N	STEM|POS:N	halakapN	hlk	25081	halakapN			
+for-hea25	form_reuse 1.0	headword	nasai:2499	93	N	STEM|POS:N	salabapN	slb	40639	salabapN			
+for-hea26	form_reuse 1.0	headword	nasai:2092	113	PN	STEM|POS:PN|LEM:{ll~ah|ROOT:Alh	{ll~ah	Alh	4112	All~`hu			
+for-hea27	form_reuse 1.0	headword	abudawud:300	185	N	STEM|POS:N	qamiyrN	qmr	34723	qamiyrN			
+for-hea28	form_reuse 1.0	headword	ibnmajah:3304	42	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+for-hea29	form_reuse 1.0	headword	ibnmajah:1402	124	PN	STEM|POS:PN|LEM:{ll~ah|ROOT:Alh	{ll~ah	Alh	4112	All~`hu			
+for-hea30	form_reuse 1.0	headword	muslim:5194	68	N	STEM|POS:N	>ay~im	Aym	4645	A^ay~imN			
+for-hea31	form_reuse 1.0	headword	bukhari:3093	105	V	STEM|POS:V	wafada Ealayohi	wfd	43824	wafada Ealayohi	1		
+for-hea32	form_reuse 1.0	headword	muslim:2682	48	N	STEM|POS:N	HaAbis	Hbs	9463	HaAbisN			
+for-hea33	form_reuse 1.0	headword	bukhari:4098	46	N	STEM|POS:N|LEM:A^xar|ROOT:Axr	A^xar	Axr	3332	A=xaru			
+for-hea34	form_reuse 1.0	headword	muslim:17	99	PN	STEM|POS:PN|LEM:{ll~ah|ROOT:Alh	{ll~ah	Alh	4112	All~`hu			
+for-hea35	form_reuse 1.0	headword	tirmidhi:969	37	N	STEM|POS:N|ACT|PCPL	EaA}id	Ewd	8999	EaAy^idN			
+for-hea36	form_reuse 1.0	headword	bukhari:3071	42	N	STEM|POS:N|LEM:sanap|ROOT:snw	sanap	snw	41349	sanapN			
+for-hea37	form_reuse 1.0	headword	abudawud:4535	25	N	STEM|POS:N|LEM:fulaAn|ROOT:fln	fulaAn	fln	22085	fulaAnN			
+for-hea38	form_reuse 1.0	headword	ibnmajah:2781	59	N	STEM|POS:N|LEM:Hay~ap|ROOT:Hyy	Hay~ap	Hyy	12401	Hay~apN			
+for-hea39	form_reuse 1.0	headword	bukhari:5391	128	N	STEM|POS:N|LEM:HaraAm|ROOT:Hrm	HaraAm	Hrm	10387	HaraAmN			
+for-hea40	form_reuse 1.0	headword	tirmidhi:3379	97	PN	STEM|POS:PN|LEM:{ll~ah|ROOT:Alh	{ll~ah	Alh	4112	All~`hu			
+for-in_1	form_reuse 1.0	in_passage_text	abudawud:2363	35	PN	STEM|POS:PN	Aimoru&	mrA	29970	maro'N			
+for-in_2	form_reuse 1.0	in_passage_text	nasai:1945	50	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_3	form_reuse 1.0	in_passage_text	nasai:2217	72	PN	STEM|POS:PN	Aimoru&	mrA	29970	maro'N			
+for-in_4	form_reuse 1.0	in_passage_text	nasai:5689	22	PN	STEM|POS:PN	Aimoru&	mrA	29970	maro'N			
+for-in_5	form_reuse 1.0	in_passage_text	nasai:1977	29	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_6	form_reuse 1.0	in_passage_text	tirmidhi:1008	44	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_7	form_reuse 1.0	in_passage_text	bukhari:1368	37	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_8	form_reuse 1.0	in_passage_text	tirmidhi:1010	35	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_9	form_reuse 1.0	in_passage_text	nasai:1919	58	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_10	form_reuse 1.0	in_passage_text	malik:73	23	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_11	form_reuse 1.0	in_passage_text	muslim:1977	46	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_12	form_reuse 1.0	in_passage_text	nasai:1914	29	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_13	form_reuse 1.0	in_passage_text	tirmidhi:1043	98	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_14	form_reuse 1.0	in_passage_text	nasai:1922	55	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_15	form_reuse 1.0	in_passage_text	muslim:1841	74	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_16	form_reuse 1.0	in_passage_text	nasai:1933	52	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_17	form_reuse 1.0	in_passage_text	tirmidhi:3709	36	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_18	form_reuse 1.0	in_passage_text	nasai:1944	33	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_19	form_reuse 1.0	in_passage_text	muslim:5694	31	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_20	form_reuse 1.0	in_passage_text	abudawud:3212	30	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_21	form_reuse 1.0	in_passage_text	muslim:1865	38	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_22	form_reuse 1.0	in_passage_text	nasai:3196	23	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_23	form_reuse 1.0	in_passage_text	malik:1591	168	N	STEM|POS:N|LEM:firaAr|ROOT:frr	firaAr	frr	20698	far~a	1		
+for-in_24	form_reuse 1.0	in_passage_text	muslim:1805	251	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_25	form_reuse 1.0	in_passage_text	muslim:1864	80	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_26	form_reuse 1.0	in_passage_text	muslim:5274	28	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_27	form_reuse 1.0	in_passage_text	muslim:1804	26	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_28	form_reuse 1.0	in_passage_text	muslim:1836	30	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_29	form_reuse 1.0	in_passage_text	abudawud:2921	45	N	STEM|POS:N|LEM:>uwliY|ROOT:Awl	>uwliY	Awl	4515	A^uwluw			
+for-in_30	form_reuse 1.0	in_passage_text	malik:1622	26	N	STEM|POS:N|LEM:{vonayon|ROOT:vny	{vonayon	vny	43014	AivonaAni			
+for-in_31	form_reuse 1.0	in_passage_text	muslim:3554	69	PN	STEM|POS:PN	Aimoru&	mrA	29970	maro'N			
+for-in_32	form_reuse 1.0	in_passage_text	muslim:3612	50	V	STEM|POS:V|IMPF	yadaY	ydy	15844	yadN			
+for-in_33	form_reuse 1.0	in_passage_text	tirmidhi:3752	33	PN	STEM|POS:PN	Aimoru&	mrA	29970	maro'N			
+for-in_34	form_reuse 1.0	in_passage_text	muslim:997	47	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_35	form_reuse 1.0	in_passage_text	tirmidhi:1034	57	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_36	form_reuse 1.0	in_passage_text	muslim:1807	54	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_37	form_reuse 1.0	in_passage_text	muslim:1880	39	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_38	form_reuse 1.0	in_passage_text	muslim:1863	45	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_39	form_reuse 1.0	in_passage_text	tirmidhi:3849	21	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-in_40	form_reuse 1.0	in_passage_text	nasai:1920	36	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+for-lis1	form_reuse 1.0	listed_in_text	tirmidhi:2814	34	N	STEM|POS:N	rabiybap	rbb	35639	rabiybN			
+for-lis2	form_reuse 1.0	listed_in_text	muslim:5112	68	N	STEM|POS:N|LEM:baqarap|ROOT:bqr	baqarap	bqr	17606	baqarN			
+for-lis3	form_reuse 1.0	listed_in_text	malik:859	93	N	STEM|POS:N	quzaH	qzH	34041	quzoHapN			
+for-lis4	form_reuse 1.0	listed_in_text	muslim:5941	975	N	STEM|POS:N|LEM:>abawaAn|ROOT:Abw	>abawaAn	Abw	3051	A^abN			
+for-par1	form_reuse 1.0	participle_verb_form	nasai:2808	28	N	STEM|POS:N|VN	fasax	fsx	21263	fasaxa	1		
+for-par2	form_reuse 1.0	participle_verb_form	malik:1825	72	N	STEM|POS:N|ACT|PCPL	taArik	trk	42094	tarakahu	1		
+for-par3	form_reuse 1.0	participle_verb_form	bukhari:4953	339	N	STEM|POS:N|ACT|PCPL|(IV)|LEM:muxorij|ROOT:xrj	muxorij	xrj	45012	Axrjhu	4		
+for-par4	form_reuse 1.0	participle_verb_form	malik:754	133	N	STEM|POS:N|ACT|PCPL|(V)	mutamat~iE	mtE	30784	tamat~aEa bihi	5		
+for-par5	form_reuse 1.0	participle_verb_form	muslim:1963	80	N	STEM|POS:N|ACT|PCPL|(V)|LEM:muT~aw~iEiyn|ROOT:TwE	muT~aw~iEiyn	TwE	15524	tTw~E lil$~aYo'i	5		
+for-par6	form_reuse 1.0	participle_verb_form	bukhari:3059	74	N	STEM|POS:N|ACT|PCPL	taArik	trk	42094	tarakahu	1		
+for-par7	form_reuse 1.0	participle_verb_form	muslim:5748	50	N	STEM|POS:N|VN	karaAhiyap	krh	28391	karihahu	1		
+for-par8	form_reuse 1.0	participle_verb_form	nasai:5709	46	N	STEM|POS:N|ACT|PCPL|(IV)	musokir	skr	40517	Askrhu	4		
+for-par9	form_reuse 1.0	participle_verb_form	bukhari:6982	297	N	STEM|POS:N|ACT|PCPL|(IV)|LEM:muxorij|ROOT:xrj	muxorij	xrj	45012	Axrjhu	4		
+for-ver1	form_reuse 1.0	verb_form	muslim:3580	160	V	STEM|POS:V|IMPF|LEM:Halafo|ROOT:Hlf	Halafo	Hlf	11534	Halafa	1		
+for-ver2	form_reuse 1.0	verb_form	tirmidhi:1460	57	V	STEM|POS:V|PERF	rawaY	rwy	38590	rawiYa mina AlmaA='i	1		
+for-ver3	form_reuse 1.0	verb_form	bukhari:1963	56	V	STEM|POS:V|IMPF|LEM:saqaY`|ROOT:sqy	saqaY`	sqy	40430	saqaAhu	1		
+for-ver4	form_reuse 1.0	verb_form	tirmidhi:3318	271	V	STEM|POS:V|PERF|(II)|LEM:Tal~aqa|ROOT:Tlq	Tal~aqa	Tlq	15185	Tl~q naAqatahu	2		
+for-ver5	form_reuse 1.0	verb_form	abudawud:2492	42	V	STEM|POS:V|PERF	DaHika	DHk	4879	DaHika	1		
+for-ver6	form_reuse 1.0	verb_form	bukhari:287	22	V	STEM|POS:V|IMPV	raqada	rqd	37712	raqada	1		
+for-ver7	form_reuse 1.0	verb_form	muslim:2147	31	V	STEM|POS:V|IMPF	SaAma	Swm	14303	SaAma	1		
+for-ver8	form_reuse 1.0	verb_form	bukhari:5259	151	V	STEM|POS:V|PERF|PASS|LEM:qatala|ROOT:qtl	qatala	qtl	35084	qatala Al$~aYo'a	1		
+for-ver9	form_reuse 1.0	verb_form	nasai:3541	27	V	STEM|POS:V|PERF|(VIII)	AkotaHala	kHl	28348	maA A@kotaHalotu gamaADFA	8		
+for-ver10	form_reuse 1.0	verb_form	tirmidhi:2639	68	V	STEM|POS:V|PERF|LEM:Zalama|ROOT:Zlm	Zalama	Zlm	16044	Zalama	1		
+for-ver11	form_reuse 1.0	verb_form	tirmidhi:691	43	V	STEM|POS:V|PERF|LEM:$ahida|ROOT:$hd	$ahida	$hd	1815	$ahida	1		
+for-ver12	form_reuse 1.0	verb_form	tirmidhi:3251	50	V	STEM|POS:V|PERF|LEM:Ealima|ROOT:Elm	Ealima	Elm	8356	Ealimahu	1		
+for-ver13	form_reuse 1.0	verb_form	bukhari:2406	24	V	STEM|POS:V|IMPF|PASS	baAEa	byE	18309	baAEahu	1		
+for-ver14	form_reuse 1.0	verb_form	ibnmajah:3669	42	V	STEM|POS:V|PERF	kasaA	ksw	28420	kasawotuhu sayofFA	1		
+for-ver15	form_reuse 1.0	verb_form	tirmidhi:3442	57	V	STEM|POS:V|IMPF|(X)	AsotawodaEa	wdE	44224	AisotawodaEahu maAlFA	10		
+for-ver16	form_reuse 1.0	verb_form	ibnmajah:80	60	V	STEM|POS:V|IMPF	lAma	lwm	29678	laAma	1		
+for-ver17	form_reuse 1.0	verb_form	abudawud:3310	53	V	STEM|POS:V|PERF|LEM:kaAna|ROOT:kwn|SP:kaAn	kaAna	kwn	28549	kaAna	1		
+for-ver18	form_reuse 1.0	verb_form	abudawud:3192	54	V	STEM|POS:V|PERF|(V)	taDay~afa	Dyf	5533	taDay~afa	5		
+for-ver19	form_reuse 1.0	verb_form	nasai:317	36	V	STEM|POS:V|PERF|LEM:*akara|ROOT:*kr	*akara	*kr	2587	*akarahu	1		
+for-ver20	form_reuse 1.0	verb_form	abudawud:2392	75	V	STEM|POS:V|PERF|(IV)	>aHowaja	Hwj	12143	A^aHowaja	4		
+for-ver21	form_reuse 1.0	verb_form	ibnmajah:1112	35	V	STEM|POS:V|PERF|(II)|LEM:Sal~aY`|ROOT:Slw	Sal~aY`	Slw	13842	Sl~Y	2		
+for-ver22	form_reuse 1.0	verb_form	bukhari:931	25	V	STEM|POS:V|PERF|(II)|LEM:Sal~aY`|ROOT:Slw	Sal~aY`	Slw	13842	Sl~Y	2		
+for-ver23	form_reuse 1.0	verb_form	ibnmajah:163	44	V	STEM|POS:V|PERF|LEM:samiEa|ROOT:smE	samiEa	smE	41042	samiEahu	1		
+for-ver24	form_reuse 1.0	verb_form	bukhari:5894	16	V	STEM|POS:V|IMPV	xaDaba	xDb	45622	xaDaba	1		
+for-ver25	form_reuse 1.0	verb_form	muslim:2491	57	V	STEM|POS:V|PERF|LEM:xa$iYa|ROOT:x$y	xa$iYa	x$y	45495	xa$iYa	1		
+for-ver26	form_reuse 1.0	verb_form	tirmidhi:3178	74	V	STEM|POS:V|IMPF|(II)|LEM:far~aqu|ROOT:frq	far~aqu	frq	21067	fr~qhu	2		
+for-ver27	form_reuse 1.0	verb_form	ibnmajah:3921	42	V	STEM|POS:V|PERF	hajara	hjr	24304	hajarahu	1		
+for-ver28	form_reuse 1.0	verb_form	muslim:2695	24	V	STEM|POS:V|PERF|LEM:samiEa|ROOT:smE	samiEa	smE	41042	samiEahu	1		
+for-ver29	form_reuse 1.0	verb_form	bukhari:6091	48	V	STEM|POS:V|PERF|(VIII)	AHotalama	Hlm	11630	A_iHotalama	8		
+for-ver30	form_reuse 1.0	verb_form	tirmidhi:1005	55	V	STEM|POS:V|IMPF	bakaY	bky	17717	bakaY	1		
+for-ver31	form_reuse 1.0	verb_form	bukhari:423	33	V	STEM|POS:V|PERF|PASS|LEM:qatala|ROOT:qtl	qatala	qtl	35084	qatala Al$~aYo'a	1		
+for-ver32	form_reuse 1.0	verb_form	bukhari:2468	376	V	STEM|POS:V|PERF|(II)|LEM:Tal~aqa|ROOT:Tlq	Tal~aqa	Tlq	15185	Tl~q naAqatahu	2		
+for-ver33	form_reuse 1.0	verb_form	abudawud:2824	32	V	STEM|POS:V|IMPF|LEM:*ubiHa|ROOT:*bH	*ubiHa	*bH	2328	*ubaHa	1		
+for-ver34	form_reuse 1.0	verb_form	bukhari:714	51	V	STEM|POS:V|PERF|LEM:Sadaqa|ROOT:Sdq	Sadaqa	Sdq	12984	Sadaqa	1		
+for-ver35	form_reuse 1.0	verb_form	muslim:1936	58	V	STEM|POS:V|PERF|LEM:>ataY|ROOT:Aty	>ataY	Aty	3098	A^ataY	1		
+for-ver36	form_reuse 1.0	verb_form	ibnmajah:4077	211	V	STEM|POS:V|PERF|LEM:$ahida|ROOT:$hd	$ahida	$hd	1815	$ahida	1		
+for-ver37	form_reuse 1.0	verb_form	nasai:448	305	V	STEM|POS:V|PERF	hajara	hjr	24304	hajarahu	1		
+for-ver38	form_reuse 1.0	verb_form	muslim:468	87	V	STEM|POS:V|PERF|LEM:kaAna|ROOT:kwn|SP:kaAn	kaAna	kwn	28549	kaAna	1		
+for-ver39	form_reuse 1.0	verb_form	abudawud:1581	174	V	STEM|POS:V|PERF|(III)|PASS	naAwala	nwl	33393	naAwalahu $ayoy^FA	3		
+for-ver40	form_reuse 1.0	verb_form	muslim:312	104	V	STEM|POS:V|IMPV|(IV)|LEM:>anzala|ROOT:nzl	>anzala	nzl	33115	A^anozalato	4		
+for-ver1	form_reuse 1.0	verb_headword	muslim:6230	97	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver2	form_reuse 1.0	verb_headword	bukhari:5999	54	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver3	form_reuse 1.0	verb_headword	bukhari:4817	35	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver4	form_reuse 1.0	verb_headword	bukhari:6048	75	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver5	form_reuse 1.0	verb_headword	bukhari:978	72	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver6	form_reuse 1.0	verb_headword	muslim:433	186	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver7	form_reuse 1.0	verb_headword	ibnmajah:4111	46	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver8	form_reuse 1.0	verb_headword	nasai:4727	113	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver9	form_reuse 1.0	verb_headword	muslim:3388	72	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver10	form_reuse 1.0	verb_headword	muslim:5950	38	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver11	form_reuse 1.0	verb_headword	ibnmajah:4311	49	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver12	form_reuse 1.0	verb_headword	bukhari:3129	53	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver13	form_reuse 1.0	verb_headword	abudawud:1629	73	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver14	form_reuse 1.0	verb_headword	ibnmajah:4110	44	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver15	form_reuse 1.0	verb_headword	abudawud:3759	58	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver16	form_reuse 1.0	verb_headword	ibnmajah:2303	84	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver17	form_reuse 1.0	verb_headword	malik:1074	56	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver18	form_reuse 1.0	verb_headword	tirmidhi:3147	82	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver19	form_reuse 1.0	verb_headword	muslim:5258	37	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver20	form_reuse 1.0	verb_headword	bukhari:4816	56	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+for-ver21	form_reuse 1.0	verb_headword	nasai:4637	74	V	STEM|POS:V|IMPF|PASS	ra>aY	rAy	35583	raA^aY			
+had-hea1	hadith_word_list 1.0	headword	bukhari:2893	189	N	STEM|POS:N|FD	laAbap	lwb	29299	laAbapN			
+had-hea2	hadith_word_list 1.0	headword	bukhari:7449	102	N	STEM|POS:N	qaT~	qTT	34338	qaT~u			
+had-hea3	hadith_word_list 1.0	headword	ibnmajah:2610	26	N	STEM|POS:N|FD	>u*unN	A*n	3441	A^u*unN			
+had-hea4	hadith_word_list 1.0	headword	ibnmajah:4042	81	N	STEM|POS:N	<iHodaY	AHd	3279	A_iHoday			
+had-hea5	hadith_word_list 1.0	headword	bukhari:4848	39	N	STEM|POS:N	qaT~	qTT	34338	qaT~u			
+had-hea6	hadith_word_list 1.0	headword	bukhari:6661	31	N	STEM|POS:N	qaT~	qTT	34338	qaT~u			
+had-hea7	hadith_word_list 1.0	headword	muslim:4212	57	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+had-hea8	hadith_word_list 1.0	headword	muslim:3064	193	N	STEM|POS:N	<iHodaY	AHd	3279	A_iHoday			
+had-hea9	hadith_word_list 1.0	headword	muslim:4211	50	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+had-hea10	hadith_word_list 1.0	headword	tirmidhi:3318	445	N	STEM|POS:N	<iHodaY	AHd	3279	A_iHoday			
+had-hea11	hadith_word_list 1.0	headword	muslim:2771	38	N	STEM|POS:N|FD	laAbap	lwb	29299	laAbapN			
+had-hea12	hadith_word_list 1.0	headword	bukhari:6767	7	N	STEM|POS:N|FD	>u*unN	A*n	3441	A^u*unN			
+had-hea13	hadith_word_list 1.0	headword	muslim:4240	56	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+had-hea14	hadith_word_list 1.0	headword	bukhari:5435	51	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+had-hea15	hadith_word_list 1.0	headword	tirmidhi:1967	29	N	STEM|POS:N|FD	>u*unN	A*n	3441	A^u*unN			
+had-hea16	hadith_word_list 1.0	headword	muslim:1226	92	N	STEM|POS:N|FD	>u*unN	A*n	3441	A^u*unN			
+had-hea17	hadith_word_list 1.0	headword	bukhari:5436	43	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+had-hea18	hadith_word_list 1.0	headword	bukhari:3492	26	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+had-hea19	hadith_word_list 1.0	headword	muslim:33	122	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+had-hea20	hadith_word_list 1.0	headword	muslim:6089	77	N	STEM|POS:N	qaT~	qTT	34338	qaT~u			
+had-hea21	hadith_word_list 1.0	headword	nasai:5549	29	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+had-hea22	hadith_word_list 1.0	headword	bukhari:5127	194	N	STEM|POS:N	<iHodaY	AHd	3279	A_iHoday			
+had-hea23	hadith_word_list 1.0	headword	muslim:2693	64	N	STEM|POS:N|MD	yamaAniy~	ymn	15876	yamaAniY~N			
+had-hea24	hadith_word_list 1.0	headword	malik:1580	32	N	STEM|POS:N|FD	laAbap	lwb	29299	laAbapN			
+had-hea25	hadith_word_list 1.0	headword	tirmidhi:3318	157	N	STEM|POS:N	<iHodaY	AHd	3279	A_iHoday			
+had-hea26	hadith_word_list 1.0	headword	bukhari:1937	85	N	STEM|POS:N|FD	laAbap	lwb	29299	laAbapN			
+had-hea27	hadith_word_list 1.0	headword	abudawud:1640	113	N	STEM|POS:N	siwaY	swy	41725	siwFY			
+had-hea28	hadith_word_list 1.0	headword	ibnmajah:3956	208	N	STEM|POS:N|FD	>u*unN	A*n	3441	A^u*unN			
+had-hea29	hadith_word_list 1.0	headword	bukhari:4850	80	N	STEM|POS:N	qaT~	qTT	34338	qaT~u			
+had-hea30	hadith_word_list 1.0	headword	nasai:4267	56	N	STEM|POS:N	siwaY	swy	41725	siwFY			
+had-hea31	hadith_word_list 1.0	headword	bukhari:2763	63	N	STEM|POS:N	siwaY	swy	41725	siwFY			
+had-hea32	hadith_word_list 1.0	headword	abudawud:2068	98	N	STEM|POS:N	siwaY	swy	41725	siwFY			
+had-hea33	hadith_word_list 1.0	headword	malik:1170	242	N	STEM|POS:N	<iHodaY	AHd	3279	A_iHoday			
+had-hea34	hadith_word_list 1.0	headword	bukhari:7174	133	N	STEM|POS:N|FD	>u*unN	A*n	3441	A^u*unN			
+had-hea35	hadith_word_list 1.0	headword	muslim:2519	55	N	STEM|POS:N	<iHodaY	AHd	3279	A_iHoday			
+had-hea36	hadith_word_list 1.0	headword	bukhari:1775	54	N	STEM|POS:N	<iHodaY	AHd	3279	A_iHoday			
+had-hea37	hadith_word_list 1.0	headword	muslim:2746	45	N	STEM|POS:N|FD	>u*unN	A*n	3441	A^u*unN			
+had-hea38	hadith_word_list 1.0	headword	muslim:2324	54	N	STEM|POS:N|MD	yamaAniy~	ymn	15876	yamaAniY~N			
+had-hea39	hadith_word_list 1.0	headword	nasai:5170	51	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+had-hea40	hadith_word_list 1.0	headword	bukhari:1398	86	N	STEM|POS:N	dub~aA'	dbb	18402	dub~aA='N			
+had-in_1	hadith_word_list 1.0	in_passage_text	muslim:851	48	N	STEM|POS:N	>uwliY	Awl	4515	A^uwluw			
+had-in_2	hadith_word_list 1.0	in_passage_text	abudawud:3197	39	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_3	hadith_word_list 1.0	in_passage_text	bukhari:4576	24	N	STEM|POS:N	>uwliY	Awl	4515	A^uwluw			
+had-in_4	hadith_word_list 1.0	in_passage_text	muslim:1858	56	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_5	hadith_word_list 1.0	in_passage_text	muslim:1835	26	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_6	hadith_word_list 1.0	in_passage_text	abudawud:3191	27	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_7	hadith_word_list 1.0	in_passage_text	bukhari:4945	34	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_8	hadith_word_list 1.0	in_passage_text	muslim:1835	70	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_9	hadith_word_list 1.0	in_passage_text	abudawud:3107	45	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_10	hadith_word_list 1.0	in_passage_text	nasai:1988	26	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_11	hadith_word_list 1.0	in_passage_text	tirmidhi:1040	31	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_12	hadith_word_list 1.0	in_passage_text	bukhari:6679	107	N	STEM|POS:N	>uwliY	Awl	4515	A^uwluw			
+had-in_13	hadith_word_list 1.0	in_passage_text	abudawud:3172	24	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_14	hadith_word_list 1.0	in_passage_text	bukhari:7552	34	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_15	hadith_word_list 1.0	in_passage_text	nasai:1987	27	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_16	hadith_word_list 1.0	in_passage_text	tirmidhi:1020	42	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_17	hadith_word_list 1.0	in_passage_text	muslim:5941	1408	N	STEM|POS:N	>uwliY	Awl	4515	A^uwluw			
+had-in_18	hadith_word_list 1.0	in_passage_text	nasai:1922	63	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_19	hadith_word_list 1.0	in_passage_text	muslim:1834	47	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_20	hadith_word_list 1.0	in_passage_text	nasai:1982	26	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_21	hadith_word_list 1.0	in_passage_text	bukhari:4141	1438	N	STEM|POS:N	>uwliY	Awl	4515	A^uwluw			
+had-in_22	hadith_word_list 1.0	in_passage_text	bukhari:1362	24	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_23	hadith_word_list 1.0	in_passage_text	nasai:807	39	N	STEM|POS:N	>uwliY	Awl	4515	A^uwluw			
+had-in_24	hadith_word_list 1.0	in_passage_text	abudawud:3169	79	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_25	hadith_word_list 1.0	in_passage_text	muslim:1866	36	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_26	hadith_word_list 1.0	in_passage_text	nasai:812	41	N	STEM|POS:N	>uwliY	Awl	4515	A^uwluw			
+had-in_27	hadith_word_list 1.0	in_passage_text	abudawud:4694	33	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_28	hadith_word_list 1.0	in_passage_text	muslim:852	41	N	STEM|POS:N	>uwliY	Awl	4515	A^uwluw			
+had-in_29	hadith_word_list 1.0	in_passage_text	bukhari:1310	29	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_30	hadith_word_list 1.0	in_passage_text	tirmidhi:1017	28	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_31	hadith_word_list 1.0	in_passage_text	nasai:1983	41	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_32	hadith_word_list 1.0	in_passage_text	bukhari:4750	1346	N	STEM|POS:N	>uwliY	Awl	4515	A^uwluw			
+had-in_33	hadith_word_list 1.0	in_passage_text	bukhari:4757	720	N	STEM|POS:N	>uwliY	Awl	4515	A^uwluw			
+had-in_34	hadith_word_list 1.0	in_passage_text	tirmidhi:1028	36	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_35	hadith_word_list 1.0	in_passage_text	ibnmajah:47	69	N	STEM|POS:N	>uwliY	Awl	4515	A^uwluw			
+had-in_36	hadith_word_list 1.0	in_passage_text	muslim:5657	36	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_37	hadith_word_list 1.0	in_passage_text	bukhari:1307	27	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_38	hadith_word_list 1.0	in_passage_text	bukhari:1325	69	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_39	hadith_word_list 1.0	in_passage_text	nasai:1993	25	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-in_40	hadith_word_list 1.0	in_passage_text	bukhari:6217	37	N	STEM|POS:N	janaAzap	jnz	26889	jinaAzapN			
+had-lis1	hadith_word_list 1.0	listed_in_text	nasai:3439	66	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis2	hadith_word_list 1.0	listed_in_text	abudawud:2530	44	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis3	hadith_word_list 1.0	listed_in_text	tirmidhi:3180	457	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis4	hadith_word_list 1.0	listed_in_text	tirmidhi:3180	437	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis5	hadith_word_list 1.0	listed_in_text	bukhari:2661	765	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis6	hadith_word_list 1.0	listed_in_text	bukhari:4750	908	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis7	hadith_word_list 1.0	listed_in_text	bukhari:4141	1033	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis8	hadith_word_list 1.0	listed_in_text	abudawud:5219	36	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis9	hadith_word_list 1.0	listed_in_text	malik:347	21	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis10	hadith_word_list 1.0	listed_in_text	tirmidhi:3204	53	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis11	hadith_word_list 1.0	listed_in_text	bukhari:4757	634	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis12	hadith_word_list 1.0	listed_in_text	bukhari:4757	426	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis13	hadith_word_list 1.0	listed_in_text	bukhari:4757	446	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis14	hadith_word_list 1.0	listed_in_text	bukhari:3465	176	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis15	hadith_word_list 1.0	listed_in_text	tirmidhi:3180	654	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-lis16	hadith_word_list 1.0	listed_in_text	bukhari:4141	1012	N	STEM|POS:N|MD	>abawaAn	Abw	3051	A^abN			
+had-ver1	hadith_word_list 1.0	verb_form	nasai:4639	126	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver2	hadith_word_list 1.0	verb_form	muslim:3027	61	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver3	hadith_word_list 1.0	verb_form	nasai:1430	373	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver4	hadith_word_list 1.0	verb_form	nasai:3149	118	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver5	hadith_word_list 1.0	verb_form	ibnmajah:2247	39	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver6	hadith_word_list 1.0	verb_form	abudawud:422	52	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver7	hadith_word_list 1.0	verb_form	muslim:1603	41	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver8	hadith_word_list 1.0	verb_form	nasai:968	62	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver9	hadith_word_list 1.0	verb_form	malik:1385	13	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver10	hadith_word_list 1.0	verb_form	muslim:3828	170	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver11	hadith_word_list 1.0	verb_form	bukhari:5439	74	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver12	hadith_word_list 1.0	verb_form	muslim:1907	106	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver13	hadith_word_list 1.0	verb_form	bukhari:2678	58	V	STEM|POS:V|PERF|(V)	taTaw~aEa	TwE	15524	tTw~E lil$~aYo'i	5		
+had-ver14	hadith_word_list 1.0	verb_form	bukhari:7022	58	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver15	hadith_word_list 1.0	verb_form	bukhari:5974	232	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver16	hadith_word_list 1.0	verb_form	abudawud:1355	70	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver17	hadith_word_list 1.0	verb_form	bukhari:6493	52	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver18	hadith_word_list 1.0	verb_form	tirmidhi:482	173	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver19	hadith_word_list 1.0	verb_form	bukhari:319	69	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver20	hadith_word_list 1.0	verb_form	muslim:5380	36	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver21	hadith_word_list 1.0	verb_form	muslim:1125	45	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver22	hadith_word_list 1.0	verb_form	bukhari:4986	90	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver23	hadith_word_list 1.0	verb_form	muslim:6079	94	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver24	hadith_word_list 1.0	verb_form	abudawud:2290	109	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver25	hadith_word_list 1.0	verb_form	malik:1344	118	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver26	hadith_word_list 1.0	verb_form	muslim:5873	130	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver27	hadith_word_list 1.0	verb_form	bukhari:3031	81	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver28	hadith_word_list 1.0	verb_form	bukhari:4366	22	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver29	hadith_word_list 1.0	verb_form	abudawud:3597	51	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver30	hadith_word_list 1.0	verb_form	muslim:3812	79	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver31	hadith_word_list 1.0	verb_form	abudawud:452	64	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver32	hadith_word_list 1.0	verb_form	malik:1569	223	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver33	hadith_word_list 1.0	verb_form	malik:736	36	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver34	hadith_word_list 1.0	verb_form	abudawud:391	71	V	STEM|POS:V|PERF|(V)	taTaw~aEa	TwE	15524	tTw~E lil$~aYo'i	5		
+had-ver35	hadith_word_list 1.0	verb_form	bukhari:2092	77	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver36	hadith_word_list 1.0	verb_form	bukhari:1670	21	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver37	hadith_word_list 1.0	verb_form	bukhari:1686	57	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver38	hadith_word_list 1.0	verb_form	bukhari:4999	24	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver39	hadith_word_list 1.0	verb_form	malik:926	4	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+had-ver40	hadith_word_list 1.0	verb_form	bukhari:7219	136	V	STEM|POS:V|IMPF	zaAla	zwl	47958	zaAla	1		
+lan-hea1	lane_headword 1.0	headword	nasai:17	39	N	STEM|POS:N	waDuwo'N	wDA	43655	waDuwo'N			
+lan-hea2	lane_headword 1.0	headword	nasai:5548	32	N	STEM|POS:N	HanotamN	Hntm	11983	HanotamN			
+lan-hea3	lane_headword 1.0	headword	bukhari:2272	112	N	STEM|POS:N	gabuwqN	gbq	22635	gabuwqN			
+lan-hea4	lane_headword 1.0	headword	ibnmajah:3167	36	N	STEM|POS:N	EatiyrapN	Etr	5812	EatiyrapN			
+lan-hea5	lane_headword 1.0	headword	malik:1515	67	N	STEM|POS:N	DafiyrN	Dfr	5222	DafiyrN			
+lan-hea6	lane_headword 1.0	headword	muslim:3462	40	N	STEM|POS:N	EumoraY	Emr	8550	EumoraY			
+lan-hea7	lane_headword 1.0	headword	malik:583	78	N	STEM|POS:N	labuwnN	lbn	29455	labuwnN			
+lan-hea8	lane_headword 1.0	headword	bukhari:7048	46	N	STEM|POS:N	qahoqaraY	qhqr	34867	qahoqaraY			
+lan-hea9	lane_headword 1.0	headword	bukhari:4804	35	N	STEM|POS:N	mata~Y	mtt	29736	mat~aY			
+lan-hea10	lane_headword 1.0	headword	muslim:2759	44	N	STEM|POS:N	EiDaAhN	EDh	7445	EiDaAhN			
+lan-hea11	lane_headword 1.0	headword	nasai:3384	37	N	STEM|POS:N	<i*oxirN	*xr	2382	A_i*oxirN			
+lan-hea12	lane_headword 1.0	headword	muslim:2972	95	N	STEM|POS:N	quEayosN	qEss	34496	quEayosN			
+lan-hea13	lane_headword 1.0	headword	tirmidhi:1895	29	N	STEM|POS:N	HulowN	Hlw	11654	HulowN			
+lan-hea14	lane_headword 1.0	headword	bukhari:6156	44	N	STEM|POS:N	quEayosN	qEss	34496	quEayosN			
+lan-hea15	lane_headword 1.0	headword	muslim:3791	54	N	STEM|POS:N	ri$oqN	r$q	36926	ri$oqN			
+lan-hea16	lane_headword 1.0	headword	bukhari:7266	121	N	STEM|POS:N	HanotamN	Hntm	11983	HanotamN			
+lan-hea17	lane_headword 1.0	headword	tirmidhi:3535	125	N	STEM|POS:N	jahowariYN~	jhr	26968	jahowariY~N			
+lan-hea18	lane_headword 1.0	headword	ibnmajah:742	74	N	STEM|POS:N	muhaAjirN	hjr	24332	muhaAjirN			
+lan-hea19	lane_headword 1.0	headword	muslim:2823	87	N	STEM|POS:N	>aHoSanu	HSn	10927	A^aHoSanu			
+lan-hea20	lane_headword 1.0	headword	muslim:3103	167	V	STEM|POS:V	talaA	tlw	42249	talaA	1		
+lan-hea21	lane_headword 1.0	headword	malik:1388	21	N	STEM|POS:N	>araDN	ArD	3538	A^araDN			
+lan-hea22	lane_headword 1.0	headword	ibnmajah:1995	61	V	STEM|POS:V	maEa	mEE	30949	maEa			
+lan-hea23	lane_headword 1.0	headword	bukhari:2910	55	N	STEM|POS:N	EiDaAhN	EDh	7445	EiDaAhN			
+lan-hea24	lane_headword 1.0	headword	bukhari:5079	60	N	STEM|POS:N	EurusN	Ers	6545	EurusN			
+lan-hea25	lane_headword 1.0	headword	malik:723	113	N	STEM|POS:N	SuforapN	Sfr	13475	SuforapN			
+lan-hea26	lane_headword 1.0	headword	bukhari:4351	41	N	STEM|POS:N	*uhayobapN	*hb	2803	*uhayobapN			
+lan-hea27	lane_headword 1.0	headword	bukhari:501	23	N	STEM|POS:N	baToHa|'u	bTH	17328	baToHaA='u			
+lan-hea28	lane_headword 1.0	headword	ibnmajah:3583	41	N	STEM|POS:N	suwqN	swq	41654	suwqN			
+lan-hea29	lane_headword 1.0	headword	bukhari:482	70	N	STEM|POS:N	saraEaAnu Alna~Asi	srE	39857	saraEaAnu Aln~aAsi			
+lan-hea30	lane_headword 1.0	headword	bukhari:96	29	V	STEM|POS:V	saAofara	sfr	40217	saAofara	3		
+lan-hea31	lane_headword 1.0	headword	ibnmajah:754	147	N	STEM|POS:N	xaziyrapN	xzr	45246	xaziyrapN			
+lan-hea32	lane_headword 1.0	headword	bukhari:1522	25	N	STEM|POS:N	suraAdiqN	srdq	39811	suraAdiqN			
+lan-hea33	lane_headword 1.0	headword	bukhari:5881	40	N	STEM|POS:N	>amarN	Amr	4209	A^amarN			
+lan-hea34	lane_headword 1.0	headword	abudawud:3866	23	N	STEM|POS:N	ramiya~pN	rmy	38153	ramiy~apN			
+lan-hea35	lane_headword 1.0	headword	bukhari:5011	24	N	STEM|POS:N	$aTanN	$Tn	952	$aTanN			
+lan-hea36	lane_headword 1.0	headword	nasai:3727	32	N	STEM|POS:N	EumoraY	Emr	8550	EumoraY			
+lan-hea37	lane_headword 1.0	headword	nasai:3739	23	N	STEM|POS:N	EumoraY	Emr	8550	EumoraY			
+lan-hea38	lane_headword 1.0	headword	nasai:5501	60	N	STEM|POS:N	waEovaA'u	wEv	43768	waEovaA'u			
+lan-hea39	lane_headword 1.0	headword	bukhari:1693	87	N	STEM|POS:N	qudayodN	qdd	33666	qudayodN			
+lan-hea40	lane_headword 1.0	headword	nasai:358	54	N	STEM|POS:N	qaro'N	qrA	33817	qaro'N			

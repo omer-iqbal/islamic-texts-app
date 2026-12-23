@@ -1,0 +1,35 @@
+# Research
+
+Research projects, kept in git so that their results and the user's judgments are versioned (the
+user, 2026-12-23). No pipeline script reads or writes this folder: a script that draws a sample
+writes it elsewhere, and the sample is copied here by hand.
+
+## precision-2026-12-23: how right are the dictionary links?
+
+Fresh precision samples of the dictionary links (audit L5), drawn on 2026-12-23 from the full data
+after commit fd4d49c, for the user to judge. How they were drawn is in
+`code/docs/lane-salmone-text.md` (step 6).
+
+| file | links | what | how to judge |
+|---|---:|---|---|
+| `salmone_09.tsv` | 282 | Salmone's word links (`09_salmone_word_links.py`): up to 40 first-ranked links per rule | fill `judgment` and `note` |
+| `lane_07_part_A.txt` | 307 | Lane's Quran word links (`07_lane_links.py`), per rule | a judgments file (below) |
+| `lane_07_part_B.txt` | 210 | the same, 30 per word group (DET, PART, PCPL, PL, PN, V2-12, VN) | a judgments file |
+| `lane_07_part_C.txt` | 150 | 90 more `headword` and 60 more `verb_form` links | a judgments file |
+| `h02_analyses.tsv` | 754 | the hadith words' analyses and Lane links (`h02_hadith_lane.py`), 40 per source and rule, machine-analysed words only | fill `judgment` and `note` |
+
+Judgments:
+
+- **R**: the right passage.
+- **A**: acceptable (the verb's passage for a participle or verbal noun, or a phrase passage that
+  uses the word).
+- **P**: partly right (the right passage after a wrong one, or with an unrelated one).
+- **W**: wrong.
+
+For the Lane parts, a judgments file has one line per link: `id <TAB> R|A|P|W <TAB> note`, with the
+ids as printed (`A12`, `B3`, ...). Precision with Wilson 95% intervals:
+
+    .venv\Scripts\python.exe -I code\pipeline\review\lane_link_sample.py --judgments FILE --seed 20261223
+    .venv\Scripts\python.exe -I code\pipeline\review\salmone_link_sample.py --judgments research\precision-2026-12-23\salmone_09.tsv
+
+Words are in Buckwalter; English is at most 40 characters from the passage.
