@@ -8,9 +8,10 @@ The copies are listed in data/overrides/rijal_copies.csv, one row per copy:
 - shamela4: a book of the Shamela 4 export on Hugging Face (AuthenticIlm/Shamela4_Full_DB),
   every file of its folder (pages, table of contents, metadata with the print card), from the
   biographies shelf (category 26, "al-tarajim wa-l-tabaqat"). The dataset is pinned to the
-  revision it has when the download starts.
+  revision it had at the first download (manifest.json), so a later run adds copies and never
+  changes a file already there.
 - openiti: a version file of the OpenITI corpus, with its version, book and author .yml files.
-  Each repository is pinned to the commit master pointed at when the download started.
+  Each repository is pinned to the commit master pointed at when it was first downloaded.
 
 Every file is checked against the hash the server publishes (LFS SHA-256 or git blob SHA-1)
 and the run stops on a mismatch. Files already present with the right hash are kept.
@@ -54,7 +55,7 @@ MANIFEST = OUT_DIR / "manifest.json"
 # The biographies shelf of Shamela 4 (category 26); its folder name is Arabic.
 HF_CATEGORY_PREFIX = "26__"
 SOURCES = ("openiti", "shamela4")
-WORKS = ("taqrib", "tahdhib-kamal", "tahdhib-tahdhib", "kashif", "siyar")
+WORKS = ("taqrib", "tahdhib-kamal", "tahdhib-tahdhib", "kashif", "siyar", "mizan", "lisan-mizan", "jarh-tadil")
 
 
 def read_copies(path: Path) -> list[dict]:
@@ -93,7 +94,8 @@ def download_openiti(rows: list[dict], listing_only: bool, old: dict) -> dict:
     """Each file comes from raw.githubusercontent.com at the pinned commit (an immutable address);
     its git blob id is recorded so it can be checked against the repository."""
     repos = sorted({r["ref"].split("/", 1)[0] for r in rows})
-    commits = {repo: openiti_commit(repo) for repo in repos}
+    # A repository already downloaded stays at its commit, so that no file in data/raw changes.
+    commits = {repo: old.get("commits", {}).get(repo) or openiti_commit(repo) for repo in repos}
     for repo in repos:
         print(f"openiti {repo} at {commits[repo][:12]}")
     copies, fetched, missing = {}, 0, 0
@@ -127,9 +129,13 @@ def download_openiti(rows: list[dict], listing_only: bool, old: dict) -> dict:
     return {"commits": commits, "copies": copies}
 
 
-def download_shamela4(rows: list[dict], listing_only: bool) -> dict:
+def download_shamela4(rows: list[dict], listing_only: bool, old: dict | None = None) -> dict:
     info = fetch_json(HF_API)
-    revision = info["sha"]
+    # The dataset stays at the revision of the first download, so that no file in data/raw changes.
+    revision = (old or {}).get("revision") or info["sha"]
+    if revision != info["sha"]:
+        print(f"shamela4: kept at the pinned revision; the dataset is now at {info['sha'][:12]}")
+        info = {"lastModified": (old or {}).get("last_modified")}
     print(f"shamela4 {HF_DATASET} at {revision[:12]} (last modified {info.get('lastModified')})")
     top = [e["path"] for e in hf_tree(revision, "") if e["type"] == "directory"]
     cats = [p for p in top if p.startswith(HF_CATEGORY_PREFIX)]
@@ -187,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         if source == "openiti":
             manifest[source] = download_openiti(mine, args.list, old.get(source, {}))
         else:
-            manifest[source] = download_shamela4(mine, args.list)
+            manifest[source] = download_shamela4(mine, args.list, old.get(source))
     print(f"total {total_size(manifest) / 1e9:.2f} GB")
     if args.list:
         return 0

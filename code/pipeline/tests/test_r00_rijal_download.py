@@ -28,7 +28,8 @@ class CopyList(unittest.TestCase):
     def test_openiti_refs_name_their_work(self):
         names = {"taqrib": "IbnHajarCasqalani.TaqribTahdhib", "tahdhib-kamal": "Mizzi.TahdhibKamal",
                  "tahdhib-tahdhib": "IbnHajarCasqalani.TahdhibTahdhib", "kashif": "Dhahabi.Kashif",
-                 "siyar": "Dhahabi.SiyarAclamNubala"}
+                 "siyar": "Dhahabi.SiyarAclamNubala", "mizan": "Dhahabi.MizanIctidal",
+                 "lisan-mizan": "IbnHajarCasqalani.LisanMizan", "jarh-tadil": "IbnAbiHatimRazi.JarhWaTacdil"}
         for r in rd.read_copies(rd.COPIES_CSV):
             if r["source"] == "openiti":
                 self.assertIn(names[r["work"]], r["ref"], r["copy"])
@@ -51,7 +52,7 @@ class CopyRows(unittest.TestCase):
     def test_bad_rows_stop(self):
         for body in ("shamela4-1,taqrib,852,shamela4,2,\n",          # id does not match ref
                      "web-1,taqrib,852,web,1,\n",                    # unknown source
-                     "shamela4-1,mizan,748,shamela4,1,\n",           # unknown work
+                     "shamela4-1,isaba,852,shamela4,1,\n",           # unknown work
                      "shamela4-1,taqrib,x,shamela4,1,\n",            # death year not a number
                      "shamela4-1,taqrib,852,shamela4,1,\nshamela4-1,taqrib,852,shamela4,1,\n"):
             with self.assertRaises(ValueError, msg=body):
