@@ -31,6 +31,10 @@ AHMAD = [  # the file's order is not the book's: shamela_page_id is
     rec(4, "2", 5, f"3 - {QAL}", f"(1) {AN}"),
     rec(5, "2", 5, f"{NAFI}", f"(2) {QAL}"),         # a page the copy gives twice
 ]
+AHMAD_TOC = [  # title_id (the toc's own), its parent's title_id; shamela_title_id is the text's toc-N
+    {"title_id": 50, "book_id": 1, "page_id": 102, "parent_id": 40, "shamela_title_id": 2, "title_text": NAFI},
+    {"title_id": 40, "book_id": 1, "page_id": 102, "parent_id": None, "shamela_title_id": 1, "title_text": QAL},
+]
 DARIMI = [
     rec(1, "1", None, f"{QAL}\r{AN}"),
     rec(2, "1", 153, f"1 - {QAL} \u2997\u0661\u0665\u0664\u2998 {AN} \r{NOTE}"),
@@ -44,12 +48,14 @@ class Copy(unittest.TestCase):
         self.raw = Path(self.tmp.name) / "raw"
         self.root = Path(self.tmp.name) / "text"
         man = {"shamela4": {}, "shamela4_revision": "rev"}
-        for coll, recs in (("musnad-ahmad", AHMAD), ("sunan-darimi", DARIMI)):
+        for coll, recs, toc in (("musnad-ahmad", AHMAD, AHMAD_TOC), ("sunan-darimi", DARIMI, [])):
             p = hc.source(coll, self.raw)
             p.parent.mkdir(parents=True)
             p.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recs), encoding="utf-8")
-            man["shamela4"][hc.COPIES[coll]["shamela4"]] = {
-                "folder": "x", "files": {"pages.jsonl": {"sha256": hashlib.sha256(p.read_bytes()).hexdigest()}}}
+            t = p.with_name("toc.jsonl")
+            t.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in toc), encoding="utf-8")
+            man["shamela4"][hc.COPIES[coll]["shamela4"]] = {"folder": "x", "files": {
+                n: {"sha256": hashlib.sha256(f.read_bytes()).hexdigest()} for n, f in (("pages.jsonl", p), ("toc.jsonl", t))}}
         (self.raw / "hadith" / hc.MANIFEST.name).write_text(json.dumps(man), encoding="utf-8")
 
     def tearDown(self):
@@ -71,6 +77,13 @@ class Copy(unittest.TestCase):
         meta = json.loads(ht.read(d / "copy.json"))
         self.assertEqual(meta["print"], "musnad-ahmad-ibn-hanbal:al-risala-1421")
         self.assertEqual(meta["counts"]["editor notes"], 3)
+        # the toc: in the text's order; a title only where the text has no tag for it (toc-1)
+        self.assertEqual(ht.read(d / "toc.csv"), f"id,parent,page,title\n1,,1:177,{QAL}\n2,1,1:177,\n")
+
+    def test_a_toc_entry_on_another_page_than_its_tag_stops(self):
+        recs = hc.read_records(hc.source("musnad-ahmad", self.raw))
+        with self.assertRaises(hc.CopyError):
+            hc.toc_rows("musnad-ahmad", recs, [dict(AHMAD_TOC[0], page_id=103)])
 
     def test_darimi_notes_cut_out_and_put_back(self):
         self.run_copy()

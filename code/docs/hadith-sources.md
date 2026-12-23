@@ -333,6 +333,15 @@ Arabic stays in the word table. It follows `text-corrections.md`.
   and "al-Darimi" is also Uthman ibn Sa'id al-Darimi (d. 280), whose books are built from hadith
   with chains. A key names the book. The seven keep their author keys (`bukhari:12`): renaming them
   would touch the word links, the commentaries and the edits made on the phone.
+- **The place in the key is the printed number** (omer-Iqbal, 2026-12-24), as the print gives it:
+  - `musnad-ahmad:2229` for a plain number;
+  - `musnad-ahmad:2229m` for a number printed with mim after it ("2229 m -"; Ahmad 44, al-Darimi 2:
+    1224m, 1283m), a hadith of its own beside the plain number;
+  - `musnad-ahmad:8571/1` for al-Risala's numbered parts ("8571/ 1 -": 49 hadith under 23 numbers,
+    none printed plain). A "/" in a key was checked first: keys are only database values, CSV cells
+    and tag attributes, split at ":" (the collection) and "#" (a word), never a file name or a link;
+  - `N-2` for the second hadith under a number printed twice with no mark (Ahmad 16, al-Darimi about
+    7), the rule of the rijal books; the app shows that the print repeats the number.
 
 - **The app shows the hadith as printed** by default. The quotes stay as printed (the 2026-12-16
   change to guillemets is no longer applied).
@@ -426,8 +435,15 @@ OpenITI). `hadith_copy.py` writes each copy, as it is, to
   - Al-Darimi: Husayn Asad's grading, which Shamela gives as a line of its own after the hadith,
     starting with Shamela's title tag around "[ta'liq al-muhaqqiq]" (3,422). In the text the line is
     `<note n="K"/>`, K counting from 1; the editor file has `<note n="K">` and the line.
-- **`copy.json`**: the copy (Shamela 4 book, the dataset's revision, the download's SHA-256), what was
-  added, and counts.
+- **`toc.csv`** (hadith_copy 0.2): Shamela's table of contents as structure, in the text's order: `id`
+  (the text's title tag `id=toc-N`), `parent`, `page`, and `title` only for an entry the text has no
+  tag for (Ahmad 10 of 1,364, al-Darimi 2 of 1,398, as the toc gives it). Every tag is on the page
+  the toc says. The books and chapters come from it: al-Darimi's 25 top entries (the introduction,
+  the 23 kitab, one abwab) over 1,373 bab; Ahmad's 74 (the editors' introduction and the Musnad's
+  groups) over 1,290 "hadith of ..." titles. The toc's wording differs from the titles as printed
+  (no vowels): the app shows the printed title.
+- **`copy.json`**: the copy (Shamela 4 book, the dataset's revision, the downloads' SHA-256), what was
+  added, and counts. It holds no text: a run rewrites it when it finds otherwise.
 - **Added, and nothing else:** the `<page>` lines, al-Darimi's `<note n="K"/>` lines, the editor
   files' `<note>` lines, and LF for CR. The proof: read back, the files give every record's text and
   footnotes character for character, in order, with its volume and page; the download is the one

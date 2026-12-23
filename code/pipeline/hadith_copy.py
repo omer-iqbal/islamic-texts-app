@@ -22,7 +22,10 @@ Written, for each volume VV of the print, in data/text/hadith/<folder>/<print>/:
                       al-muhaqqiq]</span>, is the line <note n="K"/> (K counts the notes from 1).
     vol-VV-editor.md  the editor's notes, each a block of lines: <note page="V:P">, the page's footnotes,
                       </note> (Ahmad); <note n="K">, the note's line, </note> (al-Darimi).
-    copy.json         the copy (pinned: the download's revision and SHA-256) and what was added.
+    toc.csv           Shamela's table of contents (toc.jsonl) as structure: id (the text's title tag
+                      id=toc-N), parent, page (V:P), and the title only for an entry the text has no tag for.
+    copy.json         the copy (pinned: the download's revision and SHA-256), what was added, counts: no text,
+                      so it is the one file a run rewrites when it finds otherwise.
 
 Added, and nothing else: the <page> lines, the <note n="K"/> lines where al-Darimi's notes stood, and the
 editor files' <note> lines. Shamela's line break (CR) is written as LF. The script proves, by reading its
@@ -51,7 +54,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import RAW_DIR, REPORTS_DIR  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 MANIFEST = RAW_DIR / "hadith" / "manifest-musnad-ahmad-sunan-darimi.json"
 # collection -> where its print goes and which copy it comes from (the user, 2026-12-23)
 COPIES = {
@@ -65,7 +68,9 @@ NOTE_LINE = re.compile(r'<span data-type="title">\[' + TALIQ + r"\]</span>")
 PAGE_LINE = re.compile(r'<page n="(\d+)(?::(\d+))?"/>')
 NOTE_MARK = re.compile(r'<note n="(\d+)"/>')
 OPEN = re.compile(r'<note (page|n)="([0-9:-]+)">')
-OWN = re.compile(r"vol-\d\d(-editor)?\.md|copy\.json")
+OWN = re.compile(r"vol-\d\d(-editor)?\.md|copy\.json|toc\.csv")
+TITLE_ID = re.compile(r"""<span data-type=['"]title['"] id=toc-(\d+)>""")
+TOC_COLUMNS = ["id", "parent", "page", "title"]
 OURS = re.compile(r"</?(page|note|hadith|chapter|book)[\s>/]")
 
 
@@ -193,17 +198,44 @@ def prove(coll: str, recs: list[dict], contents: dict[str, str]) -> None:
             raise CopyError(f"hadith_copy: {name}: not a file of this format.")
 
 
+def toc_rows(coll: str, recs: list[dict], toc: list[dict]) -> list[list]:
+    """toc.csv: Shamela's table of contents as structure, one row per entry in the order of the text: id (the
+    text's title tag id=toc-N), parent (its parent's id; empty at the top), page (V:P of the record it is on),
+    and title, only for an entry the text has no title tag for, as the toc gives it."""
+    by_tid = {t["title_id"]: t for t in toc}
+    page_of = {r["page_id"]: marker(r)[9:-3] for r in recs}
+    order = {r["page_id"]: i for i, r in enumerate(recs)}
+    tagged: dict[int, str] = {}
+    for r in recs:
+        for m in TITLE_ID.finditer(r["body"]):
+            if int(m.group(1)) in tagged:
+                raise CopyError(f"hadith_copy: {coll}: title tag toc-{m.group(1)} is used twice; nothing written.")
+            tagged[int(m.group(1))] = page_of[r["page_id"]]
+    rows = []
+    for t in sorted(toc, key=lambda t: (order[t["page_id"]], t["shamela_title_id"])):
+        sid, page = t["shamela_title_id"], page_of[t["page_id"]]
+        if sid in tagged and tagged[sid] != page:
+            raise CopyError(f"hadith_copy: {coll}: toc-{sid} is on {page} in the toc, {tagged[sid]} in the text.")
+        parent = by_tid[t["parent_id"]]["shamela_title_id"] if t["parent_id"] in by_tid else ""
+        rows.append([sid, parent, page, "" if sid in tagged else t["title_text"]])
+    if set(tagged) - {r[0] for r in rows}:
+        raise CopyError(f"hadith_copy: {coll}: a title tag in the text is not in the toc; nothing written.")
+    return rows
+
+
 def pinned(coll: str, raw: Path = RAW_DIR) -> dict:
     """The download as the manifest pinned it: stop if the file is not that one."""
     sid = COPIES[coll]["shamela4"]
     m = json.loads((raw / "hadith" / MANIFEST.name).read_text(encoding="utf-8"))
-    want = m["shamela4"][sid]["files"]["pages.jsonl"]["sha256"]
-    got = hashlib.sha256(source(coll, raw).read_bytes()).hexdigest()
-    if got != want:
-        raise CopyError(f"hadith_copy: {coll}: {source(coll, raw).name} is not the file the manifest pinned.")
-    return {"copy": f"shamela4-{sid}", "dataset": "AuthenticIlm/Shamela4_Full_DB", "revision": m["shamela4_revision"],
-            "folder": m["shamela4"][sid]["folder"], "source": f"data/raw/hadith/shamela4/{sid}/pages.jsonl",
-            "source_sha256": got}
+    out = {"copy": f"shamela4-{sid}", "dataset": "AuthenticIlm/Shamela4_Full_DB", "revision": m["shamela4_revision"],
+           "folder": m["shamela4"][sid]["folder"]}
+    for name in ("pages.jsonl", "toc.jsonl"):
+        path = source(coll, raw).with_name(name)
+        got = hashlib.sha256(path.read_bytes()).hexdigest()
+        if got != m["shamela4"][sid]["files"][name]["sha256"]:
+            raise CopyError(f"hadith_copy: {coll}: {name} is not the file the manifest pinned.")
+        out[name.split(".")[0]] = {"source": f"data/raw/hadith/shamela4/{sid}/{name}", "sha256": got}
+    return out
 
 
 def counts(coll: str, recs: list[dict], contents: dict[str, str]) -> dict:
@@ -225,13 +257,19 @@ def run(colls: list[str], raw: Path = RAW_DIR, root: Path = ht.HADITH_DIR, repla
         recs = read_records(source(coll, raw))
         contents = files(coll, recs)
         prove(coll, recs, contents)
+        toc = [json.loads(x) for x in source(coll, raw).with_name("toc.jsonl").read_text(encoding="utf-8").splitlines()
+               if x.strip()]
+        rows = toc_rows(coll, recs, toc)
         meta = {"collection": coll, "print": f"{COPIES[coll]['folder']}:{COPIES[coll]['print']}",
                 **pinned(coll, raw), "added": [
                     '<page n="V:P"/> before each record of the copy (its volume and page)',
                     "the editor's notes in vol-VV-editor.md, as <note> blocks"
                     + (', and <note n="K"/> where each stood' if COPIES[coll]["notes"] == "lines" else ""),
-                    "Shamela's line break (CR) written as LF"],
-                "counts": counts(coll, recs, contents)}
+                    "Shamela's line break (CR) written as LF",
+                    "toc.csv: Shamela's table of contents as structure (the titles are the text's own tags)"],
+                "counts": {**counts(coll, recs, contents), "toc entries": len(rows),
+                           "toc entries with no title tag in the text (title from the toc)": sum(1 for r in rows if r[3])}}
+        contents["toc.csv"] = ht.csv_text(TOC_COLUMNS, rows)
         contents["copy.json"] = json.dumps(meta, indent=1, ensure_ascii=False) + "\n"
         d = print_dir(coll, root)
         status = Counter()
@@ -243,7 +281,8 @@ def run(colls: list[str], raw: Path = RAW_DIR, root: Path = ht.HADITH_DIR, repla
             if path.exists() and name.endswith(".md") and ht.read(path) != text and ht.strip(ht.read(path)) == text:
                 status["same (with the hadith tags)"] += 1      # h01's tags, added later, change no text
                 continue
-            status[ht.write_once(path, text, replace)] += 1
+            # copy.json holds the pins and counts, no text: it says what this run found
+            status[ht.write_once(path, text, replace or name == "copy.json")] += 1
         meta["files"] = dict(status)
         done[coll] = meta
     if report is not None:
