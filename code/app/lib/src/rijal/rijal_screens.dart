@@ -158,7 +158,7 @@ class _RijalBookScreenState extends State<RijalBookScreen> {
                 final what = switch (r.kind) {
                   'entry' => 'No. ${r.number}',
                   'ref' => 'Cross-reference',
-                  _ => 'End of the preface',
+                  _ => 'Preface',
                 };
                 return ListTile(
                   key: ValueKey('rijal_${r.place}'),
@@ -286,7 +286,7 @@ class _RijalEntryScreenState extends State<RijalEntryScreen> {
       t.dispose();
     }
     _taps.clear();
-    final paragraphs = shamelaParagraphs(e.text);
+    final paragraphs = shamelaParagraphs(rijalShown(e.text));
     final pages = shamelaStartPages(paragraphs, e.page?.toString());
     String name(RijalEntry x) => x.number != null ? 'No. ${x.number}' : 'Cross-reference, p. ${x.page}';
     final note = rijalNote(e.note);

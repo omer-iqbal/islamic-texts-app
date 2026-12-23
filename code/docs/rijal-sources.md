@@ -91,7 +91,8 @@ and *Tabsir al-Muntabih* (1745), al-Nawawi's *Tahdhib al-Asma' wa-l-Lughat* (348
 - **Pages:** 688, the print's pages 75-765, read in Shamela's `page_id` order. The copy skips pages
   616, 741 and 742; the entry numbers run on across each gap, so these are probably blank pages
   (616 is just before the kunya chapter). Pages 1-74 ('Awwama's study and the start of Ibn Hajar's
-  preface) are not in the copy: it starts with the end of the preface.
+  preface) are not in the copy: it starts inside p. 75. Pp. 73-74 and the start of p. 75 are filled
+  from JK's typing (below); pp. 1-72 are in no copy downloaded.
 - **No vowel marks** (205 marks in 804,475 letters), **no footnotes.** The Taqrib spells hard names
   out in words ("with fatha on the first letter"), and these are in the text.
 - **Entries:** each starts a line with 'Awwama's number and a hyphen (once, 1070, the copy runs
@@ -139,6 +140,31 @@ data/text/rijal/taqrib-al-tahdhib/
 - **Corrections** (`text-corrections.md`): a record may differ from a fresh import only where
   `corrections.csv` names it. Any other difference stops the run unless `--replace` (the user's yes).
   A run that would write the same bytes changes nothing.
+
+## Taqrib al-Tahdhib: the start of the preface, from JK (2026-12-23)
+
+`r04_taqrib_fill.py` (count-only report `output/reports/r04_taqrib_fill.md`), a commit of its own
+after r01 0.2, on the user's yes ("the file represents the actual data our print would have").
+
+- **What was inserted:** 2,754 letters (3,973 characters) at the start of the record `intro`: JK's
+  text from its first line (the basmala) to the end of the line before the paragraph Shamela's copy
+  starts with ("the twelfth generation"), as JK has it: no vowel marks, OpenITI's markup kept
+  (paragraphs `# `, wrapped lines `~~`, milestones `msN`, the typist's bars ` | `; the app hides it).
+  Nothing of Shamela's text changed, and no other record.
+- **Pages:** `<page n="73"/>` at the start, `<page n="74"/>` and `<page n="75"/>` where JK turns
+  the page (JK turns at the same letter as Shamela on 169 of the 177 pages where both can be
+  compared, within 12 letters on 5 more). Shamela's own p. 75 marker, at the start of its text, is
+  taken out: the print turns to p. 75 inside JK's block, so the first 658 letters of p. 75 are JK's.
+- **The check:** 96.7% of the block's 8-letter runs are in the Shia typing (another print), and the
+  join (12 letters either side) reads on as one run in JK's text and in Shia's.
+- **What data/text says:** `entries.csv` gives the intro p. 73 and the note "filled from
+  openiti-JK000121: pp. 73-74 and the start of p. 75"; `edition.json` has `filled` (the copy pinned,
+  the counts, the check, the user's decision). The app shows the note in words.
+- **The proof:** with the block taken out, the intro is Shamela's record as before but for its p. 75
+  marker; the block, our markers written back as JK's, is JK's text cut as one piece; every other
+  record is unchanged. A second run changes nothing. Rerunning `r01` on the filled folder stops (the
+  intro differs); with `--replace` (the user's yes) it writes Shamela's copy again, and r04 fills it
+  again.
 
 ## Taqrib al-Tahdhib: name forms and facts (for linking)
 
@@ -205,8 +231,8 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
   (`names.csv`), "No. 622 · p. 119", the cross-references, the headings as section titles. A search
   takes Arabic letters (matched as `match`: letters only, "bin" also found as the copy's "ibn") or an
   entry number. An entry shows its citation from `cite_as` ("p. 119, no. 622", "pp." over two pages),
-  the note of a likely misprint, then the text: page labels and headings as in the other Shamela
-  texts, and the square brackets kept where they are, drawn smaller and grey; a tap on them says
+  the note of a likely misprint or of text from another copy, then the text: page labels and headings
+  as in the other Shamela texts (the markup of JK's text hidden, as in Lisan), and the square brackets kept where they are, drawn smaller and grey; a tap on them says
   "the reading of Abu al-Ashbal's edition (Dar al-'Asima, 1416 AH), not 'Awwama's", or, for the empty
   pair that opens a cross-reference, "an entry 'Awwama does not number". Arrows go to the entry or
   cross-reference before and after. The words are not linked to the dictionaries (narrator names get
@@ -215,5 +241,5 @@ data/text/rijal/taqrib-al-tahdhib/dar-al-rashid-1406/
 ## Open, for the user
 
 - The four numbers printed twice (622, 2518, 4391, 6508), to check against the print.
-- 'Awwama's study and the start of Ibn Hajar's preface (pp. 1-74) are not in this copy.
+- 'Awwama's study (pp. 1-72) is in no copy downloaded.
 - The next book: al-Kashif (teachers and students for linking), then Tahdhib al-Kamal.

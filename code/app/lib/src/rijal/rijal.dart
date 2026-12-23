@@ -58,8 +58,28 @@ String? rijalNote(String? note) => switch (note) {
   'number without text' => 'The copy has this number but no text.',
   'in brackets' => "The whole entry is in brackets: a reading of Abu al-Ashbal's edition.",
   'inside a line' => 'The copy runs this entry on in the line of the entry before; it starts here, at its number.',
+  _ when note.startsWith('filled from ') => _filled(note.substring('filled from '.length)),
   _ => note,
 };
+
+/// "openiti-JK000121: pp. 73-74 and the start of p. 75" said for a reader.
+String _filled(String rest) {
+  final colon = rest.indexOf(': ');
+  final copy = colon < 0 ? rest : rest.substring(0, colon);
+  final what = colon < 0 ? 'part of this text' : rest.substring(colon + 2).replaceAll('-', '\u2013');
+  final name = copy.startsWith('openiti-') ? "OpenITI's ${copy.substring(8)}" : copy;
+  return 'Not in the base copy, and taken from another typing of the same print ($name): $what. '
+      'It has no vowel marks.';
+}
+
+/// A record's text as the reader sees it. Only markup goes, which a part taken from an OpenITI typing
+/// carries (the stored text keeps it): a line OpenITI wraps ("~~") joins the line before; paragraph
+/// and heading signs ("# ", "### | "), milestones ("ms12") and the typist's bars (" | ") are taken out.
+String rijalShown(String text) => text
+    .replaceAll(RegExp(r'\n~~'), ' ')
+    .replaceAll(RegExp(r' ?\bms\d+\b'), '')
+    .replaceAllMapped(RegExp(r'^(<page n="[^"<>]*"/>)?#+ (\|+ ?)?', multiLine: true), (m) => m[1] ?? '')
+    .replaceAll(RegExp(r' \|(?= |$)', multiLine: true), '');
 
 /// The citation of a record: the edition's form with its pages and number filled in.
 String rijalCitation(RijalEdition e, RijalEntry r) {

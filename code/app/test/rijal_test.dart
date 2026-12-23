@@ -135,6 +135,23 @@ void main() {
       expect(rijalNote('inside a line'), contains('runs this entry on in the line of the entry before'));
       expect(rijalNote('number printed again'), contains('likely misprint'));
       expect(rijalNote('something else'), 'something else');
+      expect(
+        rijalNote('filled from openiti-JK000121: pp. 73-74 and the start of p. 75'),
+        "Not in the base copy, and taken from another typing of the same print (OpenITI's JK000121): "
+        'pp. 73\u201374 and the start of p. 75. It has no vowel marks.',
+      );
+    });
+
+    test("an OpenITI typing's markup is hidden, the text and page markers kept", () {
+      const page73 = '<page n="73"/>', page74 = '<page n="74"/>';
+      final stored =
+          '$page73# $nafil $samrad\n~~$bin | $nafil | $page74 | $samrad\n# $ibn ms001 $nafil . | <page n="75"/>\n'
+          '### | $samrad\n$nafil $bin\n';
+      expect(
+        rijalShown(stored),
+        '$page73$nafil $samrad $bin $nafil $page74 $samrad\n$ibn $nafil . <page n="75"/>\n$samrad\n$nafil $bin\n',
+      );
+      expect(rijalShown('$nafil [$bin] $samrad\n'), '$nafil [$bin] $samrad\n'); // a Shamela text is untouched
     });
 
     test('the citation: one page or a range; a cross-reference has no number', () async {

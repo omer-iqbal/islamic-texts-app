@@ -34,7 +34,8 @@
   "added": [
    "<page n=\"P\"/> where each printed page starts",
    "the record headings ## <place>",
-   "Shamela's line break (CR) written as LF"
+   "Shamela's line break (CR) written as LF",
+   "pp. 73-74 and the start of p. 75 from openiti-JK000121 (r04_taqrib_fill.py; edition.json 'filled')"
   ],
   "records": "entries <n> (a number printed again: <n>-2), ref:<p>:<k>, head:<page>, intro"
  },
@@ -81,9 +82,40 @@
   "vowel_marks": 205
  },
  "other_copies": {
-  "openiti-JK000121": "OpenITI's primary version (reviewed, cleaned 2023), a typing of the same print: the same page for 8,818 of the 8,819 entries both have, the same skipped pages and numbers printed twice; it has pp. 73-74 and the start of p. 75, which this copy lacks",
+  "openiti-JK000121": "OpenITI's primary version (reviewed, cleaned 2023), a typing of the same print: the same page for 8,818 of the 8,819 entries both have, the same skipped pages and numbers printed twice; it has pp. 73-74 and the start of p. 75, which this copy lacks; used for pp. 73-74 and the start of p. 75 (r04)",
   "openiti-Shamela0008609": "OpenITI's copy of this Shamela book, no vowels",
   "openiti-ShamAY0034607": "another Shamela export",
-  "openiti-Shia003326Vols": "the Shia typing; its numbers differ"
- }
+  "openiti-Shia003326Vols": "the Shia typing; its numbers differ; the check on the text taken from JK (r04)"
+ },
+ "filled": [
+  {
+   "record": "intro",
+   "copy": "openiti-JK000121",
+   "pages": [
+    73,
+    74,
+    75
+   ],
+   "letters": 2754,
+   "letters_on_page_75": 658,
+   "characters": 3973,
+   "jk_before_the_block_holds_letters": false,
+   "join_reads_on_in_jk": true,
+   "check": {
+    "copy": "openiti-Shia003326Vols",
+    "share_of_8_letter_runs_found": 0.9669,
+    "join_reads_on": true
+   },
+   "file": {
+    "repo": "0875AH",
+    "commit": "84bcccb29e25e83b29d8a662c20a088d0d278a43",
+    "path": "openiti/0875AH/data/0852IbnHajarCasqalani/0852IbnHajarCasqalani.TaqribTahdhib/0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1.completed",
+    "sha256": "178d493bd150032bc64a81ed4397d7e4a828209ee690deed283c1e63cada4637"
+   },
+   "decided_by": "omer-Iqbal",
+   "decided_on": "2026-12-23",
+   "script": "r04_taqrib_fill.py 0.1",
+   "how": "inserted at the start of the record intro, as JK has it (OpenITI's markup kept; the app hides it); JK's page markers written as ours where JK has them; Shamela's p. 75 marker, at the start of its text, taken out, since the print turns to p. 75 inside the block"
+  }
+ ]
 }
