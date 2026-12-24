@@ -333,6 +333,15 @@ name the book, would still be missed. al-Zurqani's records keep no link.
 | *Kifayat al-Hajah* | Dar al-Jil, Beirut, no year | yes |
 | Muslim | starts inside the editor's introduction; no title page | not known |
 
+**Phone check of al-Minhaj's label (2026-12-24):** passed (`check.ps1 -Phone` at e05c22a). Its records on
+Muslim 223 show "(earlier printing)" and the printing's years; the link to vol. 3, p. 99 opens the
+printed p. 99.
+
+**A black page in the viewer is not a wrong link.** archive.org's viewer stayed black on p. 100 on the
+phone and the computer; minutes later the same address opened on the computer. Firefox on the phone
+goes back to the failed tab when the link is tapped again, without loading it anew: reload the page
+or close that tab.
+
 ## The user's answers (2026-12-22)
 
 - **Question 2:** open the scan in the browser.
