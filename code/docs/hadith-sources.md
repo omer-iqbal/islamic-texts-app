@@ -546,6 +546,43 @@ readings disagreed. Scripts and readings are in the session's scratchpad (not ke
   40 seconds a page per reader; the checks about 3,000 tokens a word. The prints have 1,879
   (al-Darimi) and 23,338 (Ahmad, 45 volumes) pages of text.
 
+#### Copies of other prints (2026-12-24)
+
+Asked whether any digital copy, even of another print, is backed by its print. Every copy found is
+listed below with the print it names. None has been checked against a scan of its own print. The
+al-Darimi copies were tested at the 14 places on the pilot pages where Shamela's words differ from
+the Dar al-Mughni print: P = has the print's word, S = has Shamela's, o = something else, - = place
+not found. Marks per letter count the vowel marks.
+
+| Copy | Print it names | Marks per letter | P / S / o / - |
+|---|---|---|---|
+| shamela.ws 21795 (Shamela 4 5869) | Dar al-Mughni, ed. Husayn Salim Asad, 4 vols | 0.73 | 0 / 12 / 0 / 2 |
+| OpenITI Shamela0021795 | the same (older Shamela typing) | 0 | 0 / 11 / 3 / 0 |
+| shamela.ws 36114 (OpenITI Sham19Y0036114) | ed. Marzuq al-Zahrani, self-published 1436/2015, 2 vols; the card says he "fixed its texts" (dabt, which usually means vowelled them) and that the numbering matches the print | 0.66 on the page counted online; 0 in OpenITI | 2 / 7 / 3 / 2 |
+| OpenITI ShamAY0038095 | Dar al-Ta'sil, Cairo, 1436/2015, 3 vols. Its own note: made from Dar al-Ta'sil, Dar al-Basha'ir (two prints) and Dar al-Mughni; Dar al-Ta'sil's text and numbering, except where its makers judged another print right | 0 | 2 / 6 / 5 / 1 |
+| OpenITI JK000842; ShamAY0033928 (with Asad's grades) | ed. Fawwaz Zamarli and Khalid al-Sab' al-Alami, Dar al-Kitab al-Arabi, Beirut, 1407 | 0 | 7 / 3 / 3 / 1; 5 / 4 / 4 / 1 |
+| OpenITI ShamAY0033961 (from yasoob.com); Shia001713Vols | ed. Muhammad Ahmad Dahman, Damascus, 1349 | 0 | 7 / 3 / 3 / 1 (both) |
+| sunnah.com/darimi | none named; its own numbering (book 1 starts at 650) | 0.86 | not tested |
+| amrayn.com/darimi | none named; 3,546 hadith and Asad's grades | not counted | not tested |
+
+- **What the test shows:** the JK, Dahman and Shia copies agree at all 14 places, so they are one
+  typing. The al-Zahrani and Dar al-Ta'sil copies agree with each other at 13 of 14; at 5 places
+  both read as Shamela does, against the Dar al-Mughni print. So Shamela's copy there follows the
+  newer editions' reading, not its own print (the print gives some of these in its footnotes). One
+  place is Shamela's alone: the verse reference it adds. At one place every copy has Sumayr where
+  both pilot readings have Shumayr: to check on the scan.
+- **Musnad Ahmad copies:** al-Risala (shamela.ws 25794, OpenITI Shamela0025794 and 0013157);
+  al-Maknaz, Jam'iyyat al-Maknaz al-Islami 1431/2010, 12 vols, a fully vowelled print (OpenITI
+  ShamAY0033936, no marks, numbered by Shamela); Alam al-Kutub, Beirut 1419/1998, ed. al-Sayyid Abu
+  al-Ma'ati al-Nuri, 6 vols (ShamAY0033963); Mu'assasat Qurtuba, Cairo, 6 vols, with al-Arna'ut's
+  grades (ShamAY0033964, JK000145); Ahmad Shakir, Dar al-Hadith 1416/1995, his 8 vols
+  (Shamela0098139); Shia001707Vols, 6 vols, print not named; sunnah.com/ahmad (print not named,
+  fully vowelled, English and grades from Darussalam, says 28,199 hadith). None is tested: there
+  are no test places for Ahmad.
+- **shamela.ws now has only two al-Darimi texts** (21795 and 36114). The Dar al-Ta'sil, Zamarli
+  and Dahman copies survive only in OpenITI, without vowel marks.
+- Testing sunnah.com's al-Darimi needs its 24 book pages read by script; that was not done.
+
 ### Import (h01, decided 2026-12-11)
 
 `python code/pipeline/h01_hadith_import.py` builds the hadith tables in content.sqlite and the
