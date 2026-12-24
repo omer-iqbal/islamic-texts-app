@@ -169,7 +169,8 @@ class Files(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             files, facts = self.build(Path(tmp) / "ed")
             self.assertEqual(sorted(files), ["entries.csv", "vol-01-editor.md", "vol-01.md", "vol-02.md"])
-            self.assertEqual(read_records(files["vol-01-editor.md"].decode("utf-8")), [("v1:p2:editor", f"({ar(1)}) {M}{N}")])
+            self.assertEqual(read_records(files["vol-01-editor.md"].decode("utf-8")),
+                             [("v1:p2:editor", f"({ar(1)}) {M}{N}")])
             self.assertEqual(facts["records"], {"entry": 6, "front": 2, "unnumbered": 1})
             self.assertEqual(facts["entries_by_volume"], {"1": 4, "2": 2})
 

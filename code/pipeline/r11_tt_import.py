@@ -195,7 +195,8 @@ def starts(pages: list[dict], untagged: dict, inside: dict) -> list[dict]:
             cur, last = vol(p), 0
         pk = page_key(p)
         cuts = tag_cuts(line)
-        if not cuts and pk in untagged and (m := CLOSED.match(lead(line))) and int(m[1].translate(TO_ASCII)) == untagged[pk]:
+        m = CLOSED.match(lead(line))
+        if not cuts and pk in untagged and m and int(m[1].translate(TO_ASCII)) == untagged[pk]:
             cuts = [(0, lead(line))]
         if pk in inside:
             at = max(line.find(f"({str(inside[pk]).translate(TO_ARABIC)})"), line.find(f"({inside[pk]})"))
@@ -473,7 +474,8 @@ def edition_doc(facts: dict, pin: dict) -> dict:
         "print_check": {
             "scan": SCAN,
             "typed_differently_in_the_copy": {pg: [{"copy": t, "print": n} for t, n, w in rows if w == "copy"]
-                                              for pg, rows in PRINT_CHECK.items() if any(w == "copy" for *_, w in rows)},
+                                              for pg, rows in PRINT_CHECK.items()
+                                              if any(w == "copy" for *_, w in rows)},
             "misprinted_in_the_print": {pg: [{"print": t, "sequence": n} for t, n, w in rows if w == "print"]
                                         for pg, rows in PRINT_CHECK.items() if any(w == "print" for *_, w in rows)},
             "unclear": {pg: [{"copy": t, "sequence": n} for t, n, w in rows if w == "unclear"]

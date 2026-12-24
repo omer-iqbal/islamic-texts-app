@@ -530,6 +530,17 @@ edition.json repeats them.
   pair that opens a cross-reference, "an entry 'Awwama does not number". Arrows go to the entry or
   cross-reference before and after. The words are not linked to the dictionaries (narrator names get
   no dictionary link, `lane-linking-guide.md` 2.3d).
+- **Tahdhib al-Tahdhib (2026-12-24):** `r12_tt_names.py` writes `names.csv` beside the entries (74,856
+  rows for 12,277 entries): the name from the heading, the number and symbols left out, to the first full
+  stop or the first word that starts what follows the name ((wa-)rawa, 'an, (wa-)huwa, (wa-)kana,
+  (wa-)adraka; "X huwa Y" names X), at most 25 words, then r02's forms. `r03` 0.4 also reads the
+  footnotes' places `vV:pP:editor`. In the app, a place that starts with the volume is said "Vol. 6, no.
+  13" ("Vol. 4, no. 361-2"; "Vol. 10, after no. 127" for an entry the print does not number; "Vol. 2,
+  opening"), cited "6:8, no. 13"; an added number the print does not have is not cited. The list tags
+  "number added" and "unnumbered" beside "corrected", "second run" and "used again", and each note says
+  what the print has. The footnotes are "the print's footnotes" (the print names no editor). For every
+  book, a heading shows its heading words only, and a heading whose record goes on with text (21 in this
+  book, 71 in Tahdhib al-Kamal) opens like an entry ("Heading, with text"), so that text can be read.
 
 ## Open, for the user
 

@@ -17,8 +17,9 @@ Tables (in output/content/content.sqlite; app_bundle.py ships them as rijal.sqli
                    kind, text, match
     rijal_fact     an entry's grade, generation, death and book symbols (facts.csv, r02): edition_id,
                    place, grade, tabaqa, tabaqa_text, death, books, books_text
-    rijal_editor   the modern editor's footnotes of one page (vol-NN-editor.md, records editor:V:P, as
-                   Tahdhib al-Kamal has them): edition_id, page ('6:287'), text as stored
+    rijal_editor   the footnotes of one page (vol-NN-editor.md, records editor:V:P as Tahdhib al-Kamal
+                   has them, or vV:pP:editor as Tahdhib al-Tahdhib, 0.4): edition_id, page ('6:287'), text
+                   as stored
 
 The script stops, writing nothing, if entries.csv and the records differ (a place missing on either
 side, another order, a key that is not edition:place), a key repeats, a name or fact row names a place
@@ -43,7 +44,7 @@ from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf
 from dict_text import read_csv  # noqa: E402
 from hc_import import read_records  # noqa: E402
 
-VERSION = "0.3"
+VERSION = "0.4"
 SCRIPT = "r03_rijal_db.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "rijal"
 TABLES = ["rijal_edition", "rijal_entry", "rijal_name", "rijal_fact", "rijal_editor"]
@@ -93,11 +94,13 @@ def editor_rows(folder: Path, eid: str) -> tuple[list[tuple], list[str], list[Pa
             continue
         files.append(f)
         for place, text in read_records(f.read_text(encoding="utf-8")):
-            m = re.fullmatch(r"editor:(\d+:\d+)", place)
-            if not m or not m[1].startswith(f"{int(f.name[4:6])}:"):
-                errors.append(f"{eid}: {f.name}: {place} is not editor:<its volume>:<page>")
+            m = re.fullmatch(r"editor:(\d+):(\d+)|v(\d+):p(\d+):editor", place)
+            v, pg = (m[1] or m[3], m[2] or m[4]) if m else ("", "")
+            if not m or int(v) != int(f.name[4:6]):
+                errors.append(f"{eid}: {f.name}: {place} is not editor:<its volume>:<page> or "
+                              "v<its volume>:p<page>:editor")
             else:
-                rows.append((eid, m[1], text))
+                rows.append((eid, f"{v}:{pg}", text))
     return rows, errors, files
 
 

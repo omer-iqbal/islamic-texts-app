@@ -261,6 +261,129 @@ void main() {
     });
   });
 
+  group('A book numbered again in each volume (keys with v)', () {
+    test('labels: volume and number, a number given twice, unnumbered, an opening; other places as before', () {
+      expect(rijalLabel('v6:13', '13'), 'Vol. 6, no. 13');
+      expect(rijalLabel('v4:361-2', '361'), 'Vol. 4, no. 361-2');
+      expect(rijalLabel('v10:127:after', null), 'Vol. 10, after no. 127');
+      expect(rijalLabel('v10:127:after-2', null), 'Vol. 10, after no. 127 (2)');
+      expect(rijalLabel('v1:after', null), 'Vol. 1, before no. 1');
+      expect(rijalLabel('v2:front', null), 'Vol. 2, opening');
+      expect(rijalLabel('v10:p5:head', null), '');
+      expect(rijalLabel('3400-2', '3400'), 'No. 3400-2');
+      expect(rijalLabel('ref:2:1', null), '');
+    });
+
+    test('notes: an unclear digit, numbers added, no number; said with the label; cited as the print has it', () {
+      const unclear = "number corrected: the copy types 367; the scan's last digit is unclear (367 or 368)";
+      const fromPrint = 'number added from the print: the copy gives none';
+      const none = 'number added: the print and the copy give this entry none';
+      const no = 'the print gives no number';
+      expect(rijalNote(unclear, place: 'v10:368', number: '368'), contains('last digit is unclear (367 or 368)'));
+      expect(rijalNote(unclear, place: 'v10:368', number: '368'), contains('listed as 368'));
+      expect(rijalNote(fromPrint, place: 'v10:373', number: '373'), contains('the print has 373'));
+      expect(rijalNote(none, place: 'v10:3', number: '3'), contains('neither the print nor the copy numbers'));
+      expect(rijalNote(no, place: 'v10:127:after'), contains('as Vol. 10, after no. 127'));
+      expect(
+        rijalNote('second run of 361-370 in the print', place: 'v4:361-2', number: '361'),
+        contains('the print has 361, listed here as Vol. 4, no. 361-2'),
+      );
+      expect(
+        rijalNote('number used again in the print', place: 'v2:766-2', number: '766'),
+        contains('listed here as Vol. 2, no. 766-2'),
+      );
+      expect(rijalNoteParts('$no; inside a line'), [no, 'inside a line']);
+      expect(rijalTags(unclear), ['corrected']);
+      expect(rijalTags(fromPrint), ['number added']);
+      expect(rijalTags(no), ['unnumbered']);
+      expect(rijalPrinted('3', none), isNull);
+      expect(rijalPrinted('373', fromPrint), '373');
+      const e = RijalEdition('b:e', 'b', 'Book V', 'A', '', 'A, Book V, <page>, no. <number>');
+      expect(
+        rijalCitation(e, const RijalEntry('v10:3', 9, 'entry', '3', '10:5', '10:9', none, '')),
+        'A, Book V, 10:5\u20139.',
+      );
+      expect(
+        rijalCitation(e, const RijalEntry('v6:13', 9, 'entry', '13', '6:8', '6:8', null, '')),
+        'A, Book V, 6:8, no. 13.',
+      );
+    });
+
+    const edv = 'book-v:print-2';
+    Future<void> bookV() async {
+      await db.insert('rijal_edition', {
+        'edition_id': edv,
+        'book': 'book-v',
+        'edition': 'print-2',
+        'title': 'Book V',
+        'author': 'Author V',
+        'editor': '',
+        'publisher': 'P',
+        'printing': '1st',
+        'cite_as': 'Author V, Book V, <page>, no. <number>',
+        'copy_id': 'c',
+        'doc': '{}',
+      });
+      const title = "<span data-type='title' id=toc-1>";
+      for (final (place, seq, kind, number, page, text, note) in [
+        ('v1:front', 1, 'front', null, '1:1', '<page n="1:1"/>$nafil', null),
+        ('v1:p2:head', 2, 'head', null, '1:2', '<page n="1:2"/>$title($ba$alif$ba)</span>\n', null),
+        ('v1:1', 3, 'entry', '1', '1:2', '$title(\u0661) ($dal-$nafil)</span>\n$samrad', null),
+        (
+          'v1:1:after',
+          4,
+          'unnumbered',
+          null,
+          '1:2',
+          '$title($dal-$samrad)</span>\n$nafil',
+          'the print gives no number',
+        ),
+        ('v1:p3:head', 5, 'head', null, '1:3', '<page n="1:3"/>$title($mim$nun)</span>\n$nafil $samrad $ibn', null),
+        ('v1:2', 6, 'entry', '2', '1:3', '$title(\u0662) ($dal-$samrad)</span>\n$nafil', null),
+      ]) {
+        await db.insert('rijal_entry', {
+          'key': '$edv:$place',
+          'edition_id': edv,
+          'place': place,
+          'seq': seq,
+          'kind': kind,
+          'number': number,
+          'page': page,
+          'last_page': page,
+          'note': note,
+          'text': text,
+        });
+      }
+      await db.insert('rijal_name', {
+        'edition_id': edv,
+        'place': 'v1:1:after',
+        'n': 1,
+        'part': 'head',
+        'kind': 'name',
+        'text': samrad,
+        'match': samrad,
+      });
+    }
+
+    test('rows: a heading with text after it opens; an unnumbered entry is an entry between the others', () async {
+      await bookV();
+      final rows = await rijal.rows(edv);
+      expect(
+        [for (final r in rows) (r.place, r.name, r.opens)],
+        [
+          ('v1:front', '', true),
+          ('v1:p2:head', '($ba$alif$ba)', false),
+          ('v1:1', '', true),
+          ('v1:1:after', samrad, true),
+          ('v1:p3:head', '($mim$nun)', true),
+          ('v1:2', '', true),
+        ],
+      );
+      expect((await rijal.step(edv, 3, 1))?.place, 'v1:1:after');
+      expect((await rijal.step(edv, 4, 1))?.place, 'v1:2'); // a heading is not stepped to
+    });
+  });
+
   group('Screens', () {
     Future<void> settle(WidgetTester tester) async {
       for (var i = 0; i < 5; i++) {
@@ -384,6 +507,69 @@ void main() {
       await settle(tester);
       expect(find.text('No. 3-2'), findsOneWidget); // the app bar
       expect(find.textContaining('listed here as 3-2'), findsOneWidget);
+    });
+
+    testWidgets('a book numbered in each volume: labels, a heading that opens, the print\'s footnotes', (tester) async {
+      const edv = 'book-v:print-2';
+      await tester.runAsync(() async {
+        await db.insert('rijal_edition', {
+          'edition_id': edv,
+          'book': 'book-v',
+          'edition': 'print-2',
+          'title': 'Book V',
+          'author': 'Author V',
+          'editor': '',
+          'publisher': 'P',
+          'printing': '1st',
+          'cite_as': 'Author V, Book V, <page>, no. <number>',
+          'copy_id': 'c',
+          'doc': '{}',
+        });
+        await db.execute('CREATE TABLE rijal_editor (edition_id TEXT, page TEXT, text TEXT)');
+        await db.insert('rijal_editor', {'edition_id': edv, 'page': '1:3', 'text': '(1) $nafil'});
+        const title = "<span data-type='title' id=toc-1>";
+        for (final (place, seq, kind, number, text, note) in [
+          ('v1:1', 1, 'entry', '1', '$title(\u0661) ($dal-$nafil)</span>\n$samrad', null),
+          ('v1:1:after', 2, 'unnumbered', null, '$title($dal-$samrad)</span>\n$nafil', 'the print gives no number'),
+          ('v1:p3:head', 3, 'head', null, '$title($mim$nun)</span>\n$nafil $samrad', null),
+          ('v1:2', 4, 'entry', '2', '$title(\u0662) ($dal-$samrad)</span>\n$nafil', null),
+        ]) {
+          await db.insert('rijal_entry', {
+            'key': '$edv:$place',
+            'edition_id': edv,
+            'place': place,
+            'seq': seq,
+            'kind': kind,
+            'number': number,
+            'page': '1:3',
+            'last_page': '1:3',
+            'note': note,
+            'text': text,
+          });
+        }
+      });
+      final e = (await tester.runAsync(rijal.editions))!.firstWhere((x) => x.id == edv);
+      await pump(tester, RijalBookScreen(rijal: rijal, edition: e));
+      expect(find.text('3 entries \u00B7 Author V'), findsOneWidget); // no cross-references, no editor named
+      expect(find.text('Vol. 1, no. 1 \u00B7 1:3'), findsOneWidget);
+      expect(find.text('Vol. 1, after no. 1 \u00B7 unnumbered \u00B7 1:3'), findsOneWidget);
+      expect(find.text('Heading, with text \u00B7 1:3'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('rijal_v1:1:after')));
+      await settle(tester);
+      expect(find.text('Vol. 1, after no. 1'), findsOneWidget); // the app bar
+      expect(find.text('Author V, Book V, 1:3.'), findsOneWidget);
+      expect(find.textContaining('gives this entry no number'), findsOneWidget);
+      expect(find.text("The print's footnotes on these pages"), findsOneWidget);
+      expect(find.text('Vol. 1, no. 1'), findsOneWidget); // the entry before
+      expect(find.text('Vol. 1, no. 2'), findsOneWidget); // and after: the heading between is not an entry
+
+      await tester.pageBack();
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('rijal_v1:p3:head')));
+      await settle(tester);
+      expect(find.byType(RijalEntryScreen), findsOneWidget);
+      expect(find.text('Author V, Book V, 1:3.'), findsOneWidget);
     });
 
     testWidgets('an entry: its note, page label, brackets explained on a tap, and the entries around it', (

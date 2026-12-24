@@ -83,7 +83,15 @@ class Load(unittest.TestCase):
 
     def test_an_editor_note_of_another_volume_stops(self):
         _, errors, _ = self.run_load(editor=[("editor:2:5", A)])
-        self.assertEqual(errors, [EID + ": vol-01-editor.md: editor:2:5 is not editor:<its volume>:<page>"])
+        self.assertEqual(errors, [EID + ": vol-01-editor.md: editor:2:5 is not editor:<its volume>:<page> or "
+                                        "v<its volume>:p<page>:editor"])
+        _, errors, _ = self.run_load(editor=[("v2:p5:editor", A)])
+        self.assertEqual(len(errors), 1)
+
+    def test_editor_notes_with_volume_and_page_prefixes(self):
+        report, errors, con = self.run_load(editor=[("v1:p5:editor", "(1) " + M + N), ("v1:p16:editor", B)])
+        self.assertEqual(errors, [])
+        self.assertEqual(con.execute("SELECT page FROM rijal_editor ORDER BY page").fetchall(), [("1:16",), ("1:5",)])
 
     def test_a_key_that_is_not_edition_place_stops(self):
         _, errors, _ = self.run_load(key_prefix="other:print")

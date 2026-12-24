@@ -17,6 +17,7 @@ const rijalTitlesAr = {
   'taqrib-al-tahdhib': '\u062A\u0642\u0631\u064A\u0628 \u0627\u0644\u062A\u0647\u0630\u064A\u0628',
   'al-kashif-al-sitta': '\u0627\u0644\u0643\u0627\u0634\u0641',
   'tahdhib-al-kamal': '\u062A\u0647\u0630\u064A\u0628 \u0627\u0644\u0643\u0645\u0627\u0644',
+  'tahdhib-al-tahdhib': '\u062A\u0647\u0630\u064A\u0628 \u0627\u0644\u062A\u0647\u0630\u064A\u0628',
 };
 
 /// One edition of a rijal book.
@@ -30,10 +31,10 @@ class RijalEdition {
   String get titleAr => rijalTitlesAr[book] ?? title;
 }
 
-/// One record of an edition, for the list: an entry, a cross-reference, a heading, the preface or a part of the
-/// front matter (an editors' study).
+/// One record of an edition, for the list: an entry (numbered or not), a cross-reference, a heading, the preface
+/// or a part of the front matter (an editors' study, a volume's opening).
 class RijalRow {
-  const RijalRow(this.place, this.seq, this.kind, this.number, this.page, this.name, {this.note});
+  const RijalRow(this.place, this.seq, this.kind, this.number, this.page, this.name, {this.note, this.more = false});
   final String place, kind;
   final int seq;
   final String? number;
@@ -48,7 +49,11 @@ class RijalRow {
   /// '' for the preface.
   final String name;
 
-  bool get opens => kind == 'entry' || kind == 'ref' || kind == 'intro' || kind == 'front';
+  /// A heading whose record holds text after the heading (the author's words on the chapter): it opens.
+  final bool more;
+
+  bool get opens =>
+      kind == 'entry' || kind == 'unnumbered' || kind == 'ref' || kind == 'intro' || kind == 'front' || more;
 }
 
 /// One record with its text as stored (page markers included).
@@ -63,15 +68,40 @@ class RijalEntry {
 }
 
 /// A stored note's parts: r09 joins several with '; ' (a part may itself hold '; ').
-List<String> rijalNoteParts(String? note) =>
-    note == null || note.isEmpty ? const [] : note.split(RegExp('; (?=number |second run |inside a line)'));
+List<String> rijalNoteParts(String? note) => note == null || note.isEmpty
+    ? const []
+    : note.split(RegExp('; (?=number |second run |inside a line|the print gives )'));
 
 /// How an entry is numbered on screen: its number, or where the print gives that number to more than one
 /// entry, its key's place (3400-2), so that the two are told apart (the user, 2026-12-23).
 String rijalNo(String place, String? number) => number == null ? '' : (place.startsWith('$number-') ? place : number);
 
+/// How a record is named on screen by its number: No. 13 (No. 3400-2 for a number given twice). In a book that
+/// numbers each volume again, whose places start with the volume (the user, 2026-12-24), Vol. 6, no. 13; an entry
+/// the print leaves unnumbered, Vol. 10, after no. 127; a volume's opening, Vol. 2, opening. '' for any other
+/// record.
+String rijalLabel(String place, String? number) {
+  final v = RegExp(r'^v(\d+):(.+)$').firstMatch(place);
+  if (v == null) return number == null ? '' : 'No. ${rijalNo(place, number)}';
+  final (vol, rest) = (v[1]!, v[2]!);
+  if (rest == 'front') return 'Vol. $vol, opening';
+  final after = RegExp(r'^(?:(.+):)?after(?:-(\d+))?$').firstMatch(rest);
+  if (after != null) {
+    final which = after[2] == null ? '' : ' (${after[2]})';
+    return after[1] == null ? 'Vol. $vol, before no. 1$which' : 'Vol. $vol, after no. ${after[1]}$which';
+  }
+  return number == null ? '' : 'Vol. $vol, no. ${rijalNo(rest, number)}';
+}
+
+/// A place in a note: as the label says it where the place starts with the volume, else as it is.
+String _as(String? place, String? number) {
+  if (place == null) return '?';
+  final label = rijalLabel(place, number);
+  return place.startsWith(RegExp(r'v\d+:')) && label.isNotEmpty ? label : place;
+}
+
 /// Short words for the list where an entry's number or key differs from the print (the user, 2026-12-23: show
-/// every correction): corrected, second run, used again.
+/// every correction): corrected, second run, used again, number added, unnumbered.
 List<String> rijalTags(String? note) => [
   for (final n in rijalNoteParts(note))
     if (n.startsWith('number corrected'))
@@ -79,17 +109,25 @@ List<String> rijalTags(String? note) => [
     else if (n.startsWith('second run'))
       'second run'
     else if (n == 'number used again in the print')
-      'used again',
+      'used again'
+    else if (n.startsWith('number added'))
+      'number added'
+    else if (n == 'the print gives no number')
+      'unnumbered',
 ];
 
-/// The number as the print has it, for the citation: a misprint of the print is cited as printed.
+/// The number as the print has it, for the citation: a misprint of the print is cited as printed, and a number
+/// added where the print has none is not cited.
 String? rijalPrinted(String? number, String? note) {
   for (final n in rijalNoteParts(note)) {
     final m = RegExp(r'^number corrected: the print has (\d+), a misprint$').firstMatch(n);
     if (m != null) return m[1];
+    if (n == _addedNone) return null;
   }
   return number;
 }
+
+const _addedNone = 'number added: the print and the copy give this entry none';
 
 /// What the stored note of a record says, for a reader; [place] and [number] fill in what a note about the
 /// number leaves out.
@@ -110,14 +148,33 @@ String _note(String note, String? place, String? number) {
     return 'Number corrected: the print numbers this entry ${m[1]}, a misprint (checked in a scan of the print). '
         'It is listed here as ${number ?? '?'}, the number between the entries before and after it.';
   }
+  m = RegExp(r"^number corrected: the copy types (\d+); the scan's last digit is unclear \((\d+) or (\d+)\)$")
+      .firstMatch(note);
+  if (m != null) {
+    return 'Number corrected: the copy types ${m[1]}; in the scan of the print the last digit is unclear '
+        '(${m[2]} or ${m[3]}). It is listed as ${number ?? '?'}, the number between the entries before and after it.';
+  }
   m = RegExp(r'^second run of (\d+)-(\d+) in the print$').firstMatch(note);
   if (m != null) {
     return 'The print numbers ${m[1]}\u2013${m[2]} twice: after ${m[2]} it starts again at ${m[1]}. This entry is '
-        'in the second run: the print has ${number ?? '?'}, listed here as ${place ?? '?'}.';
+        'in the second run: the print has ${number ?? '?'}, listed here as ${_as(place, number)}.';
   }
   if (note == 'number used again in the print') {
     return 'The print gives the number ${number ?? '?'} to more than one entry; this one is listed here as '
-        '${place ?? '?'}.';
+        '${_as(place, number)}.';
+  }
+  if (note == 'number added from the print: the copy gives none') {
+    return 'Number added: the copy gives this entry no number; the print has ${number ?? '?'} (checked in a scan of '
+        'the print).';
+  }
+  if (note == _addedNone) {
+    return 'Number added: neither the print nor the copy numbers this entry (checked in a scan of the print). It is '
+        'listed as ${number ?? '?'}, the number left for it between the entries before and after it; the citation '
+        'gives no number.';
+  }
+  if (note == 'the print gives no number') {
+    return 'The print gives this entry no number (checked in a scan of the print), and no number is missing around '
+        'it. It is listed after the entry before it${place == null ? '' : ', as ${_as(place, number)}'}.';
   }
   return _said(note);
 }
@@ -294,13 +351,23 @@ class Rijal {
           r['number'] as String?,
           r['page'] as String?,
           switch (r['kind']) {
-            'head' => _words(r['head'] as String),
+            'head' => _heading(r['head'] as String).$1,
             'front' => rijalFrontTitle(r['head'] as String),
             _ => names[r['place']] ?? '',
           },
           note: r['note'] as String?,
+          more: r['kind'] == 'head' && _heading(r['head'] as String).$2,
         ),
     ];
+  }
+
+  /// A heading record's words for the list: its heading tag's, or all of them where it has none; and whether
+  /// text follows the heading.
+  static (String, bool) _heading(String text) {
+    final title = rijalFrontTitle(text);
+    if (title.isEmpty) return (_words(text), false);
+    final m = RegExp(r"""<span data-type=['"]title['"][^<>]*>.*?</span>""", dotAll: true).firstMatch(text)!;
+    return (title, _words(text.substring(m.end)).isNotEmpty);
   }
 
   /// The modern editor's footnotes printed on [pages] ('V:P'), in their order: (page, text). None where the
@@ -340,11 +407,11 @@ class Rijal {
   Future<RijalEntry?> entry(String edition, String place) async =>
       _one(await db.rawQuery('$_select WHERE edition_id = ? AND place = ?', [edition, place]));
 
-  /// The entry or cross-reference before ([step] -1) or after (1) [seq]; null at either end. With [front], the
+  /// The entry (numbered or not) or cross-reference before ([step] -1) or after (1) [seq]; null at either end. With [front], the
   /// part of the front matter or the preface before or after instead.
   Future<RijalEntry?> step(String edition, int seq, int step, {bool front = false}) async => _one(
     await db.rawQuery(
-      "$_select WHERE edition_id = ? AND kind IN (${front ? "'front', 'intro'" : "'entry', 'ref'"}) "
+      "$_select WHERE edition_id = ? AND kind IN (${front ? "'front', 'intro'" : "'entry', 'unnumbered', 'ref'"}) "
       "AND seq ${step < 0 ? '<' : '>'} ? "
       'ORDER BY seq ${step < 0 ? 'DESC' : 'ASC'} LIMIT 1',
       [edition, seq],

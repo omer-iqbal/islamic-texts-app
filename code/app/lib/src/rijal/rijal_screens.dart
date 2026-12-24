@@ -108,8 +108,13 @@ class _RijalBookScreenState extends State<RijalBookScreen> {
       for (final r in _rows ?? const <RijalRow>[])
         if (_found == null || _found!.contains(r.place)) r,
     ];
-    final entries = (_rows ?? const []).where((r) => r.kind == 'entry').length;
+    final entries = (_rows ?? const []).where((r) => r.kind == 'entry' || r.kind == 'unnumbered').length;
     final refs = (_rows ?? const []).where((r) => r.kind == 'ref').length;
+    final ed = widget.edition;
+    final count = [
+      '$entries entries${refs == 0 ? '' : ', $refs cross-references'}',
+      ed.editor.isEmpty ? ed.author : '${ed.author}, ed. ${ed.editor}',
+    ].join(' \u00B7 ');
     return Scaffold(
       appBar: AppBar(title: Text(widget.edition.title, textDirection: TextDirection.ltr)),
       body: Column(
@@ -136,7 +141,7 @@ class _RijalBookScreenState extends State<RijalBookScreen> {
                 _rows == null
                     ? ''
                     : _found == null
-                    ? '$entries entries, $refs cross-references \u00B7 ${widget.edition.author}, ed. ${widget.edition.editor}'
+                    ? count
                     : '${rows.length} found',
                 key: const ValueKey('rijal_count'),
                 textDirection: TextDirection.ltr,
@@ -156,23 +161,35 @@ class _RijalBookScreenState extends State<RijalBookScreen> {
                     child: Text(
                       r.name,
                       textDirection: TextDirection.rtl,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: size.arabicSize * 0.7, color: pal.accent, fontWeight: FontWeight.w600),
                     ),
                   );
                 }
                 final tags = rijalTags(r.note);
+                final label = rijalLabel(r.place, r.number);
                 final what = switch (r.kind) {
-                  'entry' => ['No. ${rijalNo(r.place, r.number)}', ...tags].join(' \u00B7 '),
+                  'entry' || 'unnumbered' => [label, ...tags].join(' \u00B7 '),
                   'ref' => 'Cross-reference',
-                  'front' => 'Front matter',
+                  'front' => label.isEmpty ? 'Front matter' : label,
+                  'head' => 'Heading, with text',
                   _ => 'Preface',
                 };
+                final head = r.kind == 'head';
                 return ListTile(
                   key: ValueKey('rijal_${r.place}'),
                   title: r.name.isEmpty
                       ? null
                       : Text.rich(
-                          hafsSpan(forHafs(r.name), TextStyle(fontSize: size.arabicSize * 0.65, color: pal.ink)),
+                          hafsSpan(
+                            forHafs(r.name),
+                            TextStyle(
+                              fontSize: size.arabicSize * (head ? 0.7 : 0.65),
+                              color: head ? pal.accent : pal.ink,
+                              fontWeight: head ? FontWeight.w600 : null,
+                            ),
+                          ),
                           textDirection: TextDirection.rtl,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -300,18 +317,23 @@ class _RijalEntryScreenState extends State<RijalEntryScreen> {
     _taps.clear();
     final paragraphs = shamelaParagraphs(rijalShown(e.text));
     final pages = shamelaStartPages(paragraphs, e.page);
-    String name(RijalEntry x) => switch (x.kind) {
-      _ when x.number != null => 'No. ${rijalNo(x.place, x.number)}',
-      'front' => 'Front matter, ${rijalPages(x.page)}',
-      'intro' => 'Preface',
-      _ => 'Cross-reference, ${rijalPages(x.page)}',
-    };
+    String name(RijalEntry x) {
+      final label = rijalLabel(x.place, x.number);
+      return switch (x.kind) {
+        'front' => '${label.isEmpty ? 'Front matter' : label}, ${rijalPages(x.page)}',
+        _ when label.isNotEmpty => label,
+        'intro' => 'Preface',
+        _ => 'Cross-reference, ${rijalPages(x.page)}',
+      };
+    }
+
+    final numbered = rijalLabel(e.place, e.number);
     final note = rijalNote(e.note, place: e.place, number: e.number);
     return PinchTextSize(
       child: Scaffold(
         appBar: AppBar(
           title: Text(switch (e.kind) {
-            _ when e.number != null => 'No. ${rijalNo(e.place, e.number)}',
+            _ when numbered.isNotEmpty => numbered,
             'ref' => 'Cross-reference',
             'front' => 'Front matter',
             _ => widget.edition.title,
@@ -366,7 +388,9 @@ class _RijalEntryScreenState extends State<RijalEntryScreen> {
                     key: const ValueKey('rijal_editor'),
                     tilePadding: const EdgeInsets.symmetric(horizontal: 8),
                     title: Text(
-                      "The editor's footnotes on these pages (${widget.edition.editor}; not the author's)",
+                      widget.edition.editor.isEmpty
+                          ? "The print's footnotes on these pages"
+                          : "The editor's footnotes on these pages (${widget.edition.editor}; not the author's)",
                       textDirection: TextDirection.ltr,
                       style: label,
                     ),
