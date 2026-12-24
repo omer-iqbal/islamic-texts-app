@@ -162,11 +162,15 @@ class _PrintScanLinkState extends State<PrintScanLink> {
       mainAxisSize: MainAxisSize.min,
       children: [
         link,
-        Text(
-          'The scan is a later reprint with the same pages: ${s.reprint}.',
-          key: const ValueKey('print_scan_reprint'),
-          textDirection: TextDirection.ltr,
-          style: Theme.of(context).textTheme.bodySmall,
+        Container(
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            'The scan is a later reprint with the same pages: ${s.reprint}.',
+            key: const ValueKey('print_scan_reprint'),
+            textDirection: TextDirection.ltr,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
       ],
     );

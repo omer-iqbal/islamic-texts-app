@@ -303,6 +303,36 @@ spellings, the author's names, "gloss" and "commentary" titles, descriptions, wh
 - `scan_align.py` 0.2 names each cached OCR file by its PDF, not by its place in the item's list: an item
   read with fewer of its files got another PDF's text.
 
+- **Phone check (2026-12-24):** passed. Nasa'i 325 and al-Sindi's note on it show "vol. 1, p. 173
+  (reprint)" and the printing; the hadith's link opened printed p. 173, where 325 starts.
+
+### al-Zurqani: no scan of our print found (2026-12-24)
+
+Three searches for the 1424 print (Maktabat al-Thaqafa al-Diniyya): 307 items by title, author and
+description; 1,103 by general words inside archive.org's scanned text; 731 by 24 four-word phrases from
+our text (one phrase failed at archive.org), looking inside the collections with two or more phrases.
+Every scan of the book with text drifts, so is another printing: the 14 tested before, the four
+`AAlexandrina-19424x`, `20260327_20260327_0522` and the one in `mausooah-shurooh_202210`. The PDF without
+text (`mausooahshurooh`) is al-Khayriyya's old print by its title page. The phrase search is the best of
+the three: it put the known scans of the book first. An upload without text, under a title that does not
+name the book, would still be missed. al-Zurqani's records keep no link.
+
+### Which printing each linked scan is (title pages read by eye, 2026-12-24)
+
+| Print | What the scan's opening pages say | Same printing as ours? |
+|---|---|---|
+| *al-Minhaj* | 1st printing, al-Matba'a al-Misriyya bi-l-Azhar, 1347 AH / 1929 (part 1) to 1349 / 1930 (part 17) | **No: an earlier printing with the same pages** (4,038 of 4,080 agree). Not labelled in the app: the user decides |
+| Bukhari | no title page; al-Sultaniyya's own preface; vol. 2 p. 40 shows only its old margin | probably the old al-Sultaniyya itself, not the 1422 reprint; not certain |
+| Malik | Dar Ihya' al-Turath al-Arabi, Beirut, 1406 / 1985 | yes |
+| Ibn Majah | Dar Ihya' al-Kutub al-Arabiyya, Faysal Isa al-Babi al-Halabi, no year | yes, as far as it says |
+| Tirmidhi | Mustafa al-Babi al-Halabi; no year read | publisher yes, year not seen |
+| Abu Dawud | al-Maktaba al-Asriyya, Sidon and Beirut, no year (the title page is its own PDF, `...p`) | yes, as far as it says |
+| *Tuhfat al-Ahwadhi* | Dar al-Kutub al-Ilmiyya, Beirut, 1st printing 1410 / 1990 | yes (ours gives no year) |
+| Ibn Raslan | Dar al-Falah | yes |
+| *Fath al-Bari* | al-Maktaba al-Salafiyya, no year | yes, as far as it says |
+| *Kifayat al-Hajah* | Dar al-Jil, Beirut, no year | yes |
+| Muslim | starts inside the editor's introduction; no title page | not known |
+
 ## The user's answers (2026-12-22)
 
 - **Question 2:** open the scan in the browser.
