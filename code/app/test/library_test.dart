@@ -25,13 +25,13 @@ import 'mushaf_choice_test.dart' as base;
 import 'notes_test.dart' as notes;
 import 'tafsir_test.dart' as tafsirs;
 
-/// The collection of the made-up commentary: hadith 1 and 2 in its first book, 4 in its second.
+/// The collection of the made-up commentary: hadith 1 and 2 in its first book, 4, 6 and 7 in its second.
 Future<Database> hadithDb(String path) async {
   final h = await databaseFactoryFfiNoIsolate.openDatabase(path);
   await h.execute('CREATE TABLE hadith (key TEXT, collection TEXT, seq INT, book_no INT)');
   await h.execute('CREATE TABLE hadith_ref (hadith_key TEXT, scheme TEXT, value TEXT)');
   await h.execute('CREATE TABLE hadith_book (collection TEXT, book_no INT, number TEXT, title_ar TEXT, title_en TEXT)');
-  for (final (n, book) in [(1, 1), (2, 1), (4, 2)]) {
+  for (final (n, book) in [(1, 1), (2, 1), (4, 2), (6, 2), (7, 2)]) {
     await h.insert('hadith', {'key': 'bukhari:$n', 'collection': 'bukhari', 'seq': n, 'book_no': book});
   }
   for (final n in [1, 2]) {
@@ -270,6 +270,21 @@ void main() {
       expect([for (final s in starts) (s.surah, s.place)], [(1, '1:1'), (2, '1:2')], reason: '2:1 is linked to 1:2');
       await pump(tester, TafsirBookScreen(content: content, db: tafsir, edition: b));
       expect(find.byKey(const ValueKey('tafsir_book_intro')), findsNothing);
+    });
+
+    testWidgets('a hadith given apart from its commentary: one line in the list, both on its screen', (tester) async {
+      final e = await tester.runAsync(() async {
+        await sharh.addMatn(commentary);
+        return (await sharhEditions(commentary)).single;
+      });
+      final parts = (await tester.runAsync(() => sharhParts(content, commentary, e!)))!;
+      expect([for (final x in parts) (x.book?.bookNo, x.from, x.to)], [(null, 0, 0), (1, 1, 3), (2, 4, 8)]);
+      await pump(tester, SharhPartScreen(content: content, db: commentary, edition: e!, part: parts.last));
+      expect(find.byKey(const ValueKey('sharh_matn:6')), findsNothing);
+      expect(find.text('MATN SIX', findRichText: true), findsOneWidget, reason: 'its first words are the hadith');
+      await tap(tester, 'sharh_6');
+      expect(find.text('The hadith in this book'), findsOneWidget);
+      expect(find.text('SHARH SIX', findRichText: true), findsOneWidget);
     });
 
     testWidgets('a hadith commentary as a book: its front matter, its books, their records', (tester) async {

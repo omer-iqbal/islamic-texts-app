@@ -104,8 +104,10 @@ class LinkCopy(unittest.TestCase):
         with self.assertRaises(ValueError):
             hl.text_from([1], {"1:5": 1}, "1:7")
         self.assertEqual(hl.first_page_ids({7: ("1", "9"), 6: ("1", "9"), 8: ("2", "1")}), {"1:9": 6, "2:1": 8})
-        self.assertEqual(hl.numbers_from("shamela4-8254"), "1:291")
-        self.assertEqual(hl.numbers_from("shamela4-1455"), "")
+        self.assertEqual({k: hl.shortlist_row("shamela4-8254")[k] for k in ("numbers_from", "layout")},
+                         {"numbers_from": "1:291", "layout": "apart"})
+        self.assertEqual(hl.shortlist_row("shamela4-1455")["numbers_from"], "")
+        self.assertEqual(hl.shortlist_row("not shortlisted")["layout"], "")
 
 
 if __name__ == "__main__":

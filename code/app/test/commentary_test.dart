@@ -120,6 +120,36 @@ Future<Database> commentaryDb() async {
   return db;
 }
 
+/// A chapter whose hadith 6 and 7 the book gives first, then the commentary on each (hc_setout.py).
+Future<void> addMatn(Database db) async {
+  for (final (place, seq, n, by, page, text) in [
+    ('matn:6', 5, 6, 'matn', '1:13', 'MATN SIX'),
+    ('matn:7', 6, 7, 'matn', '1:13', 'MATN SEVEN'),
+    ('6', 7, 6, 'number_text', '1:14', 'SHARH SIX'),
+    ('7', 8, 7, 'number_text', '1:20', 'SHARH SEVEN'),
+  ]) {
+    await db.insert('hadith_commentary', {
+      'key': '$ed:$place',
+      'edition_id': ed,
+      'collection': 'bukhari',
+      'place': place,
+      'seq': seq,
+      'hadith_key': 'bukhari:$n',
+      'number': '$n',
+      'linked_by': by,
+      'first_page': page,
+      'last_page': page,
+      'text': text,
+    });
+    await db.insert('hadith_commentary_link', {
+      'hadith_key': 'bukhari:$n',
+      'edition_id': ed,
+      'place': place,
+      'how': by == 'matn' ? 'matn' : 'record',
+    });
+  }
+}
+
 void main() {
   late Directory dir;
   late Database db, hadith, commentary;
@@ -170,6 +200,38 @@ void main() {
       expect(chapterLabel('differ', 0.9), 'The title agrees; the hadith after it are in another chapter');
       expect(await editorNotes(commentary, ed, '1:10'), '(2) NOTE TEN');
       expect(await editorNotes(commentary, ed, '1:11'), isNull);
+    });
+  });
+
+  group("A hadith's text given apart from its commentary", () {
+    setUp(() => addMatn(commentary));
+
+    test('one record: the commentary, with the hadith and its own page', () async {
+      final r = (await commentaryFor(commentary, 'bukhari:6')).single;
+      expect((r.place, r.text, r.firstPage), ('6', 'SHARH SIX', '1:14'));
+      expect((r.matn, r.matnPage), ('MATN SIX', '1:13'));
+      expect((await commentaryFor(commentary, 'bukhari:1')).single.matn, isNull);
+    });
+
+    test('previous and next go from commentary to commentary', () async {
+      final six = (await commentaryFor(commentary, 'bukhari:6')).single;
+      final seven = (await commentaryStep(commentary, six, 1))!;
+      expect((seven.place, seven.matn), ('7', 'MATN SEVEN'));
+      expect(await commentaryStep(commentary, seven, 1), isNull);
+      expect((await commentaryStep(commentary, six, -1))!.seq, 4, reason: 'not the texts of 6 and 7');
+    });
+
+    test('a heading that is only its title is no commentary on the chapter', () async {
+      expect(titleOnly('<page n="1:8"/><span data-type="title" id=toc-1>T\nT</span>\n* * *\n'), isTrue);
+      expect(titleOnly('<span data-type="title" id=toc-1>T</span>\nWORDS'), isFalse);
+      expect(await chapterCommentary(commentary, 'bukhari', 1), hasLength(1));
+      await commentary.update(
+        'hadith_commentary',
+        {'text': '<span data-type="title" id=toc-1>T</span>\n'},
+        where: 'place = ?',
+        whereArgs: ['head:1'],
+      );
+      expect(await chapterCommentary(commentary, 'bukhari', 1), isEmpty);
     });
   });
 

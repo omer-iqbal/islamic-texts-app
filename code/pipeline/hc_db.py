@@ -58,7 +58,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf8_console  # noqa: E402
 from hc_import import EDITION_FIELDS, LINK_FIELDS, PAGE_MARK, TEXT_DIR, read_records  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.3"
 SCRIPT = "hc_db.py"
 TABLES = ["hadith_commentary_edition", "hadith_commentary", "hadith_commentary_link", "hadith_commentary_editor",
           "hadith_commentary_chapter", "hadith_verification"]
@@ -158,17 +158,29 @@ def span(first: str, last: str | None) -> list[str]:
 
 
 def link_rows(edition_id: str, links: list[dict]) -> list[tuple]:
-    """(hadith_key, edition_id, place, how): every hadith a record speaks of, once per record."""
+    """(hadith_key, edition_id, place, how): every hadith a record speaks of, once per record. how 'matn': the
+    hadith's own text, given apart from the commentary on it (hc_setout.py)."""
     out: dict[tuple[str, str], str] = {}
     for r in links:
         if not r["hadith_key"]:
             continue
         place = r["merged_into"] or r["place"]
         for k in span(r["hadith_key"], r["last_hadith_key"]):
-            out[(k, place)] = "record"
+            out[(k, place)] = "matn" if r["linked_by"] == "matn" else "record"
         if r["other_hadith_key"]:
             out.setdefault((r["other_hadith_key"], place), "other")
     return [(k, edition_id, place, how) for (k, place), how in out.items()]
+
+
+def matn_errors(links: list[dict]) -> list[str]:
+    """A hadith's text that stands apart (matn:<n>) is shown with the record on the same hadith: one that has no
+    such record, or two such texts for one hadith, would be hidden."""
+    has = {r["hadith_key"] for r in links if r["hadith_key"] and r["linked_by"] != "matn" and not r["merged_into"]}
+    matns = [r for r in links if r["linked_by"] == "matn"]
+    out = [f"{r['place']}: no record on {r['hadith_key']} to show it with" for r in matns if r["hadith_key"] not in has]
+    out += [f"{r['place']}: merged into {r['merged_into']}" for r in matns if r["merged_into"]]
+    keys = [r["hadith_key"] for r in matns]
+    return out + [f"{k}: {keys.count(k)} texts apart" for k in sorted(set(keys)) if keys.count(k) > 1]
 
 
 def editor_rows(edition_id: str, files: list[tuple[str, str]]) -> list[tuple]:
@@ -254,6 +266,7 @@ def main(argv: list[str] | None = None) -> int:
             files, editors, links = edition_files(folder)
             sources += [folder / n for n, _ in files + editors] + [folder / "links.csv"]
             records, errs = record_rows(eid, e["collection"], files, links)
+            errs += matn_errors(links)
             hl = link_rows(eid, links)
             ed = editor_rows(eid, editors)
             errs += [f"{k}: not one of our hadith" for k in sorted({r[0] for r in hl} - ours)]
@@ -284,7 +297,7 @@ def main(argv: list[str] | None = None) -> int:
                 "hadith_in_collection": sizes.get(e["collection"], 0),
                 "hadith_with_a_record": len(linked & ours),
                 "hadith_without": sizes.get(e["collection"], 0) - len(linked & ours),
-                "hadith_with_two_or_more": sum(1 for v in Counter(r[0] for r in hl).values() if v > 1),
+                "hadith_with_two_or_more": sum(1 for v in Counter(r[0] for r in hl if r[3] != "matn").values() if v > 1),
                 "links": dict(Counter(r[3] for r in hl)),
                 "conflicts": [(r[3], r[5], r[7], r[10]) for r in records if r[9] == "conflict"],
                 "records_without_page": sum(1 for r in records if r[10] is None),

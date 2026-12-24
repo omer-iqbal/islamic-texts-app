@@ -101,6 +101,7 @@ fath-al-bari/salafiyya-1380/
 |---|---|
 | `52` | A hadith record: from the line of the copy's number 52 (or from where the print sets the hadith's text, just before its number) to the next record |
 | `1541-1542` | Two consecutive hadith numbers that start on the same line of the print, so they are one record |
+| `matn:778` | The hadith's text where the print gives it apart from the commentary (Ibn Raslan): shown with record `778` |
 | `text:5` | A hadith the copy prints without one of our numbers, found by its text |
 | `head:6:12` | One of the copy's own headings (a kitab, a bab), on vol. 6, p. 12, up to the next record. `-2`, `-3` are added when a page has several |
 | `vol:7` | A volume's opening lines, before its first record |
@@ -605,12 +606,40 @@ were the run's beginning, so hadith 1 to 437 opened biographies of teachers ("nu
 - **Headings:** 1,900 linked to 1,901, none to another chapter than before; title and following hadith agree on 1,898
   (was 1,749).
 
-**Open, for the user to decide: most hadith of this work open without their commentary.** The print gives a
-chapter's hadith first ("778 -"), then the commentary on each ("[778]"). A record starts at either, so
-in 3,029 of the 5,239 numbered records the commentary "[n]" is in a neighbour's record (3,167 before this
-change). A trial (nothing written) that starts each record at its "[n]" gives 5,053 of 5,266 records their
-own commentary; the chapter's hadith then stand in its heading's record. No other work of ours marks its
-commentary so.
+**Then open, now done (next section):** in 3,029 of the 5,239 numbered records the commentary "[n]" stood in a
+neighbour's record.
+
+### 2026-12-24: Ibn Raslan's hadith open with their commentary (hc_setout, hc_import v0.6, hc_db v0.3)
+
+**The user's yes** (2026-12-24): "Yes, fix it so when the user opens 778, it shows the Hadith (is in Ibn Raslan's
+book) and then the commentary."
+
+**The print:** a chapter's hadith come first ("778 -", "779 -"), then "* * *", then the commentary on each
+("[778]", "[779]"). A record started at either number, so most held the short hadith text only.
+
+**The rule** (`hc_setout.py`, for a copy whose `layout` is `apart` in `hadith_commentary_shortlist.csv`; only this
+one):
+- A hadith's record starts at its "[n]", or where the chapter's hadith end if it is the first commentary
+  after them (the heading given again and his words on it stay with it).
+- The hadith's text is a record of its own, `matn:<n>`, `linked_by` = `matn` (`how` = `matn` in the database).
+  The app shows the two together: "The hadith in this book", then "The commentary", each with its page in the
+  print. The lists and "previous" and "next" go from commentary to commentary.
+- A hadith whose text is followed at once by its commentary stays one record.
+- A misprinted number is settled by the text; a hadith in parts ("4512/ 1 -", "[2299/ 1]") starts at the first.
+
+**Counts:**
+- **Text:** identical to before in all 19 volumes; only the `##` place headings moved.
+- **Records:** 7,288 to 11,707: matn 4,401 (new), number_text 5,094 to 5,244, text 28 to 27, conflict 6 to 3,
+  number, number_neighbours and weak 140 to 0, headings 2,001 to 2,013, volumes 19.
+- **Our hadith with a record:** 5,272 to 5,274 of 5,274.
+- **Opening on their own commentary:** 5,128. For 145 the book has no commentary under that number, so the record
+  is its text and what follows. One ("[2505]") stands in a heading's record of vol. 1.
+- **Records that also hold another hadith's "[n]":** 7 (441, 657, 1593, 2718, 3101, 3307, 4595).
+- **Conflicts:** the book's 749, 750 and 751 are our 751, 749 and 750: shown under both numbers.
+- **Chapters:** 1,901 linked, none to another chapter than before.
+- **The other seven works:** every count the same.
+
+A heading's record that holds only its title (1,770 of 2,013) is no longer shown as commentary on the chapter.
 
 ### 2026-12-22: books not titled kitab (hc_chapters v0.3)
 

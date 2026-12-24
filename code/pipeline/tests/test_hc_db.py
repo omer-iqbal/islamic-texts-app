@@ -77,6 +77,18 @@ class Links(unittest.TestCase):
             ("bukhari:56", E, "56", "record"),
         ])
 
+    def test_a_hadiths_text_apart_from_its_commentary(self):
+        row = {f: "" for f in hd.LINK_FIELDS}
+        text = {**row, "place": "matn:7", "hadith_key": "bukhari:7", "linked_by": "matn"}
+        own = {**row, "place": "7", "hadith_key": "bukhari:7", "linked_by": "number_text"}
+        self.assertEqual(sorted(hd.link_rows(E, [text, own])),
+                         [("bukhari:7", E, "7", "record"), ("bukhari:7", E, "matn:7", "matn")])
+        self.assertEqual(hd.matn_errors([text, own]), [])
+        # Without a record on the same hadith, or with two, the app would show it nowhere.
+        self.assertEqual(len(hd.matn_errors([text])), 1)
+        self.assertEqual(len(hd.matn_errors([text, {**text, "place": "matn:8"}, own])), 1)
+        self.assertEqual(len(hd.matn_errors([{**text, "merged_into": "6"}, own])), 1)
+
     def test_span(self):
         self.assertEqual(hd.span("bukhari:7", ""), ["bukhari:7"])
         self.assertEqual(hd.span("bukhari:7", "bukhari:9"), ["bukhari:7", "bukhari:8", "bukhari:9"])

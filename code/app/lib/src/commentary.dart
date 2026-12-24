@@ -1,7 +1,10 @@
 /// The hadith commentaries on the Hadith screen (code/docs/hadith-commentary-import-log.md, "For the
 /// app"): the records linked to a hadith, each labelled with how it was linked, opening the record in
 /// the print's text as stored in data/text; a footnote marker opens the modern editor's note of its
-/// page. A chapter's commentary is shown above the chapter's first hadith. "Open the print" opens the
+/// page. Where the book gives a chapter's hadith first and then the commentary on each (Ibn Raslan), the
+/// record is the commentary and the hadith's text is a record of its own ('matn', hc_setout.py): the app shows
+/// the hadith as the book has it, then the commentary (the user, 2026-12-24).
+/// A chapter's commentary is shown above the chapter's first hadith. "Open the print" opens the
 /// scan of the hadith's page, and of each record's first page, on archive.org (print_scan.dart).
 library;
 
@@ -33,10 +36,15 @@ class CommentaryRecord {
     this.firstPage,
     this.lastPage,
     this.chapter = '',
+    this.matn,
+    this.matnPage,
   });
   final String editionId, place, title, author, print, text, linkedBy, how;
   final int seq;
   final String? hadithKey, lastHadithKey, otherHadithKey, number, firstPage, lastPage;
+
+  /// The hadith's text as the book gives it, when it stands apart from the commentary, and the page it starts on.
+  final String? matn, matnPage;
 
   /// Set for a chapter's commentary: how the chapter was linked ('agree', 'differ', 'none').
   final String chapter;
@@ -93,7 +101,12 @@ String westernDigits(String s) =>
 
 const _columns =
     'c.edition_id, c.place, c.seq, c.hadith_key, c.last_hadith_key, c.other_hadith_key, c.number, c.linked_by, '
-    'c.first_page, c.last_page, c.text, e.title, e.author, e.print';
+    'c.first_page, c.last_page, c.text, e.title, e.author, e.print, m.text matn, m.first_page matn_page';
+
+/// The records and their editions, each with the hadith's text that stands apart from it, if any.
+const _records =
+    'hadith_commentary c JOIN hadith_commentary_edition e ON e.edition_id = c.edition_id '
+    "LEFT JOIN hadith_commentary m ON m.hadith_key = c.hadith_key AND m.edition_id = c.edition_id AND m.linked_by = 'matn'";
 
 CommentaryRecord _record(Map<String, Object?> r, {String how = 'record', String chapter = ''}) => CommentaryRecord(
   editionId: r['edition_id'] as String,
@@ -112,31 +125,40 @@ CommentaryRecord _record(Map<String, Object?> r, {String how = 'record', String 
   firstPage: r['first_page'] as String?,
   lastPage: r['last_page'] as String?,
   chapter: chapter,
+  matn: r['matn'] as String?,
+  matnPage: r['matn_page'] as String?,
 );
 
 /// The records linked to one hadith, by work and the print's order.
 Future<List<CommentaryRecord>> commentaryFor(Database db, String hadithKey) async => [
   for (final r in await db.rawQuery(
-    'SELECT $_columns, l.how FROM hadith_commentary_link l '
-    'JOIN hadith_commentary c ON c.edition_id = l.edition_id AND c.place = l.place '
-    'JOIN hadith_commentary_edition e ON e.edition_id = c.edition_id '
-    'WHERE l.hadith_key = ? ORDER BY e.edition_id, c.seq',
+    'SELECT $_columns, l.how FROM $_records '
+    'JOIN hadith_commentary_link l ON l.edition_id = c.edition_id AND l.place = c.place '
+    "WHERE l.hadith_key = ? AND l.how <> 'matn' ORDER BY e.edition_id, c.seq",
     [hadithKey],
   ))
     _record(r, how: r['how'] as String),
 ];
 
-/// The commentary on a chapter's title (Ibn Hajar on Bukhari's chapter headings), each work's record.
+/// The commentary on a chapter's title (Ibn Hajar on Bukhari's chapter headings), each work's record; none for a
+/// record that is the title alone.
 Future<List<(CommentaryRecord, double)>> chapterCommentary(Database db, String collection, int chapterNo) async => [
   for (final r in await db.rawQuery(
-    'SELECT $_columns, h.hadith chapter, h.title_dice FROM hadith_commentary_chapter h '
-    'JOIN hadith_commentary c ON c.edition_id = h.edition_id AND c.place = h.record '
-    'JOIN hadith_commentary_edition e ON e.edition_id = c.edition_id '
+    'SELECT $_columns, h.hadith chapter, h.title_dice FROM $_records '
+    'JOIN hadith_commentary_chapter h ON h.edition_id = c.edition_id AND h.record = c.place '
     'WHERE h.collection = ? AND h.chapter_no = ? ORDER BY e.edition_id',
     [collection, chapterNo],
   ))
-    (_record(r, chapter: r['chapter'] as String), (r['title_dice'] as num).toDouble()),
+    if (!titleOnly(r['text'] as String))
+      (_record(r, chapter: r['chapter'] as String), (r['title_dice'] as num).toDouble()),
 ];
+
+/// Whether a heading's record holds nothing but the heading: its title, tags and "* * *" set aside.
+bool titleOnly(String text) => text
+    .replaceAll(RegExp('<span data-type=["\']title["\'][^<>]*>.*?</span>', dotAll: true), '')
+    .replaceAll(RegExp('<[^<>]*>'), '')
+    .replaceAll(RegExp(r'[*\s]'), '')
+    .isEmpty;
 
 /// The chapter link's weaker kinds, in the words of the import log; '' for a plain one.
 String chapterLabel(String how, double dice) => switch (how) {
@@ -145,17 +167,23 @@ String chapterLabel(String how, double dice) => switch (how) {
   _ => '',
 };
 
-/// The record before or after [r] in its work, or null at either end.
-Future<CommentaryRecord?> commentaryStep(Database db, CommentaryRecord r, int step) =>
-    commentaryAt(db, r.editionId, r.seq + step);
+/// The record before or after [r] in its work ([step] -1 or 1), or null at either end. A hadith's text that
+/// stands apart is no step of its own: it is shown with its commentary.
+Future<CommentaryRecord?> commentaryStep(Database db, CommentaryRecord r, int step) async {
+  final rows = await db.rawQuery(
+    'SELECT $_columns FROM $_records WHERE c.edition_id = ? AND c.seq ${step < 0 ? '<' : '>'} ? '
+    "AND c.linked_by <> 'matn' ORDER BY c.seq ${step < 0 ? 'DESC' : 'ASC'} LIMIT 1",
+    [r.editionId, r.seq],
+  );
+  return rows.isEmpty ? null : _record(rows.first, how: 'step');
+}
 
 /// The record at [seq], its place in the work's order, or null when there is none.
 Future<CommentaryRecord?> commentaryAt(Database db, String editionId, int seq) async {
-  final rows = await db.rawQuery(
-    'SELECT $_columns FROM hadith_commentary c JOIN hadith_commentary_edition e ON e.edition_id = c.edition_id '
-    'WHERE c.edition_id = ? AND c.seq = ?',
-    [editionId, seq],
-  );
+  final rows = await db.rawQuery('SELECT $_columns FROM $_records WHERE c.edition_id = ? AND c.seq = ?', [
+    editionId,
+    seq,
+  ]);
   return rows.isEmpty ? null : _record(rows.first, how: 'step');
 }
 
@@ -384,6 +412,19 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
     final text = TextStyle(fontSize: size.arabicSize * 0.7, height: 1.9, color: pal.ink);
     final small = Theme.of(context).textTheme.bodySmall;
     final label = Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent);
+    // A part of the record with its name and its own page in the print: the hadith, then the commentary.
+    Widget part(String key, String what, String? page) => SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      sliver: SliverList.list(
+        children: [
+          Text(what, key: ValueKey(key), textDirection: TextDirection.ltr, style: label),
+          PrintScanLink(
+            key: ValueKey('${key}_scan_${r.editionId}:${r.place}'),
+            scan: recordScan(widget.db, r.editionId, page),
+          ),
+        ],
+      ),
+    );
     // A record with no number of the print (a heading, a chapter) is named by its pages.
     String name(CommentaryRecord x) => x.printNumber == null ? x.pages : 'No. ${x.printNumber}';
     return PinchTextSize(
@@ -410,13 +451,28 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(r.label, textDirection: TextDirection.ltr, style: label),
                       ),
-                    PrintScanLink(
-                      key: ValueKey('record_scan_${r.editionId}:${r.place}'),
-                      scan: recordScan(widget.db, r.editionId, r.firstPage),
-                    ),
+                    if (r.matn == null)
+                      PrintScanLink(
+                        key: ValueKey('record_scan_${r.editionId}:${r.place}'),
+                        scan: recordScan(widget.db, r.editionId, r.firstPage),
+                      ),
                   ],
                 ),
               ),
+              if (r.matn != null) ...[
+                part('commentary_matn', 'The hadith in this book', r.matnPage),
+                ShamelaParagraphs(
+                  paragraphs: shamelaParagraphs(r.matn!),
+                  style: text,
+                  accent: pal.accent,
+                  firstPage: r.matnPage,
+                  onNote: _note,
+                  onWord: widget.onWord,
+                  pageTap: _pageTap,
+                ),
+                const SliverToBoxAdapter(child: Divider(indent: 16, endIndent: 16, height: 24)),
+                part('commentary_on_it', 'The commentary', r.firstPage),
+              ],
               ShamelaParagraphs(
                 paragraphs: shamelaParagraphs(r.text),
                 style: text,

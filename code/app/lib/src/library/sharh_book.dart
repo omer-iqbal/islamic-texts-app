@@ -272,8 +272,12 @@ class _SharhPartScreenState extends State<SharhPartScreen> {
     super.initState();
     widget.db
         .rawQuery(
-          'SELECT seq, place, hadith_key, number, linked_by, first_page, substr(text, 1, 500) head '
-          'FROM hadith_commentary WHERE edition_id = ? AND seq BETWEEN ? AND ? ORDER BY seq',
+          'SELECT c.seq, c.place, c.hadith_key, c.number, c.linked_by, c.first_page, '
+          'substr(coalesce(m.text, c.text), 1, 500) head FROM hadith_commentary c '
+          // A hadith's text that stands apart from the commentary is shown with it (commentary.dart).
+          'LEFT JOIN hadith_commentary m ON m.hadith_key = c.hadith_key AND m.edition_id = c.edition_id '
+          "AND m.linked_by = 'matn' "
+          "WHERE c.edition_id = ? AND c.seq BETWEEN ? AND ? AND c.linked_by <> 'matn' ORDER BY c.seq",
           [widget.edition.id, widget.part.from, widget.part.to],
         )
         .then((r) => mounted ? setState(() => _rows = r) : null);

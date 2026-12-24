@@ -16,6 +16,9 @@ Records, each cut at the start of a line:
     <n>             a hadith record: from the line of the copy's number n (hc_link's records), or
                     from the line where the hadith's text starts when the print sets it first
     <n>-<m>         two hadith records of consecutive numbers that start on one line: one record
+    matn:<n>        the text of hadith <n> where the print gives it apart from the commentary on it (the
+                    shortlist's layout "apart", hc_setout.py): <n> is then the commentary, and the app shows
+                    the two together
     text:<n>        a hadith the copy prints without a number of ours, found by its text (hc_link)
     head:<v>:<p>    one of the copy's own headings (its title tag), up to the next record;
                     head:<v>:<p>-2, -3 when a page has several
@@ -67,12 +70,14 @@ from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, utf8_console  # noqa: 
 from hc_check import NUMBER_AT_START, OUT_DIR, TAG, WORK_COLLECTIONS, grams, load_copy  # noqa: E402
 from hc_download import COPIES_CSV, MANIFEST, read_copies  # noqa: E402
 from hc_link import RANK as RANK_LINK  # noqa: E402
-from hc_link import SHORTLIST, first_page_ids, link_against, text_from  # noqa: E402
+from hc_link import SHORTLIST, apart, first_page_ids, link_against, text_from  # noqa: E402
 from hc_place import Placing, copy_tokens, tokens_of, trusted_scheme  # noqa: E402
 
 # 0.5 (2026-12-24, the user's yes): the shortlist's numbers_from; Ibn Raslan's hadith 1-437 were taken from a
 # numbered list in the editors' introduction.
-VERSION = "0.5"
+# 0.6 (the same day, the user's yes): the layout "apart": Ibn Raslan's commentary starts at its own number, and
+# the hadith's text, given before it with the chapter's others, is a record of its own (matn:<n>).
+VERSION = "0.6"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "hadith-commentary"
 KEY = re.compile(r"^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$")      # book:edition
 EDITION_FIELDS = ["edition_id", "work", "edition", "collection", "title", "author", "print", "source", "shamela_id",
@@ -300,8 +305,10 @@ def csv_bytes(fields: list[str], rows: list[dict]) -> bytes:
 
 # ---------------------------------------------------------------- one copy
 
-def hadith_cuts(pages, lines, records, starts):
-    """(page index, line offset, 'hadith', place) and the link row of each hc_link record."""
+def hadith_cuts(pages, lines, records, starts, matns=()):
+    """(page index, line offset, 'hadith', place) and the link row of each hc_link record, and of each hadith's
+    text that stands apart (hc_setout's matns). A record that starts where a chapter's hadith end takes the
+    line without a word before it ("* * *")."""
     tok_start, n = [], 0
     for line, *_ in lines:
         tok_start.append(n)
@@ -319,8 +326,17 @@ def hadith_cuts(pages, lines, records, starts):
                 printed.setdefault(num, []).append((t, m[1]))
                 break
     cuts, links = [], {}
+    for m in matns:
+        _line, _pid, i, off = lines[line_of(m["start"])]
+        place = f"matn:{m['number']}"
+        cuts.append((i, off, "hadith", place))
+        near = min(printed.get(m["number"], []), key=lambda x: abs(x[0] - m["start"]), default=(0, str(m["number"])))
+        links[place] = {"place": place, "hadith_key": m["keys"][0], "last_hadith_key": "", "number": near[1],
+                        "linked_by": "matn", "other_hadith_key": ""}
     for r in records:
         li = line_of(r["start"])
+        while r.get("after_text") and li and not tokens_of(lines[li - 1][0]):
+            li -= 1
         _line, _pid, i, off = lines[li]
         if r["numbered"]:
             cands = sorted(printed.get(r["number"], []), key=lambda x: (x[0] < r["start"], abs(x[0] - r["start"])))
@@ -356,8 +372,10 @@ def import_copy(row: dict, short: dict, ours: Placing, checks: dict, replace: bo
     begin = text_from(token_pages, first_page_ids({p["page_id"]: (str(p["part"]), str(p["page_num"])) for p in pages}),
                       short.get("numbers_from") or "")
     scheme = trusted_scheme((checks.get(row["copy"]) or {}).get(c))
-    _res, records = link_against(c, folded, flags, grams(folded), starts, scheme, ours, begin)
-    hcuts, links, n_tokens = hadith_cuts(pages, lines, records, starts)
+    gs = grams(folded)
+    own, matns = apart(short.get("layout") or "", c, copy_lines, folded, flags, gs, scheme, ours, begin)
+    _res, records = link_against(c, folded, flags, gs, starts, scheme, ours, begin, own)
+    hcuts, links, n_tokens = hadith_cuts(pages, lines, records, starts, matns)
     if n_tokens != len(folded):
         raise SystemExit("token count differs from hc_link's")
     cuts, merged = merge_cuts(hcuts + heading_cuts(pages) + volume_cuts(pages))
@@ -407,7 +425,8 @@ def import_copy(row: dict, short: dict, ours: Placing, checks: dict, replace: bo
         if read_records(content) != {**by_file, **ed_files}[name]:
             errors.append(f"{name}: does not read back as the records written")
 
-    kinds = Counter("hadith" if lk["place"] in links else lk["linked_by"] for lk in link_rows if not lk["merged_into"])
+    kinds = Counter("hadith" if lk["place"] in links and lk["linked_by"] != "matn" else lk["linked_by"]
+                    for lk in link_rows if not lk["merged_into"])
     linked = Counter(lk["linked_by"] for lk in link_rows if lk["place"] in links and not lk["merged_into"])
     crossing = sum(1 for _pl, i, t in segs
                    if any(not m.startswith(f'<page n="{pages[i]["part"]}:') for m in PAGE_MARK.findall(t)))

@@ -20,6 +20,8 @@ agrees and the record shows it is about the same hadith.
    A copy whose editors' introduction has numbered lists of its own (Ibn Raslan's: Abu Dawud's
    437 teachers) would take those for hadith: the shortlist's numbers_from ("V:P", the page
    where the author's own text begins) says from where the numbers and the printed hadith count.
+   A copy that gives a chapter's hadith first and then the commentary on each (the shortlist's layout
+   "apart": Ibn Raslan) has its records from hc_setout.py instead.
 2. Evidence in each record, against the hadith it is linked to:
    - the share of the hadith's 5-word sequences found in the record (printed: 0.5 or more);
    - the phrases quoted after "qawluhu" or in brackets and found in the hadith (2 words or
@@ -259,12 +261,18 @@ def shifted(keys: list[str], c: str, ours: Placing) -> list[str]:
     return [all_keys[(order[k] + CONTROL_SHIFT) % len(all_keys)] for k in keys]
 
 
-def link_against(c: str, folded, flags, gs, starts, scheme, ours: Placing, begin: int = 0) -> tuple[dict, list[dict]]:
-    """begin: the token the author's text begins at (text_from); nothing before it is a hadith's record."""
-    records = build_records(c, len(folded), gs, starts, scheme, ours, begin)
+def link_against(c: str, folded, flags, gs, starts, scheme, ours: Placing, begin: int = 0,
+                 records: list[dict] | None = None) -> tuple[dict, list[dict]]:
+    """begin: the token the author's text begins at (text_from); nothing before it is a hadith's record.
+    records: hc_setout's, for a copy that sets the hadith apart from the commentary: the hadith's text (matn to
+    matn_end) counts as evidence with the record."""
+    if records is None:
+        records = build_records(c, len(folded), gs, starts, scheme, ours, begin)
     control = Counter()
     for r in records:
         span = set(gs[r["start"]:max(r["start"], r["end"] - 4)])
+        if r.get("matn") is not None:
+            span |= set(gs[r["matn"]:max(r["matn"], r["matn_end"] - 4)])
         phrases = [p for p in pieces(folded, flags, r["start"], r["end"]) if len(p) >= 2]
         ev = evidence(r["keys"], span, phrases, c, ours)
         if r.get("printed_after") and ev["other_key"] is None and not agrees(*ev["own"]):
@@ -319,9 +327,19 @@ def first_page_ids(vp: dict[int, tuple[str, str]]) -> dict[str, int]:
     return out
 
 
-def numbers_from(copy: str) -> str:
+def shortlist_row(copy: str) -> dict:
     with open(SHORTLIST, encoding="utf-8", newline="") as f:
-        return next((r["numbers_from"] for r in csv.DictReader(f) if r["copy"] == copy), "")
+        return next((r for r in csv.DictReader(f) if r["copy"] == copy), {"numbers_from": "", "layout": ""})
+
+
+def apart(layout: str, c: str, lines, folded, flags, gs, scheme, ours: Placing, begin: int):
+    """hc_setout's (records, matns) for a copy laid out so in the shortlist, else (None, [])."""
+    import hc_setout  # it uses this module's tests of a text
+    if not layout:
+        return None, []
+    if layout != hc_setout.APART:
+        raise ValueError(f"layout {layout!r} is not known")
+    return hc_setout.build(c, lines, folded, flags, gs, scheme, ours, begin)
 
 
 def link_copy(row: dict, entry: dict, checks: dict, ours: Placing) -> dict:
@@ -329,12 +347,14 @@ def link_copy(row: dict, entry: dict, checks: dict, ours: Placing) -> dict:
     folded, flags, pages, starts = copy_tokens(lines)
     gs = grams(folded)
     vp = page_map(row)
-    begin = text_from(pages, first_page_ids(vp), numbers_from(row["copy"]))
+    short = shortlist_row(row["copy"])
+    begin = text_from(pages, first_page_ids(vp), short["numbers_from"])
     out = {"copy": row["copy"], "work": row["work"], "collection": row["collection"], "collections": {}}
     rows = []
     for c in WORK_COLLECTIONS.get(row["collection"], (row["collection"],)):
         scheme = trusted_scheme((checks.get(row["copy"]) or {}).get(c))
-        res, records = link_against(c, folded, flags, gs, starts, scheme, ours, begin)
+        res, records = link_against(c, folded, flags, gs, starts, scheme, ours, begin,
+                                    apart(short["layout"], c, lines, folded, flags, gs, scheme, ours, begin)[0])
         out["collections"][c] = res
         for i, r in enumerate(records, 1):
             pid = pages[min(r["start"], len(pages) - 1)] if pages else ""
