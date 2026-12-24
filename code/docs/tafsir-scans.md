@@ -22,8 +22,8 @@ Every volume of the six keeps one gap from its first page to its last.
 - **Al-Razi: no scan of our printing found.** Ours (Dar Ihya' al-Turath al-Arabi, 3rd, 1420) numbers its
   pages through every three parts, so it should be bound in 11 volumes. 459 items were found by title,
   author and description, and 679 by 28 four-word phrases inside archive.org's scanned text. Most are copies
-  of a few scans (7,945, about 8,270 and 8,521 scan pages, none in 11 volumes). 18 were tested, at least one
-  of each such scan, and all drift: about a third of the pages agree at the gap, against 94% to 99.9%
+  of a few scans (7,945, about 8,270 and 8,521 scan pages, none in 11 volumes). 20 were tested, at least one
+  of each such scan. One has no readable text; the rest drift: about a third of the pages agree at the gap, against 94% to 99.9%
   for the six. `scan_align.py`'s verdict "our printing" on some of them is wrong: look at "own best at the
   gap". `quran-tafsir-razi-pdf` names 1420 in its record, but its 16 scanned volumes are another
   printing. Not testable, without OCR: a two-file copy (`1_20230831_20230831_2343` and three more items)
