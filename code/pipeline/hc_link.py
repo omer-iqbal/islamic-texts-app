@@ -17,6 +17,9 @@ agrees and the record shows it is about the same hadith.
    follows a number within AFTER_NUMBER words before that number's own hadith is printed:
    then it is evidence against that number. Where the print sets a hadith's text just before
    its number, the record starts at the text.
+   A copy whose editors' introduction has numbered lists of its own (Ibn Raslan's: Abu Dawud's
+   437 teachers) would take those for hadith: the shortlist's numbers_from ("V:P", the page
+   where the author's own text begins) says from where the numbers and the printed hadith count.
 2. Evidence in each record, against the hadith it is linked to:
    - the share of the hadith's 5-word sequences found in the record (printed: 0.5 or more);
    - the phrases quoted after "qawluhu" or in brackets and found in the hadith (2 words or
@@ -156,12 +159,23 @@ def move_back(records: list[dict], printed_at: dict[str, int]) -> None:
             r["text_before_number"] = True
 
 
-def build_records(c: str, n_tokens: int, gs: list[int], starts, scheme: str | None, ours: Placing) -> list[dict]:
+def text_from(token_pages: list, page_ids: dict[str, int], numbers_from: str) -> int:
+    """The token the author's text begins at: the first one of the printed page numbers_from ('V:P'), or 0
+    when none is given. page_ids: printed page -> the copy's page_id (its first)."""
+    if not numbers_from:
+        return 0
+    if numbers_from not in page_ids:
+        raise ValueError(f"numbers_from {numbers_from}: no such page in the copy")
+    return token_pages.index(page_ids[numbers_from])
+
+
+def build_records(c: str, n_tokens: int, gs: list[int], starts, scheme: str | None, ours: Placing,
+                  begin: int = 0) -> list[dict]:
     order = {k: i for i, k in enumerate(ours.keys[c])}
     records = []
     table = ours.numbers[c].get(scheme) if scheme else None
     if table:
-        named = [(p, n) for p, n in starts if n in table]
+        named = [(p, n) for p, n in starts if n in table and p >= begin]
         previous = 0
         for j in longest_increasing([n for _, n in named]):
             p, n = named[j]
@@ -169,7 +183,7 @@ def build_records(c: str, n_tokens: int, gs: list[int], starts, scheme: str | No
             previous = order[keys[-1]]
             records.append({"start": p, "number": n, "keys": keys, "numbered": True})
     numbered_keys = {k for r in records for k in r["keys"]}
-    printed = printed_starts(c, gs, ours)
+    printed = [(begin + q, k) for q, k in printed_starts(c, gs[begin:], ours)]
     printed_at = {k: q for q, k in printed}
     move_back(records, printed_at)
     record_starts = [r["start"] for r in records]
@@ -245,8 +259,9 @@ def shifted(keys: list[str], c: str, ours: Placing) -> list[str]:
     return [all_keys[(order[k] + CONTROL_SHIFT) % len(all_keys)] for k in keys]
 
 
-def link_against(c: str, folded, flags, gs, starts, scheme, ours: Placing) -> tuple[dict, list[dict]]:
-    records = build_records(c, len(folded), gs, starts, scheme, ours)
+def link_against(c: str, folded, flags, gs, starts, scheme, ours: Placing, begin: int = 0) -> tuple[dict, list[dict]]:
+    """begin: the token the author's text begins at (text_from); nothing before it is a hadith's record."""
+    records = build_records(c, len(folded), gs, starts, scheme, ours, begin)
     control = Counter()
     for r in records:
         span = set(gs[r["start"]:max(r["start"], r["end"] - 4)])
@@ -296,16 +311,30 @@ def page_map(row: dict) -> dict[int, tuple[str, str]]:
     return out
 
 
+def first_page_ids(vp: dict[int, tuple[str, str]]) -> dict[str, int]:
+    """Printed page 'V:P' -> the first page_id of it, from page_map's."""
+    out: dict[str, int] = {}
+    for pid in sorted(vp):
+        out.setdefault(":".join(vp[pid]), pid)
+    return out
+
+
+def numbers_from(copy: str) -> str:
+    with open(SHORTLIST, encoding="utf-8", newline="") as f:
+        return next((r["numbers_from"] for r in csv.DictReader(f) if r["copy"] == copy), "")
+
+
 def link_copy(row: dict, entry: dict, checks: dict, ours: Placing) -> dict:
     lines, _ = load_copy(row, entry)
     folded, flags, pages, starts = copy_tokens(lines)
     gs = grams(folded)
     vp = page_map(row)
+    begin = text_from(pages, first_page_ids(vp), numbers_from(row["copy"]))
     out = {"copy": row["copy"], "work": row["work"], "collection": row["collection"], "collections": {}}
     rows = []
     for c in WORK_COLLECTIONS.get(row["collection"], (row["collection"],)):
         scheme = trusted_scheme((checks.get(row["copy"]) or {}).get(c))
-        res, records = link_against(c, folded, flags, gs, starts, scheme, ours)
+        res, records = link_against(c, folded, flags, gs, starts, scheme, ours, begin)
         out["collections"][c] = res
         for i, r in enumerate(records, 1):
             pid = pages[min(r["start"], len(pages) - 1)] if pages else ""

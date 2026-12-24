@@ -581,6 +581,35 @@ editor records in all three editions).
 **Open:** checking Abu Dawud's Commentary section on the phone; the user verifies the links and
 the 6 conflicts. (Books 7, 24 and 30: linked the same day, below.)
 
+### 2026-12-24: Ibn Raslan's hadith 1 to 437 were a list in the editors' introduction (hc_import v0.5)
+
+**The user's yes** (2026-12-24): "fix the links too".
+
+**What was wrong:** the editors' introduction (vol. 1, up to p. 290) has a numbered list of Abu Dawud's 437
+teachers (pp. 19-92). `hc_link.py` keeps the longest in-order run of the copy's numbers, and the list's
+were the run's beginning, so hadith 1 to 437 opened biographies of teachers ("number only").
+
+**Change (tested):** the shortlist has a column `numbers_from`, the printed page the author's own text begins on
+(`1:291` here, Ibn Raslan's preface; empty for every other work). No number and no printed hadith before it counts.
+
+**Ran:** `hc_import.py --copy shamela4-8254 --replace`, `hc_chapters.py --edition ibn-raslan:dar-al-falah-1437
+--replace`, `hc_db.py`, `scan_db.py`, `app_bundle.py`.
+
+- **The text is the same,** character for character, in all 19 volumes; only where records begin changed
+  (vols. 1-4, 11 and 12).
+- **Hadith 1 to 437:** all linked in vols. 1-3 (number and text 423, between confirmed 11, by text 3).
+- **The work:** number and text 4,673 to 5,094, between confirmed 118 to 129, number only 446 to 10, text only
+  24 to 28, weak 1 and conflict 6 as before; 7,291 records to 7,288.
+- **Headings:** 1,900 linked to 1,901, none to another chapter than before; title and following hadith agree on 1,898
+  (was 1,749).
+
+**Open, for the user to decide: most hadith of this work open without their commentary.** The print gives a
+chapter's hadith first ("778 -"), then the commentary on each ("[778]"). A record starts at either, so
+in 3,029 of the 5,239 numbered records the commentary "[n]" is in a neighbour's record (3,167 before this
+change). A trial (nothing written) that starts each record at its "[n]" gives 5,053 of 5,266 records their
+own commentary; the chapter's hadith then stand in its heading's record. No other work of ours marks its
+commentary so.
+
 ### 2026-12-22: books not titled kitab (hc_chapters v0.3)
 
 **The user's yes** (2026-12-22): "Yes, link books 7, 24 and 30".

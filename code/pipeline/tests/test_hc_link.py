@@ -81,6 +81,32 @@ class LinkCopy(unittest.TestCase):
         self.assertEqual(r["text_before_number"], 1)
         self.assertEqual(r["control"], {"records": 8, "agrees": 0, "by_print": 0})
 
+    def test_a_numbered_list_in_the_editors_introduction_is_no_hadith(self):
+        ours = FakePlacing()
+        intro = [(f"{n} - " + filler(4000 + 20 * n, 8), 1) for n in (1, 2, 3)] + [(ws(*range(100, 110)), 1)]
+        # The commentary's own numbers miss one, so the list's make the longer run.
+        text = [("1 - " + ws(*range(100, 110)), 2), ("3 - " + ws(*range(300, 310)), 3), ("10 - " + filler(3000, 5), 3)]
+        folded, flags, pages, starts = hl.copy_tokens(intro + text)
+        gs = hl.grams(folded)
+
+        def linked(begin):
+            _r, records = hl.link_against("x", folded, flags, gs, starts, "print_number", ours, begin)
+            return [(x["keys"], x["outcome"], pages[x["start"]]) for x in records]
+
+        begin = hl.text_from(pages, {"1:5": 1, "1:9": 2, "1:10": 3}, "1:9")
+        self.assertEqual(linked(begin), [(["x:1"], "number_text", 2), (["x:3"], "number_text", 3),
+                                         (["x:10"], "number", 3)])
+        self.assertIn(1, [page for _k, _o, page in linked(0)], "without it, the list is taken for the hadith")
+
+    def test_where_the_authors_text_begins(self):
+        self.assertEqual(hl.text_from([1, 1, 2], {"1:5": 1, "1:9": 2}, ""), 0)
+        self.assertEqual(hl.text_from([1, 1, 2], {"1:5": 1, "1:9": 2}, "1:9"), 2)
+        with self.assertRaises(ValueError):
+            hl.text_from([1], {"1:5": 1}, "1:7")
+        self.assertEqual(hl.first_page_ids({7: ("1", "9"), 6: ("1", "9"), 8: ("2", "1")}), {"1:9": 6, "2:1": 8})
+        self.assertEqual(hl.numbers_from("shamela4-8254"), "1:291")
+        self.assertEqual(hl.numbers_from("shamela4-1455"), "")
+
 
 if __name__ == "__main__":
     unittest.main()

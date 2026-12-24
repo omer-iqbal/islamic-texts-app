@@ -67,10 +67,12 @@ from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, utf8_console  # noqa: 
 from hc_check import NUMBER_AT_START, OUT_DIR, TAG, WORK_COLLECTIONS, grams, load_copy  # noqa: E402
 from hc_download import COPIES_CSV, MANIFEST, read_copies  # noqa: E402
 from hc_link import RANK as RANK_LINK  # noqa: E402
-from hc_link import SHORTLIST, link_against  # noqa: E402
+from hc_link import SHORTLIST, first_page_ids, link_against, text_from  # noqa: E402
 from hc_place import Placing, copy_tokens, tokens_of, trusted_scheme  # noqa: E402
 
-VERSION = "0.4"
+# 0.5 (2026-12-24, the user's yes): the shortlist's numbers_from; Ibn Raslan's hadith 1-437 were taken from a
+# numbered list in the editors' introduction.
+VERSION = "0.5"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "hadith-commentary"
 KEY = re.compile(r"^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$")      # book:edition
 EDITION_FIELDS = ["edition_id", "work", "edition", "collection", "title", "author", "print", "source", "shamela_id",
@@ -350,9 +352,11 @@ def import_copy(row: dict, short: dict, ours: Placing, checks: dict, replace: bo
     copy_lines, _ = load_copy(row, {"files": []})
     if [(ln, pid) for ln, pid, _, _ in lines] != copy_lines:
         raise SystemExit("the lines read here are not hc_link's lines")
-    folded, flags, _pg, starts = copy_tokens(copy_lines)
+    folded, flags, token_pages, starts = copy_tokens(copy_lines)
+    begin = text_from(token_pages, first_page_ids({p["page_id"]: (str(p["part"]), str(p["page_num"])) for p in pages}),
+                      short.get("numbers_from") or "")
     scheme = trusted_scheme((checks.get(row["copy"]) or {}).get(c))
-    _res, records = link_against(c, folded, flags, grams(folded), starts, scheme, ours)
+    _res, records = link_against(c, folded, flags, grams(folded), starts, scheme, ours, begin)
     hcuts, links, n_tokens = hadith_cuts(pages, lines, records, starts)
     if n_tokens != len(folded):
         raise SystemExit("token count differs from hc_link's")
