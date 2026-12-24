@@ -7,6 +7,7 @@ Run from the project root:
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -136,6 +137,44 @@ class Margins(unittest.TestCase):
         self.assertEqual(t2.margin_rows("x", files), [("x", "margin:1:5", "1", 5, "n1"), ("x", "margin:1:6", "1", 6, "n2")])
         with self.assertRaises(ValueError):
             t2.margin_rows("x", [("v.md", write_records([("1:1", "t")]))])
+
+
+class Verified(unittest.TestCase):
+    """data/text/verified.csv's rows of the tafsir."""
+    TEXTS = {"x": {"1:1-2": "First.", "1:intro": "Opening."}}
+    ROW = {"edition_id": "x", "at": "1:1-2", "note": "", "print": "P", "verifier": "tester",
+           "verified_at": "2026-12-25T10:00:00Z", "seal": t2.seal_of("First.")}
+
+    def rows(self, *rows):
+        return t2.verification_rows(list(rows), self.TEXTS, {"tester"}, {"x"})
+
+    def test_a_row_is_copied_and_another_texts_row_is_left_alone(self):
+        other = {**self.ROW, "edition_id": "en.a", "at": "1:1", "seal": "?"}
+        self.assertEqual(self.rows(other, self.ROW, {**self.ROW, "print": "Q"}), (
+            [("x", "1:1-2", "P", "tester", "2026-12-25T10:00:00Z"), ("x", "1:1-2", "Q", "tester", "2026-12-25T10:00:00Z")], []))
+
+    def test_each_wrong_row_is_caught(self):
+        for change, why in [({"at": "1:3"}, "is not a passage"), ({"note": "a"}, "is not a passage"),
+                            ({"verifier": "nobody"}, "not in people.csv"), ({"verified_at": "today"}, "UTC time"),
+                            ({"seal": t2.seal_of("First!")}, "the text changed since it was verified")]:
+            with self.subTest(change):
+                rows, errors = self.rows({**self.ROW, **change})
+                self.assertEqual((rows, len(errors)), ([], 1))
+                self.assertIn(why, errors[0])
+        self.assertIn("listed twice", self.rows(self.ROW, self.ROW)[1][0])
+
+    def test_the_files_are_read_and_a_wrong_row_stops_the_script(self):
+        t14 = t2.load_script("14_text.py")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "tafsir" / "x").mkdir(parents=True)
+            (root / "tafsir" / "x" / "001.md").write_bytes(write_records([("1:1-2", "First.")]).encode("utf-8"))
+            t14.write_csv(root / "people.csv", t14.PEOPLE_FIELDS, [{"person_id": "tester", "name": "A Tester"}])
+            t14.write_csv(root / "verified.csv", t14.VERIFIED_FIELDS, [self.ROW])
+            self.assertEqual(len(t2.read_verifications(root, ["x", "y"])), 1)
+            t14.write_csv(root / "verified.csv", t14.VERIFIED_FIELDS, [{**self.ROW, "seal": "?"}])
+            with self.assertRaises(SystemExit):
+                t2.read_verifications(root, ["x", "y"])
 
 
 if __name__ == "__main__":

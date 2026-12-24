@@ -449,7 +449,7 @@ def write_new(root: Path, texts: dict[str, dict[Key, str]]) -> list[str]:
         for s, ayahs in by.items():
             (root / "quran" / eid / f"{s:03d}.md").write_bytes(text14.write_surah(ayahs).encode("utf-8"))
     if new:
-        books += [{"edition_id": i, "format": "plain"} for i in new]
+        books += [{"edition_id": i, "format": "plain", "notes_of": ""} for i in new]
         text14.write_csv(root / "books.csv", text14.BOOKS_FIELDS, sorted(books, key=lambda r: r["edition_id"]))
     return new
 

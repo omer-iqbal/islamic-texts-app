@@ -61,7 +61,7 @@ void main() {
     await db.update('quran_translation_text', {
       'text': '<w n="1">bee</w> 2:1',
     }, where: "edition_id = 'en.b' AND surah_no = 2");
-    await addVerification(db, [('en.b', 2, 1, '', 'Print B'), ('en.a1', 1, 2, '1', 'Print A')]);
+    await addVerification(db, [('en.b', 2, 1, '', 'Print B'), ('en.a2', 1, 2, '', 'Print A')]);
     await store.save(tr, 'en.b', '1:1', base: 'bee 1:1', text: '<w n="1">bee</w> 1:1');
     await store.save(tr, 'en.a1', '1:1', base: 'one[^1] two.[^1-A]', text: 'one[^1] two![^1-A]');
   });
@@ -74,8 +74,8 @@ void main() {
 
   test('progress counts the app\'s matches and verifications with the reader\'s waiting edits', () async {
     final list = await loadProgress(db, await Edits.open(db, store));
-    expect([for (final x in list) x.info.id], ['en.a1', 'en.b', 'en.a2'], reason: 'those with progress first');
-    final b = list[1];
+    expect([for (final x in list) x.info.id], ['en.b', 'en.a1', 'en.a2'], reason: 'those with the most first');
+    final b = list[0];
     expect(
       [for (final a in b.places) (a.surah, a.ayah, a.matched, a.words, a.verified, a.waiting)],
       [(1, 1, 1, 1, false, true), (2, 1, 1, 2, true, false)],
@@ -85,13 +85,10 @@ void main() {
       progressSummary(b),
       'Words matched in 2 ayahs, 1 complete\nVerified 1 of 2 ayahs\n1 on this phone, not yet in the app\'s text',
     );
-    final a1 = list[0];
-    expect((a1.places.single.matched, a1.places.single.waiting, a1.notes, a1.notesVerified), (0, true, 3, 1));
-    expect(
-      (list[2].notes, list[2].notesVerified, list[2].places.length),
-      (3, 1, 0),
-      reason: 'en.a2 shows en.a1\'s notes',
-    );
+    final a1 = list[1], a2 = list[2];
+    expect((a1.places.single.matched, a1.places.single.waiting, a1.notes, a1.verified), (0, true, 3, 0));
+    expect((a2.notes, a2.verified), (3, 1), reason: 'en.a2 shows en.a1\'s notes');
+    expect(progressSummary(a2), contains('Verified 1 of 3 ayahs, with their notes'));
   });
 
   test('a waiting correction without tags takes the build\'s matches and verification away', () async {
@@ -102,12 +99,11 @@ void main() {
     expect(ayahSummary(at), 'on this phone');
   });
 
-  test('one ayah or note is counted as one, not "1 ayahs"', () async {
+  test('one ayah is counted as one, not "1 ayahs"', () async {
     final list = await loadProgress(db, await Edits.open(db, store));
     final one = EditionProgress(list.first.info, ayahs: 1, notes: 1)
-      ..places.add(AyahProgress(1, 1, words: 1)..matched = 1)
-      ..notesVerified = 1;
-    expect(progressSummary(one), 'Words matched in 1 ayah, 1 complete\nVerified 0 of 1 ayah and 1 of 1 note');
+      ..places.add(AyahProgress(1, 1, words: 1)..matched = 1);
+    expect(progressSummary(one), 'Words matched in 1 ayah, 1 complete\nVerified 0 of 1 ayah, with their notes');
   });
 
   Future<void> pump(WidgetTester tester, Widget home) async {

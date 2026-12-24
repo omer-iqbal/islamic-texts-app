@@ -1,5 +1,6 @@
 /// The editor of one passage (design: code/docs/reviewed-edits.md, "Editor"): the text in
-/// pieces, each marker one raised label, the printed copy, and two ways to save.
+/// pieces, each marker one raised label, the printed copy, and two ways to save. A note is only saved:
+/// it is verified with its verse, from the verse's menu.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -46,6 +47,7 @@ class _EditorScreenState extends State<EditorScreen> {
   String? _problem;
 
   Passage get p => widget.passage;
+  bool get _isNote => p.kind == noteKind;
 
   @override
   void initState() {
@@ -184,14 +186,15 @@ class _EditorScreenState extends State<EditorScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    TextField(
-                      key: const ValueKey('editor_print'),
-                      controller: _print,
-                      decoration: const InputDecoration(
-                        labelText: 'Printed copy',
-                        hintText: 'Publisher and year, or the scan you read',
+                    if (!_isNote)
+                      TextField(
+                        key: const ValueKey('editor_print'),
+                        controller: _print,
+                        decoration: const InputDecoration(
+                          labelText: 'Printed copy',
+                          hintText: 'Publisher and year, or the scan you read',
+                        ),
                       ),
-                    ),
                     if (_problem != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
@@ -211,20 +214,25 @@ class _EditorScreenState extends State<EditorScreen> {
                             child: const Text('Save'),
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: FilledButton(
-                            key: const ValueKey('editor_save_verified'),
-                            onPressed: () => _save(verified: true),
-                            child: const Text('Save as verified'),
+                        if (!_isNote) ...[
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: FilledButton(
+                              key: const ValueKey('editor_save_verified'),
+                              onPressed: () => _save(verified: true),
+                              child: const Text('Save as verified'),
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Save keeps your correction. Save as verified also records that the whole '
-                      'passage matches the printed copy.',
+                      _isNote
+                          ? 'Save keeps your correction. A verse is verified together with its notes: after a '
+                                'correction, mark the verse as verified again from its own menu.'
+                          : 'Save keeps your correction. Save as verified also records that the whole '
+                                'passage${p.withNotes ? ', with its notes,' : ''} matches the printed copy.',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],

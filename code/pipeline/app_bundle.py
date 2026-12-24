@@ -71,7 +71,7 @@ import common  # noqa: E402
 import word_forms  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "2.6"
+VERSION = "2.7"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
@@ -152,6 +152,7 @@ LANE_TABLES: dict[str, list[str] | None] = {
 TAFSIR_TABLES: dict[str, list[str] | None] = {
     "tafsir_edition": None, "tafsir_passage": None, "tafsir_ayah": None, "tafsir_margin": None,
     "tafsir_quote": None,  # the Quran quotations in each passage (t03, quotes.csv): links to the ayahs
+    "tafsir_verification": None,  # the passages a person checked against a print (t02, verified.csv)
 }
 COMMENTARY_TABLES: dict[str, list[str] | None] = {
     "hadith_commentary_edition": None, "hadith_commentary": None, "hadith_commentary_link": None,

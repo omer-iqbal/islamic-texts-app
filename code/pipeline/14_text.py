@@ -7,11 +7,13 @@ compare: a passage may differ from the import only if data/text/corrections.csv 
 (the user's own correction, to match the print).
 
 Files
-    data/text/books.csv                         edition_id, format (plain | markdown)
+    data/text/books.csv                         edition_id, format (plain | markdown), notes_of (the edition
+                                                whose notes its markers open; empty: its own)
     data/text/corrections.csv                   edition_id, at, note, date, kind (corrected | added),
                                                 import_sha256 (of the import's text when corrected)
     data/text/verified.csv                      edition_id, at, note, print, verifier, verified_at, seal:
-                                                one row per person, per print, per check
+                                                one row per person, per print, per check. Every text's
+                                                rows are here: a tafsir's are left to t02_tafsir_db.py
     data/text/people.csv                        person_id, name: who verifies (verifier is a person_id)
     data/text/quran/<edition_id>/<NNN>.md       one surah
     data/text/own.csv                           edition_id, language, direction, name: the user's own
@@ -43,8 +45,11 @@ The file ends with one newline. The text's own newline is a paragraph break, wri
 blank line. A file must be in exactly this form: reading it and writing it again must give
 the same bytes, or the script stops.
 
-Seals: verified.csv has the SHA-256 of each verified passage's text (UTF-8, without
-its word-matching tags). A seal that no longer matches stops the script.
+Seals: a verse is verified as a whole, its translation and its notes (the user, 2026-12-25), so
+verified.csv has one row for it, with an empty note column. Its notes are those its markers open, as
+in the app: the ayah's own note of that number, or else the surah's first (verse_notes). The seal is
+the SHA-256 (UTF-8) of the translation without its word-matching tags, followed by each note as the
+file writes it (verse_seal). A seal that no longer matches stops the script.
 
 Word matching (code/docs/word-matching.md): an ayah's translation may carry <w n="2">...</w>,
 <w n="5"/>, <grammar>...</grammar>, <hadhf>...</hadhf> and <added>...</added> tags (word_tags.py). They are checked
@@ -80,10 +85,10 @@ import common  # noqa: E402
 import word_tags  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.8"
+VERSION = "1.9"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
-BOOKS_FIELDS = ["edition_id", "format"]
+BOOKS_FIELDS = ["edition_id", "format", "notes_of"]
 CORRECTIONS_FIELDS = ["edition_id", "at", "note", "date", "kind", "import_sha256"]
 VERIFIED_FIELDS = ["edition_id", "at", "note", "print", "verifier", "verified_at", "seal"]
 PEOPLE_FIELDS = ["person_id", "name"]
@@ -114,7 +119,7 @@ VERIFICATION_TABLE = """CREATE TABLE verification (
     edition_id TEXT NOT NULL,
     surah_no   INTEGER NOT NULL,
     ayah_no    INTEGER NOT NULL,
-    note_no    TEXT NOT NULL,       -- empty: the translation itself
+    note_no    TEXT NOT NULL,       -- always empty: a verse is verified with its notes
     print      TEXT NOT NULL,       -- the printed copy it was checked against
     verifier   TEXT NOT NULL,       -- person.person_id: who checked it
     verified_at TEXT NOT NULL)      -- when, UTC, ISO 8601 ('2026-12-19T02:31:06Z')"""
@@ -137,6 +142,7 @@ WORD_MATCH_INDEX = "CREATE INDEX word_match_word ON word_match (first_word_id, e
 HEADING = re.compile(r"^## (\d+):(\d+)$")
 NOTE = re.compile(r"^\[\^([^\]\s]+)\]: (.*)$")
 INDENT = "    "
+MARKER = re.compile(r"\[\^(\d+(?:-?[A-Za-z])?)\]")    # a note's marker in a translation, as the app reads it
 
 # A passage: (edition_id, surah, ayah, note_no); note_no is "" for the translation itself.
 Key = tuple[str, int, int, str]
@@ -149,8 +155,30 @@ def sha256(text: str) -> str:
 
 
 def seal_of(text: str) -> str:
-    """A verification's seal: the SHA-256 of the words and punctuation, not of the matching tags."""
+    """The SHA-256 of a text's words and punctuation, not of its matching tags."""
     return sha256(word_tags.plain(text))
+
+
+def verse_notes(passages: dict[Key, str], notes_of: dict[str, str], eid: str, s: int, a: int,
+                text: str | None = None) -> list[Key]:
+    """The notes that the markers of a translation of [s]:[a] open, each once, in the text's order: the
+    ayah's own note of that number, or else the first of the surah (the app's loadNote). A marker
+    without a note is left out. [text]: the translation, when it is not yet the one in [passages]."""
+    nid = notes_of.get(eid) or eid
+    out: list[Key] = []
+    for no in MARKER.findall(passages.get((eid, s, a, ""), "") if text is None else text):
+        k = (nid, s, a, no)
+        if k not in passages:
+            k = min((x for x in passages if x[0] == nid and x[1] == s and x[3] == no), key=lambda x: x[2], default=None)
+        if k is not None and k not in out:
+            out.append(k)
+    return out
+
+
+def verse_seal(passages: dict[Key, str], notes_of: dict[str, str], eid: str, s: int, a: int) -> str:
+    """The seal of a verified verse: its translation and the notes its markers open."""
+    return sha256(word_tags.plain(passages[(eid, s, a, "")]) + "".join(
+        f"\n\n[^{k[3]}]: {passages[k]}" for k in verse_notes(passages, notes_of, eid, s, a)))
 
 
 @dataclass
@@ -285,6 +313,16 @@ class Text:
     hadith_order: dict[str, list[HKey]] = field(default_factory=dict)  # per own edition, in file order
     status: dict[tuple[str, str, str], dict[str, str]] = field(default_factory=dict)
     people: dict[str, str] = field(default_factory=dict)              # person_id -> name
+    notes_of: dict[str, str] = field(default_factory=dict)            # edition -> the edition whose notes it uses
+
+
+def tafsir_editions(root: Path) -> set[str]:
+    """The editions of data/text/tafsir/: t02_tafsir_db.py checks and copies their verifications."""
+    path = root / "tafsir" / "editions.csv"
+    if not path.exists():
+        return set()
+    with path.open(encoding="utf-8", newline="") as f:
+        return {r["edition_id"] for r in csv.DictReader(f)}
 
 
 def read_text(root: Path) -> Text:
@@ -300,6 +338,9 @@ def read_text(root: Path) -> Text:
         if r["edition_id"] in books:
             errors.append(f"books.csv: {r['edition_id']} twice")
         books[r["edition_id"]] = r["format"]
+    notes_of = {r["edition_id"]: r["notes_of"] for r in books_rows if r["notes_of"]}
+    errors += [f"books.csv: {e}: notes_of {n!r} is no other edition of the list"
+               for e, n in notes_of.items() if n not in books or n == e]
     own: dict[str, dict[str, str]] = {}
     if (root / "own.csv").exists():
         own_rows, e4 = read_csv(root / "own.csv", OWN_FIELDS)
@@ -412,10 +453,15 @@ def read_text(root: Path) -> Text:
                 errors.append(f"people.csv line {i}: needs a new person_id (a-z, 0-9, -) and a name")
             people[r["person_id"]] = r["name"]
     verified: dict[Key, list[dict[str, str]]] = defaultdict(list)
+    tafsir = tafsir_editions(root)
     for i, r in enumerate(ver_rows, 2):
+        if r["edition_id"] in tafsir:
+            continue                                  # t02_tafsir_db.py checks it
         k = key_of(r)
         if k is None:
             errors.append(f"verified.csv line {i}: bad address")
+        elif k[3]:
+            errors.append(f"verified.csv line {i}: a note is verified with its verse: the note column stays empty")
         elif r["verifier"] not in people:
             errors.append(f"verified.csv line {i}: verifier {r['verifier']!r} is not in people.csv")
         elif not VERIFIED_AT.fullmatch(r["verified_at"]):
@@ -424,13 +470,13 @@ def read_text(root: Path) -> Text:
                  for x in verified.get(k, [])):
             errors.append(f"verified.csv line {i}: listed twice")
         elif k not in passages:
-            errors.append(f"verified.csv line {i}: {k[0]} {k[1]}:{k[2]} {k[3]} is not in data/text/")
-        elif r["seal"] != seal_of(passages[k]):
-            errors.append(f"verified.csv line {i}: {k[0]} {k[1]}:{k[2]} {k[3]}: the seal does not match the text")
+            errors.append(f"verified.csv line {i}: {k[0]} {k[1]}:{k[2]} is not in data/text/")
+        elif r["seal"] != verse_seal(passages, notes_of, *k[:3]):
+            errors.append(f"verified.csv line {i}: {k[0]} {k[1]}:{k[2]}: the seal does not match the text and its notes")
         else:
             verified[k].append(r)
     return Text(books, passages, dict(order), corrections, dict(verified), files, errors,
-                own, hadith, dict(hadith_order), status, people)
+                own, hadith, dict(hadith_order), status, people, notes_of)
 
 
 def write_text(root: Path, imp: dict[Key, str], editions: list[str]) -> int:
@@ -448,7 +494,7 @@ def write_text(root: Path, imp: dict[Key, str], editions: list[str]) -> int:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{s:03d}.md").write_bytes(write_surah([ayahs[a] for a in sorted(ayahs)]).encode("utf-8"))
         n += 1
-    write_csv(root / "books.csv", BOOKS_FIELDS, [{"edition_id": e, "format": "plain"} for e in editions])
+    write_csv(root / "books.csv", BOOKS_FIELDS, [{"edition_id": e, "format": "plain", "notes_of": ""} for e in editions])
     write_csv(root / "corrections.csv", CORRECTIONS_FIELDS, [])
     write_csv(root / "verified.csv", VERIFIED_FIELDS, [])
     write_csv(root / "people.csv", PEOPLE_FIELDS, [])
@@ -599,6 +645,16 @@ def check_places(con: sqlite3.Connection, text: Text) -> list[str]:
         keys = {k for k, in con.execute("SELECT key FROM hadith")}
         errors += [f"{e} {k}: there is no such hadith" for e, k, _ in text.hadith if k not in keys]
     return sorted(set(errors))
+
+
+def check_notes_of(con: sqlite3.Connection, text: Text) -> list[str]:
+    """books.csv and the database's edition table say the same of whose notes an edition uses."""
+    if "notes_edition_id" not in {r[1] for r in con.execute("PRAGMA table_info(edition)")}:
+        return []
+    want = dict(con.execute("SELECT edition_id, notes_edition_id FROM edition WHERE notes_edition_id IS NOT NULL "
+                            "AND notes_edition_id <> edition_id"))
+    return [f"books.csv: {e}: notes_of is {text.notes_of.get(e, '')!r}, the edition table has {want.get(e, '')!r}"
+            for e in sorted(text.books) if text.notes_of.get(e, "") != want.get(e, "")]
 
 
 def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
@@ -756,7 +812,7 @@ def run(db: Path, root: Path, reports: Path, init: bool = False) -> int:
         check = compare(text, imp, set(editions) - set(text.own))
         if check.errors:
             return fail(check.errors)
-        if errors := check_places(con, text):
+        if errors := check_places(con, text) + check_notes_of(con, text):
             return fail(errors)
         rows = apply(con, text, root)
         check.counts.update(match_rows(text, word_ids(con))[2])

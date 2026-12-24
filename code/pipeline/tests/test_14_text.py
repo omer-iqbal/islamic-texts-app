@@ -201,7 +201,7 @@ class Run(unittest.TestCase):
     def test_seals(self):
         self.init()
         row = {"edition_id": "en.a", "at": "1:1", "note": "", "print": "A publisher, 1990", "verifier": "tester",
-               "verified_at": "2026-12-17T10:01:00Z", "seal": t14.sha256("One[^1] line.")}
+               "verified_at": "2026-12-17T10:01:00Z", "seal": t14.sha256("One[^1] line.\n\n[^1]: A note.")}
         self.add_row("verified.csv", t14.VERIFIED_FIELDS, row)
         code, out = quiet(t14.run, self.db, self.root, self.reports)
         self.assertEqual(code, 1)               # the verifier is not in people.csv
@@ -229,6 +229,64 @@ class Run(unittest.TestCase):
         code, out = quiet(t14.run, self.db, self.root, self.reports)
         self.assertEqual(code, 1)               # corrected after it was verified, seal not renewed
         self.assertIn("the seal does not match", out)
+        self.edit("en.a", 1, "One[^1] line!", "One[^1] line.")
+        self.assertEqual(quiet(t14.run, self.db, self.root, self.reports)[0], 0)
+        self.edit("en.a", 1, "[^1]: A note.", "[^1]: A note!")
+        self.assertIn("the seal does not match the text and its notes", "".join(t14.read_text(self.root).errors))
+
+    def test_a_note_has_no_verification_of_its_own(self):
+        self.init()
+        self.add_row("people.csv", t14.PEOPLE_FIELDS, {"person_id": "tester", "name": "A Tester"})
+        self.add_row("verified.csv", t14.VERIFIED_FIELDS, {
+            "edition_id": "en.a", "at": "1:1", "note": "1", "print": "P", "verifier": "tester",
+            "verified_at": "2026-12-25T10:00:00Z", "seal": t14.seal_of("A note.")})
+        self.assertIn("a note is verified with its verse", "".join(t14.read_text(self.root).errors))
+
+    def test_a_tafsirs_rows_are_left_to_t02(self):
+        self.init()
+        self.add_row("verified.csv", t14.VERIFIED_FIELDS, {
+            "edition_id": "work-a", "at": "2:1-5", "note": "", "print": "P", "verifier": "x", "verified_at": "", "seal": ""})
+        self.assertEqual(len(t14.read_text(self.root).errors), 1)      # no such edition
+        (self.root / "tafsir").mkdir()
+        (self.root / "tafsir" / "editions.csv").write_text("edition_id,work\nwork-a,a\n", encoding="utf-8")
+        text = t14.read_text(self.root)
+        self.assertEqual((text.errors, text.verified), ([], {}))
+
+    def test_the_notes_a_verse_opens(self):
+        passages = {("n", 1, 1, "1"): "One.", ("n", 1, 2, "1"): "One again.", ("n", 1, 2, "2a"): "Two.",
+                    ("n", 2, 2, "3"): "Another surah's.", ("t", 1, 1, "3"): "Not its own.",
+                    ("t", 1, 2, ""): "A[^1] b[^2a] c[^1] d[^3].", ("t", 1, 3, ""): "A[^2a] b[^1]."}
+        notes = {"t": "n"}
+        self.assertEqual(t14.verse_notes(passages, notes, "t", 1, 2), [("n", 1, 2, "1"), ("n", 1, 2, "2a")])
+        # A neighbour's note, as the app opens it: the first of the surah with that number.
+        self.assertEqual(t14.verse_notes(passages, notes, "t", 1, 3), [("n", 1, 2, "2a"), ("n", 1, 1, "1")])
+        self.assertEqual(t14.verse_notes(passages, notes, "t", 1, 3, text="A."), [])
+        self.assertEqual(t14.verse_notes(passages, {}, "t", 1, 2), [("t", 1, 1, "3")])
+        sealed = t14.verse_seal(passages, notes, "t", 1, 3)
+        passages[("n", 1, 2, "1")] = "Changed."       # not one of its notes
+        self.assertEqual(t14.verse_seal(passages, notes, "t", 1, 3), sealed)
+        passages[("n", 1, 1, "1")] = "Changed."
+        self.assertNotEqual(t14.verse_seal(passages, notes, "t", 1, 3), sealed)
+        self.assertEqual(t14.verse_seal({("t", 1, 1, ""): '<w n="1">One</w>.'}, {}, "t", 1, 1), t14.sha256("One."))
+
+    def test_whose_notes_an_edition_uses(self):
+        self.init()
+        con = sqlite3.connect(self.db)
+        con.execute("ALTER TABLE edition ADD COLUMN notes_edition_id TEXT")
+        con.execute("UPDATE edition SET notes_edition_id = 'en.a' WHERE edition_id = 'en.b'")
+        con.commit()
+        con.close()
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 1)
+        self.assertIn("books.csv: en.b: notes_of is '', the edition table has 'en.a'", out)
+        t14.write_csv(self.root / "books.csv", t14.BOOKS_FIELDS, [
+            {"edition_id": "en.a", "format": "plain", "notes_of": ""},
+            {"edition_id": "en.b", "format": "plain", "notes_of": "en.a"}])
+        self.assertEqual(quiet(t14.run, self.db, self.root, self.reports)[0], 0)
+        t14.write_csv(self.root / "books.csv", t14.BOOKS_FIELDS, [
+            {"edition_id": "en.a", "format": "plain", "notes_of": "en.zz"},
+            {"edition_id": "en.b", "format": "plain", "notes_of": "en.a"}])
+        self.assertIn("notes_of 'en.zz' is no other edition", "".join(t14.read_text(self.root).errors))
 
     def test_a_grammar_stretch_is_listed_with_no_arabic_word(self):
         self.init()
@@ -247,7 +305,7 @@ class Run(unittest.TestCase):
         self.add_row("people.csv", t14.PEOPLE_FIELDS, {"person_id": "tester", "name": "A Tester"})
         self.add_row("verified.csv", t14.VERIFIED_FIELDS, {
             "edition_id": "en.a", "at": "1:1", "note": "", "print": "P", "verifier": "tester",
-            "verified_at": "2026-12-19T10:00:00Z", "seal": t14.seal_of("One[^1] line.")})
+            "verified_at": "2026-12-19T10:00:00Z", "seal": t14.sha256("One[^1] line.\n\n[^1]: A note.")})
         self.edit("en.a", 1, "One[^1] line.", '<w n="1">One</w>[^1] <w n="2">line</w>.')
         code, out = quiet(t14.run, self.db, self.root, self.reports)
         self.assertEqual(code, 0, out)        # the same words as the import, still verified

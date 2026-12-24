@@ -1,14 +1,15 @@
 # Pulls the reader's edits from the phone (design: code/docs/reviewed-edits.md, "From the phone to the text").
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File code\pull_edits.ps1           # pull and check only
-#   powershell -NoProfile -ExecutionPolicy Bypass -File code\pull_edits.ps1 -Apply    # then into data/text/, 14, bundle
+#   powershell -NoProfile -ExecutionPolicy Bypass -File code\pull_edits.ps1 -Apply    # then into data/text/, 14, t02, bundle
 #
 # The app copies edits.sqlite to the phone's Download/mushaf-study/ after each save (edits-1.sqlite
 # and so on when Android will not let it replace an old copy). This pulls every edits*.sqlite into
 # output/pulls/<time>/ and checks it with apply_edits.py --dry-run (integrity, schema version, what
 # would apply and what would be held). No file on the phone is a pass: no edits yet.
 #
-# -Apply puts the edits into data/text/, then runs 14_text.py and app_bundle.py. Commit data/text/
+# -Apply puts the edits into data/text/, then runs 14_text.py, t02_tafsir_db.py (the
+# commentaries' verifications) and app_bundle.py. Commit data/text/
 # afterwards ("Text: ..."), after the gate. check.ps1 -Phone runs this without -Apply first, so that
 # nothing is installed over the phone before its edits are safe on the computer.
 #
@@ -54,6 +55,8 @@ if (-not $Apply) {
 & $python -I $script @files
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $python -I (Join-Path $root 'code\pipeline\14_text.py')
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& $python -I (Join-Path $root 'code\pipeline\t02_tafsir_db.py')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $python -I (Join-Path $root 'code\pipeline\app_bundle.py')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

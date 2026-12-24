@@ -9,8 +9,7 @@ import '../settings.dart';
 import '../words/word_tags.dart';
 import 'editions.dart';
 
-/// A note's marker inside a translation's text: [^45], [^25a], [^2122-A].
-final noteMarker = RegExp(r'\[\^(\d+(?:-?[A-Za-z])?)\]');
+export 'editions.dart' show noteMarker;
 
 /// A translation of one ayah. Its note markers are small raised numbers; a
 /// tap on one opens the note in a sheet. Its word-matching tags are never shown. With
@@ -206,15 +205,23 @@ Future<void> showNote(
       initialChildSize: 0.5,
       maxChildSize: 0.92,
       builder: (context, scroll) => PinchTextSize(
-        child: _NoteSheet(number: number, note: note, at: '$surah:$ayah', scroll: scroll),
+        child: _NoteSheet(
+          number: number,
+          note: note,
+          verse: (editionId: editionId, surah: surah, ayah: ayah),
+          scroll: scroll,
+        ),
       ),
     ),
   );
 }
 
 class _NoteSheet extends StatelessWidget {
-  const _NoteSheet({required this.number, required this.note, required this.at, required this.scroll});
-  final String number, at;
+  const _NoteSheet({required this.number, required this.note, required this.verse, required this.scroll});
+  final String number;
+
+  /// The verse whose marker opened the note: its verification covers the note.
+  final VerseOfNote verse;
   final Note? note;
   final ScrollController scroll;
 
@@ -241,7 +248,10 @@ class _NoteSheet extends StatelessWidget {
         controller: scroll,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
         children: [
-          Text('Note $number  ·  ${n == null ? at : '${n.surah}:${n.ayah}'}', style: theme.titleMedium),
+          Text(
+            'Note $number  ·  ${n == null ? '${verse.surah}:${verse.ayah}' : '${n.surah}:${n.ayah}'}',
+            style: theme.titleMedium,
+          ),
           if (n != null)
             PassageHeader(
               passage: Passage(
@@ -250,6 +260,7 @@ class _NoteSheet extends StatelessWidget {
                 surah: n.surah,
                 ayah: n.ayah,
                 part: n.number,
+                verse: verse,
                 text: text,
                 title: '${n.surah}:${n.ayah} · Note $number · ${n.author}',
               ),

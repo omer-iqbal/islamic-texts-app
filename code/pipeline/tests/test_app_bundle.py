@@ -367,6 +367,7 @@ class Bundle(unittest.TestCase):
         try:
             con.executescript(common.load_script("t02_tafsir_db.py").SCHEMA)
             con.executescript(common.load_script("hc_db.py").SCHEMA)
+            con.execute("INSERT INTO tafsir_verification VALUES ('t', '2:5', 'P', 'tester', '2026-12-25T10:00:00Z')")
             # enough rows that SQLite's statistics prefer the keys, as with the real works
             for n in range(1, 301):
                 con.execute("INSERT INTO tafsir_passage VALUES ('t', ?, ?, 2, ?, ?, '1:2', '1:2', 'x', 'ayahs')",
@@ -391,6 +392,8 @@ class Bundle(unittest.TestCase):
                                        "p.edition_id = a.edition_id AND p.place = a.place "
                                        "WHERE a.edition_id = 't' AND a.surah = 2 AND a.ayah = 5")
             self.assertIndexed(tafsir, "SELECT text FROM tafsir_margin WHERE edition_id = 'k' AND place = 'margin:1:2'")
+            self.assertEqual(tafsir.execute("SELECT * FROM tafsir_verification").fetchall(),
+                             [("t", "2:5", "P", "tester", "2026-12-25T10:00:00Z")])
             self.assertIndexed(tafsir, "SELECT start_at, end_at, surah, ayah FROM tafsir_quote "
                                        "WHERE edition_id = 't' AND place = '2:5'")
         finally:

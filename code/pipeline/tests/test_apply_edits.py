@@ -6,6 +6,7 @@ Run from the project root:
 
 import contextlib
 import io
+import json
 import re
 import sqlite3
 import sys
@@ -37,6 +38,14 @@ def app_migrations() -> list[list[str]]:
 
 MIGRATIONS = app_migrations()
 TESTER = ("tester", "A Tester")   # the phone's verifier in these tests
+
+
+def noted(*notes) -> str:
+    """The notes column of a verified verse, as the app writes it."""
+    return json.dumps([dict(zip(("edition", "at", "note", "text"), n)) for n in notes])
+
+
+NOTE_1 = ("en.a", "1:1", "1", "A note.\nMore.")
 
 
 def edits_schema(version: int) -> str:
@@ -79,6 +88,8 @@ class Apply(unittest.TestCase):
                    "updated_at": f"2026-12-17T10:{self.n:02d}:00Z", "deleted": 0, "device_id": "d", **r}
             if version >= 2:
                 row.setdefault("verifier", TESTER[0] if row["verified"] else None)
+            if version >= 3:
+                row.setdefault("notes", noted() if row["verified"] else None)
             cols = ",".join(row)
             con.execute(f"INSERT INTO edit ({cols}) VALUES ({','.join('?' * len(row))})", list(row.values()))
         con.commit()
@@ -96,8 +107,8 @@ class Apply(unittest.TestCase):
     def test_a_correction_and_a_verification(self):
         f = self.edits([
             {"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": "Two!", "verified": 1},
-            {"kind": "quran_note", "edition_id": "en.a", "place": "1:1", "part": "1", "base_text": "A note.\nMore.",
-             "text": None, "verified": 1, "print": "Another print, 2001"}], prints={"en.a": "A publisher, 1990"})
+            {"edition_id": "en.a", "place": "1:1", "base_text": "One[^1] line.", "verified": 1,
+             "print": "Another print, 2001", "notes": noted(NOTE_1)}], prints={"en.a": "A publisher, 1990"})
         code, out = self.run_on(f)
         self.assertEqual(code, 0, out)
         t = self.text()
@@ -107,7 +118,8 @@ class Apply(unittest.TestCase):
         self.assertEqual((c["kind"], c["import_sha256"], c["date"]), ("corrected", t14.sha256("Two."), "2026-12-17"))
         self.assertEqual(len(t.corrections), 1)
         self.assertEqual(t.verified[("en.a", 1, 2, "")][0]["print"], "A publisher, 1990")
-        self.assertEqual(t.verified[("en.a", 1, 1, "1")][0]["print"], "Another print, 2001")
+        self.assertEqual(t.verified[("en.a", 1, 1, "")][0]["print"], "Another print, 2001")
+        self.assertEqual(t.verified[("en.a", 1, 1, "")][0]["seal"], t14.sha256("One[^1] line.\n\n[^1]: A note.\nMore."))
         v = t.verified[("en.a", 1, 2, "")][0]
         self.assertEqual((v["verifier"], v["verified_at"]), ("tester", "2026-12-17T10:01:00Z"))
         self.assertEqual(t.people, {"tester": "A Tester"})
@@ -251,7 +263,7 @@ class Apply(unittest.TestCase):
         self.assertEqual(len(MIGRATIONS), max(ae.SCHEMA_VERSIONS))
         con = sqlite3.connect(self.edits([]))
         try:
-            self.assertEqual({r[1] for r in con.execute("PRAGMA table_info(edit)")}, ae.EDIT_COLUMNS | {"verifier"})
+            self.assertEqual({r[1] for r in con.execute("PRAGMA table_info(edit)")}, ae.EDIT_COLUMNS | {"verifier", "notes"})
         finally:
             con.close()
 
@@ -305,6 +317,95 @@ class Apply(unittest.TestCase):
         t = self.text()
         self.assertEqual(sorted(r["verifier"] for r in t.verified[("en.a", 1, 2, "")]), ["other", "tester"])
         self.assertEqual(t.people, {"other": "Another Person", "tester": "A Tester"})
+
+    def verse(self, **kw):
+        return {"edition_id": "en.a", "place": "1:1", "base_text": "One[^1] line.", "verified": 1, "print": "P",
+                "notes": noted(NOTE_1), **kw}
+
+    def test_a_verse_is_verified_with_the_notes_that_were_read(self):
+        other = noted(("en.a", "1:1", "1", "A note?"))
+        for name, row, why in [
+            ("other", self.verse(notes=other), "its notes are no longer the ones verified"),
+            ("fewer", self.verse(notes=noted()), "its notes are no longer the ones verified"),
+            ("unsaid", self.verse(notes=None), "verified before the mark covered the notes too"),
+            ("alone", {"kind": "quran_note", "edition_id": "en.a", "place": "1:1", "part": "1",
+                       "base_text": NOTE_1[3], "verified": 1}, "a note is verified with its verse"),
+        ]:
+            with self.subTest(name):
+                code, out = self.run_on(self.edits([row], f"{name}.sqlite"))
+                self.assertEqual(code, 0, out)
+                self.assertIn(f"held: en.a 1:1{' note 1' if name == 'alone' else ''}: {why}", out)
+                self.assertEqual(self.text().verified, {})
+        # A verse without notes was wholly verified before, too: a file of schema 2 is taken.
+        old = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "verified": 1}], "v2.sqlite", version=2)
+        self.assertEqual(self.run_on(old)[0], 0)
+        self.assertEqual(list(self.text().verified), [("en.a", 1, 2, "")])
+
+    def test_a_note_corrected_and_then_its_verse_verified(self):
+        fixed = {"kind": "quran_note", "edition_id": "en.a", "place": "1:1", "part": "1", "base_text": NOTE_1[3],
+                 "text": "A note!"}
+        code, out = self.run_on(self.edits([fixed, self.verse(notes=noted((*NOTE_1[:3], "A note!")))]))
+        self.assertEqual(code, 0, out)
+        t = self.text()
+        self.assertEqual(t.passages[("en.a", 1, 1, "1")], "A note!")
+        self.assertEqual(len(t.verified[("en.a", 1, 1, "")]), 1)
+
+    def test_a_corrected_note_ends_the_verification_of_every_verse_that_opens_it(self):
+        t14.write_csv(self.root / "books.csv", t14.BOOKS_FIELDS, [
+            {"edition_id": "en.a", "format": "plain", "notes_of": ""},
+            {"edition_id": "en.b", "format": "plain", "notes_of": "en.a"}])
+        self.assertEqual(self.run_on(self.edits([
+            {"edition_id": "en.b", "place": "1:1", "base_text": "Uno.", "text": "Uno[^1]."}], "marker"))[0], 0)
+        code, out = self.run_on(self.edits([
+            self.verse(), self.verse(edition_id="en.b", base_text="Uno[^1]."),
+            {"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "verified": 1, "print": "P"}], "verified"))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.text().verified), 3)
+        code, out = self.run_on(self.edits([
+            {"kind": "quran_note", "edition_id": "en.a", "place": "1:1", "part": "1", "base_text": NOTE_1[3],
+             "text": "A note!"}], "corrected"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("en.a: earlier verifications ended: 2", out)
+        self.assertEqual(list(self.text().verified), [("en.a", 1, 2, "")])
+
+    def tafsir(self):
+        folder = self.root / "tafsir" / "work-a"
+        folder.mkdir(parents=True)
+        (self.root / "tafsir" / "editions.csv").write_text("edition_id,work\nwork-a,a\n", encoding="utf-8")
+        (folder / "001.md").write_bytes(b'## 1:intro\n\nOpening.\n\n## 1:1-2\n\n<page n="4"/><p>First.</p>\n<p>Second.</p>\n')
+        return {"kind": "tafsir", "edition_id": "work-a", "place": "1:1-2",
+                "base_text": '<page n="4"/><p>First.</p>\n<p>Second.</p>', "verified": 1, "print": "P"}
+
+    def test_a_commentarys_passage_is_verified(self):
+        row = self.tafsir()
+        f = self.edits([row, self.verse()])
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        self.assertIn("work-a: verified: 1", out)
+        rows, _ = t14.read_csv(self.root / "verified.csv", t14.VERIFIED_FIELDS)
+        self.assertEqual([(r["edition_id"], r["at"], r["note"], r["print"], r["verifier"]) for r in rows],
+                         [("work-a", "1:1-2", "", "P", "tester"), ("en.a", "1:1", "", "P", "tester")])
+        self.assertEqual(rows[0]["seal"], t14.sha256(row["base_text"]))
+        self.assertEqual(len(self.text().verified), 1)       # 14 leaves the tafsir's row to t02
+        code, out = self.run_on(f)                           # the same file again
+        self.assertIn("work-a: verification already recorded: 1", out)
+        self.assertEqual(t14.read_csv(self.root / "verified.csv", t14.VERIFIED_FIELDS)[0], rows)
+        # A correction elsewhere keeps it.
+        self.run_on(self.edits([{"edition_id": "en.a", "place": "1:1", "base_text": "One[^1] line.",
+                                 "text": "One[^1] line!"}], "later"))
+        self.assertEqual(t14.read_csv(self.root / "verified.csv", t14.VERIFIED_FIELDS)[0], rows[:1])
+
+    def test_a_commentarys_mark_that_does_not_fit_is_held(self):
+        row = self.tafsir()
+        f = self.edits([{**row, "base_text": "Another text."}, {**row, "place": "1:3"},
+                        {**row, "place": "1:intro", "base_text": "Opening.", "text": "Opening!"},
+                        {**row, "edition_id": "work-b"}])
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        for why in ("work-a 1:1-2: verified a text that is no longer", "work-a 1:3: not a passage of data/text/tafsir/",
+                    "work-a 1:intro: a commentary can be verified, but not corrected", "work-b 1:1-2: not a passage"):
+            self.assertIn(f"held: {why}", out)
+        self.assertEqual(t14.read_csv(self.root / "verified.csv", t14.VERIFIED_FIELDS)[0], [])
 
 
 if __name__ == "__main__":

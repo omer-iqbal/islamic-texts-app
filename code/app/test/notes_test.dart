@@ -6,7 +6,6 @@ import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/contextual/contextual_screen.dart';
 import 'package:mushaf_study/src/contextual/divisions.dart';
 import 'package:mushaf_study/src/notes/editions.dart';
-import 'package:mushaf_study/src/notes/note_text.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/verse.dart';
 import 'package:shared_preferences/shared_preferences.dart';

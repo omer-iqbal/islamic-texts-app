@@ -80,7 +80,7 @@ File `data/text/quran/yusufali-1938/001.md`. The folder gives the book (`quran`)
 - **Our copy has notes 19 to 24 for Al-Fatiha** (19 on 1:1, 20 on 1:2, 21 on 1:5, 22 on 1:6, 23 and
   24 on 1:7). Its first note is 19 and it has no introduction, so notes 1 to 18 and any
   introduction are in the print only. Where they sit is checked against the print.
-- **Verification** is per passage: the ayah, the intro and each note get their own Verified mark.
+- **Verification** is per ayah, with its notes (the user, 2026-12-25); the intro has its own mark.
 
 ## 2. An English commentary on Sahih al-Bukhari: Book 1, hadith 1
 

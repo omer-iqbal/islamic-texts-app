@@ -25,7 +25,18 @@ void main() {
         await store.save('quran_translation', 'en.test', '1:1', base: 'One.', text: 'One!');
         final out = p.join(dir, 'copy');
         final first = await store.exportTo(out);
-        await store.save('quran_note', 'en.test', '1:1', part: '1', base: 'N.', text: null, verified: true, print: 'P');
+        const note = (edition: 'en.test', at: '1:2', note: '1', text: 'N.');
+        await store.save(
+          'quran_translation',
+          'en.test',
+          '1:2',
+          base: 'Two[^1].',
+          text: null,
+          verified: true,
+          print: 'P',
+          notes: [note],
+        );
+        expect((await store.find('quran_translation', 'en.test', '1:2'))!.notes, [note]);
         await store.saveOwn('quran_translation', 'ur.own', '1:2', base: null, text: 'Mine.', status: 'needs_look');
         expect(await store.exportTo(out), first, reason: 'the copy is replaced in place');
         final copy = await openDatabase(first, readOnly: true, singleInstance: false);

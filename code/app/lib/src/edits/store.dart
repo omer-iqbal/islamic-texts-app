@@ -6,6 +6,7 @@
 /// Like study.sqlite, the file is the app's own: a new bundle never replaces it.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -37,7 +38,29 @@ const List<List<String>> editMigrations = [
   ],
   // 2: who verified, a person id. In meta, person:<id> holds the name and verifier the current one.
   ['ALTER TABLE edit ADD COLUMN verifier TEXT'],
+  // 3: the notes read with a verified verse, as JSON (see CoveredNote): its verification covers them.
+  ['ALTER TABLE edit ADD COLUMN notes TEXT'],
 ];
+
+/// A note that a verse was verified with: its edition, the ayah it is stored on, its number, and its
+/// text as it was read.
+typedef CoveredNote = ({String edition, String at, String note, String text});
+
+String _notesJson(List<CoveredNote> notes) => jsonEncode([
+  for (final n in notes) {'edition': n.edition, 'at': n.at, 'note': n.note, 'text': n.text},
+]);
+
+List<CoveredNote>? _notesOf(String? json) => json == null
+    ? null
+    : [
+        for (final n in (jsonDecode(json) as List).cast<Map<String, dynamic>>())
+          (
+            edition: n['edition'] as String,
+            at: n['at'] as String,
+            note: n['note'] as String,
+            text: n['text'] as String,
+          ),
+      ];
 
 /// The person who verifies on this phone: a short permanent [id] and a [name].
 class Verifier {
@@ -73,12 +96,16 @@ class TextEdit {
     required this.updatedAt,
     this.status = 'complete',
     this.verifier = '',
+    this.notes,
   });
 
   final String id, kind, editionId, place, part, print, updatedAt;
 
   /// The person id of who verified it (empty: not verified, or before version 2).
   final String verifier;
+
+  /// Of a verified translation: the notes read with it (null: not verified, or before version 3).
+  final List<CoveredNote>? notes;
 
   /// Of an own translation: draft, needs_look or complete.
   final String status;
@@ -112,6 +139,7 @@ class TextEdit {
     updatedAt: r['updated_at'] as String,
     status: r['status'] as String,
     verifier: r['verifier'] as String? ?? '',
+    notes: _notesOf(r['notes'] as String?),
   );
 }
 
@@ -213,7 +241,7 @@ class EditsStore {
   /// from. A text equal to the base changes nothing; if it is not verified
   /// either, the edit goes (as with [undo]). [print] defaults to the copy last
   /// named for the edition. A verification records the current [verifier] and the
-  /// time. Returns the edit, or null if none is left.
+  /// time, and for a translation the [notes] read with it. Returns the edit, or null if none is left.
   Future<TextEdit?> save(
     String kind,
     String editionId,
@@ -223,6 +251,7 @@ class EditsStore {
     required String? text,
     bool verified = false,
     String? print,
+    List<CoveredNote> notes = const [],
   }) async {
     final old = await _row(kind, editionId, place, part);
     final live = old != null && old['deleted'] == 0;
@@ -246,6 +275,7 @@ class EditsStore {
       'verified': verified ? 1 : 0,
       'print': verified ? printed : '',
       'verifier': who,
+      'notes': verified ? _notesJson(notes) : null,
       'updated_at': now,
       'deleted': 0,
     });

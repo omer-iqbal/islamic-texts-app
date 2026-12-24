@@ -30,6 +30,11 @@ Tables (in output/content/content.sqlite; app_bundle.py decides later which app 
                      passage, the offsets are inside it and do not overlap, a bracket quotation starts
                      and ends with its brackets, and the words are our Quran's. An edition without
                      quotes.csv has no rows.
+    tafsir_verification  edition_id, place, print, verifier, verified_at: the passages a person checked
+                     against a printed copy, from data/text/verified.csv (the list every text shares, written
+                     by apply_edits.py). Checked: each is a passage, its verifier is in people.csv, and its
+                     seal is the SHA-256 of the passage as stored, or the script stops: a text that changed
+                     after it was verified has to be verified again.
 
 Usage (from the project root)
     python code/pipeline/t02_tafsir_db.py
@@ -41,6 +46,7 @@ Writes
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 import re
@@ -50,14 +56,14 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf8_console  # noqa: E402
+from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, load_script, record_provenance, utf8_console  # noqa: E402
 from t01_tafsir_import import LINK_FIELDS, PAGE_MARK, parse_place, read_records  # noqa: E402
 from t03_tafsir_quotes import QUOTE_FIELDS  # noqa: E402
 
-VERSION = "0.5"
+VERSION = "0.6"
 SCRIPT = "t02_tafsir_db.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
-TABLES = ["tafsir_edition", "tafsir_passage", "tafsir_ayah", "tafsir_margin", "tafsir_quote"]
+TABLES = ["tafsir_edition", "tafsir_passage", "tafsir_ayah", "tafsir_margin", "tafsir_quote", "tafsir_verification"]
 PAGE_N = re.compile(r'<page n="([^"<>]*)"/>')
 MARGIN = re.compile(r"^margin:([^:]+):(\d+)$")
 
@@ -84,6 +90,10 @@ CREATE TABLE tafsir_quote (
     to_surah INTEGER NOT NULL, to_ayah INTEGER NOT NULL, to_word INTEGER NOT NULL, how TEXT NOT NULL,
     PRIMARY KEY (edition_id, place, start_at));
 CREATE INDEX tafsir_quote_ayah ON tafsir_quote (surah, ayah);
+CREATE TABLE tafsir_verification (
+    edition_id TEXT NOT NULL, place TEXT NOT NULL, print TEXT NOT NULL, verifier TEXT NOT NULL,
+    verified_at TEXT NOT NULL);
+CREATE INDEX tafsir_verification_place ON tafsir_verification (edition_id, place);
 """
 
 
@@ -224,12 +234,64 @@ def edition_files(folder: Path) -> tuple[list[tuple[str, str]], list[tuple[str, 
     return surahs, margins
 
 
+def passage_texts(folder: Path) -> dict[str, str]:
+    """Every passage of an edition's surah files: its place -> its text as stored."""
+    return {place: text for _, content in edition_files(folder)[0] for place, text in read_records(content)}
+
+
+def seal_of(text: str) -> str:
+    """A verified passage's seal: the SHA-256 of its text exactly as stored."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def verification_rows(rows: list[dict], texts: dict[str, dict[str, str]], people: set[str] | dict[str, str],
+                      editions: set[str]) -> tuple[list[tuple], list[str]]:
+    """(edition_id, place, print, verifier, verified_at) of verified.csv's rows of [editions], and what is
+    wrong with them. texts: edition -> its passages. The other rows are other texts' (14_text.py)."""
+    t14 = load_script("14_text.py")
+    out, errors = [], []
+    for i, r in enumerate(rows, 2):
+        if r["edition_id"] not in editions:
+            continue
+        where = f"verified.csv line {i}: {r['edition_id']} {r['at']}"
+        text = texts.get(r["edition_id"], {}).get(r["at"])
+        row = (r["edition_id"], r["at"], r["print"], r["verifier"], r["verified_at"])
+        if text is None or r["note"]:
+            errors.append(f"{where}: is not a passage")
+        elif r["verifier"] not in people:
+            errors.append(f"{where}: verifier {r['verifier']!r} is not in people.csv")
+        elif not t14.VERIFIED_AT.fullmatch(r["verified_at"]):
+            errors.append(f"{where}: verified_at must be a UTC time, 2026-12-19T02:31:06Z")
+        elif r["seal"] != seal_of(text):
+            errors.append(f"{where}: the text changed since it was verified")
+        elif row in out:
+            errors.append(f"{where}: listed twice")
+        else:
+            out.append(row)
+    return out, errors
+
+
+def read_verifications(root: Path, editions: list[str]) -> list[tuple]:
+    """The tafsir's rows of data/text/verified.csv, checked; stops when one is wrong."""
+    t14 = load_script("14_text.py")
+    rows, errors = t14.read_csv(root / "verified.csv", t14.VERIFIED_FIELDS)
+    people, more = t14.read_csv(root / "people.csv", t14.PEOPLE_FIELDS)
+    errors += more
+    mine = {r["edition_id"] for r in rows} & set(editions)
+    texts = {eid: passage_texts(root / "tafsir" / eid) for eid in mine}
+    out, more = verification_rows(rows, texts, {r["person_id"] for r in people}, mine)
+    if errors + more:
+        raise SystemExit("The verifications fail the checks:\n  " + "\n  ".join((errors + more)[:20]))
+    return out
+
+
 # ---------------------------------------------------------------- run
 
 def main(argv: list[str] | None = None) -> int:
     utf8_console()
     with (TEXT_DIR / "editions.csv").open(encoding="utf-8", newline="") as f:
         editions = list(csv.DictReader(f))
+    verified = read_verifications(TEXT_DIR.parent, [e["edition_id"] for e in editions])
     con = sqlite3.connect(CONTENT_DB)
     try:
         ayahs = [(s, a) for s, a in con.execute("SELECT surah_no, ayah_no FROM ayah ORDER BY surah_no, ayah_no")]
@@ -238,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
             con.execute(f"DROP TABLE IF EXISTS {t}")
         con.executescript(SCHEMA)
         report = []
-        sources = [TEXT_DIR / "editions.csv"]
+        sources = [TEXT_DIR / "editions.csv", TEXT_DIR.parent / "verified.csv"]
         for e in editions:
             eid = e["edition_id"]
             folder = TEXT_DIR / eid
@@ -285,7 +347,9 @@ def main(argv: list[str] | None = None) -> int:
                 "passages_without_page": sum(1 for r in passages if r[6] is None),
                 "margin_records": len(margins),
                 "quotes": len(quotes), "ayahs_quoted": len({(r[5], r[6]) for r in quotes}),
+                "verified": len({r[1] for r in verified if r[0] == eid}),
             })
+        con.executemany("INSERT INTO tafsir_verification VALUES (?,?,?,?,?)", verified)
         record_provenance(con, TABLES, sources, PROJECT_ROOT, SCRIPT, VERSION)
         con.commit()
     finally:
@@ -294,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
     for r in report:
         print(f"{r['edition']}: {r['passages']} passages; ayahs linked {r['ayahs_linked']} "
               f"({r['links_nearby']} by the nearest passage); margins {r['margin_records']}; "
-              f"quotations {r['quotes']}")
+              f"quotations {r['quotes']}; verified {r['verified']}")
     return 0
 
 

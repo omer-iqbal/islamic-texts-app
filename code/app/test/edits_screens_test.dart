@@ -66,7 +66,7 @@ void main() {
     test('a waiting edit is shown over the app text; its state is the badge', () async {
       await addVerification(db, [('en.b', 2, 1, '', 'Print B')]);
       await store.save(tr, 'en.b', '1:1', base: 'bee 1:1', text: 'bee one');
-      await store.save(noteKind, 'en.a1', '1:2', part: '1', base: 'note of 1:2', text: 'note of 1:2!', verified: true);
+      await store.save(noteKind, 'en.a1', '1:2', part: '1', base: 'note of 1:2', text: 'note of 1:2!');
       final e = await Edits.open(db, store);
       expect(e.translation('en.b', 1, 1, 'bee 1:1'), 'bee one');
       expect(e.translation('en.b', 2, 1, 'bee 2:1'), 'bee 2:1');
@@ -78,7 +78,7 @@ void main() {
         ('A Tester', '2026-12-01'),
       );
       final n = e.state(noteKind, 'en.a1', 1, 2, '1');
-      expect((n.edited, n.verified!.waiting), (true, true));
+      expect((n.edited, n.verified), (true, null), reason: 'a note is verified with its verse');
       expect(e.state(tr, 'en.a1', 1, 1), same(PassageState.none));
     });
 
@@ -97,11 +97,11 @@ void main() {
       await store.save(tr, 'en.a2', '1:1', base: 'uno', text: null, verified: true, print: 'Print X'); // not yet
       await store.save(tr, 'en.a2', '1:2', base: 'due[^1]', text: 'due![^1]'); // not yet
       await store.setVerifier(const Verifier('other', 'Another'));
-      await store.save(noteKind, 'en.b', '2:1', part: '1', base: 'n', text: null, verified: true, print: 'Print B');
-      await addVerification(db, [('en.b', 2, 1, '1', 'Print B')]); // by tester, not by other: not yet
+      await store.save(tr, 'en.a1', '2:1', base: 'four[^1]', text: null, verified: true, print: 'Print B');
+      await addVerification(db, [('en.a1', 2, 1, '', 'Print B')]); // by tester, not by other: not yet
       await Edits.open(db, store);
       expect([for (final x in await store.waiting()) x.place], ['1:1', '1:2', '2:1']);
-      expect([for (final x in await store.waiting()) x.editionId], ['en.a2', 'en.a2', 'en.b']);
+      expect([for (final x in await store.waiting()) x.editionId], ['en.a2', 'en.a2', 'en.a1']);
     });
 
     test('each save copies the store for the computer; a failed copy is reported, not thrown', () async {

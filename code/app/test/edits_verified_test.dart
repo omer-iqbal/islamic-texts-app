@@ -1,0 +1,349 @@
+/// What "Verified" covers (the user, 2026-12-25): a verse of a translation together with the notes its
+/// markers open, all the translations on the Verse screen in one go, and a tafsir's passage.
+library;
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/content.dart';
+import 'package:mushaf_study/src/edits/label.dart';
+import 'package:mushaf_study/src/edits/overlay.dart';
+import 'package:mushaf_study/src/edits/store.dart';
+import 'package:mushaf_study/src/settings.dart';
+import 'package:mushaf_study/src/tafsir.dart';
+import 'package:mushaf_study/src/verse.dart';
+import 'package:mushaf_study/src/words/progress.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'edits_screens_test.dart' show addVerification;
+import 'mushaf_choice_test.dart' as base;
+import 'notes_test.dart' as notes;
+import 'tafsir_test.dart' show tafsirDb;
+
+const tr = translationKind;
+
+/// t02_tafsir_db.py's table of verified passages: (edition, place, print), by the tester.
+Future<void> addTafsirVerification(Database db, List<(String, String, String)> rows) async {
+  await db.execute(
+    'CREATE TABLE IF NOT EXISTS tafsir_verification (edition_id TEXT, place TEXT, print TEXT, verifier TEXT, '
+    'verified_at TEXT)',
+  );
+  for (final (e, place, print) in rows) {
+    await db.insert('tafsir_verification', {
+      'edition_id': e,
+      'place': place,
+      'print': print,
+      'verifier': 'tester',
+      'verified_at': '2026-12-01T09:30:00Z',
+    });
+  }
+}
+
+void main() {
+  late Directory dir;
+  late Database db, tafsir;
+  late EditsStore store;
+  late Settings settings;
+  late Content content;
+
+  // notes_test: en.a1 has notes 1 on 1:1, 1:2 and 2:1 (and a marker 1-A without a note), en.a2 uses
+  // them (1:2 and, with a marker 9 that has none, 2:1), en.b has none.
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    settings = await Settings.load();
+    dir = await Directory.systemTemp.createTemp('edits_verified_test');
+    db = await notes.makeDb();
+    tafsir = await tafsirDb();
+    content = await Content.forTest(db, await SharedPreferences.getInstance(), base.surahs, tafsir: tafsir);
+    store = await EditsStore.open(p.join(dir.path, 'edits.sqlite'), factory: databaseFactoryFfiNoIsolate);
+    await store.setVerifier(const Verifier('tester', 'A Tester'));
+  });
+  tearDown(() async {
+    Edits.current = Edits.none;
+    await store.close();
+    await db.close();
+    await tafsir.close();
+    await dir.delete(recursive: true);
+  });
+
+  VerifiedPassage verse(String edition, String place, String text) =>
+      (kind: tr, editionId: edition, place: place, text: text, print: 'P');
+
+  group('a verse and its notes', () {
+    test('a verification carries the notes that the verse\'s markers open', () async {
+      final e = await Edits.open(db, store);
+      await e.verify([
+        verse('en.a1', '1:1', 'one[^1] two.[^1-A]'),
+        verse('en.a2', '1:2', 'due[^1]'),
+        verse('en.b', '1:1', 'bee 1:1'),
+      ]);
+      expect((await store.find(tr, 'en.a1', '1:1'))!.notes, [
+        (edition: 'en.a1', at: '1:1', note: '1', text: 'first *great* note\nits second paragraph'),
+      ], reason: 'the marker without a note has nothing to verify');
+      expect((await store.find(tr, 'en.a2', '1:2'))!.notes!.single.edition, 'en.a1');
+      expect((await store.find(tr, 'en.b', '1:1'))!.notes, isEmpty);
+      expect(e.state(tr, 'en.a1', 1, 1).verified!.waiting, isTrue);
+    });
+
+    test('a marker of a neighbouring ayah\'s note covers that note', () async {
+      await db.insert('quran_translation_text', {'edition_id': 'en.a2', 'surah_no': 1, 'ayah_no': 3, 'text': 'x[^1]'});
+      final e = await Edits.open(db, store);
+      await e.verify([verse('en.a2', '1:3', 'x[^1]')]);
+      expect((await store.find(tr, 'en.a2', '1:3'))!.notes!.single.at, '1:1', reason: 'the first of its surah');
+      await e.save(noteKind, 'en.a1', 1, 1, part: '1', base: 'first *great* note\nits second paragraph', text: 'New.');
+      expect(e.state(tr, 'en.a2', 1, 3).verified, isNull);
+    });
+
+    test('a corrected note ends the verse\'s waiting verification, in every translation with that note', () async {
+      final e = await Edits.open(db, store);
+      await e.verify([
+        verse('en.a1', '1:2', 'three[^1]'),
+        verse('en.a2', '1:2', 'due[^1]'),
+        verse('en.a1', '1:1', 'one[^1] two.[^1-A]'),
+      ]);
+      await e.save(noteKind, 'en.a1', 1, 2, part: '1', base: 'note of 1:2', text: 'note of 1:2!');
+      expect(
+        [for (final x in await store.waiting()) (x.kind, x.editionId, x.place)],
+        [(tr, 'en.a1', '1:1'), (noteKind, 'en.a1', '1:2')],
+      );
+      // Verified again, with the corrected note; taking the correction back ends that one too.
+      await e.verify([verse('en.a2', '1:2', 'due[^1]')]);
+      expect((await store.find(tr, 'en.a2', '1:2'))!.notes!.single.text, 'note of 1:2!');
+      expect(e.state(tr, 'en.a2', 1, 2).verified, isNotNull);
+      await e.undo(noteKind, 'en.a1', 1, 2, '1');
+      expect(e.state(tr, 'en.a2', 1, 2).verified, isNull);
+    });
+
+    test('a corrected note keeps the verse\'s own waiting correction, without its mark', () async {
+      final e = await Edits.open(db, store);
+      await e.save(tr, 'en.a1', 1, 2, base: 'three[^1]', text: 'three![^1]', verified: true, print: 'P');
+      await e.save(noteKind, 'en.a1', 1, 2, part: '1', base: 'note of 1:2', text: 'note of 1:2!');
+      final x = (await store.find(tr, 'en.a1', '1:2'))!;
+      expect((x.text, x.verified, x.baseText), ('three![^1]', false, 'three[^1]'));
+    });
+
+    test('the app\'s own verification of a verse is not shown while a correction to its note waits', () async {
+      await addVerification(db, [('en.a1', 1, 2, '', 'P'), ('en.a2', 1, 2, '', 'P'), ('en.a1', 2, 1, '', 'P')]);
+      await store.save(noteKind, 'en.a1', '1:2', part: '1', base: 'note of 1:2', text: 'note of 1:2!');
+      final e = await Edits.open(db, store);
+      expect([e.state(tr, 'en.a1', 1, 2).verified, e.state(tr, 'en.a2', 1, 2).verified], [null, null]);
+      expect(e.state(tr, 'en.a1', 2, 1).verified, isNotNull, reason: 'another verse\'s note 1');
+      await e.undo(noteKind, 'en.a1', 1, 2, '1');
+      expect(e.state(tr, 'en.a1', 1, 2).verified!.print, 'P');
+    });
+
+    test('a verification has arrived only when the build has the same notes', () async {
+      final e = await Edits.open(db, store);
+      await e.verify([verse('en.a1', '1:2', 'three[^1]'), verse('en.a1', '2:1', 'four[^1]')]);
+      await addVerification(db, [('en.a1', 1, 2, '', 'P'), ('en.a1', 2, 1, '', 'P')]);
+      await db.update('quran_commentary', {'text': 'another note'}, where: 'seq = 3');
+      await Edits.open(db, store);
+      expect([for (final x in await store.waiting()) x.place], ['2:1']);
+    });
+  });
+
+  // The databases are read for real (sqflite_ffi): let them answer, then draw.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> openEdits(WidgetTester tester, [Future<void> Function()? also]) async {
+    await tester.runAsync(() async {
+      Edits.current = await Edits.open(db, store);
+      await also?.call();
+    });
+  }
+
+  Future<List<TextEdit>> waiting(WidgetTester tester) async => (await tester.runAsync(store.waiting))!;
+
+  Future<void> pump(WidgetTester tester, Widget home) async {
+    tester.view.physicalSize = const Size(500, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      SettingsScope(
+        settings: settings,
+        child: MaterialApp(
+          theme: themeFor(Palette.light, Brightness.light),
+          builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+          home: home,
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  Future<void> openMenu(WidgetTester tester, String key) async {
+    await tester.tap(find.byKey(ValueKey('passage_menu_$key')));
+    await settle(tester);
+  }
+
+  Future<void> answerPrint(WidgetTester tester, String print, {required String of}) async {
+    expect(tester.widget<Text>(find.byKey(const ValueKey('print_of'))).data, of);
+    await tester.enterText(find.byKey(const ValueKey('print_field')), print);
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+  }
+
+  testWidgets('the menu says the notes are covered; the note\'s sheet shows its verse\'s mark', (tester) async {
+    await openEdits(tester, () => store.setPrint('en.a2', 'P'));
+    settings.verseTranslations = ['en.a2'];
+    await pump(tester, VerseScreen(content: content, surah: 1, ayah: 2));
+    await openMenu(tester, '${tr}_en.a2_1:2_');
+    expect(find.text('Verified, all translations here'), findsNothing, reason: 'only one is shown');
+    await tester.tap(find.text('Verified with its notes'));
+    await settle(tester);
+    expect(find.text('Verified with its notes by A Tester against P'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('note_en.a2_1:2_1')));
+    await settle(tester);
+    final sheet = find.byKey(const ValueKey('note_sheet'));
+    expect(find.descendant(of: sheet, matching: find.text('Verified')), findsOneWidget);
+    // The note has no mark of its own to give: its menu and its editor only correct it.
+    await openMenu(tester, '${noteKind}_en.a1_1:2_1');
+    expect(find.textContaining('Verified against'), findsNothing);
+    expect(find.text('Not verified'), findsNothing);
+    await tester.tap(find.text('Edit the text'));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('editor_save_verified')), findsNothing);
+    expect(find.byKey(const ValueKey('editor_print')), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'note of 1:2, corrected');
+    await tester.tap(find.byKey(const ValueKey('editor_save')));
+    await settle(tester);
+    expect(find.text('Verified'), findsNothing, reason: 'the verse was verified with another note');
+    expect(find.descendant(of: sheet, matching: find.text('Edited')), findsOneWidget);
+  });
+
+  testWidgets('one menu item verifies every translation on the screen, asking each printed copy once', (tester) async {
+    await openEdits(tester);
+    settings.verseTranslations = ['en.a1', 'en.a2', 'en.b'];
+    await pump(tester, VerseScreen(content: content, surah: 1, ayah: 1));
+    // A question left unanswered: nothing is recorded.
+    await openMenu(tester, '${tr}_en.b_1:1_');
+    await tester.tap(find.text('Verified, all translations here'));
+    await settle(tester);
+    await answerPrint(tester, 'Bee 1999', of: '1:1 · Author B');
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(await waiting(tester), isEmpty);
+
+    await openMenu(tester, '${tr}_en.b_1:1_');
+    await tester.tap(find.text('Verified, all translations here'));
+    await settle(tester);
+    await answerPrint(tester, 'Bee 1999', of: '1:1 · Author B');
+    await answerPrint(tester, 'Noted 1990', of: '1:1 · Author A · Noted');
+    await answerPrint(tester, 'Plain 1991', of: '1:1 · Author A · Plain');
+    expect(find.text('3 translations verified by A Tester'), findsOneWidget);
+    expect(
+      {for (final x in await waiting(tester)) x.editionId: x.print},
+      {'en.b': 'Bee 1999', 'en.a1': 'Noted 1990', 'en.a2': 'Plain 1991'},
+    );
+    expect((await waiting(tester)).firstWhere((x) => x.editionId == 'en.a1').notes, hasLength(1));
+    expect(find.text('Verified'), findsNWidgets(3));
+    await openMenu(tester, '${tr}_en.b_1:1_');
+    expect(find.text('Verified, all translations here'), findsNothing, reason: 'they all are');
+  });
+
+  group('a commentary', () {
+    const text = 'A FIRST\n\n<page n="1:3"/>A SECOND (\u00AC1)\n<page n="1:4"/>A THIRD';
+    VerifiedPassage comment(String edition, String place, String text) =>
+        (kind: tafsirKind, editionId: edition, place: place, text: text, print: 'P');
+
+    test('a mark is cleared when the build has it, and dropped when the passage\'s text is another', () async {
+      final e = await Edits.open(db, store);
+      await e.verify([comment('a', '1:1-2', text), comment('b', '1:1', 'B ONE'), comment('b', '1:2', 'B two, before')]);
+      expect(e.stateAt(tafsirKind, 'a', '1:1-2').verified!.waiting, isTrue);
+      await addVerification(db, []); // the table of people
+      await addTafsirVerification(tafsir, [('a', '1:1-2', 'P'), ('a', '2:1', 'Another print')]);
+      final next = await Edits.open(db, store);
+      expect((await store.waiting()).length, 3, reason: 'the commentaries are not open yet');
+      await next.openTafsir(tafsir);
+      expect([for (final x in await store.waiting()) (x.editionId, x.place)], [('b', '1:1')]);
+      final v = next.stateAt(tafsirKind, 'a', '1:1-2').verified!;
+      expect((v.waiting, v.by, v.date), (false, 'A Tester', '2026-12-01'));
+      expect(next.stateAt(tafsirKind, 'a', '2:1').verified!.print, 'Another print');
+      expect(next.stateAt(tafsirKind, 'b', '1:2').verified, isNull, reason: 'that text is not in this build');
+    });
+
+    test('a work whose every passage is verified says so in its name', () async {
+      await addTafsirVerification(tafsir, [('b', '1:1', 'P'), ('b', '1:2', 'P'), ('b', '1:2', 'Q'), ('a', '2:1', 'P')]);
+      expect([for (final e in await tafsirEditions(tafsir)) e.title], ['Work B (verified)', 'Work A']);
+    });
+
+    testWidgets('it is verified at its end or from its menu; the work\'s own print is suggested', (tester) async {
+      await openEdits(tester);
+      settings.verseTranslations = ['en.b'];
+      await pump(tester, VerseScreen(content: content, surah: 1, ayah: 1));
+      final row = find.byKey(const ValueKey('tafsir_a_1:1-2'));
+      expect(find.descendant(of: row, matching: find.textContaining('verified')), findsNothing);
+      await tester.tap(row);
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('verify_at_end')));
+      await settle(tester);
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('print_field'))).controller!.text, 'Print of Work A');
+      await tester.tap(find.text('OK'));
+      await settle(tester);
+      final e = (await waiting(tester)).single;
+      expect((e.kind, e.editionId, e.place, e.part), (tafsirKind, 'a', '1:1-2', ''));
+      expect((e.baseText, e.text, e.print, e.verifier), (text, null, 'Print of Work A', 'tester'));
+      expect(e.notes, isEmpty);
+      expect(find.byKey(const ValueKey('verify_at_end')), findsNothing);
+      expect(find.byKey(const ValueKey('verified_badge')), findsNWidgets(2), reason: 'under the title and at the end');
+      // Its menu verifies and names the printed copy; a commentary is not corrected here.
+      await openMenu(tester, '${tafsirKind}_a_1:1-2_');
+      expect(find.text('Edit the text'), findsNothing);
+      await tester.tap(find.text('Name the printed copy'));
+      await settle(tester);
+      await answerPrint(tester, 'Another printing', of: 'Work A · Surah 1, ayahs 1–2');
+      expect(await tester.runAsync(() => store.printFor('a')), 'Another printing');
+      await openMenu(tester, '${tafsirKind}_a_1:1-2_');
+      await tester.tap(find.text('Not verified'));
+      await settle(tester);
+      expect(await waiting(tester), isEmpty);
+      expect(find.byKey(const ValueKey('verify_at_end')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('verify_at_end')));
+      await settle(tester);
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.descendant(of: row, matching: find.textContaining('verified')), findsOneWidget);
+    });
+
+    testWidgets('without an edits store there is no menu and no button', (tester) async {
+      final e = (await tester.runAsync(() => tafsirEditions(tafsir)))!.firstWhere((e) => e.id == 'a');
+      final p = (await tester.runAsync(() => tafsirPassage(tafsir, 'a', '2:1')))!;
+      await pump(tester, TafsirScreen(db: tafsir, edition: e, passage: p));
+      expect(find.byType(PassageMenu), findsNothing);
+      expect(find.byKey(const ValueKey('verify_at_end')), findsNothing);
+    });
+
+    testWidgets('Progress counts each work\'s verified passages and opens one', (tester) async {
+      await tester.runAsync(() => addTafsirVerification(tafsir, [('a', '2:1', 'P')]));
+      await openEdits(tester, () async {
+        await Edits.current.openTafsir(tafsir);
+        await Edits.current.verify([comment('a', '1:intro', 'A INTRO')]);
+      });
+      final list = (await tester.runAsync(() => loadTafsirProgress(tafsir, Edits.current)))!;
+      expect(
+        [for (final x in list) (x.edition.id, x.verified, x.passages, x.waiting)].toString(),
+        '[(a, [1:intro, 2:1], 3, 1), (b, [], 2, 0)]',
+      );
+      expect(
+        tafsirProgressSummary(list.first),
+        'Verified 2 of 3 passages\n1 on this phone, not yet in the app\'s text',
+      );
+      await pump(tester, ProgressScreen(content: content));
+      expect(find.text('Commentaries'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('progress_tafsir_a')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('progress_tafsir_a_2:1')));
+      await settle(tester);
+      expect(find.byType(TafsirScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('verified_badge')), findsNWidgets(2));
+    });
+  });
+}

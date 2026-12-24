@@ -45,11 +45,13 @@ committed, so only `data/text/` puts the translations on GitHub.
   may change. 14 stops on a verifier not in `people.csv` or a time that is not UTC ISO 8601.
 - Tables (14 v1.4): `verification (edition_id, surah_no, ayah_no, note_no, print, verifier, verified_at)`
   and `person (person_id, name)`; both ship.
-- Phone (`edits.sqlite` schema 2): `edit.verifier`; `meta` holds `verifier` (the current id) and
+- Since 2026-12-25 a verse's row covers its notes and `note` is always empty; a commentary's rows go
+  in the same file (`reviewed-edits.md`, "What Verified covers").
+- Phone (`edits.sqlite` schema 2; 3 adds the covered notes): `edit.verifier`; `meta` holds `verifier` (the current id) and
   `person:<id>` (its name). The app asks "Who verifies" (name, and a suggested id) at the first
   verification; Settings > Verifying changes the name (the id stays). The badge says "Verified by NAME
   against PRINT, DATE".
-- `apply_edits.py` (v1.2) reads schema 1 and 2. A verification without a verifier (schema 1) is held;
+- `apply_edits.py` (v1.4) reads schema 1 to 3. A verification without a verifier (schema 1) is held;
   a new verifier is added to `people.csv` with the phone's name. Two people verifying the same passage
   give two rows.
 
@@ -123,8 +125,9 @@ Markup in the ayah's own translation record (the file line and `quran_translatio
   (accent colour when every Arabic word is matched). A tap says how many, and whether the
   matching is still only on the phone. It shows whether or not "Colour matched words" is on.
 - **Settings > Verifying > Progress** (`words/progress.dart`): each translation, those with
-  progress first, with the ayahs started and complete in word matching, the ayahs (and notes)
-  verified, and how many are on the phone only. Tap a translation for its ayahs; tap an ayah
+  progress first, with the ayahs started and complete in word matching, the ayahs verified (with
+  their notes), and how many are on the phone only. Below them, each commentary with its passages
+  verified. Tap a translation for its ayahs; tap an ayah
   to open it on the Verse screen.
 - Both count what the reading screens show: the app's text (`word_match`, `verification`)
   with the reader's waiting edits over it. A waiting correction with no tags takes the build's

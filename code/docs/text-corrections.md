@@ -53,7 +53,8 @@ columns, so one report script reads them all:
   the import and from `data/text/`, so the list cannot drift from the text.
 - **Source updates.** `import_sha256` shows when a new version of a source changed the text
   under a correction. The source may have fixed it.
-- **Shared files.** `verified.csv` and `people.csv` stay shared by every text.
+- **Shared files.** `verified.csv` and `people.csv` stay shared by every text. The commentaries on
+  the Quran use it since 2026-12-25 (`reviewed-edits.md`, "What Verified covers").
 
 ## Reports back to the sources
 

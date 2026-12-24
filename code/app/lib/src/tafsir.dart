@@ -12,6 +12,8 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'edits/label.dart';
+import 'edits/overlay.dart';
 import 'lookup.dart';
 import 'pinch.dart';
 import 'print_scan.dart';
@@ -31,12 +33,16 @@ class TafsirEdition {
     this.about, {
     this.language = 'ar',
     this.work = '',
+    this.printKnown = true,
   });
   final String id, title, author, died, print;
 
   /// The work's name in the database ('tabari'), the same for its editions.
   final String work;
   final List<String> about;
+
+  /// Whether [print] names a printed edition (QUL does not say which one it typed from).
+  final bool printKnown;
 
   /// 'ar' (Shamela's text), or 'en' and 'ur' (HTML).
   final String language;
@@ -124,12 +130,14 @@ const _passageColumns =
 /// The works in this build, by the author's death.
 Future<List<TafsirEdition>> tafsirEditions(Database db) async {
   final out = <TafsirEdition>[];
+  final verified = await fullyVerifiedTafsirs(db);
   final rows = await db.rawQuery('SELECT edition_id, work, title, author, print, source, about FROM tafsir_edition');
   for (final r in rows) {
     final about = jsonDecode(r['about'] as String) as Map<String, dynamic>;
     final language = about['language'] as String? ?? 'ar';
     // What tells two editions of one work apart: the language; and QUL's texts are named as QUL's,
     // since their print is not known (the user, 2026-12-24).
+    final qul = (r['source'] as String).startsWith('qul-');
     final label = [
       if (rows.where((o) => o['title'] == r['title']).length > 1)
         switch (language) {
@@ -137,24 +145,38 @@ Future<List<TafsirEdition>> tafsirEditions(Database db) async {
           'ur' => 'Urdu',
           _ => 'Arabic',
         },
-      if ((r['source'] as String).startsWith('qul-')) 'QUL',
+      if (qul) 'QUL',
     ].join(', ');
     final work = (about['work'] as Map?)?.cast<String, dynamic>() ?? const {};
     out.add(
       TafsirEdition(
         r['edition_id'] as String,
-        label.isEmpty ? r['title'] as String : '${r['title']} ($label)',
+        (label.isEmpty ? r['title'] as String : '${r['title']} ($label)') +
+            (verified.contains(r['edition_id']) ? ' (verified)' : ''),
         work['author'] as String? ?? r['author'] as String,
         work['author_died'] as String? ?? '',
         r['print'] as String,
         [for (final p in about['about'] as List? ?? const []) p as String],
         language: language,
         work: r['work'] as String,
+        printKnown: !qul,
       ),
     );
   }
   out.sort((a, b) => a.diedAh.compareTo(b.diedAh));
   return out;
+}
+
+/// The works whose every passage is verified (table tafsir_verification, t02_tafsir_db.py).
+Future<Set<String>> fullyVerifiedTafsirs(Database db) async {
+  if ((await db.rawQuery("SELECT 1 FROM sqlite_master WHERE name = 'tafsir_verification'")).isEmpty) return {};
+  return {
+    for (final r in await db.rawQuery(
+      'SELECT v.edition_id FROM (SELECT DISTINCT edition_id, place FROM tafsir_verification) v GROUP BY v.edition_id '
+      'HAVING count(*) = (SELECT count(*) FROM tafsir_passage p WHERE p.edition_id = v.edition_id)',
+    ))
+      r['edition_id'] as String,
+  };
 }
 
 /// Each work's passages for one ayah, in the work's order (an ayah may be in two: the Kashshaf's
@@ -339,45 +361,50 @@ class _TafsirSectionState extends State<TafsirSection> {
     if (editions == null || db == null || editions.isEmpty) return const SizedBox.shrink();
     final pal = Palette.of(context);
     final small = Theme.of(context).textTheme.bodySmall;
+    final edits = Edits.current;
     // Left to right like the English around it, so the arrow points the way the row opens.
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: Column(
-        key: const ValueKey('tafsir'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Tafsir',
-            textDirection: TextDirection.ltr,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent),
-          ),
-          for (final e in editions)
-            for (final p in _passages[e.id] ?? const <TafsirPassage>[])
-              ListTile(
-                key: ValueKey('tafsir_${e.id}_${p.place}'),
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: Text('${e.author} \u00B7 ${e.title}', textDirection: TextDirection.ltr),
-                subtitle: Text(
-                  [
-                    p.ayahs,
-                    p.pages,
-                    if (p.nearby) 'the nearest passage',
-                    if (p.continued) 'with the end of the surah before',
-                  ].where((s) => s.isNotEmpty).join(' \u00B7 '),
-                  textDirection: TextDirection.ltr,
-                  style: small,
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        TafsirScreen(db: db, edition: e, passage: p, onWord: widget.onWord, onAyah: widget.onAyah),
+      child: ListenableBuilder(
+        listenable: edits,
+        builder: (context, _) => Column(
+          key: const ValueKey('tafsir'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Tafsir',
+              textDirection: TextDirection.ltr,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent),
+            ),
+            for (final e in editions)
+              for (final p in _passages[e.id] ?? const <TafsirPassage>[])
+                ListTile(
+                  key: ValueKey('tafsir_${e.id}_${p.place}'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text('${e.author} \u00B7 ${e.title}', textDirection: TextDirection.ltr),
+                  subtitle: Text(
+                    [
+                      p.ayahs,
+                      p.pages,
+                      if (p.nearby) 'the nearest passage',
+                      if (p.continued) 'with the end of the surah before',
+                      if (edits.stateAt(tafsirKind, e.id, p.place).verified != null) 'verified',
+                    ].where((s) => s.isNotEmpty).join(' \u00B7 '),
+                    textDirection: TextDirection.ltr,
+                    style: small,
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          TafsirScreen(db: db, edition: e, passage: p, onWord: widget.onWord, onAyah: widget.onAyah),
+                    ),
                   ),
                 ),
-              ),
-          const SizedBox(height: 12),
-        ],
+            const SizedBox(height: 12),
+          ],
+        ),
       ),
     );
   }
@@ -474,6 +501,17 @@ class _TafsirScreenState extends State<TafsirScreen> {
     final note = text.copyWith(fontSize: size.arabicSize * 0.55);
     final small = Theme.of(context).textTheme.bodySmall;
     final label = Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent);
+    // For its Verified mark: the whole passage, as stored.
+    final passage = Passage(
+      kind: tafsirKind,
+      editionId: e.id,
+      surah: p.surah,
+      ayah: p.firstAyah,
+      place: p.place,
+      text: p.text,
+      title: '${e.title} \u00B7 ${p.ayahs}',
+      print: e.printKnown ? e.print : '',
+    );
     return PinchTextSize(
       child: Scaffold(
         appBar: AppBar(title: Text(e.author, textDirection: TextDirection.ltr)),
@@ -487,7 +525,14 @@ class _TafsirScreenState extends State<TafsirScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 sliver: SliverList.list(
                   children: [
-                    Text(e.title, textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.titleSmall),
+                    PassageHeader(
+                      passage: passage,
+                      label: Text(
+                        e.title,
+                        textDirection: TextDirection.ltr,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
                     Text(
                       [p.ayahs, p.pages].where((s) => s.isNotEmpty).join(' \u00B7 '),
                       key: const ValueKey('tafsir_place'),
@@ -574,6 +619,10 @@ class _TafsirScreenState extends State<TafsirScreen> {
                   ),
                 ],
               ],
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                sliver: SliverToBoxAdapter(child: VerifyAtEnd(passage)),
+              ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 sliver: SliverToBoxAdapter(

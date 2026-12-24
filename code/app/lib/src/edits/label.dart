@@ -1,9 +1,11 @@
-/// The "Verified" badge and the menu of one passage (design: code/docs/reviewed-edits.md).
+/// The "Verified" badge and the menu of one passage (design: code/docs/reviewed-edits.md): a translation
+/// of an ayah, which is verified together with its notes; one of those notes; or a tafsir's passage.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../notes/editions.dart' show noteMarker;
 import '../settings.dart';
 import '../words/match_screen.dart';
 import '../words/word_tags.dart';
@@ -13,8 +15,11 @@ import 'verifier.dart';
 
 /// A small "Verified" mark (with the printed copy on a tap), or "Edited" for a waiting correction.
 class PassageBadge extends StatelessWidget {
-  const PassageBadge(this.state, {super.key});
+  const PassageBadge(this.state, {super.key, this.covers = ''});
   final PassageState state;
+
+  /// What was verified with the passage (' with its notes'), for the message.
+  final String covers;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +41,7 @@ class PassageBadge extends StatelessWidget {
         SnackBar(
           content: Text(
             [
-              'Verified${v.by.isEmpty ? '' : ' by ${v.by}'} against ${v.print.isEmpty ? 'a printed copy' : v.print}, '
+              'Verified$covers${v.by.isEmpty ? '' : ' by ${v.by}'} against ${v.print.isEmpty ? 'a printed copy' : v.print}, '
                   '${v.date}',
               if (state.edited) 'with a correction',
               if (v.waiting) 'on this phone, not yet in the app\'s text',
@@ -133,9 +138,30 @@ class Passage {
     this.urdu = false,
     this.arabic,
     this.arabicFont = 'Hafs',
+    this.verse,
+    this._place,
+    this.print = '',
   });
   final String kind, editionId, text, title, part;
   final int surah, ayah;
+
+  /// Where it is: '2:255', or a tafsir's passage ('2:1-5').
+  String get place => _place ?? '$surah:$ayah';
+  final String? _place;
+
+  /// Of a note: the verse it was opened from. The verse's verification covers it.
+  final VerseOfNote? verse;
+
+  /// The edition's own print, when the source names it: suggested as the printed copy.
+  final String print;
+
+  /// Whether verifying it covers notes: a translation with note markers.
+  bool get withNotes => kind == translationKind && noteMarker.hasMatch(text);
+  String get covers => withNotes
+      ? ' with its notes'
+      : verse != null
+      ? ' with its verse'
+      : '';
   final bool rtl, urdu;
 
   /// The ayah's Arabic words (position, text), for matching a translation to them; null: not offered.
@@ -159,8 +185,11 @@ class PassageHeader extends StatelessWidget {
       listenable: edits,
       builder: (context, _) {
         final p = passage;
-        final state = edits.state(p.kind, p.editionId, p.surah, p.ayah, p.part);
-        final mine = edits.waiting(p.kind, p.editionId, p.surah, p.ayah, p.part)?.shown?.contains('<') ?? false;
+        final verse = p.verse;
+        final state = verse == null
+            ? edits.stateAt(p.kind, p.editionId, p.place, p.part)
+            : edits.noteState(p.editionId, p.place, p.part, verse);
+        final mine = edits.waitingAt(p.kind, p.editionId, p.place, p.part)?.shown?.contains('<') ?? false;
         // The menu sits beside the label's first line; its dots line up with the text's right edge.
         return Row(
           textDirection: TextDirection.ltr,
@@ -173,7 +202,7 @@ class PassageHeader extends StatelessWidget {
                 children: [
                   Flexible(child: label),
                   const SizedBox(width: 6),
-                  PassageBadge(state),
+                  PassageBadge(state, covers: p.covers),
                   WordsBadge(p, waiting: mine),
                 ],
               ),
@@ -198,14 +227,21 @@ class PassageMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = passage;
     final edits = Edits.current;
-    final waiting = edits.waiting(p.kind, p.editionId, p.surah, p.ayah, p.part);
+    final waiting = edits.waitingAt(p.kind, p.editionId, p.place, p.part);
+    // A commentary is verified, not corrected here; a note is corrected, and verified with its verse.
+    final canCorrect = p.kind != tafsirKind, canVerify = p.verse == null;
+    bool open(Passage x) => edits.stateAt(x.kind, x.editionId, x.place).verified == null;
     return SizedBox(
       height: 20,
       width: 28,
       child: PopupMenuButton<String>(
-        key: ValueKey('passage_menu_${p.kind}_${p.editionId}_${p.surah}:${p.ayah}_${p.part}'),
+        key: ValueKey('passage_menu_${p.kind}_${p.editionId}_${p.place}_${p.part}'),
         padding: EdgeInsets.zero,
-        tooltip: 'Edit or verify',
+        tooltip: !canCorrect
+            ? 'Verify'
+            : canVerify
+            ? 'Edit or verify'
+            : 'Edit',
         child: const MenuDots(),
         onSelected: (choice) async {
           switch (choice) {
@@ -216,22 +252,36 @@ class PassageMenu extends StatelessWidget {
             case 'match_all':
               await Navigator.of(context).push(SlideFromRight((_) => MatchScreen(passages: [p, ...others])));
             case 'verify':
-              await verifyPassage(context, p);
+              await verifyPassages(context, [p]);
+            case 'verify_all':
+              await verifyPassages(context, [
+                for (final x in [p, ...others])
+                  if (open(x)) x,
+              ]);
             case 'unverify':
-              await edits.save(p.kind, p.editionId, p.surah, p.ayah, part: p.part, base: p.text, text: waiting?.text);
+              await edits.unverify(p.kind, p.editionId, p.place);
+            case 'print':
+              final now = await edits.printFor(p.editionId);
+              if (!context.mounted) return;
+              final print = await askPrint(context, now.isEmpty ? p.print : now, of: p.title) ?? '';
+              if (print.isNotEmpty) await edits.setPrint(p.editionId, print);
             case 'undo':
               await edits.undo(p.kind, p.editionId, p.surah, p.ayah, p.part);
           }
         },
         itemBuilder: (context) => [
-          PopupMenuItem(value: 'edit', child: menuItem('Edit the text')),
+          if (canCorrect) PopupMenuItem(value: 'edit', child: menuItem('Edit the text')),
           if (p.kind == translationKind && p.arabic != null)
             PopupMenuItem(value: 'match', child: menuItem('Match words')),
           if (p.kind == translationKind && p.arabic != null && others.isNotEmpty)
             PopupMenuItem(value: 'match_all', child: menuItem('Match words in all translations')),
-          if (!(waiting?.verified ?? false))
-            PopupMenuItem(value: 'verify', child: menuItem('Verified against the print')),
-          if (waiting != null && waiting.verified) PopupMenuItem(value: 'unverify', child: menuItem('Not verified')),
+          if (canVerify && !(waiting?.verified ?? false))
+            PopupMenuItem(value: 'verify', child: menuItem(verifyLabel(p))),
+          if (canVerify && others.any(open))
+            PopupMenuItem(value: 'verify_all', child: menuItem('Verified, all translations here')),
+          if (canVerify && waiting != null && waiting.verified)
+            PopupMenuItem(value: 'unverify', child: menuItem('Not verified')),
+          if (!canCorrect) PopupMenuItem(value: 'print', child: menuItem('Name the printed copy')),
           if (waiting != null && waiting.changesText)
             PopupMenuItem(
               value: 'undo',
@@ -261,38 +311,70 @@ Widget menuItem(String text) => SizedBox(
   child: Text(text, textDirection: TextDirection.ltr, textAlign: TextAlign.left),
 );
 
-/// Records that the passage as shown matches the printed copy. The copy is asked
-/// for once per edition, then remembered.
-Future<void> verifyPassage(BuildContext context, Passage p) async {
+/// What the menu and the button that verify a passage say.
+String verifyLabel(Passage p) => p.withNotes ? 'Verified with its notes' : 'Verified against the print';
+
+/// The verification at the end of a long passage, where its reading ends: a button, or the badge once it
+/// is verified.
+class VerifyAtEnd extends StatelessWidget {
+  const VerifyAtEnd(this.passage, {super.key});
+  final Passage passage;
+
+  @override
+  Widget build(BuildContext context) {
+    final edits = Edits.current, p = passage;
+    return ListenableBuilder(
+      listenable: edits,
+      builder: (context, _) {
+        final state = edits.stateAt(p.kind, p.editionId, p.place, p.part);
+        if (state.verified != null) return Center(child: PassageBadge(state, covers: p.covers));
+        if (!edits.canEdit) return const SizedBox.shrink();
+        return Center(
+          child: OutlinedButton.icon(
+            key: const ValueKey('verify_at_end'),
+            onPressed: () => verifyPassages(context, [p]),
+            icon: const Icon(Icons.verified_outlined, size: 18),
+            label: Text(verifyLabel(p), textDirection: TextDirection.ltr),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Records that each passage, as shown, matches its printed copy. The copy is asked for once per
+/// edition, then remembered; if the reader leaves a question unanswered, nothing is recorded.
+Future<void> verifyPassages(BuildContext context, List<Passage> passages) async {
   final edits = Edits.current;
   if (!await ensureVerifier(context)) return;
-  var print = await edits.printFor(p.editionId);
-  if (print.isEmpty) {
-    if (!context.mounted) return;
-    print = await askPrint(context, print) ?? '';
-    if (print.isEmpty) return;
+  final checked = <VerifiedPassage>[];
+  for (final p in passages) {
+    var print = await edits.printFor(p.editionId);
+    if (print.isEmpty) {
+      if (!context.mounted) return;
+      print = await askPrint(context, p.print, of: p.title) ?? '';
+      if (print.isEmpty) return;
+    }
+    checked.add((kind: p.kind, editionId: p.editionId, place: p.place, text: p.text, print: print));
   }
-  await edits.save(
-    p.kind,
-    p.editionId,
-    p.surah,
-    p.ayah,
-    part: p.part,
-    base: p.text,
-    text: p.text,
-    verified: true,
-    print: print,
-  );
+  if (checked.isEmpty) return;
+  await edits.verify(checked);
   if (!context.mounted) return;
+  final by = 'by ${edits.verifier?.name ?? ''}';
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text('Verified by ${edits.verifier?.name ?? ''} against $print', textDirection: TextDirection.ltr),
+      content: Text(
+        checked.length == 1
+            ? 'Verified${passages.single.covers} $by against ${checked.single.print}'
+            : '${checked.length} translations verified $by',
+        textDirection: TextDirection.ltr,
+      ),
     ),
   );
 }
 
-/// Asks for the printed copy (publisher and year, or a scan's address).
-Future<String?> askPrint(BuildContext context, String current) {
+/// Asks for the printed copy (publisher and year, or a scan's address) that [of] is checked against.
+Future<String?> askPrint(BuildContext context, String current, {String of = ''}) {
   final c = TextEditingController(text: current);
   return showDialog<String>(
     context: context,
@@ -300,12 +382,21 @@ Future<String?> askPrint(BuildContext context, String current) {
       textDirection: TextDirection.ltr,
       child: AlertDialog(
         title: const Text('Printed copy'),
-        content: TextField(
-          key: const ValueKey('print_field'),
-          controller: c,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'Publisher and year, or the scan you read'),
-          onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (of.isNotEmpty) Text(of, key: const ValueKey('print_of')),
+            TextField(
+              key: const ValueKey('print_field'),
+              controller: c,
+              autofocus: true,
+              maxLines: null,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(hintText: 'Publisher and year, or the scan you read'),
+              onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
+            ),
+          ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),

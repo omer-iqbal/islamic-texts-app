@@ -10,11 +10,18 @@ each edit into data/text/ (code/docs/reviewed-edits.md, "From the phone to the t
 
 A correction is listed in data/text/corrections.csv. A verification adds a row with the
 print, who verified (the phone's verifier, added to data/text/people.csv with the name the
-phone gives), when (the edit's time, UTC) and the seal (SHA-256 of the text) to
-data/text/verified.csv. A verification without a verifier (a file of schema 1) is held. A correction
-without verification ends the earlier verifications of that passage: they were of another
-text. An edit that changes only the word-matching tags (code/docs/word-matching.md) is no
+phone gives), when (the edit's time, UTC) and the seal to data/text/verified.csv. A verification
+without a verifier (a file of schema 1) is held.
+A verse is verified as a whole: its translation and the notes its markers open (the user,
+2026-12-25). The phone sends the notes as they were read (column notes, schema 3); if one of them is no
+longer the one in data/text/, the verification is held. A note is not verified alone. A correction to
+the translation or to one of its notes ends the verse's earlier verifications, in every translation that
+uses the note: they were of another text. An edit that changes only the word-matching tags (code/docs/word-matching.md) is no
 correction: it is not listed, and the verifications stay (they cover the words, not the tags). Then run 14_text.py and app_bundle.py.
+
+A comment of a tafsir (kind tafsir, place: the passage's key, '2:1-5') can be verified, not
+corrected so far: its row goes into the same verified.csv, its seal is of the whole stored passage,
+and t02_tafsir_db.py copies it into the database (run it before app_bundle.py).
 
 Edits of kinds quran_translation and quran_note are applied, and, for the user's own
 translations (data/text/own.csv), also hadith_translation and hadith_note (place: the hadith
@@ -35,6 +42,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
 import re
 import sqlite3
 import sys
@@ -44,16 +52,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import t02_tafsir_db as t02  # noqa: E402
 
 t14 = common.load_script("14_text.py")
 
 SCRIPT = "apply_edits.py"
-VERSION = "1.3"
-SCHEMA_VERSIONS = (1, 2)   # PRAGMA user_version of an edits.sqlite this script reads; 2 adds verifier
+VERSION = "1.4"
+# PRAGMA user_version of an edits.sqlite this script reads; 2 adds verifier, 3 the notes verified with a verse
+SCHEMA_VERSIONS = (1, 2, 3)
 EDIT_COLUMNS = {"id", "kind", "edition_id", "place", "part", "base_text", "text", "draft", "verified", "status",
                 "print", "refs", "created_at", "updated_at", "deleted", "device_id"}
 KINDS = {"quran_translation", "quran_note"}
 OWN_KINDS = KINDS | {"hadith_translation", "hadith_note"}
+TAFSIR_KIND = "tafsir"
 STATUSES = {"draft", "needs_look", "complete"}
 
 
@@ -71,6 +82,8 @@ class Edit:
     status: str = ""
     verifier: str = ""          # person_id of who verified it
     verifier_name: str = ""     # the name the phone has for that person
+    # The notes read with a verified verse: (edition, 's:a', number, text). None: the app did not say.
+    notes: list[tuple[str, str, str, str]] | None = None
 
 
 @dataclass
@@ -121,10 +134,17 @@ def read_edits(paths: list[Path]) -> tuple[list[Edit], list[str]]:
             con.close()
     edits = [Edit(d["kind"], d["edition_id"], d["place"], d["part"] or "", d["base_text"], d["text"],
                   bool(d["verified"]), d["print"] or "", d["updated_at"], d["status"] or "",
-                  d["verifier"], d["verifier_name"])
+                  d["verifier"], d["verifier_name"], read_notes(d.get("notes")))
              for _, d in sorted(rows.values(), key=lambda x: x[0])
              if not d["deleted"] and (d["text"] is not None or d["verified"])]
     return edits, errors
+
+
+def read_notes(value: str | None) -> list[tuple[str, str, str, str]] | None:
+    """The notes column of a verified verse (store.dart, CoveredNote)."""
+    if value is None:
+        return None
+    return [(n["edition"], n["at"], n["note"], n["text"]) for n in json.loads(value)]
 
 
 def fits(text: str) -> bool:
@@ -162,7 +182,56 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
                 else t14.read_collection(x.read_bytes().decode("utf-8"))[0])
         return files[f]
 
+    tafsir = t14.tafsir_editions(root)
+    comments: dict[str, dict[str, str]] = {}         # tafsir edition -> its passages, read once
+
+    def stands(r: dict[str, str], changed: tuple) -> bool:
+        """Whether a verification still holds now that the passage [changed] is another text: its verse's
+        translation and the notes its markers open are still the ones sealed."""
+        k = t14.key_of(r)
+        if (k is None or r["edition_id"] in tafsir or k[1] != changed[1]
+                or changed[0] not in (k[0], text.notes_of.get(k[0]))):
+            return True
+        return (*k[:3], "") in text.passages and t14.verse_seal(text.passages, text.notes_of, *k[:3]) == r["seal"]
+
+    def verifier_problem(e: Edit) -> str | None:
+        if not e.verifier:
+            return "verified before the app recorded who verified: verify it again"
+        if e.verifier not in people and not (t14.PERSON_ID.fullmatch(e.verifier) and e.verifier_name.strip()):
+            return f"verifier {e.verifier!r} has no name, or a bad id"
+        return None
+
+    def record(e: Edit, seal: str) -> None:
+        """One row of verified.csv, unless it is there already."""
+        if any((r["edition_id"], r["at"], r["note"]) == (e.edition_id, e.place, "") and r["seal"] == seal
+               and r["print"] == e.print and r["verifier"] == e.verifier for r in verified_rows):
+            res.applied[(e.edition_id, "verification already recorded")] += 1
+            return
+        if e.verifier not in people:
+            people[e.verifier] = e.verifier_name.strip()
+            res.applied[("people.csv", f"added {e.verifier}")] += 1
+        verified_rows.append({"edition_id": e.edition_id, "at": e.place, "note": "", "print": e.print,
+                              "verifier": e.verifier, "verified_at": e.updated_at, "seal": seal})
+        res.applied[(e.edition_id, "verified")] += 1
+        if not e.print:
+            res.applied[(e.edition_id, "verified without a printed copy named")] += 1
+
     for e in edits:
+        if e.kind == TAFSIR_KIND:
+            if e.edition_id in tafsir and e.edition_id not in comments:
+                comments[e.edition_id] = t02.passage_texts(root / "tafsir" / e.edition_id)
+            stored = comments.get(e.edition_id, {}).get(e.place)
+            if stored is None or e.part:
+                res.held.append((address(e), "not a passage of data/text/tafsir/"))
+            elif e.text is not None:
+                res.held.append((address(e), "a commentary can be verified, but not corrected in the app yet"))
+            elif stored != e.base_text:
+                res.held.append((address(e), "verified a text that is no longer the one in data/text/"))
+            elif why := verifier_problem(e):
+                res.held.append((address(e), why))
+            else:
+                record(e, t02.seal_of(stored))
+            continue
         own = e.edition_id in text.own
         hadith = e.kind.startswith("hadith_")
         if e.kind not in (OWN_KINDS if own else KINDS):
@@ -176,12 +245,12 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
         if own and e.verified:
             res.held.append((address(e), "your own translation is not verified against a print"))
             continue
-        if e.verified and not e.verifier:
-            res.held.append((address(e), "verified before the app recorded who verified: verify it again"))
+        if e.verified and e.part and e.text is None:
+            res.held.append((address(e), "a note is verified with its verse: verify the verse"))
             continue
-        if e.verified and e.verifier not in people and not (
-                t14.PERSON_ID.fullmatch(e.verifier) and e.verifier_name.strip()):
-            res.held.append((address(e), f"verifier {e.verifier!r} has no name, or a bad id"))
+        verse = e.verified and not e.part      # a corrected note's own mark says nothing: the verse has it
+        if verse and (why := verifier_problem(e)):
+            res.held.append((address(e), why))
             continue
         if hadith:
             f, num = ("hadith", e.edition_id, m[1]), int(m[2])
@@ -210,6 +279,15 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
         elif current is None or current != e.base_text:
             res.held.append((address(e), "verified a text that is no longer the one in data/text/"))
             continue
+        if verse:
+            notes = [(k[0], f"{k[1]}:{k[2]}", k[3], passages[k])
+                     for k in t14.verse_notes(passages, text.notes_of, *key[:3], text=new)]
+            if e.notes is None and notes:
+                res.held.append((address(e), "verified before the mark covered the notes too: verify it again"))
+                continue
+            if e.notes is not None and e.notes != notes:
+                res.held.append((address(e), "its notes are no longer the ones verified: verify it again"))
+                continue
 
         if new != current:
             items = entries(f)
@@ -244,7 +322,7 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
                     "kind": old["kind"] if old else ("added" if current is None else "corrected"),
                     "import_sha256": old["import_sha256"] if old else ("" if current is None else t14.seal_of(current))}
                 before = len(verified_rows)
-                verified_rows = [r for r in verified_rows if t14.key_of(r) != key]
+                verified_rows[:] = [r for r in verified_rows if stands(r, key)]
                 if len(verified_rows) < before:
                     res.applied[(e.edition_id, "earlier verifications ended")] += before - len(verified_rows)
         if own:
@@ -256,20 +334,8 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
                               "date": e.updated_at[:10]}
                 res.applied[(e.edition_id, f"state {e.status}")] += 1
             continue
-        if e.verified:
-            seal = t14.seal_of(new)
-            if any(t14.key_of(r) == key and r["seal"] == seal and r["print"] == e.print
-                   and r["verifier"] == e.verifier for r in verified_rows):
-                res.applied[(e.edition_id, "verification already recorded")] += 1
-            else:
-                if e.verifier not in people:
-                    people[e.verifier] = e.verifier_name.strip()
-                    res.applied[("people.csv", f"added {e.verifier}")] += 1
-                verified_rows.append({"edition_id": e.edition_id, "at": e.place, "note": e.part, "print": e.print,
-                                      "verifier": e.verifier, "verified_at": e.updated_at, "seal": seal})
-                res.applied[(e.edition_id, "verified")] += 1
-                if not e.print:
-                    res.applied[(e.edition_id, "verified without a printed copy named")] += 1
+        if verse:
+            record(e, t14.verse_seal(passages, text.notes_of, *key[:3]))
 
     if not dry_run:
         for f, items in files.items():
@@ -285,9 +351,9 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
                       [{"person_id": k, "name": v} for k, v in sorted(people.items())])
         if text.own:
             t14.write_csv(root / "status.csv", t14.STATUS_FIELDS, list(status.values()))
-        after = t14.read_text(root)
-        if after.errors:
-            res.errors = ["data/text/ fails its own check after the edits: restore it from Git"] + after.errors[:10]
+        after = t14.read_text(root).errors + t02.verification_rows(verified_rows, comments, people, set(comments))[1]
+        if after:
+            res.errors = ["data/text/ fails its own check after the edits: restore it from Git"] + after[:10]
     return res
 
 

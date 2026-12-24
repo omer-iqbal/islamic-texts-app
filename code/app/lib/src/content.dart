@@ -756,11 +756,15 @@ class Content {
 
   /// The tafsir works (tafsir.dart), copied out of the APK the first time a Verse screen asks; null
   /// when this build has none.
-  Future<Database?> tafsir() => _tafsir ??= () async {
-    if (_tafsirHash == null) return null;
-    final path = await _ensureCopied('tafsir.sqlite', _tafsirHash, _dir, prefs);
-    return openDatabase(path, readOnly: true, singleInstance: true);
-  }();
+  Future<Database?> tafsir() async {
+    final db = await (_tafsir ??= () async {
+      if (_tafsirHash == null) return null;
+      final path = await _ensureCopied('tafsir.sqlite', _tafsirHash, _dir, prefs);
+      return openDatabase(path, readOnly: true, singleInstance: true);
+    }());
+    if (db != null) await Edits.current.openTafsir(db); // the passages verified, and the reader's own marks
+    return db;
+  }
 
   /// The hadith commentaries (commentary.dart), copied out of the APK the first time a Hadith screen
   /// asks; null when this build has none.

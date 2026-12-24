@@ -62,6 +62,41 @@ Future<Set<String>> fullyVerified(DatabaseExecutor db) async {
   };
 }
 
+/// A note's marker inside a translation's text: [^45], [^25a], [^2122-A].
+final noteMarker = RegExp(r'\[\^(\d+(?:-?[A-Za-z])?)\]');
+
+/// The notes that the markers of [text] open, each once, in the text's order: what a reader sees of the
+/// notes of [surah]:[ayah] in translation [editionId]. (14_text.py's verse_notes finds the same.)
+Future<List<Note>> verseNotes(DatabaseExecutor db, String editionId, int surah, int ayah, String text) async {
+  final out = <String, Note>{};
+  for (final number in {for (final m in noteMarker.allMatches(text)) m[1]!}) {
+    final n = await loadNote(db, editionId, surah, ayah, number);
+    if (n != null) out.putIfAbsent('${n.ayah} ${n.number}', () => n);
+  }
+  return out.values.toList();
+}
+
+/// The verses, in every translation that uses the notes of [notesEdition], with a marker that opens its
+/// note [number] of [surah]:[ayah]: (translation, ayah).
+Future<List<(String, int)>> versesOfNote(
+  DatabaseExecutor db,
+  String notesEdition,
+  int surah,
+  int ayah,
+  String number,
+) async {
+  final out = <(String, int)>[];
+  for (final r in await db.rawQuery(
+    'SELECT t.edition_id, t.ayah_no FROM edition e JOIN quran_translation_text t ON t.edition_id = e.edition_id '
+    'WHERE coalesce(e.notes_edition_id, e.edition_id) = ? AND t.surah_no = ? AND t.text LIKE ?',
+    [notesEdition, surah, '%[^$number]%'],
+  )) {
+    final edition = r['edition_id'] as String, at = r['ayah_no'] as int;
+    if ((await loadNote(db, edition, surah, at, number))?.ayah == ayah) out.add((edition, at));
+  }
+  return out;
+}
+
 /// A translator's note: [text] is its paragraphs, separated by newlines.
 class Note {
   const Note(this.number, this.edition, this.author, this.surah, this.ayah, this.text, {this.editionId = ''});

@@ -6,12 +6,17 @@ library;
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../notes/editions.dart';
 import 'store.dart';
 
 const String translationKind = 'quran_translation', noteKind = 'quran_note', quranNoteKind = noteKind;
+
+/// A tafsir's passage; its place is the passage's key ('2:1-5', '2:intro').
+const String tafsirKind = 'tafsir';
 const String hadithTranslationKind = 'hadith_translation', hadithNoteKind = 'hadith_note';
 
 /// The reader's own translations (data/text/own.csv): named `<language>.own`.
@@ -47,6 +52,12 @@ class PassageState {
 
 String _key(String kind, String editionId, String place, String part) => '$kind|$editionId|$place|$part';
 
+/// The verse of a translation that a note was opened from.
+typedef VerseOfNote = ({String editionId, int surah, int ayah});
+
+/// A passage checked against its printed copy: [text] is the text shown.
+typedef VerifiedPassage = ({String kind, String editionId, String place, String text, String print});
+
 /// One passage of an own translation to save: see [EditsStore.saveOwn].
 class OwnSave {
   const OwnSave(
@@ -75,7 +86,7 @@ Future<String?> ownStatus(DatabaseExecutor db, String editionId, String at) asyn
 }
 
 class Edits extends ChangeNotifier {
-  Edits._(this._store, this._exportDir);
+  Edits._(this._store, this._exportDir, [this._db]);
 
   /// No store: the app's own text only (tests, and before the store opens).
   static final Edits none = Edits._(null, null);
@@ -85,9 +96,21 @@ class Edits extends ChangeNotifier {
 
   final EditsStore? _store;
   final String? _exportDir;
+
+  /// The content database: the translations and their notes.
+  final DatabaseExecutor? _db;
+  final Map<String, String> _people = {};
   final Map<String, TextEdit> _waiting = {};
   final Map<String, List<Verification>> _verified = {};
+
+  /// The verses ('edition|2:255') with a note whose correction waits: the app's own verification of them
+  /// was of the note as it was.
+  final Set<String> _notesCorrected = {};
+
+  /// The verses that open a corrected note, looked up once.
+  final Map<String, List<String>> _versesOf = {};
   bool _hadithCleared = false;
+  Future<void>? _tafsirOpened;
   Verifier? _verifier;
 
   /// Who verifies on this phone (null: not named yet; asked at the first verification).
@@ -111,7 +134,7 @@ class Edits extends ChangeNotifier {
   /// edits that [db] now has, and keeps the rest in memory. [exportDir]: where each save
   /// copies the store for the computer (null: no copy).
   static Future<Edits> open(DatabaseExecutor db, EditsStore store, {String? exportDir}) async {
-    final e = Edits._(store, exportDir);
+    final e = Edits._(store, exportDir, db);
     await e._loadVerified(db);
     await store.clearArrived((x) => e._arrived(db, x));
     await e._reload();
@@ -122,33 +145,76 @@ class Edits extends ChangeNotifier {
   Future<void> _loadVerified(DatabaseExecutor db) async {
     final has = await db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'verification'");
     if (has.isEmpty) return;
-    final person = (await db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'person'"))
-        .isNotEmpty;
+    if ((await db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'person'")).isNotEmpty) {
+      for (final r in await db.rawQuery('SELECT person_id, name FROM person')) {
+        _people[r['person_id'] as String] = r['name'] as String;
+      }
+    }
+    // A verse is verified with its notes (the user, 2026-12-25): no row is of a note alone.
     for (final r in await db.rawQuery(
-      'SELECT v.edition_id, v.surah_no, v.ayah_no, v.note_no, v.print, v.verifier, v.verified_at, '
-      '${person ? 'p.name' : 'NULL'} AS name FROM verification v '
-      '${person ? 'LEFT JOIN person p ON p.person_id = v.verifier ' : ''}ORDER BY v.verified_at',
+      'SELECT edition_id, surah_no, ayah_no, print, verifier, verified_at FROM verification '
+      "WHERE note_no = '' ORDER BY verified_at",
     )) {
-      final kind = (r['note_no'] as String).isEmpty ? translationKind : noteKind;
-      final who = r['verifier'] as String;
-      (_verified[_key(kind, r['edition_id'] as String, '${r['surah_no']}:${r['ayah_no']}', r['note_no'] as String)] ??=
-              [])
-          .add(
-            Verification(
-              r['print'] as String,
-              (r['verified_at'] as String).substring(0, 10),
-              by: r['name'] as String? ?? who,
-              verifierId: who,
-            ),
-          );
+      _addVerified(translationKind, '${r['surah_no']}:${r['ayah_no']}', r);
     }
   }
+
+  void _addVerified(String kind, String place, Map<String, Object?> r) {
+    final who = r['verifier'] as String;
+    (_verified[_key(kind, r['edition_id'] as String, place, '')] ??= []).add(
+      Verification(
+        r['print'] as String,
+        (r['verified_at'] as String).substring(0, 10),
+        by: _people[who] ?? who,
+        verifierId: who,
+      ),
+    );
+  }
+
+  /// Reads the commentaries' verifications (tafsir_verification, t02_tafsir_db.py) and clears the
+  /// reader's own that the build has. Called whenever the tafsir database is asked for; done once.
+  Future<void> openTafsir(DatabaseExecutor tafsir) =>
+      _store == null ? Future.value() : _tafsirOpened ??= _openTafsir(tafsir);
+
+  Future<void> _openTafsir(DatabaseExecutor tafsir) async {
+    final has = await tafsir.rawQuery(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tafsir_verification'",
+    );
+    if (has.isEmpty) return;
+    final rows = await tafsir.rawQuery(
+      'SELECT edition_id, place, print, verifier, verified_at FROM tafsir_verification ORDER BY verified_at',
+    );
+    for (final r in rows) {
+      _addVerified(tafsirKind, r['place'] as String, r);
+    }
+    // A passage whose text is another one in this build is not the one that was verified.
+    final s = _store!;
+    var changed = false;
+    for (final e in _waiting.values.where((e) => e.kind == tafsirKind).toList()) {
+      final text = await tafsir.rawQuery('SELECT text FROM tafsir_passage WHERE edition_id = ? AND place = ?', [
+        e.editionId,
+        e.place,
+      ]);
+      if (text.isEmpty || text.first['text'] == e.shown) continue;
+      await s.undo(e.kind, e.editionId, e.place);
+      changed = true;
+    }
+    if (await s.clearArrived((e) async => e.kind == tafsirKind && _hasVerification(e)) > 0) changed = true;
+    if (changed) await _reload();
+    if (rows.isNotEmpty || changed) notifyListeners();
+  }
+
+  /// Whether the app has this verification: the same passage, printed copy and person.
+  bool _hasVerification(TextEdit e) => (_verified[_key(e.kind, e.editionId, e.place, e.part)] ?? const []).any(
+    (v) => v.print == e.print && v.verifierId == e.verifier,
+  );
 
   /// Whether the app's database now has [e]: its text, and its verification if it has one.
   Future<bool> _arrived(DatabaseExecutor db, TextEdit e) async {
     final at = e.place.split(':').map(int.tryParse).toList();
     if (at.length != 2 || at.contains(null)) return false; // hadith: kept until the hadith screen sees it
     if (isOwn(e.editionId)) return _ownArrived(db, e, at[0]!, at[1]!);
+    if (e.verified && !_hasVerification(e)) return false; // first: it needs no look at the texts
     final rows = e.kind == translationKind
         ? await db.rawQuery(
             'SELECT text FROM quran_translation_text WHERE edition_id = ? AND surah_no = ? AND ayah_no = ?',
@@ -162,10 +228,37 @@ class Edits extends ChangeNotifier {
           )
         : const <Map<String, Object?>>[];
     if (rows.isEmpty || rows.first['text'] != e.shown) return false;
-    if (!e.verified) return true;
-    return (_verified[_key(e.kind, e.editionId, e.place, e.part)] ?? const []).any(
-      (v) => v.print == e.print && v.verifierId == e.verifier,
-    );
+    final notes = e.verified ? e.notes : null;
+    if (notes != null && !listEquals(notes, await _notesOf(db, e.editionId, at[0]!, at[1]!, e.shown!))) return false;
+    return true;
+  }
+
+  /// The notes that the markers of a translation's [text] open, as [db] has them.
+  static Future<List<CoveredNote>> _notesOf(
+    DatabaseExecutor db,
+    String edition,
+    int surah,
+    int ayah,
+    String text,
+  ) async => [
+    for (final n in await verseNotes(db, edition, surah, ayah, text))
+      (edition: n.editionId, at: '${n.surah}:${n.ayah}', note: n.number, text: n.text),
+  ];
+
+  /// The notes read with a translation, as shown: the reader's waiting corrections over the app's.
+  Future<List<CoveredNote>> _shownNotes(String edition, String place, String text) async {
+    final db = _db;
+    final at = place.split(':').map(int.tryParse).toList();
+    if (db == null || at.length != 2 || at.contains(null)) return const [];
+    return [
+      for (final n in await _notesOf(db, edition, at[0]!, at[1]!, text))
+        (
+          edition: n.edition,
+          at: n.at,
+          note: n.note,
+          text: _waiting[_key(noteKind, n.edition, n.at, n.note)]?.shown ?? n.text,
+        ),
+    ];
   }
 
   /// An own Quran passage has arrived when the database has its text (none, if removed)
@@ -226,6 +319,20 @@ class Edits extends ChangeNotifier {
     _waiting
       ..clear()
       ..addAll({for (final e in await _store!.waiting()) _key(e.kind, e.editionId, e.place, e.part): e});
+    final corrected = <String>{};
+    for (final e in _waiting.values) {
+      final at = e.place.split(':').map(int.tryParse).toList();
+      if (e.kind != noteKind || !e.changesText || isOwn(e.editionId) || at.length != 2 || at.contains(null)) continue;
+      corrected.addAll(
+        _versesOf[_key(e.kind, e.editionId, e.place, e.part)] ??= [
+          for (final (edition, ayah) in await versesOfNote(_db!, e.editionId, at[0]!, at[1]!, e.part))
+            '$edition|${at[0]}:$ayah',
+        ],
+      );
+    }
+    _notesCorrected
+      ..clear()
+      ..addAll(corrected);
   }
 
   /// The text of a translation to show: the reader's waiting edit, or the app's [text].
@@ -237,14 +344,21 @@ class Edits extends ChangeNotifier {
       _waiting[_key(noteKind, editionId, '$surah:$ayah', number)]?.shown ?? text;
 
   /// Whether the passage shown is verified, and whether it is the reader's waiting edit.
-  PassageState state(String kind, String editionId, int surah, int ayah, [String part = '']) {
-    final k = _key(kind, editionId, '$surah:$ayah', part);
+  /// A translation is verified with its notes, so a corrected note takes the mark away too.
+  PassageState state(String kind, String editionId, int surah, int ayah, [String part = '']) =>
+      stateAt(kind, editionId, '$surah:$ayah', part);
+
+  /// [state] of the passage at [place] ('2:255', or a tafsir's '2:1-5').
+  PassageState stateAt(String kind, String editionId, String place, [String part = '']) {
+    final k = _key(kind, editionId, place, part);
     final e = _waiting[k];
-    if (e != null && e.onlyMatches && !e.verified) {
-      // Matching changes no word: the passage stays as verified as it was.
-      final v = _verified[k];
+    PassageState built() {
+      final v = kind == translationKind && _notesCorrected.contains('$editionId|$place') ? null : _verified[k];
       return v == null ? PassageState.none : PassageState(verified: v.last);
     }
+
+    // Matching changes no word: the passage stays as verified as it was.
+    if (e != null && e.onlyMatches && !e.verified) return built();
     if (e != null) {
       return PassageState(
         verified: e.verified
@@ -259,9 +373,14 @@ class Edits extends ChangeNotifier {
         edited: e.changesText,
       );
     }
-    final v = _verified[k];
-    return v == null ? PassageState.none : PassageState(verified: v.last);
+    return built();
   }
+
+  /// The state of a note opened from [verse]: verified when that verse is, with its notes.
+  PassageState noteState(String editionId, String place, String number, VerseOfNote verse) => PassageState(
+    verified: state(translationKind, verse.editionId, verse.surah, verse.ayah).verified,
+    edited: _waiting[_key(noteKind, editionId, place, number)]?.changesText ?? false,
+  );
 
   /// Every edit waiting to be sent (drafts alone are not), for the Progress screen.
   Iterable<TextEdit> get waitingEdits => _waiting.values;
@@ -274,12 +393,64 @@ class Edits extends ChangeNotifier {
 
   /// The edit waiting for this passage (null: none, or only a draft).
   TextEdit? waiting(String kind, String editionId, int surah, int ayah, [String part = '']) =>
-      _waiting[_key(kind, editionId, '$surah:$ayah', part)];
+      waitingAt(kind, editionId, '$surah:$ayah', part);
+
+  TextEdit? waitingAt(String kind, String editionId, String place, [String part = '']) =>
+      _waiting[_key(kind, editionId, place, part)];
 
   Future<TextEdit?> draftOf(String kind, String editionId, int surah, int ayah, [String part = '']) async =>
       _store?.find(kind, editionId, '$surah:$ayah', part);
 
   Future<String> printFor(String editionId) async => await _store?.printFor(editionId) ?? '';
+
+  /// Names the printed copy that [editionId] is checked against from now on.
+  Future<void> setPrint(String editionId, String print) async {
+    final s = _store;
+    if (s == null) return;
+    await s.setPrint(editionId, print);
+    await export();
+  }
+
+  /// Records that each of [passages], as shown, matches its printed copy; a translation with the notes
+  /// its markers open. Then copies the store for the computer, once.
+  Future<void> verify(List<VerifiedPassage> passages) async {
+    final s = _store;
+    if (s == null) return;
+    for (final p in passages) {
+      await s.setPrint(p.editionId, p.print);
+      await s.save(
+        p.kind,
+        p.editionId,
+        p.place,
+        base: p.text,
+        text: p.text,
+        verified: true,
+        print: p.print,
+        notes: p.kind == translationKind ? await _shownNotes(p.editionId, p.place, p.text) : const [],
+      );
+    }
+    await _changed();
+  }
+
+  /// Takes the reader's waiting verification back; a correction they made stays.
+  Future<void> unverify(String kind, String editionId, String place) async {
+    final s = _store, e = waitingAt(kind, editionId, place);
+    if (s == null || e == null) return;
+    await s.save(kind, editionId, place, base: e.baseText, text: e.text);
+    await _changed();
+  }
+
+  /// A note's text is now [text] (corrected, or a correction taken back): the waiting verifications that
+  /// covered it with another text end, in every translation that uses the note.
+  Future<void> _noteChanged(String edition, String place, String number, String? text) async {
+    for (final e in _waiting.values.toList()) {
+      if (!e.verified || e.kind != translationKind) continue;
+      final covered = e.notes?.where((n) => n.edition == edition && n.at == place && n.note == number) ?? const [];
+      if (covered.any((n) => n.text != text)) {
+        await _store!.save(e.kind, e.editionId, e.place, base: e.baseText, text: e.text);
+      }
+    }
+  }
 
   /// Saves the reader's [text] of a passage whose app text is [base] (the text shown when
   /// the edit began), [verified] or not. Then copies the store for the computer.
@@ -297,7 +468,19 @@ class Edits extends ChangeNotifier {
     final s = _store;
     if (s == null) return;
     if (print != null && print.isNotEmpty) await s.setPrint(editionId, print);
-    await s.save(kind, editionId, '$surah:$ayah', part: part, base: base, text: text, verified: verified, print: print);
+    final place = '$surah:$ayah';
+    await s.save(
+      kind,
+      editionId,
+      place,
+      part: part,
+      base: base,
+      text: text,
+      verified: verified,
+      print: print,
+      notes: verified && kind == translationKind ? await _shownNotes(editionId, place, text ?? base ?? '') : const [],
+    );
+    if (kind == noteKind) await _noteChanged(editionId, place, part, text ?? base);
     await _changed();
   }
 
@@ -340,9 +523,10 @@ class Edits extends ChangeNotifier {
 
   /// Back to the app's own text.
   Future<void> undo(String kind, String editionId, int surah, int ayah, [String part = '']) async {
-    final s = _store;
+    final s = _store, e = waiting(kind, editionId, surah, ayah, part);
     if (s == null) return;
     await s.undo(kind, editionId, '$surah:$ayah', part: part);
+    if (kind == noteKind && e != null) await _noteChanged(editionId, e.place, part, e.baseText);
     await _changed();
   }
 

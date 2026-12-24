@@ -61,10 +61,28 @@ Downloads + adb route and the three states.
   verifies the Arabic while reading, perhaps against more than one print; a print can
   be an archive.org scan opened on the phone.
 - **One tap per passage:** each ayah, hadith and note. No ruku button for now.
+  Changed 2026-12-25, see "What Verified covers" below.
 - **Each verification records the printed copy,** and readers can see it.
 - **The user's own translations are ordinary books:** one English with notes, one
   Urdu with notes. Nothing special in the schema.
 - **States Draft, Needs another look, Complete.** All ship, with the state shown.
+
+### What Verified covers (the user, 2026-12-25)
+
+- **A verse's mark covers its translation and its notes.** A note has no mark of its own. Its notes
+  are those that the markers in its text open (`verseNotes` in the app, `verse_notes` in
+  `14_text.py`: the ayah's own note of that number, else the first in the surah). An edition that
+  shows another edition's notes covers those (`notes_of` in `books.csv`).
+- **Correcting a covered note ends the mark,** in every translation that uses that note. So does
+  correcting the translation. Matching words does not.
+- **It stays in the translation's menu.** "Verified, all translations here" in the same menu marks
+  every translation shown on the Verse screen that is not verified yet. It asks once for the printed
+  copy of each. If a question is cancelled, nothing is recorded.
+- **A comment of a Quran commentary can be marked verified:** at the end of the comment, or from its
+  menu. It cannot be corrected in the app yet (issue 18). This works for every commentary, not only
+  Wahiduddin Khan's. The edition's own print is suggested, except for QUL's texts, whose print is
+  not known.
+- **Settings > Verifying > Progress** counts the comments verified in each commentary.
 
 The marked-up text below is the user's idea, worked out here for review.
 
@@ -257,7 +275,10 @@ This is a lookup rule, not markup. The hadith data has both `EibaAdap` (52) and
   character, apart from approved changes and the user's corrections.
 - **Seals cover the words and punctuation,** not the markup.
 - **`data/text/verified.csv`:** edition, address, print, date, seal; several rows for a
-  passage checked against several prints.
+  passage checked against several prints. The seal of a verse is the SHA-256 of its text without
+  word tags, then of each covered note as `[^N]: note`, with blank lines between. The seal of a
+  commentary's passage is that of its stored text. `14_text.py` checks the translations' rows,
+  `t02_tafsir_db.py` the commentaries'; each leaves the other's alone.
 - **Adding markup by script needs the user's yes,** one kind at a time, with counts and
   samples. About 4,270 notes have a reference written like 2:255 (a few may be Bible or
   hadith numbers); about 2,840 name a note by number.
@@ -426,14 +447,17 @@ edit (id PK, kind, edition_id, place, part,     UNIQUE (kind, edition_id, place,
       draft,         -- unfinished typing; never shown on the reading screens
       verified,      -- 1: the whole passage was checked; 0: a fix only
       status,        -- own translations: draft | needs_look | complete
-      print, refs, created_at, updated_at, deleted, device_id)
+      print, refs, created_at, updated_at, deleted, device_id,
+      verifier,      -- schema 2: who verified
+      notes)         -- schema 3: the notes a verified verse covers, as they were read (JSON)
 meta (key PK, value)   -- device_id, the printed copy per edition
 ```
 
 | `kind` | `edition_id` | `place` | `part` |
 |---|---|---|---|
 | `quran_translation` | `en.sahih` | `2:255` | empty |
-| `quran_note` | the edition that owns the note (`notes_edition_id` resolved) | `2:255` | `note_no`: `25a`, `2122-A` |
+| `quran_note` | the edition that owns the note (`notes_edition_id` resolved) | `2:255` | `note_no`: `25a`, `2122-A`; corrected, never verified alone |
+| `tafsir` | the commentary's edition | the passage key: `2:1-5`, `2:intro` | empty; verified, never corrected |
 | `hadith_translation` | `en.siddiqui.muslim` | the sunnah.com number | empty |
 | `hadith_translation` | `en.own`, `ur.own` | the hadith key | empty |
 | `hadith_note` | `en.own`, `ur.own` | the hadith key | `note_no` |
@@ -442,7 +466,8 @@ meta (key PK, value)   -- device_id, the printed copy per edition
   app's text where it is loaded: `Content.verse`, `Content.hadithData`,
   `contextual/divisions.dart` and `loadNote`.
 - **Cleared when they arrive:** at start, an edit whose text and verification are in
-  the app's database is removed. Others stay and stay visible.
+  the app's database is removed. Others stay and stay visible. A commentary's marks are looked at
+  when its database is first opened; one whose text is another in the new build is dropped.
 - **Undo** goes back to `base_text` while the edit waits. Undoing an edit that
   is already in the text is a new edit.
 - **The badge** reads `verification`, or the waiting edit.
@@ -483,9 +508,11 @@ meta (key PK, value)   -- device_id, the printed copy per edition
 3. **Apply** (`apply_edits.py`), per edit:
    - the file's text is `base_text`: it becomes `text`; print, date and seal go in `verified.csv`;
    - the file already has `text`: nothing (the same file pulled twice);
+   - a verified verse whose notes are not the ones read on the phone, or that does not say which
+     they were (schema 2, and it has notes): held, to be verified again;
    - anything else: held and listed. The edit keeps waiting on the phone.
-4. **If anything changed:** script 14, then `app_bundle.py`, which stops if its
-   copy of a text differs from `data/text/`.
+4. **If anything changed:** script 14, `t02_tafsir_db.py` (the commentaries' marks), then
+   `app_bundle.py`, which stops if its copy of a text differs from `data/text/`.
 5. **Commit** only `data/text/`, message "Text: ..." with counts per edition,
    after the gate passes. The push waits for the open question.
 
