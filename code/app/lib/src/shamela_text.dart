@@ -10,7 +10,8 @@ import 'lookup.dart';
 
 /// The text of a Shamela copy as stored in data/text (tafsir, hadith commentaries), for the screen.
 /// The stored text is complete; only the drawing changes:
-/// - a `page` tag (`n="V:P"`): a small page label, the print's page that starts there;
+/// - a `page` tag (`n="V:P"`): a small page label, the print's page that starts there, a button where
+///   the page is scanned (`pageTap`); no label for a page the print does not number (`1:None`);
 /// - a `span` of data-type `title`: its words as a heading, in the accent colour;
 /// - an editor's footnote marker, U+00AC and a number in brackets: a small raised number in a
 ///   tinted box, a button where the notes are in the app (`onNote`), left out where they are not
@@ -88,6 +89,20 @@ final _token = RegExp(
   '|<[^<>]*>',
 );
 
+/// The first words of a text for a list, from its first characters [head]: tags, footnote markers and
+/// line breaks left out, and a tag that [head] cuts in the middle.
+String shamelaOpening(String head) => head
+    .replaceAll(RegExp('<[^<>]*(>|\$)'), ' ')
+    .replaceAll(RegExp('\\(\u00AC[0-9\u0660-\u0669]*\\)?'), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
+/// The words of the first heading in [head] (a title span), or '' when it has none.
+String shamelaHeading(String head) {
+  final m = RegExp('<span data-type=["\']title["\'][^<>]*>(.*?)(</span>|\$)', dotAll: true).firstMatch(head);
+  return m == null ? '' : shamelaOpening(m[1]!);
+}
+
 /// The pages ('V:P') a passage is on: [first] (where it starts) and every page marker in it, in order.
 List<String> shamelaPages(String text, String? first) {
   final out = <String>[?first];
@@ -113,7 +128,8 @@ List<String?> shamelaStartPages(List<String> paragraphs, String? first) {
 /// One paragraph drawn: page labels, headings, footnote markers, pictures and Quran quotations as
 /// above. With [onNote], a footnote marker is a button: it gives the marker's number and its page,
 /// the last page marker before it ([page] where the paragraph starts). With [onQuote], a
-/// quotation's label is a button.
+/// quotation's label is a button. [pageTap] gives what a tap on a page's label does, or null for a page
+/// that opens nothing.
 TextSpan shamelaSpan(
   String paragraph,
   TextStyle style,
@@ -123,6 +139,7 @@ TextSpan shamelaSpan(
   bool markers = true,
   List<ShamelaQuote> quotes = const [],
   void Function(ShamelaQuote quote)? onQuote,
+  VoidCallback? Function(String page)? pageTap,
 }) {
   final small = TextStyle(fontSize: (style.fontSize ?? 20) * 0.55, color: accent);
   final heading = style.copyWith(color: accent, fontWeight: FontWeight.w600);
@@ -190,7 +207,37 @@ TextSpan shamelaSpan(
     final t = m[0]!;
     if (m[1] != null) {
       page = m[1];
-      spans.add(TextSpan(text: ' \u2039${m[1]}\u203A ', style: small));
+      if (page!.endsWith(':None')) continue;
+      final tap = pageTap?.call(page), mark = page;
+      if (tap == null) {
+        spans.add(TextSpan(text: ' \u2039$mark\u203A ', style: small));
+        continue;
+      }
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          // A finger-sized target around the small label; the arrow tells it from an ayah's label.
+          child: InkWell(
+            key: ValueKey('page_$mark'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: tap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                textDirection: TextDirection.ltr,
+                children: [
+                  Text('\u2039$mark\u203A', textDirection: TextDirection.ltr, style: small.copyWith(height: 1.3)),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Icon(Icons.open_in_new, size: (style.fontSize ?? 20) * 0.5, color: accent),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
     } else if (t.startsWith('<span')) {
       inTitle = true;
     } else if (t == '</span>') {
@@ -251,6 +298,7 @@ class ShamelaParagraphs extends StatelessWidget {
     this.onWord,
     this.quotes,
     this.onQuote,
+    this.pageTap,
   }) : _pages = shamelaStartPages(paragraphs, firstPage);
   final List<String> paragraphs;
   final TextStyle style;
@@ -262,6 +310,9 @@ class ShamelaParagraphs extends StatelessWidget {
   /// Each paragraph's Quran quotations (shamelaQuotesBy), and what a tap on one's label does.
   final List<List<ShamelaQuote>>? quotes;
   final void Function(ShamelaQuote quote)? onQuote;
+
+  /// What a tap on a page's label does (shamelaSpan).
+  final VoidCallback? Function(String page)? pageTap;
   final List<String?> _pages;
 
   @override
@@ -281,6 +332,7 @@ class ShamelaParagraphs extends StatelessWidget {
             markers: markers,
             quotes: quotes != null && i < quotes!.length ? quotes![i] : const [],
             onQuote: onQuote,
+            pageTap: pageTap,
           ),
           onWord: onWord,
           textAlign: TextAlign.justify,

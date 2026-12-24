@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
@@ -228,6 +229,19 @@ void main() {
   });
 
   group('drawing the text', () {
+    test('a list shows the first words: no tags, markers or line breaks, nor a tag cut in the middle', () {
+      expect(shamelaOpening('<page n="1:2"/>ONE (\u00AC\u0661)\n <b>TWO</b> THREE <img src="data:'), 'ONE TWO THREE');
+      expect(shamelaOpening('ONE (\u00AC'), 'ONE');
+      const title = '<page n="1:2"/><span data-type="title" id=toc-1>THE HEADING</span> WORDS';
+      expect(shamelaHeading(title), 'THE HEADING');
+      expect(shamelaHeading('WORDS'), '');
+    });
+
+    test('a page the print does not number has no label', () {
+      final s = shamelaSpan('<page n="1:None"/>ONE <page n="1:2"/>TWO', const TextStyle(), Colors.green);
+      expect(plain(s), 'ONE  \u20391:2\u203A TWO');
+    });
+
     const style = TextStyle(fontSize: 20);
     test('page markers become labels, a title a heading, other tags go; the words stay as stored', () {
       final s = shamelaSpan(
@@ -374,6 +388,8 @@ void main() {
       await settle(tester);
       expect(find.byType(PrintScanLink), findsOneWidget);
       expect(find.textContaining('Open the print'), findsNothing, reason: 'a build without the scans');
+      expect(find.byKey(const ValueKey('page_1:3')), findsNothing, reason: 'a label, not a button');
+      expect(find.textContaining('\u20391:3\u203A', findRichText: true), findsOneWidget);
       await tester.pageBack();
       await settle(tester);
 
@@ -393,6 +409,22 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('tafsir_a_1:1-2')));
       await settle(tester);
       expect(find.text('Open the print \u00B7 vol. 1, p. 2'), findsOneWidget);
+      // Each page mark in the text opens its own page.
+      final opened = <Object?>[];
+      const channel = MethodChannel('mushaf_study/open');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (c) async {
+        opened.add(c.arguments);
+        return true;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+      await tester.tap(find.byKey(const ValueKey('page_1:4')));
+      await tester.tap(find.byKey(const ValueKey('page_1:3')));
+      await settle(tester);
+      expect(opened, [
+        'https://archive.org/details/item/v1/page/n8/mode/1up',
+        'https://archive.org/details/item/v1/page/n7/mode/1up',
+      ]);
+
       await tester.tap(find.byKey(const ValueKey('tafsir_after')));
       await settle(tester);
       expect(find.text('Open the print \u00B7 vol. 1, p. 5 (reprint)'), findsOneWidget);

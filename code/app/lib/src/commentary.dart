@@ -63,10 +63,17 @@ class CommentaryRecord {
   String get pages {
     final a = firstPage, b = lastPage;
     if (a == null) return '';
+    if (b == null || b == a) return _at(a);
     final (va, pa) = volPage(a);
-    if (b == null || b == a) return 'vol. $va, p. $pa';
     final (vb, pb) = volPage(b);
-    return va == vb ? 'vol. $va, pp. $pa\u2013$pb' : 'vol. $va, p. $pa \u2013 vol. $vb, p. $pb';
+    final numbered = int.tryParse(pa) != null && int.tryParse(pb) != null;
+    return va == vb && numbered ? 'vol. $va, pp. $pa\u2013$pb' : '${_at(a)} \u2013 ${_at(b)}';
+  }
+
+  /// 'vol. 6, p. 629'; 'vol. 6' for a page the print does not number ('6:None': its title pages).
+  static String _at(String page) {
+    final (v, p) = volPage(page);
+    return int.tryParse(p) == null ? 'vol. $v' : 'vol. $v, p. $p';
   }
 
   /// How a scholar cites the record.
@@ -139,11 +146,15 @@ String chapterLabel(String how, double dice) => switch (how) {
 };
 
 /// The record before or after [r] in its work, or null at either end.
-Future<CommentaryRecord?> commentaryStep(Database db, CommentaryRecord r, int step) async {
+Future<CommentaryRecord?> commentaryStep(Database db, CommentaryRecord r, int step) =>
+    commentaryAt(db, r.editionId, r.seq + step);
+
+/// The record at [seq], its place in the work's order, or null when there is none.
+Future<CommentaryRecord?> commentaryAt(Database db, String editionId, int seq) async {
   final rows = await db.rawQuery(
     'SELECT $_columns FROM hadith_commentary c JOIN hadith_commentary_edition e ON e.edition_id = c.edition_id '
     'WHERE c.edition_id = ? AND c.seq = ?',
-    [r.editionId, r.seq + step],
+    [editionId, seq],
   );
   return rows.isEmpty ? null : _record(rows.first, how: 'step');
 }
@@ -278,12 +289,23 @@ class CommentaryScreen extends StatefulWidget {
 class _CommentaryScreenState extends State<CommentaryScreen> {
   late CommentaryRecord _r = widget.record;
   CommentaryRecord? _before, _after;
+
+  /// The whole print's scans, for the page marks in the text.
+  PrintScans? _scans;
   final _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _around();
+    PrintScans.of(widget.db, _r.editionId).then((s) {
+      if (mounted) setState(() => _scans = s);
+    });
+  }
+
+  VoidCallback? _pageTap(String page) {
+    final s = _scans?.at(page);
+    return s == null ? null : () => openScan(context, s);
   }
 
   @override
@@ -402,6 +424,7 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
                 firstPage: r.firstPage,
                 onNote: _note,
                 onWord: widget.onWord,
+                pageTap: _pageTap,
               ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),

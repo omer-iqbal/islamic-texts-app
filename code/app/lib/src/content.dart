@@ -270,13 +270,15 @@ class Content {
     Database? hadith,
     Database? tafsir,
     Database? commentary,
+    List<HadithCollection> collections = const [],
   }) async {
     final c = Content._(db, prefs, '', null, null);
     if (hadith != null) c._hadith = Future.value(hadith);
     c._tafsir = Future.value(tafsir);
     c._commentary = Future.value(commentary);
+    c.files = {if (tafsir != null) 'tafsir.sqlite', if (commentary != null) 'commentary.sqlite'};
     c.surahs = surahs;
-    c.collections = const [];
+    c.collections = collections;
     await c._loadBasmala();
     return c;
   }
@@ -293,6 +295,10 @@ class Content {
   bool? _hadithPlaced; // the hadith database has hadith_translation_place (an older one has not)
   Map<String, String>? _labels;
   late final List<HadithCollection> collections;
+
+  /// The database files of this build (tafsir.sqlite, commentary.sqlite, rijal.sqlite...): what the Library
+  /// offers, known without opening them (the first opening copies a file out of the APK).
+  Set<String> files = const {};
   late final List<Surah> surahs;
   late final List<String> _basmala;
   List<String> _indopakBasmala = const [];
@@ -315,7 +321,7 @@ class Content {
       outputs['hadith.sqlite'],
       outputs['tafsir.sqlite'],
       outputs['commentary.sqlite'],
-    );
+    )..files = outputs.keys.toSet();
     await c._loadCommon();
     Perf.log('content_open', sw.elapsedMilliseconds);
     return c;

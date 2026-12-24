@@ -69,6 +69,9 @@ void main() {
     await closeTop(tester); // the mushaf
     await closeTop(tester); // the surah list
 
+    await tester.tap(find.byKey(const ValueKey('home_category_hadith')));
+    await pumpUntil(tester, find.byKey(const ValueKey('home_bukhari')));
+    await settle(tester);
     await tester.tap(find.byKey(const ValueKey('home_bukhari')));
     await pumpUntil(tester, find.byKey(const ValueKey('book_1')));
     await settle(tester);

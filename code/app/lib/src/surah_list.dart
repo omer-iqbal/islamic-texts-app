@@ -8,6 +8,19 @@ import 'search.dart';
 import 'settings.dart';
 import 'surah_art.dart';
 
+/// The surahs a search shows: those whose Arabic, Latin or English name has the words, or the one with the
+/// number; all of them for an ayah or a page.
+List<Surah> surahsFor(List<Surah> surahs, Query q) => switch (q) {
+  NameQuery(:final text) when text.isEmpty => surahs,
+  NameQuery(:final text) => surahs.where((s) {
+    final a = arabicMatch(text), l = latinMatch(text);
+    return (a.isNotEmpty && arabicMatch(s.nameAr).contains(a)) ||
+        (l.isNotEmpty && (latinMatch(s.nameLatin).contains(l) || latinMatch(s.nameEn).contains(l)));
+  }).toList(),
+  SurahQuery(:final surah) => surahs.where((s) => s.id == surah).toList(),
+  _ => surahs,
+};
+
 class SurahListScreen extends StatefulWidget {
   const SurahListScreen({super.key, required this.content});
   final Content content;
@@ -22,19 +35,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
 
   Content get content => widget.content;
 
-  List<Surah> get _visible {
-    final q = Query.parse(_query);
-    return switch (q) {
-      NameQuery(:final text) when text.isEmpty => content.surahs,
-      NameQuery(:final text) => content.surahs.where((s) {
-        final a = arabicMatch(text), l = latinMatch(text);
-        return (a.isNotEmpty && arabicMatch(s.nameAr).contains(a)) ||
-            (l.isNotEmpty && (latinMatch(s.nameLatin).contains(l) || latinMatch(s.nameEn).contains(l)));
-      }).toList(),
-      SurahQuery(:final surah) => content.surahs.where((s) => s.id == surah).toList(),
-      _ => content.surahs,
-    };
-  }
+  List<Surah> get _visible => surahsFor(content.surahs, Query.parse(_query));
 
   /// Opens the Quran in the view chosen in Settings (page or Contextual).
   Future<void> _open({required int page, int? surah, int? ayah, bool mark = false}) async {

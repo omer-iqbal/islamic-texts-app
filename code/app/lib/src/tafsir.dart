@@ -22,8 +22,20 @@ import 'urdu.dart';
 
 /// One tafsir work and what the app tells readers about its text (edition.json).
 class TafsirEdition {
-  const TafsirEdition(this.id, this.title, this.author, this.died, this.print, this.about, {this.language = 'ar'});
+  const TafsirEdition(
+    this.id,
+    this.title,
+    this.author,
+    this.died,
+    this.print,
+    this.about, {
+    this.language = 'ar',
+    this.work = '',
+  });
   final String id, title, author, died, print;
+
+  /// The work's name in the database ('tabari'), the same for its editions.
+  final String work;
   final List<String> about;
 
   /// 'ar' (Shamela's text), or 'en' and 'ur' (HTML).
@@ -72,12 +84,15 @@ class TafsirPassage {
     final a = firstPage, b = lastPage;
     if (a == null) return '';
     final (va, pa) = _volPage(a);
-    final vol = va.isEmpty ? '' : 'vol. $va, ';
-    if (b == null || b == a) return '${vol}p. $pa';
+    if (b == null || b == a) return '${_vol(va)}p. $pa';
     final (vb, pb) = _volPage(b);
-    return va == vb ? '${vol}pp. $pa\u2013$pb' : '${vol}p. $pa \u2013 vol. $vb, p. $pb';
+    return va == vb ? '${_vol(va)}pp. $pa\u2013$pb' : '${_vol(va)}p. $pa \u2013 ${_vol(vb)}p. $pb';
   }
 }
+
+/// 'vol. 3, '; nothing for a print in one volume; 'introduction, ' for the pages a print numbers apart
+/// before its first volume (the Kashshaf's preface: its volume is a word, not a number).
+String _vol(String v) => v.isEmpty ? '' : (int.tryParse(v) == null ? 'introduction, ' : 'vol. $v, ');
 
 (String, String) _volPage(String page) {
   final i = page.indexOf(':');
@@ -106,7 +121,7 @@ const _passageColumns =
 /// The works in this build, by the author's death.
 Future<List<TafsirEdition>> tafsirEditions(Database db) async {
   final out = <TafsirEdition>[];
-  final rows = await db.rawQuery('SELECT edition_id, title, author, print, source, about FROM tafsir_edition');
+  final rows = await db.rawQuery('SELECT edition_id, work, title, author, print, source, about FROM tafsir_edition');
   for (final r in rows) {
     final about = jsonDecode(r['about'] as String) as Map<String, dynamic>;
     final language = about['language'] as String? ?? 'ar';
@@ -131,6 +146,7 @@ Future<List<TafsirEdition>> tafsirEditions(Database db) async {
         r['print'] as String,
         [for (final p in about['about'] as List? ?? const []) p as String],
         language: language,
+        work: r['work'] as String,
       ),
     );
   }
@@ -170,6 +186,70 @@ Future<TafsirPassage?> tafsirStep(Database db, TafsirPassage p, int step) async 
   final r = await db.rawQuery('SELECT $_passageColumns FROM tafsir_passage p WHERE p.edition_id = ? AND p.seq = ?', [
     p.editionId,
     p.seq + step,
+  ]);
+  return r.isEmpty ? null : _passage(r.first);
+}
+
+/// 'vol. 3, p. 5' for a page as the texts mark it ('3:5').
+String tafsirPage(String page) {
+  final (v, p) = _volPage(page);
+  return '${_vol(v)}p. $p';
+}
+
+/// Where a work's passage is, without its text: for the work's table of contents.
+typedef TafsirPlace = ({int surah, String place, String? firstPage, String? lastPage});
+
+/// The passage each surah of a work starts with, in the Quran's order: its introduction to the surah, or
+/// its first passage. A surah that has none of its own (the work comments on it together with the
+/// one before) has the passage linked to its first ayah.
+Future<List<TafsirPlace>> tafsirSurahStarts(Database db, String editionId) async {
+  TafsirPlace place(Map<String, Object?> r) => (
+    surah: r['surah'] as int,
+    place: r['place'] as String,
+    firstPage: r['first_page'] as String?,
+    lastPage: r['last_page'] as String?,
+  );
+  final out = <int, TafsirPlace>{};
+  for (final r in await db.rawQuery(
+    'SELECT p.surah, p.place, p.first_page, p.last_page FROM tafsir_passage p JOIN ('
+    'SELECT surah s, min(seq) q FROM tafsir_passage WHERE edition_id = ?1 AND surah > 0 GROUP BY surah) m '
+    'ON p.seq = m.q WHERE p.edition_id = ?1',
+    [editionId],
+  )) {
+    out[r['surah'] as int] = place(r);
+  }
+  for (final r in await db.rawQuery(
+    'SELECT a.surah, p.place, p.first_page, p.last_page FROM tafsir_ayah a '
+    'JOIN tafsir_passage p ON p.edition_id = a.edition_id AND p.place = a.place '
+    'WHERE a.edition_id = ? AND a.ayah = 1 ORDER BY p.seq',
+    [editionId],
+  )) {
+    out.putIfAbsent(r['surah'] as int, () => place(r));
+  }
+  return out.values.toList()..sort((a, b) => a.surah.compareTo(b.surah));
+}
+
+/// The author's introduction to a work (its passage before the first surah: surah 0), or null when the copy
+/// has none. Not asked by its kind, a column behind the text: that would read the whole work.
+Future<TafsirPlace?> tafsirWorkIntro(Database db, String editionId) async {
+  final r = await db.rawQuery(
+    'SELECT place, first_page, last_page FROM tafsir_passage WHERE edition_id = ? AND surah = 0',
+    [editionId],
+  );
+  if (r.isEmpty) return null;
+  return (
+    surah: 0,
+    place: r.first['place'] as String,
+    firstPage: r.first['first_page'] as String?,
+    lastPage: r.first['last_page'] as String?,
+  );
+}
+
+/// One passage of a work by its place ('intro', '2:intro', '2:1-5').
+Future<TafsirPassage?> tafsirPassage(Database db, String editionId, String place) async {
+  final r = await db.rawQuery('SELECT $_passageColumns FROM tafsir_passage p WHERE p.edition_id = ? AND p.place = ?', [
+    editionId,
+    place,
   ]);
   return r.isEmpty ? null : _passage(r.first);
 }
@@ -328,14 +408,25 @@ class _TafsirScreenState extends State<TafsirScreen> {
 
   /// The scan of the printed page the passage starts on (print_scan, t07_tafsir_scans.py).
   late Future<PrintScan?> _scan = _scanOf(_p);
+
+  /// The whole print's scans, for the page marks in the text.
+  PrintScans? _scans;
   final _scroll = ScrollController();
 
   Future<PrintScan?> _scanOf(TafsirPassage p) => recordScan(widget.db, p.editionId, p.firstPage);
+
+  VoidCallback? _pageTap(String page) {
+    final s = _scans?.at(page);
+    return s == null ? null : () => openScan(context, s);
+  }
 
   @override
   void initState() {
     super.initState();
     _around();
+    PrintScans.of(widget.db, widget.edition.id).then((s) {
+      if (mounted) setState(() => _scans = s);
+    });
   }
 
   @override
@@ -444,6 +535,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
                   markers: false,
                   onWord: widget.onWord,
                   quotes: shamelaQuotesBy(p.text, _quotes),
+                  pageTap: _pageTap,
                   onQuote: widget.onAyah == null ? null : (q) => widget.onAyah!(context, q.surah, q.ayah),
                 ),
               if (_margins.isNotEmpty) ...[
@@ -464,7 +556,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
                     sliver: SliverToBoxAdapter(
                       child: Text(
-                        'vol. ${_volPage(page).$1}, p. ${_volPage(page).$2}',
+                        '${_vol(_volPage(page).$1)}p. ${_volPage(page).$2}',
                         textDirection: TextDirection.ltr,
                         style: small,
                       ),

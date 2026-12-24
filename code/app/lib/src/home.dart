@@ -2,15 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'content.dart';
-import 'hadith.dart';
-import 'rijal/rijal_screens.dart';
+import 'library/library.dart';
 import 'settings.dart';
 import 'study/entry.dart';
 import 'surah_list.dart';
 
-/// The first screen: today's study, then the Quran, each hadith collection and each rijal book, named
-/// in Arabic. The Quran opens the surah list; a collection opens its list of books; a rijal book its
-/// list of narrators.
+/// The first screen: today's study, then the Quran, then the categories of the other books (library/),
+/// named in Arabic and by the same scholarly term in Latin letters. The Quran opens the surah list; a
+/// category, the list of its books.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.content});
   final Content content;
@@ -71,15 +70,14 @@ class HomeScreen extends StatelessWidget {
             'Quran',
             () => Navigator.of(context).push(SlideFromRight((_) => SurahListScreen(content: content))),
           ),
-          for (final c in content.collections)
-            tile(
-              'home_${c.id}',
-              c.nameAr,
-              c.nameEn,
-              () =>
-                  Navigator.of(context).push(SlideFromRight((_) => CollectionScreen(content: content, collection: c))),
-            ),
-          RijalTiles(tile: tile), // the rijal books of this build, when it has them (rijal.sqlite)
+          for (final c in BookCategory.values)
+            if (c.inBuild(content))
+              tile(
+                'home_category_${c.name}',
+                c.ar,
+                c.en,
+                () => Navigator.of(context).push(SlideFromRight((_) => CategoryScreen(content: content, category: c))),
+              ),
         ],
       ),
     );
