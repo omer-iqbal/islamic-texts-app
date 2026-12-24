@@ -110,8 +110,10 @@ prints, the PDFs and how the Urdu one is read): `en.wahiduddin-khan-goodword-201
 - A line's end is a space: none after a hyphen (all 55 are in compound words) and none beside an em dash.
 - 16 spaces of the print are set at the size of a note's letter, or are only a gap. They are spaces here.
 - Double spaces inside a line are kept; 9 no-break spaces before the next ayah's number are not.
-- **Not stored:** the 1,957 letters that point to comments (their places are in the comments' `markers.csv`), and the
-  italics of 435 characters, because these files hold plain text (issue 74).
+- **The italics** are stored as `<i>zakat</i>` (the user, 2026-12-25): 56 stretches in 52 ayahs, mostly the opening
+  letters of surahs and words such as zakat. They are part of the import, unlike the word-matching tags. A verse's
+  Verified mark covers the words, not the italics.
+- **Not stored:** the 1,957 letters that point to comments (their places are in the comments' `markers.csv`).
 - Against Tanzil's copy: the same words in 6,208 ayahs. 2:2-3 of the copy have leftover codes of a web page in them.
   Several other places read like a later revision of the translation (3:13, 5:67, 33:39, 42:12, 68:18, 80:16).
 
@@ -134,8 +136,17 @@ How it was checked:
 - the words that no other Urdu text here has, 284 kinds, were looked at one by one;
 - 28 lines picked at random were compared with the drawing, letters and spaces: no difference.
 
-Not checked against another copy (issue 73): 289 spaces were close calls, listed in
-`output/reports/15_urdu_spaces.csv`. Likely misprints, stored as printed: issue 71. The phone check: issue 69.
+**Against QUL's copy** (2026-12-25; `data/raw/tafsir/tarteel/maulana-wahid-uddin-khan-urdu-simple.db`, downloaded by the
+user; its `ayah` column repeats the surah's number, `ayah_key` is right):
+
+- 6,204 of 6,236 ayahs have the same letters. In the other 32, QUL has slips of typing, or another wording (2:41, 18:84,
+  24:26, 28:47, 66:2, 66:4, 96:12). The places where one letter decides were looked at in the drawing: no letter was
+  misread. Three of them could not be drawn (37:98, 43:51, 60:12); ours makes sense there.
+- The spaces: 122 of ours, in 120 ayahs, are wrong. The list, with each correction:
+  `output/reports/15_urdu_spaces_to_fix.html` and `.csv`. Not corrected yet: issue 73.
+- Compounds are written either way (ours apart, QUL's often together, or the reverse) and are left as they are.
+
+The 289 spaces that were close calls: `output/reports/15_urdu_spaces.csv`. Likely misprints, stored as printed: issue 71. The phone check: issue 69.
 
 ## In the app
 

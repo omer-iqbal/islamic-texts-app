@@ -76,8 +76,11 @@ Markup in the ayah's own translation record (the file line and `quran_translatio
 
 - `n` is `word.word_position` in the ayah, never the ayah-end marker.
 - Tags wrap printed words only; with the tags removed the record must equal the import apart from approved
-  changes and the user's corrections (14 proves it). No translation has a `<` today (0 of 130,955), so a
-  `<` always starts a tag.
+  changes and the user's corrections (14 proves it). A `<` always starts a tag.
+- `<i>zakat</i>` is no matching: it is italic in the print, and comes with the import (2026-12-25; so far only in Wahiduddin
+  Khan's English translation). It may stand inside a tag of the table and holds none, so matching a word can cut an
+  italic stretch into parts; 14 joins them again before it compares. The app draws it, and keeps it when a verse
+  is corrected or matched.
 - Verification covers words and punctuation, not tags: matching a verified ayah keeps it verified.
 - An ayah's matching is complete when every Arabic word is in a `<w>` tag; counted, not marked.
 - Quran first; hadith translations later with the same tags (`n` = the word's position in the hadith).

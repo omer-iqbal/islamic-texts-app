@@ -328,9 +328,9 @@ d192bac; QUL's file stays in `data/raw`).
   the print's one note on surah 109 covers).
 - **Printed page 221 (4:58-60) was changed by the publisher in the PDF:** white boxes cover the old text, and the
   page is set again on top. One sentence differs: the old text, and QUL's, say what Muslims *must* do if they can
-  form a government; the text on top says what they *could* do. The text on top is stored. What
-  the printed copy has: issue 32 in the tracker.
-- **Against QUL's 1,952 texts:** 1,885 are word for word the same (case and punctuation not compared). 24 notes are
+  form a government; the text on top says what they *could* do. **The old text is stored** since t05 1.1: the user's
+  printed copy, the 2024 reprint, has it word for word (2026-12-25).
+- **Against QUL's 1,952 texts:** 1,886 are word for word the same (case and punctuation not compared). 24 notes are
   not in QUL, most of them second notes on an ayah. QUL has 6 short texts the print lacks ("See note to 2:191" at
   3:195, 4:74, 8:12, 8:63-65, 9:123; a gloss at 2:34). About 18 are worded differently. QUL's group ends on another
   ayah than the print's letter in about 40 places. Every difference:
@@ -359,19 +359,21 @@ stays in `data/raw`).
   their first lines describe the tables, the page and the stored format.
 - **What is stored:** 1,600 comments in 4,364 paragraphs, with the printed page. The last paragraph is the author's date
   line (page 1492). Left out: the introduction, the translation and Arabic, the ornament at the end.
-- **The proof:** every one of the 768,284 shapes and every row of the tables is used once, in the print's order; the
+- **The proof:** every one of the 768,295 shapes and every row of the tables is used once, in the print's order; the
   files give that text back exactly; the 6,236 ayah numbers are read in order. Every ayah has its comment.
 - **The spaces between words are ours.** The PDF does not store them. Of the places between two pieces of a word or two
-  words, 358,879 are settled by the letters (a joining letter that ends a shape ends a word, and so does a tanween),
-  378,268 are as in QUL's copy, 1,511 as in QUL's though the count of words says otherwise, 1,862 not as QUL has them
-  (slips of its typing: words run together, a word cut in two), and 33,634, where QUL has no such text, are by the count
+  words, 358,889 are settled by the letters (a joining letter that ends a shape ends a word, and so does a tanween),
+  378,272 are as in QUL's copy, 1,511 as in QUL's though the count of words says otherwise, 1,862 not as QUL has them
+  (slips of its typing: words run together, a word cut in two), and 33,633, where QUL has no such text, are by the count
   of words. The 469 closest
   calls are in `output/reports/t06_tazkir_urdu_spaces.csv`. On texts left out of the count, about 2% came out
   unlike QUL's copy; most of these are phrases QUL itself writes both ways. Rare names are the likeliest to be wrong.
-  One is known, in the comment on 111:1-5: issue 33 in the tracker.
-- **Against QUL's 1,558 texts:** all are in the print; 1,316 comments are letter for letter the same, 239 differ, and 45
+  29 words that came out cut in two, at 36 places, are now listed in `one_word.csv` and kept whole (t06 1.2, the user's
+  yes, 2026-12-25). They were found by looking at every word that stands beside a single letter, and at every pair of
+  words that makes a known word.
+- **Against QUL's 1,558 texts:** all are in the print; 1,318 comments are letter for letter the same, 237 differ, and 45
   are not in QUL. The print has about 79,000 letters more: the reprint adds whole passages, many of them references and
-  hadith texts, most in the late surahs. Six passages are only in QUL (3:59-63, 5:27-29, 6:40-41, 34:48-50, 40:26-27,
+  hadith texts, most in the late surahs. Five passages are only in QUL (3:59-63, 5:27-29, 6:40-41, 40:26-27,
   surah 114). Every difference: `output/reports/t06_tazkir_urdu_vs_qul.csv`.
 - **QUL's Urdu was on the wrong ayahs in 36 places,** all right now:
   - 29 texts (57 ayahs) whose key lost a digit, so that a comment on 22:10 is at 2:10, 23:11 at 2:11, 71:20 at
@@ -386,6 +388,9 @@ stays in `data/raw`).
   passages QUL lacks, or were vowel marks, which it does not compare. Three Quran quotations had lost a letter (9:113 on
   p. 514, 17:65 on p. 757, 56:25 on p. 1381), seven Urdu words had a wrong letter or two letters in the wrong order (p. 253,
   435, 714, 928, 1419, 1442, 1487), and the rest were marks, the dots of a final ye, spaces and a comma.
+- **Two more of the import's own mistakes, repaired on 2026-12-25** (t06 1.2): a line of the comment on 34:48-50 (p. 1100)
+  had been taken for translation and left out, and one word of the comment on 27:70-75 (p. 995) had its pieces in the
+  wrong order. No other line was lost, and no other word has its pieces in an order that QUL's copy contradicts.
 - **What was looked at again then:** all 228 vowelled passages against enlarged pictures of the print, all 262 shapes and
   131 pieced words that QUL never confirms, and every marked letter against QUL. The import now stops if a pieced word has
   other vowel marks than the shapes drawn for it, or if a text has its marks in an order Arabic never has. **Not checked by
@@ -394,6 +399,10 @@ stays in `data/raw`).
 - **Likely misprints, stored as printed** (issue 31 in the tracker): "cony" (p. 360), "Desius" (p. 775), "commonsense" (p. 1044), "membrance"
   (p. 1158). In the Urdu, the reference (8:29) on p. 1488: the words quoted before it are 8:39 (the enlarged print shows a
   2). Of the 16 references that follow a vowelled quotation of three words or more, it is the only one that does not fit.
+  Also in the Urdu, found on 2026-12-25: a letter too many before a word at 11:64-68 (p. 587), and the h of "hai"
+  missing at 11:87 (p. 593) and 25:20 (p. 945).
+- **No link to the PDFs' pages** (the user, 2026-12-25): the English PDF is the 2016 reprint, and it differs from the
+  later book on p. 221.
 - **Gone with QUL's copy:** its 187 marked Quran quotations (the coloured ones with a label that opens the ayah). The
   print's own references, such as (15:9), are in the text.
 
