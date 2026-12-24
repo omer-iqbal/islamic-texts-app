@@ -3,14 +3,15 @@
 ///     <w n="1">Thee</w> <w n="2">do we worship</w>,[^21] <w n="3,5">and Thine</w> <added>is</added>
 ///
 /// The stored text keeps its tags; every screen shows it without them ([stripWordTags]). The same
-/// reading as code/pipeline/word_tags.py.
+/// reading as code/pipeline/word_tags.py. `<i>zakat</i>` is italic in the print: part of the text, not of the
+/// matching. It may stand inside one of the other tags and holds none of them.
 library;
 
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-final RegExp _tag = RegExp(r'<(/?)(w|added|grammar|hadhf)((?: n="[^"]*")?)(/?)>');
+final RegExp _tag = RegExp(r'<(/?)(w|added|grammar|hadhf|i)((?: n="[^"]*")?)(/?)>');
 final RegExp _spec = RegExp(r'^\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$');
 
 /// [grammar]: English words that English grammar needs, for no Arabic word. [added]: the same with
@@ -53,12 +54,16 @@ class WordSpan {
   String toString() => 'WordSpan(${kind.name} $spec $start-$end)';
 }
 
-/// A translation read: its text without tags, and its tagged stretches in order.
+/// A stretch of a text: from its start to its end.
+typedef Stretch = (int, int);
+
+/// A translation read: its text without tags, its matched stretches and its italic ones, each in order.
 @immutable
 class TaggedText {
-  const TaggedText(this.plain, this.spans);
+  const TaggedText(this.plain, this.spans, [this.italics = const []]);
   final String plain;
   final List<WordSpan> spans;
+  final List<Stretch> italics;
 
   /// [text] read leniently, as screens need it: a tag it cannot place is dropped, never shown.
   /// (The pipeline refuses such a text, so a built one has none.)
@@ -66,13 +71,24 @@ class TaggedText {
     if (!text.contains('<')) return TaggedText(text, const []);
     final plain = StringBuffer();
     final spans = <WordSpan>[];
+    final italics = <Stretch>[];
     var pos = 0;
     (WordKind, List<(int, int)>, int)? open;
+    int? italic;
     for (final m in _tag.allMatches(text)) {
       plain.write(text.substring(pos, m.start));
       pos = m.end;
       final at = plain.length;
       final name = m[2]!, attr = m[3]!, closing = m[1] == '/', self = m[4] == '/';
+      if (name == 'i') {
+        if (closing && italic != null && at > italic) {
+          // A stretch that matched words cut into parts is one again.
+          final joins = italics.isNotEmpty && italics.last.$2 == italic;
+          italics.add((joins ? italics.removeLast().$1 : italic, at));
+        }
+        italic = closing || self ? null : at;
+        continue;
+      }
       final kind = name == 'w' ? WordKind.match : WordKind.values.byName(name);
       if (closing) {
         if (open != null && open.$1 == kind && at > open.$3) spans.add(WordSpan(kind, open.$2, open.$3, at));
@@ -89,11 +105,11 @@ class TaggedText {
       }
     }
     plain.write(text.substring(pos));
-    return TaggedText(plain.toString(), spans);
+    return TaggedText(plain.toString(), spans, italics);
   }
 
-  /// The text with [spans] written back as tags.
-  String get tagged => writeTags(plain, spans);
+  /// The text with [spans] and [italics] written back as tags.
+  String get tagged => writeTags(plain, spans, italics);
 
   /// The Arabic word positions that have a `<w>` tag.
   Set<int> get matched => {
@@ -116,12 +132,28 @@ List<(int, int)>? _words(String attr) {
   return out;
 }
 
-/// The text a reader sees: the translation without its matching tags.
+/// The text a reader sees: the translation without its tags.
 String stripWordTags(String text) => text.contains('<') ? TaggedText.parse(text).plain : text;
 
-/// [plain] with [spans] as tags. Spans must not overlap; an empty match or added stretch is left out.
-String writeTags(String plain, List<WordSpan> spans) {
-  final events = <(int, int, String)>[]; // offset, order (close, empty, open), tag
+/// [plain] with [spans] and [italics] as tags. Spans must not overlap; an empty match or added stretch is left
+/// out. An italic stretch is cut where another tag stands inside it.
+String writeTags(String plain, List<WordSpan> spans, [List<Stretch> italics = const []]) {
+  final events = <(int, int, String)>[]; // offset, order (close, empty, open; italics inside them), tag
+  final cuts = {
+    for (final s in spans)
+      if (s.end > s.start || s.kind == WordKind.untranslated) ...[s.start, s.end],
+  }.toList()..sort();
+  for (final (from, to) in italics) {
+    var at = from;
+    for (final end in [...cuts.where((c) => from < c && c < to), to]) {
+      if (end > at) {
+        events
+          ..add((at, 3, '<i>'))
+          ..add((end, -1, '</i>'));
+      }
+      at = end;
+    }
+  }
   for (final s in spans) {
     switch (s.kind) {
       case WordKind.untranslated:
@@ -157,7 +189,7 @@ String writeTags(String plain, List<WordSpan> spans) {
 /// words were all deleted loses its tag.
 String carryTags(String tagged, String plain) {
   final old = TaggedText.parse(tagged);
-  if (old.spans.isEmpty) return plain;
+  if (old.spans.isEmpty && old.italics.isEmpty) return plain;
   if (old.plain == plain) return tagged;
   final segs = _align(old.plain, plain);
   int start(int o) {
@@ -174,6 +206,18 @@ String carryTags(String tagged, String plain) {
     return 0;
   }
 
+  // Where a stretch is now, without spaces at its ends.
+  Stretch moved(int from, int to) {
+    var a = start(from), b = end(to);
+    while (a < b && _space.hasMatch(plain[a])) {
+      a++;
+    }
+    while (b > a && _space.hasMatch(plain[b - 1])) {
+      b--;
+    }
+    return (a, b);
+  }
+
   final spans = <WordSpan>[];
   for (final s in old.spans) {
     if (s.kind == WordKind.untranslated) {
@@ -181,16 +225,13 @@ String carryTags(String tagged, String plain) {
       spans.add(s.at(at, at));
       continue;
     }
-    var a = start(s.start), b = end(s.end);
-    while (a < b && _space.hasMatch(plain[a])) {
-      a++;
-    }
-    while (b > a && _space.hasMatch(plain[b - 1])) {
-      b--;
-    }
+    final (a, b) = moved(s.start, s.end);
     if (a < b) spans.add(s.at(a, b));
   }
-  return writeTags(plain, spans);
+  return writeTags(plain, spans, [
+    for (final (from, to) in old.italics)
+      if (moved(from, to) case (final a, final b) when a < b) (a, b),
+  ]);
 }
 
 final RegExp _space = RegExp(r'\s');

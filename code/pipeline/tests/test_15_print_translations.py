@@ -91,6 +91,38 @@ class EnglishLines(unittest.TestCase):
         self.assertEqual((c["paragraphs after the first"], c["line ends at a hyphen or a dash, no space"]), (1, 3))
 
 
+class Italics(unittest.TestCase):
+    def put(self, text: str) -> str:
+        """An ayah printed as given, its italic characters between underscores."""
+        line, italic = [], False
+        for g in glyphs((text, SIZE, 0)):
+            if g.text == "_":
+                italic = not italic
+                continue
+            g.font = "F,Italic" if italic else "F"
+            line.append(g)
+        book = p15.English()
+        book.surah, book.ayah = 2, 1
+        with unittest.mock.patch.object(t05.Book, "_translation"), \
+                unittest.mock.patch.object(t05, "read_print", lambda path, b: b):
+            book._translation(30, t05.Line(600.0, line))
+            with unittest.mock.patch.object(p15, "English", lambda: book):
+                self.edition = p15.read_english(Path())
+        self.assertEqual(self.edition.errors, [])
+        return self.edition.texts[(2, 1)]
+
+    def test_an_italic_word_without_the_spaces_at_its_ends(self):
+        self.assertEqual(self.put("pay _alms _duly"), "pay <i>alms</i> duly")
+        self.assertEqual(self.put("_One Two_"), "<i>One Two</i>")
+        self.assertEqual(self.put("a_ _b _c, _d"), "a b <i>c,</i> d")
+        self.assertEqual(self.edition.counts["italic characters, without spaces"], 2)
+        self.assertEqual(self.put("none here"), "none here")
+        self.assertEqual(p15.check(p15.Edition({(2, 1): "<i> a</i>"}), [(2, 1)]), ["1 ayahs with spaces at an end, first 2:1"])
+
+    def test_a_paragraph_ends_a_stretch(self):
+        self.assertEqual(p15.with_italics("ab\nc d", [True] * 4), "<i>ab</i>\n<i>c d</i>")
+
+
 class UrduAyahs(unittest.TestCase):
     DUE = [(1, 1), (1, 2), (2, 1), (2, 2)]
     ONE, TWO = "\u06f1", "\u06f2"
@@ -223,7 +255,7 @@ class Run(unittest.TestCase):
         finally:
             con.close()
 
-    def run15(self, init=False, **change):
+    def run15(self, init=False, replace=None, **change):
         pdf = self.out / "print.pdf"
         pdf.write_bytes(b"made up")
         files = {i: (pdf, change.get("sha", common.sha256_of(pdf)), "url", "2026-12-24", "A print.") for i in p15.FILES}
@@ -234,7 +266,7 @@ class Run(unittest.TestCase):
                 unittest.mock.patch.multiple(p15.t06, QUL=pdf, read_qul=lambda path: [("1:1", A)]), \
                 unittest.mock.patch.object(common, "PROJECT_ROOT", self.out), \
                 unittest.mock.patch.object(p15, "TABLES", self.tables()):
-            code = p15.run(self.db, self.out / "r", self.root, self.out / "t.csv", init)
+            code = p15.run(self.db, self.out / "r", self.root, self.out / "t.csv", init, replace)
         return code, buf.getvalue()
 
     def tables(self) -> Path:
@@ -266,6 +298,29 @@ class Run(unittest.TestCase):
         path.write_text("the user's own", encoding="utf-8")
         self.assertEqual(self.run15(init=True)[0], 0)
         self.assertEqual(path.read_text(encoding="utf-8"), "the user's own")
+
+    def test_replace_writes_an_edition_again_but_never_over_the_users_work(self):
+        self.assertEqual(self.run15(init=True)[0], 0)
+        path = self.root / "quran" / p15.ENGLISH / "001.md"
+        self.texts[p15.ENGLISH][(1, 2)] = "with <i>italics</i>"
+        self.assertEqual(self.run15()[0], 0)
+        self.assertNotIn("italics", path.read_text(encoding="utf-8"))
+        code, said = self.run15(replace=p15.ENGLISH)
+        self.assertEqual(code, 0, said)
+        self.assertIn(f"{p15.ENGLISH}: 1 files written again", said)
+        now = path.read_text(encoding="utf-8")
+        self.assertIn("with <i>italics</i>", now)
+        self.texts[p15.ENGLISH][(1, 2)] = "other words"
+        path.write_text(now.replace("with", '<w n="1">with</w>'), encoding="utf-8", newline="\n")
+        code, said = self.run15(replace=p15.ENGLISH)
+        self.assertEqual(code, 1)
+        self.assertIn("words are matched in 1 files, first 001.md", said)
+        path.write_text(now, encoding="utf-8", newline="\n")
+        t14.write_csv(self.root / "corrections.csv", t14.CORRECTIONS_FIELDS, [{"edition_id": p15.ENGLISH, "at": "1:2"}])
+        code, said = self.run15(replace=p15.ENGLISH)
+        self.assertEqual(code, 1)
+        self.assertIn("corrections.csv has 1 of its passages", said)
+        self.assertEqual(path.read_text(encoding="utf-8"), now)
 
     def test_what_stops_it(self):
         def fails(what, **change):

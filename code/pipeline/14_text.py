@@ -55,6 +55,7 @@ Word matching (code/docs/word-matching.md): an ayah's translation may carry <w n
 <w n="5"/>, <grammar>...</grammar>, <hadhf>...</hadhf> and <added>...</added> tags (word_tags.py). They are checked
 (each n a word of that ayah), the text without them is what is compared with the import, and
 the table word_match lists every tagged stretch. Notes carry no tags.
+Italics: <i>...</i> comes from the import (15) and is compared with it. A seal covers the words, not the italics.
 
 Changes the text? Never. --init writes the files from the import, unchanged. A normal run
 copies the files into the database and proves it by reading the rows back.
@@ -85,7 +86,7 @@ import common  # noqa: E402
 import word_tags  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.9"
+VERSION = "1.10"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format", "notes_of"]
@@ -581,13 +582,13 @@ def compare(text: Text, imp: dict[Key, str], editions: set[str]) -> Check:
                 c.counts["added by the user"] += 1
             else:
                 c.errors.append(f"{addr(k)}: in data/text/, not in the import, and not listed as added")
-        elif word_tags.plain(mine) == theirs:
+        elif word_tags.without_matching(mine) == theirs:
             c.counts["same as the import"] += 1
             if corr:
                 c.counts["listed as corrected, same as the import"] += 1
         elif corr:
             c.counts["corrected by the user"] += 1
-            if corr["import_sha256"] and corr["import_sha256"] != sha256(theirs):
+            if corr["import_sha256"] and corr["import_sha256"] != seal_of(theirs):
                 c.import_changed.append(k)
         else:
             c.errors.append(f"{addr(k)}: differs from the import, and no correction is listed")
@@ -620,6 +621,8 @@ def match_rows(text: Text, ids: dict[tuple[int, int, int], int]) -> tuple[list[t
         if no or "<" not in t:
             continue
         _, spans, _ = word_tags.parse(t)
+        if not spans:
+            continue
         seq = 0
         for sp in spans:
             for lo, hi in sp.words or ((None, None),):

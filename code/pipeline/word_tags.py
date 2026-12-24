@@ -10,8 +10,14 @@
     <added>...</added>     English words that match no Arabic word, no reason given: read, no
                            longer offered by the app (the reader, 2026-12-23: always a reason)
 
-Tags wrap printed words only and never nest. With the tags removed (plain()), the text is the
-printed translation, its note markers included. Offsets are in UTF-16 code units of the plain
+These tags wrap printed words only and never nest. With all tags removed (plain()), the text is the
+printed translation, its note markers included.
+
+    <i>zakat</i>           italic in the print (the user, 2026-12-25). It is part of the import's text, not
+                           of the matching: it may stand inside one of the tags above and holds none of
+                           them, so an italic stretch that they cut is written in parts
+
+Offsets are in UTF-16 code units of the plain
 text, as the app's strings count them.
 """
 
@@ -20,7 +26,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-TAG = re.compile(r'<(/?)(w|added|grammar|hadhf)((?: n="[^"]*")?)(/?)>')
+TAG = re.compile(r'<(/?)(w|added|grammar|hadhf|i)((?: n="[^"]*")?)(/?)>')
+ITALIC = re.compile(r"(</?i>)")
 SPEC = re.compile(r"\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*")
 
 
@@ -50,13 +57,14 @@ def _words(spec: str) -> tuple[tuple[int, int], ...] | None:
 
 
 def parse(text: str) -> tuple[str, list[Span], list[str]]:
-    """The plain text, the tagged stretches in order, and what is wrong (empty: nothing)."""
+    """The plain text, the matched stretches in order (not the italics), and what is wrong (empty: nothing)."""
     plain: list[str] = []
     spans: list[Span] = []
     errors: list[str] = []
     pos = 0          # in text
     u = 0            # UTF-16 length of plain so far
     open_: tuple[str, tuple, int] | None = None
+    italic: int | None = None        # where an open <i> starts
     for m in TAG.finditer(text):
         chunk = text[pos:m.start()]
         if "<" in chunk:
@@ -65,6 +73,15 @@ def parse(text: str) -> tuple[str, list[Span], list[str]]:
         u += _u16(chunk)
         pos = m.end()
         closing, name, attr, selfclosing = m[1] == "/", m[2], m[3], m[4] == "/"
+        if name == "i":
+            if attr or selfclosing or closing == (italic is None):
+                errors.append("<i> and </i> do not pair")
+            elif closing and u == italic:
+                errors.append("<i> wraps nothing")
+            italic = None if closing else u
+            continue
+        if italic is not None:
+            errors.append(f"<{'/' * closing}{name}> inside <i>")
         if closing:
             if attr or selfclosing or open_ is None or open_[0] != name:
                 errors.append(f"</{name}> closes no <{name}>")
@@ -98,12 +115,21 @@ def parse(text: str) -> tuple[str, list[Span], list[str]]:
     plain.append(tail)
     if open_ is not None:
         errors.append(f"<{open_[0]}> is not closed")
+    if italic is not None:
+        errors.append("<i> is not closed")
     return "".join(plain), spans, errors
 
 
 def plain(text: str) -> str:
     """The text with its tags removed: the printed translation."""
     return TAG.sub("", text) if "<" in text else text
+
+
+def without_matching(text: str) -> str:
+    """The text as an import gives it: without the matching tags, its italics whole again."""
+    if "<" not in text:
+        return text
+    return "".join(p if ITALIC.fullmatch(p) else TAG.sub("", p) for p in ITALIC.split(text)).replace("</i><i>", "")
 
 
 def matched_words(spans: list[Span]) -> set[int]:

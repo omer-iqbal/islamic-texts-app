@@ -333,6 +333,27 @@ class Run(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("1:1 note 1: notes carry no tags", out)
 
+    def test_italics_come_from_the_import_and_are_compared_with_it(self):
+        con = sqlite3.connect(self.db)
+        con.execute("UPDATE quran_translation_text SET text = 'One[^1] <i>long line</i>.' "
+                    "WHERE edition_id = 'en.a' AND surah_no = 1 AND ayah_no = 1")
+        con.commit()
+        con.close()
+        self.init()
+        self.assertEqual(quiet(t14.run, self.db, self.root, self.reports)[0], 0)
+        self.assertIn("One[^1] <i>long line</i>.", [r[3] for r in self.rows()[0]])
+        con = sqlite3.connect(self.db)
+        self.assertEqual(con.execute("SELECT count(*) FROM word_match").fetchone(), (0,))
+        con.close()
+        # matched words may cut an italic stretch, but not lose it
+        self.edit("en.a", 1, "<i>long line</i>", '<w n="1"><i>long</i></w><i> </i><w n="2"><i>line</i></w>')
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 0, out)
+        self.edit("en.a", 1, '<i>line</i>', "line")
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 1)
+        self.assertIn("en.a 1:1: differs from the import", out)
+
     def test_an_added_passage_must_be_listed(self):
         self.init()
         self.edit("en.b", 2, "## 2:1\n\n", "## 2:1\n\nTres.\n\n")

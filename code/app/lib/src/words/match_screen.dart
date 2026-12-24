@@ -55,6 +55,7 @@ class Matching {
   Matching(String tagged, this.arabicCount) : start = tagged {
     final t = TaggedText.parse(tagged);
     plain = t.plain;
+    _italics = t.italics;
     final markers = [for (final m in noteMarker.allMatches(plain)) (m.start, m.end)];
     words = [
       for (final m in _word.allMatches(plain))
@@ -84,6 +85,9 @@ class Matching {
   final String start;
   final int arabicCount;
   late final String plain;
+
+  /// The print's italics: kept, not matched.
+  late final List<Stretch> _italics;
   late final List<(int, int)> words;
   late final List<MatchTarget?> targets;
   late final Set<int> untranslated;
@@ -136,7 +140,7 @@ class Matching {
       spans.add(WordSpan(WordKind.untranslated, [(n, n)], at, at));
     }
     spans.sort((a, b) => a.start - b.start);
-    return writeTags(plain, spans);
+    return writeTags(plain, spans, _italics);
   }
 }
 

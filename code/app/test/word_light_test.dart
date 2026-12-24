@@ -177,6 +177,32 @@ void main() {
     expect(styles(tester, 'en.b')['that book']?.color, arabic(1));
   });
 
+  testWidgets('what the print has in italics is italic, matched or not', (tester) async {
+    Future<Map<String, TextStyle?>> shown(String text) async {
+      await db.update('quran_translation_text', {'text': text}, where: "edition_id = 'en.b' AND surah_no = 2");
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester);
+      return styles(tester, 'en.b');
+    }
+
+    final plain = await shown('pay <i>zakat</i> now');
+    expect(plain['zakat']?.fontStyle, FontStyle.italic);
+    expect(plain['pay ']?.fontStyle, isNull);
+    expect(plain[' now']?.fontStyle, isNull);
+    expect(find.textContaining('<'), findsNothing);
+
+    settings.colourWords = true;
+    final matched = await shown('pay <w n="1">the <i>zakat</i></w><i> duly</i> <w n="2">now</w>');
+    expect(matched['zakat']?.fontStyle, FontStyle.italic);
+    expect(matched['zakat']?.color, wordColour(1, Brightness.light));
+    expect(matched['the ']?.color, wordColour(1, Brightness.light));
+    expect(matched['the ']?.fontStyle, isNull);
+    expect(matched[' duly']?.fontStyle, FontStyle.italic);
+    await tester.tapOnText(find.textRange.ofSubstring('zakat'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('vw_lit_2:1:1')), findsOneWidget);
+  });
+
   testWidgets('match words in several translations at once: one Arabic word, its words in each', (tester) async {
     for (final (id, text) in [('en.b', 'that is book'), ('ur.c', 'kitab yeh')]) {
       await db.update('quran_translation_text', {'text': text}, where: "edition_id = '$id' AND surah_no = 2");

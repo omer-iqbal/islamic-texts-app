@@ -24,7 +24,7 @@ What is stored
                 in compound words) and none beside an em dash (the print sets none inside a line). A few spaces
                 are set at the size of a note's letter, or only as a gap: they are spaces here. The opening
                 letters that stand on a line of their own are a paragraph. A note's letter is not stored here:
-                its place is in the notes' markers.csv. Nor are the italics: this format is plain text.
+                its place is in the notes' markers.csv. Italic characters are in <i>...</i> (word_tags.py).
     Urdu        the letters of the shapes. The PDF does not store the spaces between words: after a joining
                 letter and around signs the rule is fixed; elsewhere the count of words in QUL's copy of the
                 comments decides (Words), with translation_words.csv. What was a close call is listed.
@@ -37,14 +37,16 @@ Writes, only its own editions
     quran_translation_text      one row per ayah
     edition.duplicate_of        of the copies that translations.csv names a copy of one of these
     data/text/quran/<edition>/  and its row of data/text/books.csv, when the edition is new there (--init). Files
-                                that are there are never touched: 14_text.py compares them with this import.
+                                that are there are not touched: 14_text.py compares them with this import. Only
+                                --replace <edition> writes them again (after the user's yes), and not when the
+                                edition has a correction, a verification or a matched word.
 
 The proof (nothing is written if it fails): every glyph of every line of the translation is in the text once, or
 among what is left out; every ayah of the Quran is there, in the print's order, and not empty; the new tables are
 used as often as they say; the stored English equals the print's characters.
 
 Usage (from the project root, after 08 and 13, before 14)
-    python code/pipeline/15_print_translations.py [--init]
+    python code/pipeline/15_print_translations.py [--init | --replace <edition>]
 
 Reports
     output/reports/15_print_translations.md     counts and addresses
@@ -66,12 +68,13 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 import t05_tazkir_print_import as t05  # noqa: E402
 import t06_tazkir_urdu_print_import as t06  # noqa: E402
+import word_tags  # noqa: E402
 from pdf_text import Glyph, Pdf  # noqa: E402
 from t01_tafsir_import import csv_text  # noqa: E402
 from urdu_print import DIGITS, Mark, Unit, Words, page_rows, spelled  # noqa: E402
 
 SCRIPT = "15_print_translations.py"
-VERSION = "1.0"
+VERSION = "1.1"
 SOURCE = "cpsglobal-pdf"        # edition.source of every edition this script owns
 ENGLISH = "en.wahiduddin-khan-goodword-2016"
 URDU = "ur.wahiduddin-khan-goodword-2023"
@@ -108,11 +111,13 @@ class English(t05.Book):
     def __init__(self):
         super().__init__()
         self.lines: dict[Key, list[tuple[int, float, str]]] = defaultdict(list)     # ayah -> (page, height, text)
+        self.italic: dict[Key, list[bool]] = defaultdict(list)      # of each of its characters that is not a space
 
     def _basmala(self, page: int, n: t05.Line) -> None:
         super()._basmala(page, n)
         if page == t05.FIRST:               # above every other surah it is not a numbered ayah
             self.lines[(1, 1)].append((page, n.y, n.text))
+            self.italic[(1, 1)] += [x for g in n.glyphs for x in self.slant(g)]
 
     def _translation(self, page: int, n: t05.Line) -> None:
         super()._translation(page, n)       # the ayah it ends in; the numbers are checked there
@@ -126,20 +131,25 @@ class English(t05.Book):
                     numbers.append((i, g.text))
         starts = dict(numbers)
         ayah = int(numbers[0][1]) - 1 if numbers else self.ayah
-        text, last, small = "", None, False     # small: a space of a number's size since the last character
+        text, italic, last, small = "", [], None, False     # small: a space of a number's size since the last character
         for i, g in enumerate(n.glyphs):
             if g.size >= t05.RAISED:
                 if last and self.missing_space(last, small, g):
                     text += " "
                     self.stats["spaces set small, or only as a gap"] += 1
                 text += g.text
+                italic += self.slant(g)
                 last, small = g, False
             elif i in starts:
-                self._put(page, n.y, ayah, text)
-                ayah, text, last = int(starts[i]), "", None
+                self._put(page, n.y, ayah, text, italic)
+                ayah, text, italic, last = int(starts[i]), "", [], None
             elif not g.text.strip():
                 small = True
-        self._put(page, n.y, ayah, text)
+        self._put(page, n.y, ayah, text, italic)
+
+    @staticmethod
+    def slant(g: Glyph) -> list[bool]:
+        return ["Italic" in g.font for c in g.text if not c.isspace()]
 
     @staticmethod
     def missing_space(last: Glyph, small: bool, g: Glyph) -> bool:
@@ -151,9 +161,10 @@ class English(t05.Book):
             return g.text.isalnum() or g.text in OPENS
         return last.text.isalpha() and g.text.isalpha()
 
-    def _put(self, page: int, y: float, ayah: int, text: str) -> None:
+    def _put(self, page: int, y: float, ayah: int, text: str, italic: list[bool]) -> None:
         if ayah > 0:
             self.lines[(self.surah, ayah)].append((page, y, text))
+            self.italic[(self.surah, ayah)] += italic
         elif text.strip():
             raise ValueError(f"PDF page {page}: words before the first ayah of surah {self.surah}")
 
@@ -179,6 +190,23 @@ def join_lines(lines: list[tuple[int, float, str]], counts: Counter) -> str:
     return out
 
 
+def with_italics(text: str, italic: list[bool]) -> str:
+    """The text with its italic characters in <i>...</i>; italic: one for each character that is not a space.
+    A space is italic between two that are, a paragraph's end is not."""
+    marks = iter(italic)
+    out, spaces, open_ = "", "", False
+    for c in text:
+        if c.isspace():
+            spaces += c
+            continue
+        slant = next(marks)
+        if open_ and (not slant or "\n" in spaces):
+            out, open_ = out + "</i>", False
+        out += spaces + ("<i>" if slant and not open_ else "") + c
+        open_, spaces = slant, ""
+    return out + ("</i>" if open_ else "") + spaces
+
+
 def read_english(path: Path) -> Edition:
     book = t05.read_print(path, English())
     e = Edition()
@@ -192,6 +220,13 @@ def read_english(path: Path) -> Edition:
         want = re.sub(r"\s", "", "".join(s for *_, s in lines))
         if re.sub(r"\s", "", text) != want:
             e.errors.append(f"{k[0]}:{k[1]}: not the characters of the print")
+        elif any(book.italic[k]):
+            e.texts[k] = with_italics(text, book.italic[k])
+            if word_tags.parse(e.texts[k]) != (text, [], []):
+                e.errors.append(f"{k[0]}:{k[1]}: its italics are not in order")
+            e.counts["ayahs with italics"] += 1
+            e.counts["italic stretches"] += e.texts[k].count("<i>")
+            e.counts["italic characters, without spaces"] += sum(book.italic[k])
         e.counts["lines"] += len(lines)
     e.counts["letters of notes, not stored here"] = len(book.markers)
     e.counts["spaces set small, or only as a gap"] = book.stats["spaces set small, or only as a gap"]
@@ -200,7 +235,6 @@ def read_english(path: Path) -> Edition:
 
 # ---------------------------------------------------------------- Urdu (tested)
 
-READ_AS_COMMENT = t06.READ_AS_COMMENT | {(1100, 376)}
 STAR = "\u2606"                 # beside the first ayah of a juz
 FULL_STOP = "\u06d4"
 FOOT = 30                       # points: a line below this is under the page's text
@@ -377,7 +411,7 @@ def read_urdu(path: Path, due: list[Key], words: Words, folder: Path = TABLES) -
                  for i, g in enumerate(doc.glyphs(pages[p - 1], upright=True))]
         by = {m.n: m for m in drawn}
         rows, margin = page_rows(drawn)
-        lines = [(r.y, r.marks) for r in rows if r.kind == "translation" and (p, round(r.y)) not in READ_AS_COMMENT]
+        lines = [(r.y, r.marks) for r in rows if r.kind == "translation" and (p, round(r.y)) not in t06.READ_AS_COMMENT]
         if p == t06.OPENING[0]:
             opening = [(r.y, [m for m in r.marks if margin - m.right >= t06.OPENING[2] and m.font.startswith("DEHL")])
                        for r in rows if r.y > t06.OPENING[1] and r.kind in ("translation", "comment")]
@@ -428,10 +462,41 @@ def check(e: Edition, due: list[Key]) -> list[str]:
     for what, ks in (("missing or empty", [k for k in due if not e.texts.get(k, "").strip()]),
                      ("not in the ayah table", sorted(set(e.texts) - set(due))),
                      ("with spaces at an end", [k for k, t in e.texts.items()
-                                                if any(p != p.strip() or not p for p in t.split("\n"))])):
+                                                if any(p != p.strip() or not p for p in word_tags.plain(t).split("\n"))])):
         if ks:
             errors.append(f"{len(ks)} ayahs {what}, first {ks[0][0]}:{ks[0][1]}")
     return errors
+
+
+def write_edition(folder: Path, texts: dict[Key, str]) -> int:
+    """Writes the edition's files; how many of them changed or are new."""
+    text14 = common.load_script("14_text.py")
+    by: dict[int, list] = defaultdict(list)
+    for (s, a), t in sorted(texts.items()):
+        by[s].append(text14.Ayah(s, a, t))
+    folder.mkdir(parents=True, exist_ok=True)
+    changed = 0
+    for s, ayahs in by.items():
+        path, new = folder / f"{s:03d}.md", text14.write_surah(ayahs).encode("utf-8")
+        if not path.exists() or path.read_bytes() != new:
+            path.write_bytes(new)
+            changed += 1
+    return changed
+
+
+def in_the_way(root: Path, eid: str) -> list[str]:
+    """What the user did in an edition's files, which writing them again would lose."""
+    out = []
+    for name in ("corrections.csv", "verified.csv"):
+        rows = t06.read_csv(root / name) if (root / name).exists() else []
+        n = sum(r["edition_id"] == eid for r in rows)
+        if n:
+            out.append(f"{name} has {n} of its passages")
+    tagged = [p.name for p in sorted((root / "quran" / eid).glob("*.md"))
+              if (t := p.read_text(encoding="utf-8")) != word_tags.without_matching(t)]
+    if tagged:
+        out.append(f"words are matched in {len(tagged)} files, first {tagged[0]}")
+    return out
 
 
 def write_new(root: Path, texts: dict[str, dict[Key, str]]) -> list[str]:
@@ -442,12 +507,7 @@ def write_new(root: Path, texts: dict[str, dict[Key, str]]) -> list[str]:
         raise ValueError("; ".join(errors))
     new = [i for i in texts if i not in {r["edition_id"] for r in books} and not (root / "quran" / i).exists()]
     for eid in new:
-        by: dict[int, list] = defaultdict(list)
-        for (s, a), t in sorted(texts[eid].items()):
-            by[s].append(text14.Ayah(s, a, t))
-        (root / "quran" / eid).mkdir(parents=True)
-        for s, ayahs in by.items():
-            (root / "quran" / eid / f"{s:03d}.md").write_bytes(text14.write_surah(ayahs).encode("utf-8"))
+        write_edition(root / "quran" / eid, texts[eid])
     if new:
         books += [{"edition_id": i, "format": "plain", "notes_of": ""} for i in new]
         text14.write_csv(root / "books.csv", text14.BOOKS_FIELDS, sorted(books, key=lambda r: r["edition_id"]))
@@ -455,7 +515,7 @@ def write_new(root: Path, texts: dict[str, dict[Key, str]]) -> list[str]:
 
 
 def run(db: Path, reports: Path, root: Path, table: Path = common.OVERRIDES_DIR / "translations.csv",
-        init: bool = False) -> int:
+        init: bool = False, replace: str | None = None) -> int:
     print(f"{SCRIPT} v{VERSION}")
     missing = [p for p in (db, *[f[0] for f in FILES.values()], t06.QUL) if not p.exists()]
     if missing:
@@ -467,6 +527,8 @@ def run(db: Path, reports: Path, root: Path, table: Path = common.OVERRIDES_DIR 
     mine = {i for i, r in rows.items() if r["source"] == "print"}
     if mine != set(FILES):
         errors.append(f"{table.name}: the rows with source print are {sorted(mine)}, not {sorted(FILES)}")
+    if replace:
+        errors += [f"{replace}: {x}" for x in in_the_way(root, replace)]
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     due = [tuple(k) for k in con.execute("SELECT surah_no, ayah_no FROM ayah ORDER BY surah_no, ayah_no")]
     others = {i for i, in con.execute("SELECT edition_id FROM edition WHERE source <> ?", (SOURCE,))}
@@ -514,6 +576,8 @@ def run(db: Path, reports: Path, root: Path, table: Path = common.OVERRIDES_DIR 
     if back != {i: e.texts for i, e in editions.items()}:
         return fail(["read back from the database, the texts differ"])
     new = write_new(root, {i: e.texts for i, e in editions.items()}) if init else []
+    if replace:
+        print(f"  {replace}: {write_edition(root / 'quran' / replace, editions[replace].texts)} files written again")
 
     write_report(reports, editions, listed, copies)
     for i, e in editions.items():
@@ -553,8 +617,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--init", action="store_true",
                     help="also write the texts to data/text/ for an edition that is new there")
+    ap.add_argument("--replace", choices=sorted(FILES), metavar="EDITION",
+                    help="write this edition's files in data/text/ again (only after the user's yes)")
     args = ap.parse_args()
-    return run(common.CONTENT_DB, common.REPORTS_DIR, TEXT_DIR, init=args.init)
+    return run(common.CONTENT_DB, common.REPORTS_DIR, TEXT_DIR, init=args.init, replace=args.replace)
 
 
 if __name__ == "__main__":

@@ -12,7 +12,8 @@ import 'editions.dart';
 export 'editions.dart' show noteMarker;
 
 /// A translation of one ayah. Its note markers are small raised numbers; a
-/// tap on one opens the note in a sheet. Its word-matching tags are never shown. With
+/// tap on one opens the note in a sheet. What is italic in the print is italic here. Its word-matching
+/// tags are never shown. With
 /// [colourOf], each stretch matched to an Arabic word takes that word's colour; a stretch
 /// matched to a word in [lit] is lit up, a band of its colour behind it; with [onWord], a tap on
 /// a matched stretch tells which one it is.
@@ -95,34 +96,51 @@ class _TranslationTextState extends State<TranslationText> {
           ]
         : const <WordSpan>[];
     final markers = noteMarker.allMatches(text).toList();
-    if (markers.isEmpty && matched.isEmpty) {
+    if (markers.isEmpty && matched.isEmpty && tagged.italics.isEmpty) {
       return Text('${w.prefix}$text', textDirection: direction, textAlign: w.align, style: w.style);
     }
     final spans = <InlineSpan>[if (w.prefix.isNotEmpty) TextSpan(text: w.prefix)];
     final pal = Palette.of(context);
+    // The text from [from] to [to] in one style, cut where italics start or end.
+    void put(int from, int to, [TextStyle? style, GestureRecognizer? onTap]) {
+      void add(int a, int b, TextStyle? s) {
+        if (a < b) spans.add(TextSpan(text: text.substring(a, b), style: s, recognizer: onTap));
+      }
+
+      var at = from;
+      for (final (a, b) in tagged.italics) {
+        if (b <= at || a >= to) continue;
+        final start = a > at ? a : at, end = b < to ? b : to;
+        add(at, start, style);
+        add(start, end, (style ?? const TextStyle()).copyWith(fontStyle: FontStyle.italic));
+        at = end;
+      }
+      add(at, to, style);
+    }
+
     // Plain text from [from] to [to], cut where a matched stretch starts or ends.
     void plain(int from, int to) {
       var at = from;
       for (final s in matched) {
         if (s.end <= at || s.start >= to) continue;
-        if (s.start > at) spans.add(TextSpan(text: text.substring(at, s.start)));
+        if (s.start > at) put(at, s.start);
         final end = s.end < to ? s.end : to;
         final colour = w.colourOf?.call(s.first!);
         final lit = s.positions.any(w.lit.contains);
         final onWord = w.onWord;
-        spans.add(
-          TextSpan(
-            text: text.substring(s.start > at ? s.start : at, end),
-            style: colour == null && !lit
-                ? null
-                : TextStyle(color: colour, backgroundColor: lit ? litBand(colour ?? pal.accent, pal.paper) : null),
-            recognizer: onWord == null ? null : (TapGestureRecognizer()..onTap = () => onWord(s)),
-          ),
+        final tap = onWord == null ? null : (TapGestureRecognizer()..onTap = () => onWord(s));
+        if (tap != null) _taps.add(tap);
+        put(
+          s.start > at ? s.start : at,
+          end,
+          colour == null && !lit
+              ? null
+              : TextStyle(color: colour, backgroundColor: lit ? litBand(colour ?? pal.accent, pal.paper) : null),
+          tap,
         );
-        if (spans.last case TextSpan(:final TapGestureRecognizer recognizer)) _taps.add(recognizer);
         at = end;
       }
-      if (at < to) spans.add(TextSpan(text: text.substring(at, to)));
+      put(at, to);
     }
 
     var at = 0;

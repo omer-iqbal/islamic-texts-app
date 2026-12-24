@@ -41,6 +41,17 @@ class Parse(unittest.TestCase):
     def test_a_text_without_tags_is_unchanged(self):
         self.assertEqual(wt.parse("Plain, with a note[^2]."), ("Plain, with a note[^2].", [], []))
 
+    def test_italics_are_no_matched_stretch(self):
+        text = 'Pay <w n="1"><i>one</i></w><i> </i><w n="2"><i>two</i> three</w>'
+        self.assertEqual(wt.parse(text), ("Pay one two three", [
+            Span("match", ((1, 1),), 4, 7), Span("match", ((2, 2),), 8, 17)], []))
+        self.assertEqual(wt.plain(text), "Pay one two three")
+
+    def test_without_the_matching_the_italics_are_whole_again(self):
+        for text, same in (('Pay <w n="1"><i>one</i></w><i> </i><w n="2"><i>two</i> three</w>', "Pay <i>one two</i> three"),
+                           ("<i>one</i> <grammar>is</grammar> two", "<i>one</i> is two"), ("plain", "plain")):
+            self.assertEqual(wt.without_matching(text), same)
+
     def test_what_is_refused(self):
         cases = {
             '<w n="1">a <w n="2">b</w></w>': "tags do not nest",
@@ -54,6 +65,13 @@ class Parse(unittest.TestCase):
             '<grammar n="1">a</grammar>': "takes no n",
             '<w n="1"></w>': "wraps no words",
             "a <b>c</b>": "starts no known tag",
+            "<i>a": "is not closed",
+            "a</i>": "do not pair",
+            "<i>a <i>b</i></i>": "do not pair",
+            "<i/>a": "do not pair",
+            "a<i></i>": "wraps nothing",
+            '<i>a <w n="1">b</w></i>': "<w> inside <i>",
+            '<w n="1">a <i>b</w></i>': "</w> inside <i>",
             "1 < 2": "starts no known tag",
         }
         for text, why in cases.items():

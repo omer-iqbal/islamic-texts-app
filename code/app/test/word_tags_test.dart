@@ -35,6 +35,40 @@ void main() {
     expect(TaggedText.parse('<w n="0">x</w> <w n="3-2">y</w>').spans, isEmpty);
   });
 
+  group('italics', () {
+    const text = 'Pay <w n="1"><i>one</i></w><i> </i><w n="2"><i>two</i> three</w>, <i>four</i>.';
+    test('are read apart from the matching, whole, and written back in parts', () {
+      final t = TaggedText.parse(text);
+      expect(t.plain, 'Pay one two three, four.');
+      expect(t.spans.map((s) => (s.start, s.end)), [(4, 7), (8, 17)]);
+      expect(t.italics, [(4, 11), (19, 23)]);
+      expect(t.tagged, text);
+      expect(TaggedText.parse('<i>one</i> two').tagged, '<i>one</i> two');
+      expect(
+        writeTags(
+          'one two',
+          const [
+            WordSpan(WordKind.untranslated, [(1, 1)], 3, 3),
+          ],
+          const [(0, 7)],
+        ),
+        '<i>one</i><w n="1"/><i> two</i>',
+      );
+    });
+    test('stay when the text is edited, with or without matched words', () {
+      expect(carryTags('Pay the <i>zakat</i> now', 'Pay your zakat today'), 'Pay your <i>zakat</i> today');
+      expect(carryTags('Pay the <i>zakat</i>.', 'Pay the alms.'), 'Pay the <i>alms</i>.');
+      expect(carryTags('Pay the <i>zakat</i>.', 'Pay.'), 'Pay.');
+      expect(carryTags(text, 'Pay one two three, five.'), text.replaceAll('four', 'five'));
+    });
+    test('stay when words are matched', () {
+      final m = Matching('Pay the <i>zakat duly</i>', 2)..toggle(2, const MatchTarget(WordKind.match, [2]));
+      expect(m.tagged, 'Pay the <w n="2"><i>zakat</i></w><i> duly</i>');
+      m.toggle(2, const MatchTarget(WordKind.match, [2]));
+      expect(m.tagged, 'Pay the <i>zakat duly</i>');
+    });
+  });
+
   group('an edit keeps the tags of the words it leaves', () {
     const before = '<w n="1">In the name</w> <w n="2">of God</w>, <w n="3">the Merciful</w>.';
     test('a word corrected inside a stretch', () {
