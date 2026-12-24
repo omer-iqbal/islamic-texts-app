@@ -335,13 +335,22 @@ Arabic stays in the word table. It follows `text-corrections.md`.
   would touch the word links, the commentaries and the edits made on the phone.
 - **The place in the key is the printed number** (omer-Iqbal, 2026-12-24), as the print gives it:
   - `musnad-ahmad:2229` for a plain number;
-  - `musnad-ahmad:2229m` for a number printed with mim after it ("2229 m -"; Ahmad 44, al-Darimi 2:
-    1224m, 1283m), a hadith of its own beside the plain number;
-  - `musnad-ahmad:8571/1` for al-Risala's numbered parts ("8571/ 1 -": 49 hadith under 23 numbers,
-    none printed plain). A "/" in a key was checked first: keys are only database values, CSV cells
-    and tag attributes, split at ":" (the collection) and "#" (a word), never a file name or a link;
-  - `N-2` for the second hadith under a number printed twice with no mark (Ahmad 16, al-Darimi about
-    7), the rule of the rijal books; the app shows that the print repeats the number.
+  - `musnad-ahmad:2229m` for a number printed with mim after it ("2229 m -"; Ahmad 46, one of them,
+    3666m, printed after 3702), a hadith of its own beside the plain number. Al-Darimi's 4 too:
+    1224m and 1283m (mim), 402m and 2532m (the print writes out *mukarrar*, "repeated").
+  - `musnad-ahmad:5562m1` for mim with a number (5562m1 to 5562m3);
+  - `musnad-ahmad:8571/1` for al-Risala's numbered parts ("8571/ 1 -": 48 hadith under 22 numbers;
+    three numbers, 9478, 10266 and 24009, also have a plain hadith before part 1). A lettered part
+    keys as a, b, ... in abjad order: `musnad-ahmad:11073/a`. A "/" in a key was checked first: keys
+    are only database values, CSV cells and tag attributes, split at ":" (the collection) and "#" (a
+    word), never a file name or a link;
+  - two numbers on one text ("9936 wa 9937 -", "19445 - 19446 -"): the key is the first number; the
+    second is stored with it and finds the same hadith; the header shows both, as printed;
+  - `N-2` for the second hadith under a number printed twice with no mark (Ahmad 1: 19048; al-Darimi
+    5: 967, 1212, 1748, 2368, 2445; all seen on the scans), the rule of the rijal books; the app
+    shows that the print repeats the number.
+  - (The decisions on mim with a number, letters, two numbers and *mukarrar*: omer-Iqbal,
+    2026-12-24.)
 
 - **The app shows the hadith as printed** by default. The quotes stay as printed (the 2026-12-16
   change to guillemets is no longer applied).
@@ -413,10 +422,10 @@ same number); before, the 711 whose Arabic record was not placed were dropped.
 #### Musnad Ahmad and Sunan al-Darimi: Shamela 4's copies (2026-12-23)
 
 The user chose Shamela 4's copy as the base of both prints, "if we can keep the editor notes
-separate". Shamela 4 keeps what the OpenITI copies of the same typing drop: the vowel marks typed
-from the print (Ahmad 4.68 M, al-Darimi 0.54 M), every page's volume and page (OpenITI gives about
-1 page in 5 for Ahmad), and al-Arna'ut's footnotes (12.6 M letters of takhrij and grading, not in
-OpenITI). `hadith_copy.py` writes each copy, as it is, to
+separate". Shamela 4 keeps what the OpenITI copies of the same typing drop: vowel marks (Ahmad
+4.68 M, al-Darimi 0.54 M; Shamela's, not the print's, as the scans show below), every page's
+volume and page (OpenITI gives about 1 page in 5 for Ahmad), and al-Arna'ut's footnotes (12.6 M
+letters of takhrij and grading, not in OpenITI). `hadith_copy.py` writes each copy, as it is, to
 `data/text/hadith/<folder>/<print>/` (`musnad-ahmad-ibn-hanbal/al-risala-1421/`,
 `sunan-al-darimi/dar-al-mughni-1421/`; the keys stay `musnad-ahmad:N`, `sunan-darimi:N`):
 
@@ -452,6 +461,35 @@ OpenITI). `hadith_copy.py` writes each copy, as it is, to
 - **Written once:** a run that would write anything different stops, unless `--replace` (the user's
   yes). The hadith tags h01 adds later (`<hadith>`, `<chapter>`, `<book>` lines) change no text, and
   a rerun accepts them.
+
+#### The copies checked against the scans (2026-12-24)
+
+`hadith_shamela.py` finds every hadith number in the copies (Ahmad 27,723 hadith, al-Darimi 3,545,
+every key distinct). Each number out of sequence was looked up on the print's scan, one page at a
+time (omer-Iqbal's yes: "only the pages needed"): 40 pages, 14 MB, in `data/raw/hadith/scans/`,
+never committed. The scans: archive.org `musnadahmed` (`ahmd_01.pdf` .. `ahmd_50.pdf`, leaf =
+printed page - 1 in every volume) and `SunanDarimiDarani` (`sdarmi.pdf`, all 4 volumes, leaf =
+printed page - 1 throughout). Al-Darimi's title page confirms the print: Dar al-Mughni, Riyadh, 1st
+ed. 1421 AH / 2000 CE, ed. Husayn Salim Asad.
+
+- **Ahmad: the copy mistypes 7 numbers;** the key is the print's: 13549 (typed 13349, 21:178),
+  16662 (16663, 27:222), 22670 (22669, 37:342), 22793 (22293, 37:454), 24009 (24003, 39:433), 25754
+  (25194, 42:491), and 15414/2 (typed "15414/1" again, 24:139).
+- **Ahmad: the print's own:** 19048 printed twice (31:394, the second with a solid circle) is
+  19048-2; 3666m is printed after 3702 (6:234); 9126 is not printed (15:64), and the editors' note
+  (*tanbih*) says the slip in numbering was kept on purpose.
+- **Al-Darimi: the copy mistypes 1:** 699 (typed 672, 1:532). The print itself skips 10 numbers
+  (589, 667, 688, 954 with an unnumbered paragraph in its place, 959, 1696, 1707, 1868, 2088, 2149)
+  and repeats the 5 above.
+- **The vowels and some marks are Shamela's, not the print's.** Ahmad's print vowels lightly (a few
+  words); the copy vowels every word. The print quotes with guillemets, the copy with straight
+  quotes; the print's solid circle is typed as a bullet. Al-Darimi's print vowels the matn and leaves
+  the chain mostly bare; the copy vowels both. The words checked agree.
+- **Al-Darimi's copy lacks the print's apparatus:** none of its "[ra: N]" cross-references or
+  "(ka: N)" manuscript page references (0 of each in the copy), no footnote marks in the text, and
+  each of its 3,422 editor notes is one short grading line (56 to 86 characters on the hadith
+  checked), where the print's footnotes also give the takhrij, the manuscripts' variants (sigla q,
+  k, d: none in the copy) and glosses.
 
 ### Import (h01, decided 2026-12-11)
 
