@@ -26,7 +26,8 @@ by CR; the only tags are the copy's headings, <span data-type='title' id=toc-N>)
 footnotes of the page, cited in the body as "(¬N)"). Pages are read in Shamela 4's page_id order.
 
 Records, each cut where one of the copy's heading tags opens (at the start of its line when only a
-footnote mark stands before it), and at the few entries the copy gives no tag (UNTAGGED, INSIDE):
+footnote mark stands before it), and at the few entries the copy gives no tag (UNTAGGED, INSIDE, and
+UNNUMBERED_UNTAGGED: entries the print does not number, run by the copy into the entry before):
     v<v>:<n>          an entry: the heading starts with its number "(n)"; "(n -" or "(n (" (the bracket
                       left open) only when n is the next number, since "(4 - " is the book symbol of the
                       four Sunan. A number used again: v<v>:<n>-2
@@ -78,7 +79,7 @@ from r09_kamal_import import (  # noqa: E402
     PAGE_MARK, body, corrections_path, lines, marker, page_gaps, ranges, record_pages, segments, text_pages, vol,
     with_corrections)
 
-VERSION = "0.1"
+VERSION = "0.2"
 BOOK, EDITION = "tahdhib-al-tahdhib", "hyderabad-1325"
 EDITION_ID = f"{BOOK}:{EDITION}"
 COPY = "shamela4-1689"
@@ -138,6 +139,10 @@ ADDED = {"10:5": (3, "none"), "10:200": (373, "print"), "10:491": (883, "none")}
 # Entries the copy gives no heading tag: at a line's start, or inside a line ("vol:page": number).
 UNTAGGED = {"12:25": 129, "12:297": 1498}
 INSIDE = {"12:343": 2172}
+# Entries the print does not number that the copy runs into the entry before, with no tag: a line that
+# starts "(<symbols> - <name>)" ("vol:page": how many such lines start an entry there; seen on the scans,
+# the user's yes 2026-12-24).
+UNNUMBERED_UNTAGGED = {"8:105": 1, "8:279": 1, "11:206": 1, "12:242": 1, "12:365": 1}
 ITEMS = {1: ("144997", 3), 2: ("144997", 519), 3: ("144998", 3), 4: ("144998", 491), 5: ("144999", 3),
          6: ("144999", 395), 7: ("145000", 3), 8: ("145000", 511), 9: ("145001", 3), 10: ("145001", 549),
          11: ("145002", 3), 12: ("145002", 459)}
@@ -147,7 +152,7 @@ SCAN = {"site": "archive.org", "items": "AAlexandrina-144997 .. AAlexandrina-145
         "checked_by": "Claude, by eye, 2026-12-24: every page in print_check, used_again, second_run, skips, "
                       "added and unnumbered"}
 PINS = {"check": PRINT_CHECK, "again": PRINT_AGAIN, "second_run": SECOND_RUN, "skips": SKIPS, "added": ADDED,
-        "untagged": UNTAGGED, "inside": INSIDE}
+        "untagged": UNTAGGED, "inside": INSIDE, "unnumbered_untagged": UNNUMBERED_UNTAGGED}
 
 
 # ---------------------------------------------------------------- where records start (tested)
@@ -185,10 +190,12 @@ def heading_kind(words: str, last: int) -> tuple[str, int | None]:
     return "head", None
 
 
-def starts(pages: list[dict], untagged: dict, inside: dict) -> list[dict]:
+def starts(pages: list[dict], untagged: dict, inside: dict, unnumbered: dict | None = None) -> list[dict]:
     """Every record start but the volumes' openings, in reading order: page, offset, kind, the printed
-    number. Entries without a tag are taken only where untagged / inside name them."""
-    out, last, cur = [], 0, None
+    number. Entries without a tag are taken only where untagged / inside / unnumbered name them; stops if
+    an unnumbered pin does not find its lines."""
+    unnumbered = unnumbered or {}
+    out, last, cur, plain = [], 0, None, Counter()
     for i, off, line in lines(pages):
         p = pages[i]
         if vol(p) != cur:
@@ -198,6 +205,9 @@ def starts(pages: list[dict], untagged: dict, inside: dict) -> list[dict]:
         m = CLOSED.match(lead(line))
         if not cuts and pk in untagged and m and int(m[1].translate(TO_ASCII)) == untagged[pk]:
             cuts = [(0, lead(line))]
+        if not cuts and pk in unnumbered and not m and UNNUMBERED.match(lead(line)):
+            cuts = [(0, lead(line))]
+            plain[pk] += 1
         if pk in inside:
             at = max(line.find(f"({str(inside[pk]).translate(TO_ARABIC)})"), line.find(f"({inside[pk]})"))
             if at > 0:
@@ -207,6 +217,8 @@ def starts(pages: list[dict], untagged: dict, inside: dict) -> list[dict]:
             if kind == "entry":
                 last = n
             out.append({"page": i, "offset": off + at, "kind": kind, "printed": n})
+    if wrong := {pk: plain[pk] for pk in unnumbered if plain[pk] != unnumbered[pk]}:
+        raise SystemExit(f"unnumbered entries without a tag: pinned {unnumbered}, found {wrong}: nothing written")
     return out
 
 
@@ -302,7 +314,7 @@ def number_entries(pages: list[dict], found: list[dict], pins: dict) -> dict:
 def cuts(pages: list[dict], pins: dict = PINS) -> tuple[list[dict], dict]:
     """One cut per record (page index, offset, kind, place, number, notes), in reading order; and what
     the numbering used."""
-    found = starts(pages, pins["untagged"], pins["inside"])
+    found = starts(pages, pins["untagged"], pins["inside"], pins.get("unnumbered_untagged"))
     used = number_entries(pages, found, pins)
     heads: Counter = Counter()
     out: list[dict] = []
@@ -489,6 +501,8 @@ def edition_doc(facts: dict, pin: dict) -> dict:
             "added": {pg: {"number": n, "print": "has it" if w == "print" else "has none"}
                       for pg, (n, w) in ADDED.items()},
             "no_tag_in_the_copy": {**{pg: n for pg, n in UNTAGGED.items()}, **{pg: n for pg, n in INSIDE.items()}},
+            "unnumbered_no_tag_in_the_copy": {pg: f"{n} entry the print does not number, run into the entry "
+                                                  "before" for pg, n in UNNUMBERED_UNTAGGED.items()},
         },
         "facts": facts,
         "other_copies": {

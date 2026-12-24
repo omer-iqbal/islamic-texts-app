@@ -448,6 +448,13 @@
    "12:25": 129,
    "12:297": 1498,
    "12:343": 2172
+  },
+  "unnumbered_no_tag_in_the_copy": {
+   "8:105": "1 entry the print does not number, run into the entry before",
+   "8:279": "1 entry the print does not number, run into the entry before",
+   "11:206": "1 entry the print does not number, run into the entry before",
+   "12:242": "1 entry the print does not number, run into the entry before",
+   "12:365": "1 entry the print does not number, run into the entry before"
   }
  },
  "facts": {
@@ -473,7 +480,7 @@
    "entry": 12268,
    "front": 12,
    "head": 1305,
-   "unnumbered": 9
+   "unnumbered": 14
   },
   "records_by_file": {
    "vol-01.md": 1010,
@@ -483,11 +490,11 @@
    "vol-05.md": 695,
    "vol-06.md": 887,
    "vol-07.md": 888,
-   "vol-08.md": 912,
+   "vol-08.md": 914,
    "vol-09.md": 917,
    "vol-10.md": 1064,
-   "vol-11.md": 832,
-   "vol-12.md": 3672
+   "vol-11.md": 833,
+   "vol-12.md": 3674
   },
   "entries_numbered": 12268,
   "entries_by_volume": {
@@ -555,7 +562,7 @@
    "number corrected": 52,
    "number used again in the print": 11,
    "second run of 361-370 in the print": 10,
-   "the print gives no number": 9
+   "the print gives no number": 14
   },
   "editor_pages": 3881,
   "footnote_marks_in_text": 5843,

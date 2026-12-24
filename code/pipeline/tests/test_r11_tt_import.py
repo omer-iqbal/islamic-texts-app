@@ -26,7 +26,8 @@ A, B, D, M, N, R, S = "\u0627", "\u0628", "\u062F", "\u0645", "\u0646", "\u0631"
 NOT = "\u00ac"
 FOUR = "\u0664"
 TITLE = "<span data-type='title' id=toc-{}>"
-NO_PINS = {"check": {}, "again": {}, "second_run": None, "skips": {}, "added": {}, "untagged": {}, "inside": {}}
+NO_PINS = {"check": {}, "again": {}, "second_run": None, "skips": {}, "added": {}, "untagged": {}, "inside": {},
+           "unnumbered_untagged": {}}
 
 
 def ar(n: int) -> str:
@@ -154,6 +155,20 @@ class Entries(unittest.TestCase):
         got = places(pages, untagged={"1:9": 2}, inside={"1:9": 3})
         self.assertEqual([p for _, p, _ in got], ["v1:1", "v1:2", "v1:3", "v1:4"])
         self.assertIn("inside a line", got[2][2])
+
+    def test_an_unnumbered_entry_without_a_tag_where_pinned(self):
+        # the copy runs an entry the print does not number into the entry before, as a plain line
+        body = "\n".join([head(1), f"{R}{A}{S}.", f"({D} {M}-{B}{A}{N}) {R}{S}.", head(2, k=2)])
+        pages = [page(1, 9, body)]
+        self.assertEqual(entries(pages), ["v1:1", "v1:2"])
+        got = places(pages, unnumbered_untagged={"1:9": 1})
+        self.assertEqual([p for _, p, _ in got], ["v1:1", "v1:1:after", "v1:2"])
+        self.assertEqual(got[1][0], "unnumbered")
+        self.assertIn("the print gives no number", got[1][2])
+        with self.assertRaises(SystemExit):
+            places(pages, unnumbered_untagged={"1:9": 2})
+        with self.assertRaises(SystemExit):
+            places(book([1, 2]), unnumbered_untagged={"1:1": 1})
 
 
 class Files(unittest.TestCase):

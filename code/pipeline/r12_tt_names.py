@@ -14,8 +14,8 @@ of the four Sunan.
 names.csv, one row per name form, with r02's columns:
     place, n, part (head), kind (name, and r02's forms: ism, nasab, kunya, nisba, laqab, ...), text, match
     The first row of each place is the name as printed (vowel marks kept; the number, the symbols, the
-    tags, the footnote marks "(¬N)" and brackets left out; up to a full stop or a word that starts what
-    follows the name); the forms are read by r02's rules from the same words without vowel marks. match is
+    tags, the footnote marks "(¬N)" and brackets left out; up to a full stop, the copy's star "*" or a
+    word that starts what follows the name); the forms are read by r02's rules from the same words without vowel marks. match is
     the letters only (hadith_sources_check.letters), as r02's.
 
 A list that already holds different bytes is not overwritten without --replace (the user's yes).
@@ -42,7 +42,7 @@ from hadith_sources_check import letters  # noqa: E402
 from hc_import import read_records  # noqa: E402
 from r02_taqrib_names import NAME_FIELDS, PUNCT, entry_names  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 OUT_DIR = r11.OUT_DIR
 OWN_FILES = re.compile(r"^names\.csv$")
 MARKS = re.compile("[\u064B-\u0652\u0670\u0640]")
@@ -53,9 +53,14 @@ SYMBOLS = re.compile(r"^\(([^()\-]{0,25})-\s*")
 BRACKET = re.compile(r"^\(([^()]{0,30})\)\s*")
 TAMYIZ = "\u062a\u0645\u064a\u064a\u0632"
 # Words that start what follows the name: (wa-)rawa (he narrated), 'an (from), (wa-)huwa (he is: "X is Y" names X),
-# (wa-)kana (he was), (wa-)adraka (he lived to see).
-STOP = {w for b in ("\u0631\u0648\u0649", "\u0647\u0648", "\u0643\u0627\u0646", "\u0623\u062f\u0631\u0643")
+# (wa-)kana (he was), (wa-)adraka (he lived to see), (wa-)qala (he said: a critic's words, the user's yes 2026-12-24).
+STOP = {w for b in ("\u0631\u0648\u0649", "\u0647\u0648", "\u0643\u0627\u0646", "\u0623\u062f\u0631\u0643",
+                    "\u0642\u0627\u0644")
         for w in (b, "\u0648" + b)} | {"\u0639\u0646"}
+# The copy's star, after a heading or at an entry's end: the name ends there (the user's yes, 2026-12-24).
+END = re.compile(r"[.*]")
+# A star between the number and the symbols ("(562) * (t-...") starts nothing: it is passed over.
+LEAD_STAR = re.compile(r"^(\s*\(\s*" + DIGIT + r"+\s*\)\s*)\*\s*")
 MAX_WORDS = 25
 
 
@@ -69,13 +74,13 @@ def symbols_only(words: str) -> bool:
 
 def name_text(text: str, numbered: bool) -> str:
     """The entry's name as printed: from the record's start, the tags, page markers and footnote marks
-    left out, the number (if numbered) and the book symbols taken away, up to the first full stop or a
+    left out, the number (if numbered) and the book symbols taken away, up to the first full stop, star or a
     word of STOP (not the first word), brackets left out, on the heading's line and, if the name has not
     ended there, the next."""
     t = r11.PAGE_MARK.sub("", text).lstrip("\n")
     first, _, rest = t.partition("\n")
-    line = r11.TAG.sub("", first)
-    if "." not in line and not STOP & {MARKS.sub("", w) for w in line.split()}:
+    line = LEAD_STAR.sub(r"\1", r11.TAG.sub("", first))
+    if not END.search(FOOTNOTE.sub("", line)) and not STOP & {MARKS.sub("", w) for w in line.split()}:
         line += " " + r11.TAG.sub("", rest.split("\n", 1)[0])
     line = " ".join(FOOTNOTE.sub("", line).split())
     if numbered:
@@ -89,7 +94,7 @@ def name_text(text: str, numbered: bool) -> str:
         line = line[m.end():]
     elif m:
         line = m[1] + " " + line[m.end():]
-    words = line.split(".", 1)[0].replace("(", " ").replace(")", " ").split()
+    words = END.split(line, 1)[0].replace("(", " ").replace(")", " ").split()
     end = next((i for i, w in enumerate(words) if i and MARKS.sub("", w).strip(PUNCT) in STOP), len(words))
     return " ".join(words[:min(end, MAX_WORDS)]).strip(" .\u060c")
 

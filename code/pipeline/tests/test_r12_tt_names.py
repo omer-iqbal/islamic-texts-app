@@ -22,7 +22,7 @@ NOT = "\u00ac"
 IBN = B + N
 NAME = M + FATHA + N + S  # a made-up name, vowelled
 TITLE = "<span data-type='title' id=toc-5>"
-RAWA, AN, HUWA = "\u0631\u0648\u0649", "\u0639\u0646", "\u0647\u0648"
+RAWA, AN, HUWA, QALA = "\u0631\u0648\u0649", "\u0639\u0646", "\u0647\u0648", "\u0642\u0627\u0644"
 TWELVE = "\u0661\u0662"
 
 
@@ -46,6 +46,20 @@ class Name(unittest.TestCase):
     def test_stray_brackets_and_a_star_footnote(self):
         text = f"{TITLE}({TWELVE}) ({D}-{NAME})</span> ({NOT}1)) {IBN} ({NOT}*) {R}{D} ({NOT} {S}{R}."
         self.assertEqual(r12.name_text(text, True), f"{NAME} {IBN} {R}{D} {S}{R}")
+
+    def test_the_name_ends_at_the_copys_star_and_before_qala(self):
+        text = f"{TITLE}({TWELVE}) ({D}-{NAME}) {IBN} {R}{D}*{RAWA}</span> {AN} {B}{A}."
+        self.assertEqual(r12.name_text(text, True), f"{NAME} {IBN} {R}{D}")
+        # a star on the heading's line ends the name there: the next line is not read
+        text = f"{TITLE}({TWELVE}) ({D}-{NAME})</span>*\n{IBN} {R}{D}."
+        self.assertEqual(r12.name_text(text, True), NAME)
+        text = f"{TITLE}({TWELVE}) ({D}-{NAME}) {IBN} {R}{D} {QALA} {S}{R} \u0648{QALA} {B}{A}.</span>"
+        self.assertEqual(r12.name_text(text, True), f"{NAME} {IBN} {R}{D}")
+        text = f"{TITLE}({TWELVE}) ({D}-{NAME}) {IBN} {R}{D} \u0648{QALA} {S}{R}.</span>"
+        self.assertEqual(r12.name_text(text, True), f"{NAME} {IBN} {R}{D}")
+        # a star between the number and the symbols starts nothing
+        text = f"{TITLE}({TWELVE}) * ({D}-{NAME}) {IBN}</span>\n{R}{D}. {RAWA} {AN} {B}{A}"
+        self.assertEqual(r12.name_text(text, True), f"{NAME} {IBN} {R}{D}")
 
     def test_forms_read_without_vowels_and_match_is_letters(self):
         rows = r12.name_rows("v3:12", f"{TITLE}({TWELVE}) ({D}-{NAME} {IBN} {R}{D}).</span>", True)
