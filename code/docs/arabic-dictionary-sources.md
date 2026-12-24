@@ -661,7 +661,8 @@ mapped to dictionary entries? Yes, in four ways; the first two are in the app no
    132. With these and the verses Lane quotes (1,928 passages with a "Kur" reference), a Lane
    passage can be aligned with al-Mufradat's place for the same root and verse.
 
-Points 3 and 4 change existing links, so they wait for the user's yes.
+Points 3 and 4 change existing links, so they wait for the user's yes: issue 57 in the tracker, with the
+two review lists.
 
 ### In the app
 

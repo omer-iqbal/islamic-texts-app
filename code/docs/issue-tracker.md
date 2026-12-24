@@ -4,8 +4,10 @@ Since 2026-12-24, open issues are kept in a Claude Sheet, not in the repository:
 https://claude.ai/artifact/Nq7S2XiA62KcgYSceLu3xs
 
 The user and the sessions both add to it. It started with the gaps of the project audit
-(22 December) that were still open on 24 December, and the open notes in `ui-list.md` and the
-source docs. The work board (`active-work.md`) still says who is working on which files.
+(22 December) that were still open on 24 December, the user's UI list (its file is deleted; the
+git history has its phone-check notes) and the open notes of the other docs. It is the only list: no
+other file keeps open issues, app bugs or wanted features. Another doc may name a row ("issue 12"),
+nothing more. The work board (`active-work.md`) still says who is working on which files.
 
 ## Columns
 
@@ -39,6 +41,10 @@ Use the Claude Docs connector (`guide`, `read`, `update`). Call `guide` with `to
    keys, `file.py:line`, how it was found.
 4. Source is your session's name or the doc it comes from. Added is today's date.
 5. If it needs the user, the status is "Needs you", with one plain question in "Needed from Omer".
+
+**App bugs and features a reader can see** are built together, each with a widget test and its own
+commit, then checked in one `check.ps1 -Phone` run. Whoever runs it also looks at the rows with
+"To check".
 
 **While you work on it:** "In progress" when you claim the files on the board; "To check" when it is
 committed but not yet seen on the phone; "Fixed" with the commit id when it is checked.

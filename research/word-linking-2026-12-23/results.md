@@ -129,7 +129,7 @@ Fixes after the test, all general (scripts only):
 - Round-1 passages read again with the fixes (`r2dev.py`): 19 readings changed besides spelling: 8 wrong or
   right-root became right, 4 wrong became right-root, 7 stayed right; none got worse.
 
-Left for later (findings, not fixed):
+Left for later (findings, not fixed; tracked as issue 59, `code/docs/issue-tracker.md`):
 - w and y as the middle root letter (I'ana under '-y-n, Kusa, Ta'ifin): the analysers disagree; fixing it
   means rebuilding the statistics and touches how roots link to the dictionaries (3 words).
 - Words the print joins (4 words): split them only when showing them, after the user's yes.

@@ -567,12 +567,11 @@ edition.json repeats them.
   book, a heading shows its heading words only, and a heading whose record goes on with text (21 in this
   book, 71 in Tahdhib al-Kamal) opens like an entry ("Heading, with text"), so that text can be read.
 
-## Open, for the user
+## Notes
 
-- The four numbers printed twice (622, 2518, 4391, 6508), to check against the print.
-- 'Awwama's study (pp. 1-72) is in no copy downloaded.
-- al-Kashif: JK's "@ 324" and "@ 293" (typists' notes of the page) are shown in the app as they are;
-  to hide them, or not.
+Open points are in the tracker: issue 41 (numbers printed twice, typists' notes), issue 55 ('Awwama's
+study) and issue 56 (the isnad links).
+
 - Tahdhib al-Kamal's 35 volume openings (`vol:N`, kind vol) were a blank row in the list that did not
   open (seen on the phone, 2026-12-24); the app now reads them as front matter, "Vol. N, opening".
 - Tahdhib al-Kamal is in the app (309c95e): the list tags a corrected or repeated number ("corrected",
@@ -581,4 +580,3 @@ edition.json repeats them.
   its text (r03 0.3's rijal_editor). names.csv by r10 0.1 (76,485 rows; 5 entries and 51 cross-references
   without a name). r09 0.2 (the user's yes to --replace): a line of bullets alone, the copy's separator (74
   in vols. 12-20), starts no cross-reference: 2,550 of them, 11,875 records.
-- Next: the isnad links.

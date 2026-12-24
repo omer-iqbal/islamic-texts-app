@@ -279,7 +279,7 @@ schema.
 - Shamela 4 rather than OpenITI throughout: the same digitisations, plus the vowels, the print's
   pages and the editors' footnotes kept apart.
 
-**For the user to decide:**
+**Left out of the shortlist, or ranked lower:**
 
 - **The Muwatta's first work.** *Al-Istidhkar* is first by standing, but al-Zurqani fits our text
   far better: it places phrases on 1,824 of 1,826 hadith against 725, and its Muwatta text
@@ -745,8 +745,6 @@ Answered 2026-12-19:
 - **Verification:** a separate table if one would be overloaded: `hadith_verification`.
 - (2026-12-18) **Shamela's vowels:** stored, and a setting hides them.
 
-Open:
+- (2026-12-19) `quran_commentary`'s unused `parent_seq` and `kind`: dropped (the user's yes).
 
-1. The Muwatta's first work: *al-Istidhkar* (standing) or al-Zurqani (fit); see "Shortlist".
-2. The go-ahead to import, starting with the cuts and markup samples of phase 2.
-3. ~~`quran_commentary`'s unused `parent_seq` and `kind`~~: dropped 2026-12-19 (the user's yes).
+Al-Istidhkar, not imported: issue 55 in the tracker.

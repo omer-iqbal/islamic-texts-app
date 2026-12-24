@@ -316,13 +316,7 @@ Decided 2026-12-12:
 | Detours | Inside the main plan ("Study now"), never a second plan; many can be open at once; read sections are skipped later |
 | Google Sheet history | Not imported: start fresh |
 
-Still open; none of these blocks step 1:
-
-1. **Translations in a public build.** Ship only those marked complete, or drafts too? Is the Downloads + adb export fine?
-2. **Hadith plans.** Rate each hadith on its own (as in Anki)? Align to chapter ends by default? Detours work the same way (study a book now).
-3. **Anki import.** Bring in your existing hadith cards' history, translations and notes? This needs an export (`.apkg` or CSV) and the hadith number your cards use.
-4. **Weekly counts.** Still wanted beside each plan's progress? Which day does your week start?
-5. **Your first message was cut off** after "Version its". The design assumes "version its schema with migrations". Please send the rest of those rules.
+Still open: issue 45 in the tracker (`code/docs/issue-tracker.md`).
 
 ## Recommendation
 

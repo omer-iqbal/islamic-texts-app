@@ -94,14 +94,8 @@ Counts are in `output/reports/13_corpus_editions.md`. What is odd in them:
 - **The Meaning of the Qur'an:** 9:129 is empty in the file, so the app shows
   nothing for it there. Five markers have no note in the other work.
 - **Asad 2003:** 5,321 notes, numbered again in each surah, none missing.
-- **Likely slips in the two kept files, for the user to check with the print**
-  (found 2026-12-24 by comparing the copies; nothing is changed):
-  - Asad 2003 lacks words that the web copy has at or beside 3:32, 4:47, 4:135, 5:62,
-    6:114, 9:40, 12:91, 14:41, 25:16, 27:46, 29:66, 43:79 and 46:9; and a few
-    words look misread by a scanner.
-  - Yusuf Ali 1938 has "sings" where the copy has "signs" 11 times, "day" for
-    "nay" or "say" 7 times (7:158 and 96:6 among them), "claw" for "law" at
-    4:176 and "cans" for "can" at 6:135.
+- **Likely slips in the two kept files** (found 2026-12-24 by comparing the copies; nothing is changed):
+  issue 30 in the tracker.
 - **The `-web` texts** are shown as they are, such as `__` for a dash in Ayub
   Khan. HTML entities are decoded.
 

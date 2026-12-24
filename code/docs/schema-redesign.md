@@ -299,9 +299,8 @@ Phase 4 is built. As built:
   11 needs mushaf `madinah` (10) for its foreign key, 12 needs
   `madinah_juz` (11) for its check; each fails with "run N first".
 - The CSV `index.csv` columns are now `id, name, source, note, language`
-  (`name` is the unit code). No CSV division exists yet. **Open:** a
-  scholar division's own display name has no column; decide it (likely a
-  `division_name` table of the same shape) when the first one is added.
+  (`name` is the unit code). No CSV division exists yet. The name of
+  a scholar's own division is issue 62 in the tracker.
 - Checked against the run before: every ayah's ruku, Madinah juz and hizb
   quarter, the 556 ruku units, the 30 IndoPak paras (start ayah and page),
   and every page's juz in both mushafs (604 and 610 pages): all equal.

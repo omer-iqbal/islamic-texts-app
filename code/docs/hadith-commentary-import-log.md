@@ -12,11 +12,11 @@ end of "Log" as they happen.
 | Ibn Hajar, *Fath al-Bari* (Bukhari) | `fath-al-bari:salafiyya-1380` | yes | yes (`hc_db.py`) | yes (2026-12-21): the Hadith screen's Commentary section, `commentary.sqlite` |
 | al-Nawawi, *al-Minhaj* (Muslim) | `minhaj:dar-ihya-1392` | yes (2026-12-22) | yes | in `commentary.sqlite` (the same screen reads every edition); not yet checked on the phone |
 | Ibn Raslan, *Sharh Sunan Abi Dawud* (Abu Dawud) | `ibn-raslan:dar-al-falah-1437` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
-| al-Sindi, *Kifayat al-Hajah* (Ibn Majah) | `kifayat-al-hajah:dar-al-jil` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
-| al-Zurqani, *Sharh* on the Muwatta (Malik) | `zurqani-muwatta:thaqafa-diniyya-1424` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
-| al-Mubarakfuri, *Tuhfat al-Ahwadhi* (Tirmidhi) | `tuhfat-al-ahwadhi:dar-al-kutub-al-ilmiyya` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
+| al-Sindi, *Kifayat al-Hajah* (Ibn Majah) | `kifayat-al-hajah:dar-al-jil` | yes (2026-12-22) | yes | in `commentary.sqlite`; phone check: issue 14 in the tracker |
+| al-Zurqani, *Sharh* on the Muwatta (Malik) | `zurqani-muwatta:thaqafa-diniyya-1424` | yes (2026-12-22) | yes | in `commentary.sqlite`; phone check: issue 14 in the tracker |
+| al-Mubarakfuri, *Tuhfat al-Ahwadhi* (Tirmidhi) | `tuhfat-al-ahwadhi:dar-al-kutub-al-ilmiyya` | yes (2026-12-22) | yes | in `commentary.sqlite`; phone check: issue 14 in the tracker |
 | al-Sindi, *Hashiya* on al-Nasa'i | `hashiyat-al-sindi-nasai:matbuat-islamiyya-1406` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
-| al-Suyuti, *Zahr al-Ruba* on al-Nasa'i | `zahr-al-ruba:matbuat-islamiyya-1406` | yes (2026-12-22) | yes | in `commentary.sqlite`; not yet checked on the phone |
+| al-Suyuti, *Zahr al-Ruba* on al-Nasa'i | `zahr-al-ruba:matbuat-islamiyya-1406` | yes (2026-12-22) | yes | in `commentary.sqlite`; phone check: issue 14 in the tracker |
 | The other 16 shortlisted works | decided when each is imported | no | no | no |
 
 The shortlist is `data/overrides/hadith_commentary_shortlist.csv`. Its `key` column holds a work's
@@ -375,13 +375,13 @@ python code/pipeline/app_bundle.py
 - **`app_bundle.py`:** the app's databases are unchanged. `content.sqlite` grew by 28 KB: the
   provenance rows of the new tables.
 
-**Open, for the user:**
+**Notes:**
 
-- ~~The spelling of the edition in the key~~: `salafiyya-1380` approved by the user (2026-12-21).
+- The spelling of the edition in the key: `salafiyya-1380` approved by the user (2026-12-21).
 - The keys table in `reviewed-edits.md` still shows the commentary key as `bukhari:276:fathalbari-...`.
   It is updated to `fath-al-bari:salafiyya-1380:<place>` once that table is free; the Lisan
   session holds it on 2026-12-21.
-- *Hady al-Sari* (the introduction volume) needs another source if it is wanted.
+- *Hady al-Sari* (the introduction volume): issue 55 in the tracker.
 
 ### 2026-12-21: the headings linked to our books and chapters
 
@@ -503,10 +503,7 @@ more), links: record 4,215, other 60; 1,795 records over several pages, none ove
 heading links). The app's Commentary section queries every edition by hadith key, so Muslim's
 hadith now show Nawawi's records with no app change.
 
-**Open:**
-
-- Checking Muslim's Commentary section on the phone (the phone was held by another session).
-- The user verifies the links and the 64 conflicts.
+**Open:** the links and the 64 conflicts are issue 54 in the tracker.
 
 ### 2026-12-22: the Fath's chapters.csv rewritten with hc_chapters v0.2
 
@@ -579,8 +576,7 @@ as it is.
 **App bundle:** `commentary.sqlite` 84.6 MB to 118.0 MB, mostly the editor's footnotes (13,155
 editor records in all three editions).
 
-**Open:** checking Abu Dawud's Commentary section on the phone; the user verifies the links and
-the 6 conflicts. (Books 7, 24 and 30: linked the same day, below.)
+**Open:** the links and conflicts are issue 54 in the tracker. (Books 7, 24 and 30: linked the same day, below.)
 
 ### 2026-12-24: Ibn Raslan's hadith 1 to 437 were a list in the editors' introduction (hc_import v0.5)
 
@@ -646,7 +642,7 @@ and then "[778]" (p. 438); 777, whose hadith the copy numbers "77", the same; 78
 through as one record; the book's list gives each hadith once, by its own first words. "Previous" opened a line
 too low: fixed (82ec118), looked at again.
 
-**Open, for the user to decide: the editors' footnotes of this work do not open.** Its marks are a plain "(2)", not
+**The editors' footnotes of this work do not open (issue 5 in the tracker).** Its marks are a plain "(2)", not
 the marker the app knows from the Fath, so they are drawn as text. Of 67,007 such marks, 65,699 have a note of
 that number on their page, 753 are on a page whose notes lack the number, and 555 on a page without notes.
 
@@ -730,7 +726,7 @@ between confirmed 27, text only 1. **No conflicts.** The copy's numbers are ours
 
 **App bundle:** `commentary.sqlite` 118.1 MB to 129.7 MB (27,802 records in four editions).
 
-**Open:** checking Ibn Majah's Commentary section on the phone; the user verifies the links.
+**Open:** the phone check is issue 14 in the tracker, the links issue 54.
 
 ### 2026-12-22: al-Zurqani on the Muwatta into data/text and the database
 
@@ -775,14 +771,14 @@ no number of ours, so every hadith record is found by its text (place `text:<our
   - 49: "[bab sifat al-nabi ... wa-qadaya ukhra]", ours "kitab sifat al-nabi ..." (0.67);
   - 50: "[bab al-'ayn wa-l-marad]", ours "kitab al-'ayn" (0.67);
   - 54: "[bab al-isti'dhan wa-l-suwar wa-l-tamathil ...]", ours "kitab al-isti'dhan" (0.29).
-  For the user to decide.
+  Linked on the user's yes the same day, below.
 - **Chapters:** 624 of 763 have a heading (139 without, 78 of them with hadith).
 - **Evidence:** title and hadith agree 622; title only 55; hadith only 3; title, with the next
   hadith elsewhere 1. Dice 0.9 or more: 668. Not linked: 84 headings.
 
 **App bundle:** `commentary.sqlite` 129.7 MB to 147.4 MB (al-Zurqani's text is 15.2 MB of it).
 
-**Open:** checking Malik's Commentary section on the phone; the user verifies the links. (Books
+**Open:** the phone check is issue 14 in the tracker, the links issue 54. (Books
 48, 49, 50 and 54: linked on the user's yes the same day, below.)
 
 ### 2026-12-22: the user's links for Malik's books 48, 49, 50 and 54 (hc_chapters v0.4)
@@ -874,8 +870,7 @@ such books of 97), and the other five editions rerun unchanged.
 
 **App bundle:** `commentary.sqlite` 147.4 MB to 172.7 MB.
 
-**Open:** checking Tirmidhi's Commentary section on the phone; the user verifies the links and the
-53 conflicts.
+**Open:** the phone check is issue 14 in the tracker, the links and conflicts issue 54.
 
 ### 2026-12-22: al-Sindi and al-Suyuti on al-Nasa'i into data/text and the database
 
@@ -916,5 +911,4 @@ belong to their hadith by number.
 **App bundle:** `commentary.sqlite` 172.7 MB to 178.8 MB. Every one of the seven collections now
 has at least one commentary.
 
-**Open:** checking Nasa'i's Commentary section on the phone; the user verifies the links and the
-conflicts.
+**Open:** the phone check of al-Suyuti is issue 14 in the tracker, the links and conflicts issue 54.

@@ -186,9 +186,8 @@ Our printing keeps one gap through a volume; another printing drifts every few p
   (Muslim: three scans with different gaps), so they come from our side: where our hadith data
   says a hadith starts, or a hadith that starts at a page's foot. A real missing or added scan
   page keeps the new gap from there on.
-- **Still open:** Nasa'i (the Abu Ghudda set `SunanNissa3AbuGuda` has no OCR, so only the user
-  can check it by eye), al-Zurqani, *Kifayat al-Hajah*, four volumes of *Tuhfat al-Ahwadhi*,
-  Tirmidhi vol. 3.
+- **Not found then:** Nasa'i, its glosses, *Kifayat al-Hajah* and others, found since (below). Al-Zurqani
+  is issue 60 in the tracker.
 
 ## Step 2 done: scans.csv written (2026-12-23, the user's yes)
 
@@ -352,7 +351,7 @@ or close that tab.
   the seven hadith prints. No hadith file is touched; the Nasa'i print's file serves the two
   glosses too. The commentaries' files go beside their text.
 
-## Questions for the user
+## Questions asked before the work
 
 1. Is a separate folder (`data/text/scans/hadith/`) for the hadith prints' scan files acceptable,
    given that the hadith texts are left alone?

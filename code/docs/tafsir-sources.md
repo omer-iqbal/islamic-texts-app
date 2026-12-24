@@ -295,9 +295,8 @@ downloads need an account).
   ayah. English left to right at the English text size; Urdu right to left in Noto Nastaliq Urdu. An
   ayah linked `continued` says "with the end of the surah before". Tests: `test/qul_text_test.dart`,
   `tests/test_t04_qul_tafsir_import.py`.
-- **Not done:** 2,871 of Maariful Quran's passages have Arabic-script text, with no markup, so it is
-  drawn in the system's fallback font, not Hafs; Maariful
-  Quran has not been compared with a print.
+- **Not done:** the font of Arabic without markup in Maariful Quran, and comparing it with a print: issue 44
+  in the tracker.
 
 ### The English Tazkirul Quran from the print's PDF (imported 2026-12-23)
 
@@ -329,8 +328,8 @@ d192bac; QUL's file stays in `data/raw`).
   the print's one note on surah 109 covers).
 - **Printed page 221 (4:58-60) was changed by the publisher in the PDF:** white boxes cover the old text, and the
   page is set again on top. One sentence differs: the old text, and QUL's, say what Muslims *must* do if they can
-  form a government; the text on top says what they *could* do. The text on top is stored. **For the user:** what does
-  the printed copy have?
+  form a government; the text on top says what they *could* do. The text on top is stored. What
+  the printed copy has: issue 32 in the tracker.
 - **Against QUL's 1,952 texts:** 1,885 are word for word the same (case and punctuation not compared). 24 notes are
   not in QUL, most of them second notes on an ayah. QUL has 6 short texts the print lacks ("See note to 2:191" at
   3:195, 4:74, 8:12, 8:63-65, 9:123; a gloss at 2:34). About 18 are worded differently. QUL's group ends on another
@@ -369,8 +368,7 @@ stays in `data/raw`).
   of words. The 469 closest
   calls are in `output/reports/t06_tazkir_urdu_spaces.csv`. On texts left out of the count, about 2% came out
   unlike QUL's copy; most of these are phrases QUL itself writes both ways. Rare names are the likeliest to be wrong.
-  One is known, seen on the phone on 2026-12-24 and not repaired yet: the name Abu 'Awana in the comment on 111:1-5
-  (p. 1487) is cut in two by a space.
+  One is known, in the comment on 111:1-5: issue 33 in the tracker.
 - **Against QUL's 1,558 texts:** all are in the print; 1,316 comments are letter for letter the same, 239 differ, and 45
   are not in QUL. The print has about 79,000 letters more: the reprint adds whole passages, many of them references and
   hadith texts, most in the late surahs. Six passages are only in QUL (3:59-63, 5:27-29, 6:40-41, 34:48-50, 40:26-27,
@@ -393,7 +391,7 @@ stays in `data/raw`).
   other vowel marks than the shapes drawn for it, or if a text has its marks in an order Arabic never has. **Not checked by
   a person against the paper copy.** A plain (unvowelled) word that QUL has in the same letters counts as confirmed.
 - **Printed on top of a letter, left out:** a second small alif over the alif of a word on p. 1136.
-- **Likely misprints, stored as printed:** "cony" (p. 360), "Desius" (p. 775), "commonsense" (p. 1044), "membrance"
+- **Likely misprints, stored as printed** (issue 31 in the tracker): "cony" (p. 360), "Desius" (p. 775), "commonsense" (p. 1044), "membrance"
   (p. 1158). In the Urdu, the reference (8:29) on p. 1488: the words quoted before it are 8:39 (the enlarged print shows a
   2). Of the 16 references that follow a vowelled quotation of three words or more, it is the only one that does not fit.
 - **Gone with QUL's copy:** its 187 marked Quran quotations (the coloured ones with a label that opens the ayah). The
@@ -616,7 +614,7 @@ All of these are on Shamela’s tafsir shelf with a print card and the print’s
 
 Also on the shelf: the early works (Mujahid, Muqatil, ‘Abd al-Razzaq, Sufyan al-Thawri, Yahya b. Sallam), al-Maturidi, al-Mawardi, al-Sam’ani, al-Samarqandi, al-Khazin, al-Qasimi and Ibn ‘Ajiba. Large modern collections (*Mawsu’at al-Tafsir al-Ma’thur*, al-Zuhayli) carry Shamela ayah links too, but are modern works.
 
-## Questions for you
+## Questions asked before the import
 
 1. **First work.** Al-Tabari from al-Turki’s edition, as ranked? Or the Kashshaf first as a smaller trial (0.76 million words, already in clean ayah groups)?
 2. **Ibn Kathir’s edition.** Salama’s text (preferred by scholars, no ayah marks: we would take the ayah map from a marked edition by aligning the two), or the Ibn al-Jawzi edition, marked at every ayah and ready as it is?

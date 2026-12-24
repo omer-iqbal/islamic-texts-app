@@ -4,7 +4,7 @@ import 'package:mushaf_study/src/pinch.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// ui-list.md: pinching out makes the text bigger and in smaller, on the text screens; one finger still
+/// Pinching out makes the text bigger and in smaller, on the text screens; one finger still
 /// scrolls and swipes, and a pinch does neither.
 void main() {
   late Settings settings;

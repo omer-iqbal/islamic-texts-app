@@ -215,12 +215,4 @@ reprints of the old works with updated language.
 
 ## Open questions
 
-1. Is fawazahmed0's Urdu Muwatta the old text, the simplified one, or someone
-   else's? (You can settle this by eye.)
-2. Do you want his notes as well as his translations, given the dispute about him?
-3. Are Ahmadi and missionary works acceptable as references, or should they be
-   left out altogether?
-4. Where is a copy of Ibn Majah, *Raf' al-'Ajaja*, and *Taysir al-Bari* volume 3?
-   Libraries and Rekhta have not been searched.
-5. When did Fazlul Karim and Abul Hasan Sialkoti die? Their status in Pakistan and
-   India depends on it.
+Issue 61 in the tracker (`code/docs/issue-tracker.md`).

@@ -10,8 +10,7 @@ the `main` branch. These rules keep them from breaking each other's work.
 - `code/app/`: the Flutter app (`lib/src/`), with tests in `test/` and
   on-phone tests in `integration_test/`.
 - `code/docs/`: decisions and source notes. `code/docs/active-work.md` is the
-  shared work board. `code/docs/ui-list.md` is the user's list of app bugs
-  and features, built together and checked in one phone run.
+  shared work board.
 - **Generated, not committed:** `output/` (databases, reports, APK) and
   `code/app/assets/` (written by `app_bundle.py`). Untouched downloads are
   in `data/raw/` (never committed); only `data/samples/`,
@@ -24,7 +23,8 @@ the `main` branch. These rules keep them from breaking each other's work.
   https://claude.ai/artifact/SMfdZPEMfLQ9DvVSnbpQFj
 - **The issue tracker** is a Claude Sheet that the user and the sessions add to:
   https://claude.ai/artifact/Nq7S2XiA62KcgYSceLu3xs. How to add or close an issue:
-  `code/docs/issue-tracker.md`.
+  `code/docs/issue-tracker.md`. It is the only place for open issues, app bugs and
+  wanted features: other docs link to a row ("issue 12") and keep no list of their own.
 
 ## Source text and the console (always)
 

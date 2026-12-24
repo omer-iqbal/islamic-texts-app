@@ -167,11 +167,8 @@ The 6 *taEa`laY`* stems written as Form I (*taEolu* 3, *EalaA* 2, *Eala* 1) keep
 stay 49,420. In the report: `verb_headword` 18 to 37, `override` 0 to 5, and `verb_form`,
 `headword` and `participle_verb_form` down by 19, 2 and 3.
 
-Not changed, and left for the user:
-
-* The five indefinite *jin~apN* ("madness") would fit 26797 *junuwnN* better than 26792.
-* *jin~apN*'s "see its syn. *jin~N*" is not parsed into `lane_passage_ref`.
-* Verbs of *mry* with mixed forms (*tamaAra*: Forms III and VI).
+Not changed: *jin~apN*'s five indefinite uses and its cross-reference, and the verbs of *mry* (issue 58
+in the tracker).
 
 The app does not yet open a passage at its stored sense; that is app work.
 

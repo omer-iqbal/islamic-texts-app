@@ -66,9 +66,7 @@ Downloads + adb route and the three states.
   Urdu with notes. Nothing special in the schema.
 - **States Draft, Needs another look, Complete.** All ship, with the state shown.
 
-**Still open:** which GitHub repository, and who pushes (recommended: this project's
-own, one commit per pull, a push only on the user's word); the marked-up text below
-(the user's idea, worked out here for review).
+The marked-up text below is the user's idea, worked out here for review.
 
 ## Facts this rests on (2026-12-16, counts from the full data)
 
