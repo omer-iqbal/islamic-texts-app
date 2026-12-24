@@ -46,6 +46,12 @@ class Record(unittest.TestCase):
         self.assertIsNone(r["checked_by_a_person"])
         self.assertEqual(r["source"]["dataset_revision"], "r1")
 
+    def test_corrected_volume_numbers_are_said_only_where_there_are_some(self):
+        self.assertNotIn("wrong volume", " ".join(te.record(razi(), SOURCE, CHECKS)["about"]))
+        r = te.record(razi(), SOURCE, dict(CHECKS, volumes_corrected=13))
+        self.assertIn("13 pages that Shamela puts under the wrong volume", " ".join(r["about"]))
+        self.assertEqual(r["import"]["volume_numbers_corrected"], 13)
+
     def test_a_checksum_mismatch_is_said(self):
         src = dict(SOURCE, files=[dict(SOURCE["files"][0], matches_published_checksum=False)])
         self.assertIn("did NOT match", " ".join(te.record(razi(), src, CHECKS)["about"]))

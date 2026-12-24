@@ -42,13 +42,14 @@
  ],
  "import": {
   "script": "t01_tafsir_import.py",
-  "version": "0.9",
+  "version": "0.10",
   "unchanged": "the copy's text, character for character",
   "added": [
    "page markers <page n=\"V:P\"/>",
    "a heading per passage (its key)"
   ],
   "line_breaks": "Shamela's CR written as LF",
+  "volume_numbers_corrected": 13,
   "proof": "passed: the stored files give back every kept page and note of the download",
   "pages_kept": 3526,
   "pages_left_out": 27,
@@ -72,7 +73,7 @@
  "checked_by_a_person": null,
  "about": [
   "Ma'alim al-Tanzil, by al-Baghawi. The text is that of the printed edition: ed., with its hadith traced, by Muhammad 'Abd Allah al-Nimr, 'Uthman Jum'a Damiriyya and Sulayman Muslim al-Harsh, Dar Tayba, Riyadh, 4th printing 1417/1997, 8 vols. It was typed by the Shamela library (al-Maktaba al-Shamila, book 41).",
-  "Copied unchanged. The text here is Shamela's, exactly as downloaded from the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB (version of 2026-05-19). The downloaded file matched the checksum its publisher gives. Only two things were added: page markers, so that every passage can be cited by the print's volume and page, and a heading for each passage. Line breaks were written in the standard form. On every import a check proves that the stored text gives back the downloaded text, character for character, apart from what is listed below as left out.",
+  "Copied unchanged. The text here is Shamela's, exactly as downloaded from the Hugging Face dataset AuthenticIlm/Shamela4_Full_DB (version of 2026-05-19). The downloaded file matched the checksum its publisher gives. Only two things were added: page markers, so that every passage can be cited by the print's volume and page, and a heading for each passage. Line breaks were written in the standard form. On every import a check proves that the stored text gives back the downloaded text, character for character, apart from what is listed below as left out. 13 pages that Shamela puts under the wrong volume are cited by the print's volume, as a scan of the print shows it; their words are unchanged.",
   "Al-Baghawi died in 516 AH (1122 CE); his text is in the public domain.",
   "Left out: the editors' introduction (vol. 1, pp. 5-32): their study of al-Baghawi's method, his life and the manuscripts; all footnotes: the editors' notes on the manuscripts and the sources of the hadith.",
   "This copy has no marks for the ayahs. Al-Baghawi prints each group of ayahs in full before explaining it, so the app finds where each ayah is printed, in the Quran's order. A surah's opening ayahs that are too short to be found by their words are taken from the bracket that prints them with their numbers. 36 ayahs fall in no passage's range; each is shown with the passage nearest to it.",

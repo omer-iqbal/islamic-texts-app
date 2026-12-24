@@ -67,6 +67,31 @@ class Volumes(unittest.TestCase):
         self.assertEqual(text, '<page n="1:3"/>first\nline (' + chr(0xAC) + '1)<page n="1:4"/><page n="2:5"/>second\nvolume')
 
 
+class PageLabels(unittest.TestCase):
+    ROW = {"page_id": "4", "volume": "2", "page": "5", "volume_in_print": "3"}
+
+    def test_a_listed_page_takes_the_prints_volume_and_nothing_else_changes(self):
+        out = t.relabel(PAGES, [self.ROW])
+        self.assertEqual([t.marker(p) for p in out[1:]], ['<page n="1:3"/>', '<page n="1:4"/>', '<page n="3:5"/>'])
+        self.assertEqual([dict(p, part=0) for p in out], [dict(p, part=0) for p in PAGES])
+        self.assertEqual(PAGES[3]["part"], "2", "the copy's own page is not touched")
+
+    def test_a_row_that_is_not_the_copys_page_stops(self):
+        for rows in ([dict(self.ROW, page="6")], [dict(self.ROW, volume="1")], [dict(self.ROW, page_id="99")],
+                     [self.ROW, self.ROW]):
+            with self.subTest(rows), self.assertRaises(ValueError):
+                t.relabel(PAGES, rows)
+
+    def test_the_list_is_the_users_decision(self):
+        import csv
+        with t.PAGE_LABELS.open(encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(len(rows), 13)
+        self.assertEqual({(r["edition_id"], r["decided_by"]) for r in rows}, {("baghawi-tayba-1417", "omer-Iqbal")})
+        self.assertEqual(len(t.page_labels("baghawi-tayba-1417")), 13)
+        self.assertEqual(t.page_labels("razi-ihya-1420"), [])
+
+
 class Margins(unittest.TestCase):
     FOOT = "(" + D[1] + ") . one\rmore\r(" + D[2] + ") . two " + SIGN + "\r(3) three"
 
@@ -314,13 +339,15 @@ class Guard(unittest.TestCase):
             self.assertEqual(t.write_folder(folder, {"001.md": "A", "002.md": "b"}, True), ["001.md", "links.csv"])
             self.assertEqual(sorted(x.name for x in folder.iterdir()), ["001.md", "002.md", "edition.json"])
 
-    def test_the_quotes_file_of_another_script_is_left_alone(self):
+    def test_the_files_of_other_scripts_are_left_alone(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             folder = Path(d) / "ed"
             t.write_folder(folder, {"001.md": "a"}, False)
             (folder / "quotes.csv").write_text("q")
+            (folder / "scans.csv").write_text("s")
             self.assertEqual(t.write_folder(folder, {"001.md": "a"}, False), [])
             self.assertEqual(t.write_folder(folder, {"001.md": "A"}, True), ["001.md"])
             self.assertEqual((folder / "quotes.csv").read_text(), "q")
+            self.assertEqual((folder / "scans.csv").read_text(), "s")
             self.assertEqual((folder / "001.md").read_text(), "A")

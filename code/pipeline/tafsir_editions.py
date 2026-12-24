@@ -145,6 +145,7 @@ def record(ed: dict, source: dict, checks: dict) -> dict:
     same = sum(1 for o in others if o["same_typing"])
     marks = checks["marks_per_letter"]
     vowels = "fully vowelled" if marks >= 0.6 else "partly vowelled" if marks >= 0.25 else "lightly vowelled"
+    moved = checks.get("volumes_corrected", 0)
     all_ok = all(x["matches_published_checksum"] for x in source["files"])
     about = [
         f"{ed['title']}, by {ed['author_name']}. The text is that of the printed edition: {ed['print']}. "
@@ -155,7 +156,9 @@ def record(ed: dict, source: dict, checks: dict) -> dict:
         "added: page markers, so that every passage can be cited by the print's volume and page, and a heading "
         "for each passage. Line breaks were written in the standard form. On every import a check proves that "
         "the stored text gives back the downloaded text, character for character, apart from what is listed "
-        "below as left out.",
+        "below as left out."
+        + (f" {moved} pages that Shamela puts under the wrong volume are cited by the print's volume, as a scan of the "
+           "print shows it; their words are unchanged." if moved else ""),
         f["public_domain"],
         "Left out: " + "; ".join(f["left_out"]) + ".",
         f["ayahs"] + (f" {checks['ayahs_nearby']} ayahs fall in no passage's range; each is shown with the passage "
@@ -180,6 +183,7 @@ def record(ed: dict, source: dict, checks: dict) -> dict:
             "unchanged": "the copy's text, character for character",
             "added": ["page markers <page n=\"V:P\"/>", "a heading per passage (its key)"],
             "line_breaks": "Shamela's CR written as LF",
+            **({"volume_numbers_corrected": moved} if moved else {}),
             "proof": "passed: the stored files give back every kept page and note of the download",
             "pages_kept": checks["pages_kept"], "pages_left_out": checks["pages_left_out"],
             "margin_notes_left_out": checks["margin_notes_left_out"],

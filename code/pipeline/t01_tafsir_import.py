@@ -38,7 +38,12 @@ Files, per edition (data/text/tafsir/<edition>/):
                         "passage" when the ayah is in the passage's range, "nearby" when no range
                         has it). Decided here once; the database only copies it.
     quotes.csv          written by t03_tafsir_quotes.py, never by this script (it is left alone here)
+    scans.csv           written by t07_tafsir_scans.py, the same
 data/text/tafsir/editions.csv   one row per edition: the print, the copy, its checksum, what is left out
+
+Corrected: the volume number of a page the copy puts under the wrong volume, only where the user said yes
+after the print's scan showed the right one: data/overrides/tafsir_page_labels.csv, one row per page
+(al-Baghawi, 13 pages). Only the page marker changes. A row that is not the copy's page stops the import.
 
 Left out besides footnotes: an editor's or publisher's introduction, as a part of its own (skip_parts) or as
 the pages before the author's text in the first volume (start: the first page kept, "V:P").
@@ -82,10 +87,12 @@ from common import CONTENT_DB, PROJECT_ROOT, RAW_DIR, REPORTS_DIR, sha256_of, ut
 
 # 0.9 (2026-12-23, the user's yes): the printed-ayah finder places a refrain by its neighbours and
 # reads the commentary's spelling (tafsir_places.find_ayahs): al-Baghawi and Ibn Kathir re-cut.
-VERSION = "0.9"
+# 0.10 (2026-12-24, the user's yes): 13 of al-Baghawi's page markers take the print's volume.
+VERSION = "0.10"
 SCRIPT = "t01_tafsir_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 SHAMELA = RAW_DIR / "tafsir" / "shamela4"
+PAGE_LABELS = PROJECT_ROOT / "data" / "overrides" / "tafsir_page_labels.csv"
 
 # Shamela's line break, and what this import writes for it. The first import (2026-12-20) wrote CR as
 # the source has it; the next commit, as the user decided, writes LF and changes nothing else.
@@ -178,6 +185,28 @@ def read_pages(path: Path) -> list[dict]:
     """The copy's pages in print order (Shamela 4's page_id)."""
     with path.open(encoding="utf-8") as f:
         return sorted((json.loads(line) for line in f if line.strip()), key=lambda p: p["page_id"])
+
+
+def relabel(pages: list[dict], rows: list[dict]) -> list[dict]:
+    """The pages with the volume number corrected on the pages listed (PAGE_LABELS' rows of one edition):
+    the page's `part`, nothing else. Stops if a row is not a page of the copy as it stands."""
+    fixes = {int(r["page_id"]): r for r in rows}
+    if len(fixes) != len(rows):
+        raise ValueError("a page is listed twice")
+    out = []
+    for p in pages:
+        r = fixes.pop(p["page_id"], None)
+        if r and (str(p["part"]), str(p["page_num"])) != (r["volume"], r["page"]):
+            raise ValueError(f"page {r['page_id']} is {p['part']}:{p['page_num']}, not {r['volume']}:{r['page']}")
+        out.append(dict(p, part=r["volume_in_print"]) if r else p)
+    if fixes:
+        raise ValueError(f"pages not in the copy: {sorted(fixes)}")
+    return out
+
+
+def page_labels(edition_id: str, path: Path = PAGE_LABELS) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as f:
+        return [r for r in csv.DictReader(f) if r["edition_id"] == edition_id]
 
 
 def part_label(part: str, order: int) -> str:
@@ -555,7 +584,8 @@ def prove(ed: dict, pages: list[dict], files: dict[str, str]) -> list[str]:
 # ---------------------------------------------------------------- run
 
 KEPT_AS_IS = {"edition.json"}   # a description, rewritten on every import; everything else is guarded
-OTHER_SCRIPTS = {"quotes.csv"}  # written by t03_tafsir_quotes.py: this import leaves it alone
+# Written by t03_tafsir_quotes.py and t07_tafsir_scans.py: this import leaves them alone.
+OTHER_SCRIPTS = {"quotes.csv", "scans.csv"}
 
 
 def write_folder(folder: Path, files: dict[str, str], replace: bool) -> list[str]:
@@ -582,7 +612,8 @@ def write_folder(folder: Path, files: dict[str, str], replace: bool) -> list[str
 def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words, replace: bool = False) -> dict:
     src = SHAMELA / ed["copy"] / "pages.jsonl"
     source = check_source(ed["copy"])
-    pages = read_pages(src)
+    labels = page_labels(ed["id"])
+    pages = relabel(read_pages(src), labels)
     _, text = kept_text(pages, ed["skip_parts"], ed.get("start"))
     cuts, cut_stats = passage_cuts(ed["ayahs_by"], text, ayahs, ayah_words, ed.get("sura_by", "title"),
                                    ed.get("printed_openings", False), ed.get("heading_marks", False))
@@ -608,6 +639,7 @@ def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words, replace: bool = F
     checks = {"script": SCRIPT, "version": VERSION, "marks_per_letter": marks_per_letter(kept),
               "pages_kept": len(kept), "pages_left_out": len(skipped),
               "margin_notes_left_out": len(excluded), "passages": cov["passages"],
+              "volumes_corrected": len(labels),
               "ayahs_nearby": cov["ayahs_in_no_passage"], "ayahs_twice": cov["ayahs_in_two_passages"]}
     about = tafsir_editions.record(dict(ed, author_name=ed["author"].split(" (")[0]), source, checks)
     (folder / "edition.json").write_bytes((json.dumps(about, indent=1, ensure_ascii=True) + "\n").encode("utf-8"))
@@ -625,7 +657,7 @@ def import_edition(ed: dict, out_dir: Path, ayahs, ayah_words, replace: bool = F
         "margin_notes": sum(len(split_notes(p.get("footnotes") or "")) for p in kept if (p.get("footnotes") or "").strip()) if ed["margins"] else 0,
         "margin_notes_left_out": len(excluded),
         "margin_chars_left_out": sum(int(r["chars"]) for r in excluded),
-        "files_replaced": len(changed),
+        "files_replaced": len(changed), "volumes_corrected": len(labels),
         "files": len(files), "bytes": sum(len(c.encode("utf-8")) for c in files.values()),
         **cut_stats, **coverage(cuts, ayahs),
     }
