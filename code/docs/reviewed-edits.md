@@ -122,6 +122,7 @@ The marked-up text below is the user's idea, worked out here for review.
 | 13 | typed markers repaired 3, typed notes split off 3 | 6 |
 | h01 (`hm.quotes`) | Arabic: straight quotes to guillemets: no longer made (2026-12-23: the quotes show as printed) | 6,314 hadith |
 | 15 | Italics of the print kept as `<i>...</i>`, in Wahiduddin Khan's English translation (approved by omer-Iqbal 2026-12-25) | 56 stretches in 52 ayahs |
+| 15 | Spaces of Wahiduddin Khan's Urdu translation, which its PDF does not store and we had worked out wrongly: `translation_spaces.csv` (approved by omer-Iqbal 2026-12-25) | 122 places in 120 ayahs |
 
 Script 08 (Tanzil) changes nothing. The six repairs in row five are shown to the
 user one by one.

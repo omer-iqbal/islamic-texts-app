@@ -8,7 +8,7 @@ Quran (the user, 2026-12-24), whose comments t05 and t06 import from the same PD
 
 The English PDF holds its characters (t05). The Urdu one holds only shapes, each a joined piece of a word (t06,
 urdu_print.py): the letters come from the tables in data/overrides/tazkirulquran-ur/. The comments' letters.csv
-gives most of them. Four tables were made for the translation, the first three by looking at the shapes:
+gives most of them. Five tables were made for the translation, the first three by looking at the shapes:
 
     translation_letters.csv     the shapes that letters.csv does not have, and names that stand for another shape
                                 here: a name listed here is read by its rows here alone (columns as letters.csv)
@@ -18,6 +18,9 @@ gives most of them. Four tables were made for the translation, the first three b
     translation_words.csv       what the count of words needs to know to set the spaces (Vocabulary): words that the
                                 comments lack, words never cut in two, and words never written together. 'from' is
                                 tanzil (a word of the Urdu translations of Tanzil) or eye (judged by reading)
+    translation_spaces.csv      places where the count is wrong, one row each: the words as it cuts them, and as they
+                                are right. Found by comparing with QUL's copy of the translation (the user's yes,
+                                2026-12-25)
 
 What is stored
     English     the characters as printed, each once. A line's end is a space, but none after a hyphen (all are
@@ -27,7 +30,8 @@ What is stored
                 its place is in the notes' markers.csv. Italic characters are in <i>...</i> (word_tags.py).
     Urdu        the letters of the shapes. The PDF does not store the spaces between words: after a joining
                 letter and around signs the rule is fixed; elsewhere the count of words in QUL's copy of the
-                comments decides (Words), with translation_words.csv. What was a close call is listed.
+                comments decides (Words), with translation_words.csv and translation_spaces.csv. What was a close call
+                is listed.
 
 Left out, and counted: the ayah numbers with their signs, the translation of the basmala above a surah (it is
 1:1's own text, printed again), the star and the foot line that mark a juz.
@@ -74,7 +78,7 @@ from t01_tafsir_import import csv_text  # noqa: E402
 from urdu_print import DIGITS, Mark, Unit, Words, page_rows, spelled  # noqa: E402
 
 SCRIPT = "15_print_translations.py"
-VERSION = "1.1"
+VERSION = "1.2"
 SOURCE = "cpsglobal-pdf"        # edition.source of every edition this script owns
 ENGLISH = "en.wahiduddin-khan-goodword-2016"
 URDU = "ur.wahiduddin-khan-goodword-2023"
@@ -82,7 +86,8 @@ LANGUAGES = {ENGLISH: ("en", "ltr"), URDU: ("ur", "rtl")}
 FILES = {ENGLISH: (t05.PDF, t05.PDF_SHA256, t05.PDF_URL, t05.DOWNLOADED, t05.PRINT),
          URDU: (t06.PDF, t06.PDF_SHA256, t06.PDF_URL, t06.DOWNLOADED, t06.PRINT)}
 TABLES = t06.TABLES
-OWN_TABLES = ("translation_letters.csv", "translation_placed.csv", "translation_outlined.csv", "translation_words.csv")
+OWN_TABLES = ("translation_letters.csv", "translation_placed.csv", "translation_outlined.csv", "translation_words.csv",
+              "translation_spaces.csv")
 PROVENANCE = "edition.print"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 
@@ -366,6 +371,28 @@ def joined(units: list[Unit]) -> str:
     return "".join(u.text for u in units)
 
 
+def set_spaces(units: list[Unit], gaps: list[bool], counted: str, right: str) -> bool:
+    """Sets the spaces of the first place where the words stand as counted; False if there is none.
+    Only spaces can differ between the two, and only where the print has one shape beside another."""
+    letters = right.replace(" ", "")
+    if letters != counted.replace(" ", ""):
+        raise ValueError(f"translation_spaces.csv: {counted!a} and {right!a} are not the same letters")
+    cuts = {len(right[:i].replace(" ", "")) for i, c in enumerate(right) if c == " "}
+    for i in range(len(units)):
+        ends, n = [], 0                 # the letters before the end of each shape
+        for u in units[i:]:
+            n += len(u.text)
+            ends.append(n)
+            if n >= len(letters):
+                break
+        j = i + len(ends)
+        whole = (i == 0 or gaps[i - 1]) and (j == len(units) or gaps[j - 1])
+        if whole and urdu_text(units[i:j], gaps[i:j - 1]) == counted and cuts <= set(ends[:-1]):
+            gaps[i:j - 1] = [n in cuts for n in ends[:-1]]
+            return True
+    return False
+
+
 def urdu_text(units: list[Unit], gaps: list[bool]) -> str:
     return "".join(u.text + " " * g for u, g in zip(units, [*gaps, False]))
 
@@ -441,13 +468,23 @@ def read_urdu(path: Path, due: list[Key], words: Words, folder: Path = TABLES) -
     used = Counter((u.row[0], n) for us in kept for u in us for n in u.marks)
     if set(used) != drawn_there or max(used.values()) > 1:
         e.errors.append(f"glyphs not in the text once: {sorted(set(used) ^ drawn_there)[:5]}")
+    corrected: dict[str, list[dict]] = defaultdict(list)
+    for r in t06.read_csv(folder / "translation_spaces.csv"):
+        corrected[r["ayah"]].append(r)
     for k, units in book.units.items():
         gaps, doubts = urdu_gaps(units, words, e.counts)
+        for r in corrected.pop(f"{k[0]}:{k[1]}", []):
+            if set_spaces(units, gaps, r["counted"], r["right"]):
+                e.counts["places in translation_spaces.csv"] += 1
+            else:
+                e.errors.append(f"{k[0]}:{k[1]}: a row of translation_spaces.csv fits no place")
         e.texts[k] = urdu_text(units, gaps)
         e.close += [{"ayah": f"{k[0]}:{k[1]}", "page": units[i].row[0],
                      "before": urdu_text(units[:i + 1], gaps[:i])[-40:],
                      "after": urdu_text(units[i + 1:], gaps[i + 1:])[:40], "space": "yes" if gaps[i] else "no",
                      "by": f"{lead:.2f}"} for i, lead in doubts]
+    if corrected:
+        e.errors.append(f"translation_spaces.csv has ayahs the print does not: {sorted(corrected)[:5]}")
     e.counts += book.counts
     e.counts["glyphs"] = len(drawn_there)
     e.counts["basmala lines above a surah"] = len(book.basmala)

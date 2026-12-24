@@ -142,8 +142,9 @@ user; its `ayah` column repeats the surah's number, `ayah_key` is right):
 - 6,204 of 6,236 ayahs have the same letters. In the other 32, QUL has slips of typing, or another wording (2:41, 18:84,
   24:26, 28:47, 66:2, 66:4, 96:12). The places where one letter decides were looked at in the drawing: no letter was
   misread. Three of them could not be drawn (37:98, 43:51, 60:12); ours makes sense there.
-- The spaces: 122 of ours, in 120 ayahs, are wrong. The list, with each correction:
-  `output/reports/15_urdu_spaces_to_fix.html` and `.csv`. Not corrected yet: issue 73.
+- The spaces: 122 of ours, in 120 ayahs, were wrong. They were corrected on 2026-12-25 with the user's yes, after
+  seeing the list. Each is a row of `translation_spaces.csv` (the words as the count cuts them, and as they are right);
+  15 stops if a row fits no place.
 - Compounds are written either way (ours apart, QUL's often together, or the reverse) and are left as they are.
 
 The 289 spaces that were close calls: `output/reports/15_urdu_spaces.csv`. Likely misprints, stored as printed: issue 71. The phone check: issue 69.

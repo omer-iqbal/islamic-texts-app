@@ -168,6 +168,31 @@ class UrduAyahs(unittest.TestCase):
         self.assertEqual(p15.read_first([a, b, c]), [a, b, c])
 
 
+class UrduSpaces(unittest.TestCase):
+    def set(self, texts: str, gaps: list[bool], counted: str, right: str) -> str | None:
+        us = units(texts)
+        return p15.urdu_text(us, gaps) if p15.set_spaces(us, gaps, counted, right) else None
+
+    def test_a_space_moved_taken_out_and_put_in(self):
+        F, T = False, True
+        self.assertEqual(self.set(f"{B}|{A}|{R}|{S}", [F, T, F], f"{B}{A} {R}{S}", f"{B}{A}{R} {S}"), f"{B}{A}{R} {S}")
+        self.assertEqual(self.set(f"{D}|{A}|{W}", [T, F], f"{D} {A}{W}", f"{D}{A}{W}"), f"{D}{A}{W}")
+        self.assertEqual(self.set(f"{D}|{A}|{W}", [T, F], f"{A}{W}", f"{A} {W}"), f"{D} {A} {W}")
+
+    def test_only_a_whole_place_and_only_the_first(self):
+        F, T = False, True
+        # the same letters inside a longer word are another word
+        self.assertEqual(self.set(f"{A}|{W}|{D}|{A}|{W}", [F, F, T, F], f"{A}{W}", f"{A} {W}"), f"{A}{W}{D} {A} {W}")
+        self.assertEqual(self.set(f"{A}|{W}|{A}|{W}", [F, T, F], f"{A}{W}", f"{A} {W}"), f"{A} {W} {A}{W}")
+        self.assertIsNone(self.set(f"{A}|{W}|{D}", [F, F], f"{A}{W}", f"{A} {W}"))
+        # one shape is never cut
+        self.assertIsNone(self.set(f"{B}{A}|{W}", [F], f"{B}{A}{W}", f"{B} {A}{W}"))
+
+    def test_a_row_that_changes_a_letter_is_an_error(self):
+        with self.assertRaises(ValueError):
+            self.set(f"{A}|{W}", [False], f"{A}{W}", f"{A} {D}")
+
+
 class UrduTables(unittest.TestCase):
     def row(self, char: str, text: str, uses: int) -> dict:
         return {"font": "F", "char": f"{ord(char):04x}", "width": "", "face": "", "text": text, "uses": str(uses)}
