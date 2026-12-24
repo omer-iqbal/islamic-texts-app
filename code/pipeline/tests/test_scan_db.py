@@ -30,7 +30,7 @@ def row(**kw: str) -> dict:
 class Columns(unittest.TestCase):
     def test_same_as_scan_map(self):
         self.assertEqual(sd.FIELDS, scan_map.FIELDS)
-        self.assertEqual(sd.REPRINT, scan_map.REPRINT)
+        self.assertEqual(sd.LABELS, scan_map.LABELS)
 
 
 class CheckRows(unittest.TestCase):
@@ -75,28 +75,30 @@ class Rows(unittest.TestCase):
         self.assertEqual(t[sd.FIELDS.index("gap") + 2], -1)
         self.assertEqual(t[sd.FIELDS.index("file") + 2], "")
         self.assertEqual(t[sd.FIELDS.index("chosen_by") + 2], "omer-Iqbal")
-        self.assertEqual(len(t), 3 + len(sd.FIELDS))
-        self.assertEqual(t[-1], "", "our own printing: no reprint")
+        self.assertEqual(len(t), 4 + len(sd.FIELDS))
+        self.assertEqual(t[-2:], ("", ""), "our own printing: no label")
 
-    def test_a_reprint_is_carried_and_never_blank(self):
-        r = row(reprint="4th printing, 1994")
-        self.assertEqual(sd.check_rows("f", [r]), [])
-        self.assertEqual(sd.table_rows("nasai", "hadith", [r])[0][-1], "4th printing, 1994")
-        for bad in ("", " 4th printing"):
-            with self.subTest(bad):
-                self.assertIn("reprint", sd.check_rows("f", [row(reprint=bad)])[0])
+    def test_another_printing_is_carried_in_its_own_column_and_never_blank(self):
+        for column, want in (("reprint", ("4th, 1994", "")), ("earlier_printing", ("", "1st, 1929"))):
+            r = row(**{column: "".join(want)})
+            self.assertEqual(sd.check_rows("f", [r]), [])
+            self.assertEqual(sd.table_rows("p", "hadith", [r])[0][-2:], want)
+            for bad in ("", " 4th printing"):
+                with self.subTest((column, bad)):
+                    self.assertIn(column, sd.check_rows("f", [row(**{column: bad})])[0])
 
-    def test_a_file_has_our_columns_or_those_and_reprint(self):
+    def test_a_file_has_our_columns_or_those_and_one_label(self):
         with tempfile.TemporaryDirectory(dir=sd.PROJECT_ROOT / "output") as d:
-            for extra, ok in (([], True), (["reprint"], True), (["other"], False)):
+            for extra, ok in (([], True), (["reprint"], True), (["earlier_printing"], True), (["other"], False),
+                              (["reprint", "earlier_printing"], False)):
                 with self.subTest(extra):
                     p = Path(d) / "scans.csv"
                     p.write_text(",".join(sd.FIELDS + extra) + "\n", encoding="utf-8")
                     if ok:
-                        self.assertEqual(sd.read_file(p, sd.FIELDS, sd.FIELDS + [sd.REPRINT]), [])
+                        self.assertEqual(sd.read_file(p, sd.FIELDS, *(sd.FIELDS + [c] for c in sd.LABELS)), [])
                     else:
                         with self.assertRaises(SystemExit):
-                            sd.read_file(p, sd.FIELDS, sd.FIELDS + [sd.REPRINT])
+                            sd.read_file(p, sd.FIELDS, *(sd.FIELDS + [c] for c in sd.LABELS))
 
     def test_a_hadith_left_out_of_the_pages_is_on_no_scan(self):
         con = sqlite3.connect(":memory:")

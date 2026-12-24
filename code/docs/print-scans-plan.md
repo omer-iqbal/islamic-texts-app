@@ -321,7 +321,7 @@ name the book, would still be missed. al-Zurqani's records keep no link.
 
 | Print | What the scan's opening pages say | Same printing as ours? |
 |---|---|---|
-| *al-Minhaj* | 1st printing, al-Matba'a al-Misriyya bi-l-Azhar, 1347 AH / 1929 (part 1) to 1349 / 1930 (part 17) | **No: an earlier printing with the same pages** (4,038 of 4,080 agree). Not labelled in the app: the user decides |
+| *al-Minhaj* | 1st printing, al-Matba'a al-Misriyya bi-l-Azhar, 1347 AH / 1929 (parts 1-10) and 1349 / 1930 (parts 11-18) | **No: an earlier printing with the same pages** (4,038 of 4,080 agree). Labelled "(earlier printing)" in the app (the user's yes, 2026-12-24): its `scans.csv` has the column `earlier_printing` |
 | Bukhari | no title page; al-Sultaniyya's own preface; vol. 2 p. 40 shows only its old margin | probably the old al-Sultaniyya itself, not the 1422 reprint; not certain |
 | Malik | Dar Ihya' al-Turath al-Arabi, Beirut, 1406 / 1985 | yes |
 | Ibn Majah | Dar Ihya' al-Kutub al-Arabiyya, Faysal Isa al-Babi al-Halabi, no year | yes, as far as it says |

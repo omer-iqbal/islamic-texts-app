@@ -16,7 +16,8 @@ commentary.sqlite, print_scan_page in hadith.sqlite)
                 last_page, item, file, gap, evidence_first, evidence_last, pages_tested,
                 pages_agreeing, how, chosen_by, chosen_on; and reprint: which printing the scan is, when
                 it is a later photographic reprint with our print's pages ('4th printing, 1414 AH /
-                1994'), else ''. Only the file of such a print has that column (scan_map.py).
+                1994'), else ''; and earlier_printing: the same for a scan of an earlier printing with our
+                print's pages. Only the file of such a print has the column (scan_map.py).
                 Printed page P of volume vol (first_page <= P <= last_page) is the scan's page P + gap,
                 counted from 0. The link (the app makes it; no link is stored):
                     https://archive.org/details/<item>/<file>/page/n<P + gap>
@@ -55,7 +56,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf8_console  # noqa: E402
 
-VERSION = "0.3"
+VERSION = "0.4"
 SCRIPT = "scan_db.py"
 TEXT = PROJECT_ROOT / "data" / "text"
 COMMENTARY_DIR = TEXT / "hadith-commentary"
@@ -64,7 +65,8 @@ HADITH_SCANS = TEXT / "scans" / "hadith"
 FIELDS = ["vol", "first_page", "last_page", "item", "file", "gap", "evidence_first", "evidence_last",
           "pages_tested", "pages_agreeing", "how", "chosen_by", "chosen_on"]
 NO_PAGE = (0, 0)
-REPRINT = "reprint"    # one more column, last, only in the file of a print whose scan is a reprint
+REPRINT, EARLIER = "reprint", "earlier_printing"
+LABELS = [REPRINT, EARLIER]    # one more column, last, only in the file of a print whose scan is another printing
 NUMBERS = ["vol", "first_page", "last_page", "gap", "evidence_first", "evidence_last", "pages_tested",
            "pages_agreeing"]
 HOW = {"ocr", "anchors", "page_data"}  # matched by OCR, read off the scan by the user, the item's page labels
@@ -79,7 +81,7 @@ CREATE TABLE print_scan (
     last_page INTEGER NOT NULL, item TEXT NOT NULL, file TEXT NOT NULL, gap INTEGER NOT NULL,
     evidence_first INTEGER NOT NULL, evidence_last INTEGER NOT NULL, pages_tested INTEGER NOT NULL,
     pages_agreeing INTEGER NOT NULL, how TEXT NOT NULL, chosen_by TEXT NOT NULL, chosen_on TEXT NOT NULL,
-    reprint TEXT NOT NULL,
+    reprint TEXT NOT NULL, earlier_printing TEXT NOT NULL,
     PRIMARY KEY (print_id, vol, first_page)) WITHOUT ROWID;
 CREATE TABLE print_scan_page (
     print_id TEXT NOT NULL, key TEXT NOT NULL, vol INTEGER NOT NULL, page INTEGER NOT NULL, how TEXT NOT NULL,
@@ -116,8 +118,9 @@ def check_rows(name: str, rows: list[dict]) -> list[str]:
             errors.append(f"{at}: how {r['how']!r} is not one of {sorted(HOW)}")
         if not r["chosen_by"].strip() or not DATE.match(r["chosen_on"]):
             errors.append(f"{at}: chosen_by and chosen_on (YYYY-MM-DD) are needed")
-        if REPRINT in r and (not r[REPRINT].strip() or r[REPRINT] != r[REPRINT].strip()):
-            errors.append(f"{at}: the reprint column says which printing the scan is; a scan of our own printing has none")
+        for c in LABELS:
+            if c in r and (not r[c].strip() or r[c] != r[c].strip()):
+                errors.append(f"{at}: the {c} column says which printing the scan is; a scan of our own printing has none")
     good = sorted((int(r["vol"]), int(r["first_page"]), int(r["last_page"])) for r in rows
                   if all(WHOLE.match(r[f]) for f in NUMBERS))
     for (v1, _a1, b1), (v2, a2, _b2) in zip(good, good[1:]):
@@ -152,9 +155,10 @@ def check_pages(name: str, rows: list[dict], hadith_vol: dict[str, int], spans: 
 
 
 def table_rows(print_id: str, kind: str, rows: list[dict]) -> list[tuple]:
-    """The table's rows, in the file's order: the file's text as it is, numbers as numbers; reprint is
-    empty when the file has no such column."""
-    return [(print_id, kind, *(int(r[f]) if f in NUMBERS else r[f] for f in FIELDS), r.get(REPRINT, "")) for r in rows]
+    """The table's rows, in the file's order: the file's text as it is, numbers as numbers; reprint
+    and earlier_printing are empty when the file has no such column."""
+    return [(print_id, kind, *(int(r[f]) if f in NUMBERS else r[f] for f in FIELDS), *(r.get(c, "") for c in LABELS))
+            for r in rows]
 
 
 def on_a_scan(pages: list[tuple[int, int]], rows: list[tuple]) -> int:
@@ -227,13 +231,13 @@ def main(argv: list[str] | None = None) -> int:
         report = []
         for print_id, kind, path in files:
             name = path.relative_to(TEXT).as_posix()
-            rows = read_file(path, FIELDS, FIELDS + [REPRINT])
+            rows = read_file(path, FIELDS, *(FIELDS + [c] for c in LABELS))
             errs = check_rows(name, rows)
             errors += errs
             if errs:
                 continue
             tr = table_rows(print_id, kind, rows)
-            con.executemany(f"INSERT INTO print_scan VALUES ({','.join('?' * (3 + len(FIELDS)))})", tr)
+            con.executemany(f"INSERT INTO print_scan VALUES ({','.join('?' * (2 + len(FIELDS) + len(LABELS)))})", tr)
             back = con.execute("SELECT * FROM print_scan WHERE print_id = ?", (print_id,)).fetchall()
             if sorted(back) != sorted(tr):
                 errors.append(f"{name}: the table read back is not the file")
@@ -260,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
                 "pages_tested": sum(r[10] for r in tr), "pages_agreeing": sum(r[11] for r in tr),
                 "ours": len(pages), "ours_on_a_scan": on_a_scan(pages, tr),
                 "what": "records" if kind == "commentary" else "hadith",
-                "pages_csv": dict(by_how), "reprint": sorted({r[-1] for r in tr if r[-1]}),
+                "pages_csv": dict(by_how), "printing": sorted({f"{c}: {v}" for r in tr for c, v in zip(LABELS, r[-len(LABELS):]) if v}),
             })
         if errors:
             con.rollback()
@@ -285,14 +289,14 @@ def write_report(report: list[dict], path: Path) -> None:
          "read back and equal to the files. Counts and keys only. \"On a page with a scan\": the record's "
          "first page, or the hadith's page (from pages.csv where it has one), lies inside a row. pages.csv: "
          "the hadith whose page the scan pins (ocr) or whose page data is kept (order).", "",
-         "| Print | Kind | Rows | Volumes | Gaps | Pages agreeing | On a page with a scan | pages.csv | Reprint |",
+         "| Print | Kind | Rows | Volumes | Gaps | Pages agreeing | On a page with a scan | pages.csv | Another printing |",
          "|---|---|---:|---:|---|---:|---:|---|---|"]
     for r in report:
         L.append(f"| {r['print']} | {r['kind']} | {r['rows']} | {r['volumes']} | "
                  f"{', '.join(f'{g:+d}' for g in r['gaps'])} | {r['pages_agreeing']:,} / {r['pages_tested']:,} | "
                  f"{r['ours_on_a_scan']:,} of {r['ours']:,} {r['what']} | "
                  f"{', '.join(f'{k} {v:,}' for k, v in sorted(r['pages_csv'].items())) or '-'} | "
-                 f"{', '.join(r['reprint']) or '-'} |")
+                 f"{', '.join(r['printing']) or '-'} |")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     path.with_suffix(".json").write_text(json.dumps(report, indent=1, ensure_ascii=True), encoding="utf-8")

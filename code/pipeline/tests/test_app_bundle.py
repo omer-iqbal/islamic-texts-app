@@ -449,7 +449,7 @@ class Bundle(unittest.TestCase):
             con.executescript(common.load_script("scan_db.py").SCHEMA)
             con.executescript(common.load_script("hc_db.py").SCHEMA)
             con.executemany("INSERT INTO print_scan VALUES (?, 'hadith', ?, 1, 400, 'item', '', 30, 1, 400, 400, "
-                            "390, 'ocr', 'omer-Iqbal', '2026-12-23', '')", [(p, v) for p in ("malik", "abudawud")
+                            "390, 'ocr', 'omer-Iqbal', '2026-12-23', '', '')", [(p, v) for p in ("malik", "abudawud")
                                                                        for v in range(1, 5)])
             con.executemany("INSERT INTO print_scan_page VALUES ('malik', ?, 1, ?, 'ocr')",
                             [(f"malik:{n}", n) for n in range(1, 301)])

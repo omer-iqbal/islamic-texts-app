@@ -67,6 +67,13 @@ class Reprint(unittest.TestCase):
         self.assertEqual(head, ",".join(sm.FIELDS + ["reprint"]))
         self.assertIn("4th printing", line)
 
+    def test_an_earlier_printing_has_its_own_column(self):
+        r = {**self.ROW, **sm.chosen("01_20220913_20220913")}
+        self.assertNotIn(sm.REPRINT, r)
+        head, line = sm.to_csv([r]).splitlines()
+        self.assertEqual(head, ",".join(sm.FIELDS + ["earlier_printing"]))
+        self.assertIn("1st printing", line)
+
     def test_each_item_keeps_the_day_it_was_chosen(self):
         self.assertEqual(sm.chosen("some-other-item"), {"chosen_by": "omer-Iqbal", "chosen_on": "2026-12-23"})
         self.assertEqual(sm.chosen("01121201")["chosen_on"], "2026-12-24")

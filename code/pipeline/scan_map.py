@@ -24,7 +24,8 @@ A print that serves more than one text (SHARED: al-Sindi's and al-Suyuti's gloss
 Sunan al-Nasa'i) is matched once, from the texts of all its glosses on each page, and each text gets
 the same file. A scan of a later photographic reprint with the same pages (REPRINTS; the user allowed
 these when every checked page matches, labelled "reprint") has one more column, reprint: which
-printing the scan is. An item that holds other books too is read only for the files of ONLY_FILES.
+printing the scan is. A scan of an earlier printing that ours was photographed from (EARLIER_PRINTINGS)
+has the column earlier_printing instead. An item that holds other books too is read only for the files of ONLY_FILES.
 
 Usage (from the project root)
     python code/pipeline/scan_map.py [--only <print id>,...] [--replace]
@@ -45,11 +46,13 @@ import scan_align as sa  # noqa: E402
 import scan_find as sf  # noqa: E402
 from common import PROJECT_ROOT, REPORTS_DIR, utf8_console  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.3"
 HADITH_SCANS = PROJECT_ROOT / "data" / "text" / "scans" / "hadith"
 FIELDS = ["vol", "first_page", "last_page", "item", "file", "gap", "evidence_first", "evidence_last",
           "pages_tested", "pages_agreeing", "how", "chosen_by", "chosen_on"]
 REPRINT = "reprint"      # one more column, only in the file of a print whose scan is a reprint
+EARLIER = "earlier_printing"    # the same for a scan of an earlier printing with our print's pages
+LABELS = [REPRINT, EARLIER]
 CHOSEN = ("omer-Iqbal", "2026-12-23")
 CHOSEN_ON = {"01121201": "2026-12-24", "IslamSpirit-Mawsoaat-Hadith-PDF-01": "2026-12-24"}   # item -> date
 
@@ -58,6 +61,9 @@ ONLY_FILES = {"IslamSpirit-Mawsoaat-Hadith-PDF-01": r"0[1-8]_1066(36|37|38|39)[.
 # Its imprint page (01_106636p): 1st printing Cairo 1348/1930; 2nd, photographed from it, 1406/1986 (ours);
 # 3rd 1409/1988; 4th 1414/1994 (this scan).
 REPRINTS = {"IslamSpirit-Mawsoaat-Hadith-PDF-01": "4th printing, 1414 AH / 1994"}
+# Its 18 title pages: 1st printing, al-Matba'a al-Misriyya, Cairo; parts 1-10 1347/1929, 11-18 1349/1930.
+# Ours is Dar Ihya' al-Turath's of 1392 (the label: the user's yes, 2026-12-24).
+EARLIER_PRINTINGS = {"01_20220913_20220913": "1st printing, 1347\u20131349 AH / 1929\u20131930"}
 NASAI_GLOSSES = ["hashiyat-al-sindi-nasai:matbuat-islamiyya-1406", "zahr-al-ruba:matbuat-islamiyya-1406"]
 SHARED = {"nasai-glosses": NASAI_GLOSSES}
 # Copies that split a printed page into several (5,204 for 1,246): their pages are joined first. (The Tuhfa's
@@ -141,9 +147,12 @@ def item_meta(ident: str) -> dict:
 
 
 def chosen(ident: str) -> dict:
-    """The columns that say who chose the item and when, and which printing it is when a reprint."""
+    """The columns that say who chose the item and when, and which printing it is when not ours."""
     out = {"chosen_by": CHOSEN[0], "chosen_on": CHOSEN_ON.get(ident, CHOSEN[1])}
-    return {**out, REPRINT: REPRINTS[ident]} if ident in REPRINTS else out
+    for column, printings in ((REPRINT, REPRINTS), (EARLIER, EARLIER_PRINTINGS)):
+        if ident in printings:
+            out[column] = printings[ident]
+    return out
 
 
 def merge_pages(texts: list[list[tuple[int, int, str]]]) -> list[tuple[int, int, str]]:
@@ -158,7 +167,7 @@ def merge_pages(texts: list[list[tuple[int, int, str]]]) -> list[tuple[int, int,
 
 def to_csv(rows: list[dict]) -> str:
     buf = io.StringIO()
-    fields = FIELDS + ([REPRINT] if any(r.get(REPRINT) for r in rows) else [])
+    fields = FIELDS + [c for c in LABELS if any(r.get(c) for r in rows)]
     w = csv.DictWriter(buf, fieldnames=fields, lineterminator="\n")
     w.writeheader()
     w.writerows(rows)

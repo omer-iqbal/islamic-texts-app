@@ -68,7 +68,8 @@ written when nearly all its pages fall in a few stretches and enough pages back 
 
 `file` is the PDF's path in the item without `.pdf` (folders kept; empty when the item has one PDF).
 - **A reprint** gets one more column, last: `reprint`, naming the printing ("4th printing, 1414 AH /
-  1994"; `REPRINTS` in the script). A scan of our own printing has no such column.
+  1994"; `REPRINTS` in the script). A scan of an earlier printing that ours was photographed from gets
+  `earlier_printing` instead (`EARLIER_PRINTINGS`). A scan of our own printing has neither column.
 - **Texts printed on the same pages** (`SHARED`: the two glosses under the Sunan al-Nasa'i) are matched
   as one text and get the same file: alone, the shorter one can give a false gap.
 - **A copy that splits a printed page** into several (`SPLIT`) has its pages joined first.
@@ -112,8 +113,8 @@ markers are sparse, with the entry as the unit (an entry, a verse's commentary).
 
 ### 4. The database (`scan_db.py`)
 
-Copies every `scans.csv` into `print_scan` (`print_id`, `kind`, then the file's columns, and `reprint`,
-empty for our own printing) and every
+Copies every `scans.csv` into `print_scan` (`print_id`, `kind`, then the file's columns, and `reprint`
+and `earlier_printing`, empty for our own printing) and every
 `pages.csv` into `print_scan_page` (`print_id, key, vol, page, how`). It decides nothing and stops,
 writing nothing, if a row runs backwards or overlaps another, its evidence lies outside it, an item
 or `how` is wrong, a key is not an entry of the text or not in its volume, or a page falls in no
@@ -134,7 +135,7 @@ scan page (counted from 0) is P + gap. The address:
 Each part is URL-quoted and the file keeps its folders. Leave the file out when the item has one PDF
 (with it, such an item opens at its first page). An entry's page comes from `print_scan_page` when
 that table exists, else from the text's own page data. `PrintScanLink` shows "Open the print ·
-vol. V, p. P" (and "(reprint)", with the printing named under it) and opens the browser through MainActivity's `mushaf_study/open` channel, which accepts
+vol. V, p. P" (and "(reprint)" or "(earlier printing)", with the printing named under it) and opens the browser through MainActivity's `mushaf_study/open` channel, which accepts
 only archive.org addresses. No link appears when there is no scan.
 
 ## Checks by eye (the user)
