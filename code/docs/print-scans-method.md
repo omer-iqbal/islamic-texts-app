@@ -32,6 +32,16 @@ PDFs, and whether archive.org made OCR for them (`_hocr_searchtext.txt.gz` and
 `_hocr_pageindex.json.gz` beside each PDF). An item without OCR can only be checked by eye: list it
 for the user.
 
+**Search wide before saying there is no scan.** Two spellings of a title found 24 items for *Kifayat
+al-Hajah* and none was ours; more searches found 301, and ours. Try every way the title is written
+(with and without "gloss", "commentary", "on the Sunan of"; the author's name alone; transliterations),
+descriptions as well as titles, items that hold many books under a general title (look at the names
+of their files), and archive.org's search inside scanned text, with phrases of three or four rare words
+from our text (`archive.org/services/search/beta/page_production/`, `service_backend=fts`; slow).
+
+**Read the imprint page** of the chosen scan by eye (the back of the title page): it names the
+printing, which the OCR test cannot tell from a photographic reprint with the same pages.
+
 ### 2. OCR test (`scan_align.py`)
 
 Downloaded files are untrusted: keep them in their own folder under `data/raw/`, read them with
@@ -57,6 +67,13 @@ written when nearly all its pages fall in a few stretches and enough pages back 
     pages_tested, pages_agreeing, how, chosen_by, chosen_on
 
 `file` is the PDF's path in the item without `.pdf` (folders kept; empty when the item has one PDF).
+- **A reprint** gets one more column, last: `reprint`, naming the printing ("4th printing, 1414 AH /
+  1994"; `REPRINTS` in the script). A scan of our own printing has no such column.
+- **Texts printed on the same pages** (`SHARED`: the two glosses under the Sunan al-Nasa'i) are matched
+  as one text and get the same file: alone, the shorter one can give a false gap.
+- **A copy that splits a printed page** into several (`SPLIT`) has its pages joined first.
+- **An item that holds other books** is read only for our print's files (`ONLY_FILES`).
+
 `how` is `ocr`, `anchors` (pages the user read off the scan) or `page_data` (the item's own page
 labels). `chosen_by` is the user's GitHub name, `omer-Iqbal`.
 
@@ -95,7 +112,8 @@ markers are sparse, with the entry as the unit (an entry, a verse's commentary).
 
 ### 4. The database (`scan_db.py`)
 
-Copies every `scans.csv` into `print_scan` (`print_id`, `kind`, then the file's columns) and every
+Copies every `scans.csv` into `print_scan` (`print_id`, `kind`, then the file's columns, and `reprint`,
+empty for our own printing) and every
 `pages.csv` into `print_scan_page` (`print_id, key, vol, page, how`). It decides nothing and stops,
 writing nothing, if a row runs backwards or overlaps another, its evidence lies outside it, an item
 or `how` is wrong, a key is not an entry of the text or not in its volume, or a page falls in no
@@ -116,7 +134,7 @@ scan page (counted from 0) is P + gap. The address:
 Each part is URL-quoted and the file keeps its folders. Leave the file out when the item has one PDF
 (with it, such an item opens at its first page). An entry's page comes from `print_scan_page` when
 that table exists, else from the text's own page data. `PrintScanLink` shows "Open the print ·
-vol. V, p. P" and opens the browser through MainActivity's `mushaf_study/open` channel, which accepts
+vol. V, p. P" (and "(reprint)", with the printing named under it) and opens the browser through MainActivity's `mushaf_study/open` channel, which accepts
 only archive.org addresses. No link appears when there is no scan.
 
 ## Checks by eye (the user)

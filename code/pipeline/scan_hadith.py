@@ -63,10 +63,11 @@ import scan_find as sf  # noqa: E402
 import scan_map as sm  # noqa: E402
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, utf8_console  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 # The item of each print (step 1's OCR test: our printing).
 CHOICES = {"malik": "16241406", "abudawud": "04-8461-2", "bukhari": "20201128_20201128_1851",
-           "muslim": "20210123_202101", "tirmidhi": "SunanTirmithiHalabi", "ibnmajah": "SunanIbnMajaHalabi"}
+           "muslim": "20210123_202101", "tirmidhi": "SunanTirmithiHalabi", "ibnmajah": "SunanIbnMajaHalabi",
+           "nasai": "IslamSpirit-Mawsoaat-Hadith-PDF-01"}
 # How h01 reads the copy's page markers: "start" (sunan format, pages "heading": a marker gives the
 # page from where it stands on) or "end" (OpenITI's marker at the end of each page).
 STYLE = {"abudawud": "start", "nasai": "start", "ibnmajah": "start", "malik": "start",
@@ -274,7 +275,7 @@ def hadith_of(coll: str) -> list[tuple[str, int, int, str]]:
 
 
 def decide(coll: str, ident: str) -> dict:
-    meta = sf.fetch_json(sf.METADATA + ident, sf.CACHE / f"{ident}.json", False)
+    meta = sm.item_meta(ident)
     pages = sa.samples("hadith", coll, 10 ** 9)
     test = sa.test_item(ident, meta, {"ours": pages})["sources"]["ours"]
     leaves = sa.item_leaves(ident, sa.ocr_files(meta))
@@ -326,7 +327,7 @@ def decide(coll: str, ident: str) -> dict:
                              "evidence_first": agree[0] if agree else min(placed),
                              "evidence_last": agree[-1] if agree else max(placed),
                              "pages_tested": len(set(placed)), "pages_agreeing": len(agree), "how": "ocr",
-                             "chosen_by": sm.CHOSEN[0], "chosen_on": sm.CHOSEN[1]})
+                             **sm.chosen(ident)})
     return out
 
 

@@ -3,10 +3,12 @@ the scan page a text is on, and reading gaps and their stretches. No network."""
 
 from __future__ import annotations
 
+import gzip
 import random
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -37,6 +39,21 @@ class Cutting(unittest.TestCase):
         meta = {"files": [{"name": "a_hocr_searchtext.txt.gz"}, {"name": "a_hocr_pageindex.json.gz"},
                           {"name": "b_hocr_searchtext.txt.gz"}]}
         self.assertEqual(sa.ocr_files(meta), ["a"])
+
+
+class Cache(unittest.TestCase):
+    def test_a_pdf_keeps_its_cached_text_whichever_other_files_are_read(self):
+        asked = []
+
+        def fetch(url, path):
+            asked.append((url.rsplit("/", 1)[1], path.name))
+            return gzip.compress(b"[]" if "pageindex" in url else b"")
+        with mock.patch.object(sa, "fetch_bytes", fetch):
+            sa.item_leaves("i", ["a", "b"])
+            both, asked[:] = dict(asked), []
+            sa.item_leaves("i", ["b"])
+        self.assertEqual(len(set(both.values())), 4)
+        self.assertEqual({k: both[k] for k, _ in asked}, dict(asked))
 
 
 class Matching(unittest.TestCase):

@@ -220,8 +220,8 @@ pages_tested, pages_agreeing, how, chosen_by, chosen_on`. Printed page P is scan
   They wait for the hadith page data (the user's hadith work) or two or three anchors per volume
   read off the scan by the user. Done since by `scan_hadith.py` (below).
 - **Next:** step 4 (the user checks pages: `output/reports/manual-checks.md`), and the prints not
-  found (Nasa'i and its glosses wait for the user's look at `SunanNissa3AbuGuda`; al-Zurqani and
-  Kifayat al-Hajah have no scan). Step 3 and the app link are done (below).
+  found (Nasa'i, its glosses and Kifayat al-Hajah: found since, below; al-Zurqani is open). Step 3 and
+  the app link are done (below).
 
 ## Step 3 done: the print_scan table (2026-12-23, the user's yes)
 
@@ -274,6 +274,34 @@ and page against the hadith and the rows. `app_bundle.py` ships `print_scan` (87
 "Open the print · vol. V, p. P" above a hadith's commentary list and under each commentary record's
 citation (`lib/src/print_scan.dart`); it opens the browser through MainActivity's `mushaf_study/open`
 channel (archive.org addresses only). The user's checks: `output/reports/manual-checks.md`.
+
+## Kifayat al-Hajah and Nasa'i with its glosses (2026-12-24, the user's yes)
+
+The first search missed both, because it tried only two spellings of each title. A wider one (more
+spellings, the author's names, "gloss" and "commentary" titles, descriptions, whole-library items) found:
+
+| Print | Item | Gap | Pages agreeing on their own |
+|---|---|---|---:|
+| *Kifayat al-Hajah* | `01121201` (title page: Dar al-Jil, Beirut) | -1 in both volumes | 1,239 / 1,245 |
+| Al-Sindi's and al-Suyuti's glosses on al-Nasa'i | `IslamSpirit-Mawsoaat-Hadith-PDF-01`, files `01_106636` to `08_106639` | -1 in all 8 volumes | 1,844 / 2,078 |
+| Sunan al-Nasa'i | the same | -1 in all 8 volumes | 685 / 1,763 (hadith page data: a bound only) |
+
+- **A reprint.** The Nasa'i scan's imprint page says 4th printing, 1414 AH / 1994, photographed from
+  the same pages as ours (2nd, 1406 / 1986). Its `scans.csv` files have one more column, `reprint`;
+  `print_scan` has it for every print ('' for our own printing), and the app shows "(reprint)" on the
+  link with the printing named under it. The `SunanNissa3AbuGuda` files (no OCR) are byte for byte
+  the same PDFs, so the user's look at them is not needed.
+- **The two glosses share pages,** so `scan_map.py` matches them together (each gloss alone has too
+  little text on some pages: al-Suyuti's gave a false gap of 0 in vol. 7) and gives both the same file.
+- **Every record has a scan:** 5,836 of *Kifayat al-Hajah*, 2,221 of al-Sindi, 956 of al-Suyuti; and
+  5,756 of 5,757 Nasa'i hadith (896 pinned by the scan; `nasai:4533` is out of the book's order
+  and gets no link).
+- **A record can open a page off:** our page is where the copy's page marker puts the record. Where the
+  scan pins a record's opening words, the page is the next one for 40 and the one before for 80 of 1,042
+  *Kifayat al-Hajah* records, 71 and 16 of 1,036 of al-Sindi's, 65 and 5 of 468 of al-Suyuti's (rough:
+  a repeated phrase can mislead it; most records are not pinned). Ibn Majah 933 is one, seen by eye.
+- `scan_align.py` 0.2 names each cached OCR file by its PDF, not by its place in the item's list: an item
+  read with fewer of its files got another PDF's text.
 
 ## The user's answers (2026-12-22)
 

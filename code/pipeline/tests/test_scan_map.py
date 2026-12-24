@@ -41,6 +41,37 @@ class Rows(unittest.TestCase):
         self.assertEqual(sm.pdfs(meta), 1)
 
 
+class SharedPrint(unittest.TestCase):
+    def test_texts_on_one_page_are_joined_in_page_order(self):
+        self.assertEqual(sm.merge_pages([[(1, 3, "a"), (1, 2, "b"), (1, 3, "c")], [(1, 3, "d"), (2, 1, "e")]]),
+                         [(1, 2, "b"), (1, 3, "a c d"), (2, 1, "e")])
+
+    def test_only_our_prints_files_of_a_library_item(self):
+        meta = {"metadata": {}, "files": [{"name": n} for n in (
+            "01_106636.pdf", "01_106636_hocr_searchtext.txt.gz", "01_106636p.pdf", "09_106640.pdf", "other.pdf")]}
+        with mock.patch.object(sm.sf, "fetch_json", lambda *a: meta):
+            got = sm.item_meta("IslamSpirit-Mawsoaat-Hadith-PDF-01")
+            self.assertEqual([f["name"] for f in got["files"]],
+                             ["01_106636.pdf", "01_106636_hocr_searchtext.txt.gz"])
+            self.assertEqual(sm.item_meta("some-other-item"), meta)
+
+
+class Reprint(unittest.TestCase):
+    ROW = {**{f: "1" for f in sm.FIELDS}}
+
+    def test_only_a_reprint_has_the_column(self):
+        self.assertNotIn(sm.REPRINT, sm.chosen("some-other-item"))
+        self.assertEqual(sm.to_csv([self.ROW]).splitlines()[0], ",".join(sm.FIELDS))
+        r = {**self.ROW, **sm.chosen("IslamSpirit-Mawsoaat-Hadith-PDF-01")}
+        head, line = sm.to_csv([r]).splitlines()
+        self.assertEqual(head, ",".join(sm.FIELDS + ["reprint"]))
+        self.assertIn("4th printing", line)
+
+    def test_each_item_keeps_the_day_it_was_chosen(self):
+        self.assertEqual(sm.chosen("some-other-item"), {"chosen_by": "omer-Iqbal", "chosen_on": "2026-12-23"})
+        self.assertEqual(sm.chosen("01121201")["chosen_on"], "2026-12-24")
+
+
 class WriteOnce(unittest.TestCase):
     def test_a_different_file_needs_replace(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(sm, "PROJECT_ROOT", Path(d)):

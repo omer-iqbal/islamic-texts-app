@@ -17,12 +17,12 @@ import 'mushaf_choice_test.dart' as base;
 import 'notes_test.dart' as notes;
 
 /// scan_db.py's tables, made up: print [printId] volume 1, pp. 2-100, in a PDF in a folder.
-Future<void> addScans(Database db, String printId, {bool pages = false}) async {
+Future<void> addScans(Database db, String printId, {bool pages = false, String reprint = ''}) async {
   await db.execute(
     'CREATE TABLE IF NOT EXISTS print_scan (print_id TEXT, kind TEXT, vol INTEGER, first_page INTEGER, '
     'last_page INTEGER, item TEXT, file TEXT, gap INTEGER, evidence_first INTEGER, evidence_last INTEGER, '
     'pages_tested INTEGER, pages_agreeing INTEGER, how TEXT, chosen_by TEXT, chosen_on TEXT, '
-    'PRIMARY KEY (print_id, vol, first_page))',
+    'reprint TEXT NOT NULL, PRIMARY KEY (print_id, vol, first_page))',
   );
   await db.insert('print_scan', {
     'print_id': printId,
@@ -40,6 +40,7 @@ Future<void> addScans(Database db, String printId, {bool pages = false}) async {
     'how': 'ocr',
     'chosen_by': 'omer-Iqbal',
     'chosen_on': '2026-12-23',
+    'reprint': reprint,
   });
   if (pages) {
     await db.execute(
@@ -74,6 +75,13 @@ void main() {
       expect((await recordScan(db, 'f:x', '1:10'))!.leaf, 9);
       expect(await recordScan(db, 'f:x', null), isNull);
       expect(await recordScan(db, 'f:x', 'intro'), isNull);
+    });
+
+    test('which printing a reprint is; empty for our own printing', () async {
+      await addScans(db, 'f:x');
+      await addScans(db, 'f:y', reprint: '4th printing, 1994');
+      expect((await printScan(db, 'f:x', 1, 10))!.reprint, '');
+      expect((await printScan(db, 'f:y', 1, 10))!.reprint, '4th printing, 1994');
     });
 
     test("a hadith's page: the scan's (print_scan_page), else ours; none when left out", () async {
@@ -172,6 +180,30 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('print_scan_link')).last);
       await settle(tester);
       expect(opened.last, 'https://archive.org/details/some-item/Folder%20A/part%2001/page/n8/mode/1up');
+    });
+
+    testWidgets('a reprint is labelled, on the link and under it; our own printing is not', (tester) async {
+      await addScans(hadith, 'nasai', reprint: '4th printing, 1994');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                PrintScanLink(scan: printScan(hadith, 'nasai', 1, 7)),
+                PrintScanLink(key: const ValueKey('ours'), scan: printScan(hadith, 'bukhari', 1, 8)),
+              ],
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Open the print \u00B7 vol. 1, p. 7 (reprint)'), findsOneWidget);
+      expect(find.text('The scan is a later reprint with the same pages: 4th printing, 1994.'), findsOneWidget);
+      expect(find.text('Open the print \u00B7 vol. 1, p. 8'), findsOneWidget);
+      expect(find.byKey(const ValueKey('print_scan_reprint')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('print_scan_link')).first);
+      await settle(tester);
+      expect(opened, ['https://archive.org/details/some-item/Folder%20A/part%2001/page/n6/mode/1up']);
     });
 
     testWidgets('no scan, no link; a browser that cannot open says so', (tester) async {

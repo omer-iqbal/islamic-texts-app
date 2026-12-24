@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 import random
 import re
@@ -44,7 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import scan_find as sf  # noqa: E402
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, utf8_console  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 OCR = sf.CACHE / "ocr"
 TEXT = PROJECT_ROOT / "data" / "text" / "hadith-commentary"
 PAGE_MARK = re.compile(r'<page n="(\d+):(\d+)"/>')
@@ -285,12 +286,19 @@ def fetch_bytes(url: str, cache: Path) -> bytes:
     return data
 
 
+def cache_name(base: str) -> str:
+    """The cached name of a PDF's OCR: from the PDF's own name (Arabic, long), never its place in a list:
+    the same item read with fewer of its files would then get another PDF's text."""
+    return hashlib.md5(base.encode("utf-8")).hexdigest()[:12]
+
+
 def item_leaves(ident: str, bases: list[str]) -> list[tuple[str, int, str]]:
     out = []
-    for k, base in enumerate(bases[:MAX_FILES]):
+    for base in bases[:MAX_FILES]:
         url = f"https://archive.org/download/{ident}/" + urllib.parse.quote(base)
-        st = gzip.decompress(fetch_bytes(url + SEARCHTEXT, OCR / ident / f"{k:03d}{SEARCHTEXT}")).decode("utf-8", "replace")
-        pi = json.loads(gzip.decompress(fetch_bytes(url + PAGEINDEX, OCR / ident / f"{k:03d}{PAGEINDEX}")))
+        at = OCR / ident / cache_name(base)
+        st = gzip.decompress(fetch_bytes(url + SEARCHTEXT, at.with_name(at.name + SEARCHTEXT))).decode("utf-8", "replace")
+        pi = json.loads(gzip.decompress(fetch_bytes(url + PAGEINDEX, at.with_name(at.name + PAGEINDEX))))
         out += [(base, n, text) for n, text in enumerate(leaves_of(st, pi))]
     return out
 

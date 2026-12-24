@@ -20,6 +20,12 @@ contiguous: each runs to the page before the next one's first evidence; evidence
 evidence_last are the pages that showed the gap. A file that exists and differs is never
 overwritten without --replace (the user's yes).
 
+A print that serves more than one text (SHARED: al-Sindi's and al-Suyuti's glosses are printed under the
+Sunan al-Nasa'i) is matched once, from the texts of all its glosses on each page, and each text gets
+the same file. A scan of a later photographic reprint with the same pages (REPRINTS; the user allowed
+these when every checked page matches, labelled "reprint") has one more column, reprint: which
+printing the scan is. An item that holds other books too is read only for the files of ONLY_FILES.
+
 Usage (from the project root)
     python code/pipeline/scan_map.py [--only <print id>,...] [--replace]
 """
@@ -30,6 +36,7 @@ import argparse
 import csv
 import io
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -38,13 +45,26 @@ import scan_align as sa  # noqa: E402
 import scan_find as sf  # noqa: E402
 from common import PROJECT_ROOT, REPORTS_DIR, utf8_console  # noqa: E402
 
-VERSION = "0.1"
+VERSION = "0.2"
 HADITH_SCANS = PROJECT_ROOT / "data" / "text" / "scans" / "hadith"
 FIELDS = ["vol", "first_page", "last_page", "item", "file", "gap", "evidence_first", "evidence_last",
           "pages_tested", "pages_agreeing", "how", "chosen_by", "chosen_on"]
+REPRINT = "reprint"      # one more column, only in the file of a print whose scan is a reprint
 CHOSEN = ("omer-Iqbal", "2026-12-23")
+CHOSEN_ON = {"01121201": "2026-12-24", "IslamSpirit-Mawsoaat-Hadith-PDF-01": "2026-12-24"}   # item -> date
 
-# The items the user said yes to (2026-12-23): print id -> archive.org identifier.
+# An item that is a whole library: the files that are our print.
+ONLY_FILES = {"IslamSpirit-Mawsoaat-Hadith-PDF-01": r"0[1-8]_1066(36|37|38|39)[._]"}
+# Its imprint page (01_106636p): 1st printing Cairo 1348/1930; 2nd, photographed from it, 1406/1986 (ours);
+# 3rd 1409/1988; 4th 1414/1994 (this scan).
+REPRINTS = {"IslamSpirit-Mawsoaat-Hadith-PDF-01": "4th printing, 1414 AH / 1994"}
+NASAI_GLOSSES = ["hashiyat-al-sindi-nasai:matbuat-islamiyya-1406", "zahr-al-ruba:matbuat-islamiyya-1406"]
+SHARED = {"nasai-glosses": NASAI_GLOSSES}
+# Copies that split a printed page into several (5,204 for 1,246): their pages are joined first. (The Tuhfa's
+# copy gives one page twice; its file, written before this, counts that page twice: no link differs.)
+SPLIT = {"kifayat-al-hajah:dar-al-jil"}
+
+# The items the user said yes to (2026-12-23; the last two 2026-12-24): print id -> archive.org identifier.
 CHOICES = {
     "fath-al-bari": "08-2029_202601",
     "ibn-raslan": "sirsad20",
@@ -52,6 +72,8 @@ CHOICES = {
     "abudawud": "04-8461-2",
     "malik": "16241406",
     "tuhfat-al-ahwadhi": "Tuhfatul-Ahwadhi_Bi_Sharh_Jami-At-Tirmidhi",
+    "kifayat-al-hajah": "01121201",
+    "nasai-glosses": "IslamSpirit-Mawsoaat-Hadith-PDF-01",
 }
 
 # Chosen too, but not written: with every page tested, our hadith page data wobbles (where it says
@@ -63,6 +85,7 @@ HELD = {
     "muslim": "20210123_202101",
     "tirmidhi": "SunanTirmithiHalabi",
     "ibnmajah": "SunanIbnMajaHalabi",
+    "nasai": "IslamSpirit-Mawsoaat-Hadith-PDF-01",
 }
 
 # A volume is written when nearly all its pages fall in a few stretches of one gap, and enough of
@@ -108,9 +131,35 @@ def pdfs(meta: dict) -> int:
                if f.get("source") == "original" and f.get("name", "").lower().endswith(".pdf"))
 
 
+def item_meta(ident: str) -> dict:
+    """The item's catalogue record, with only our print's files when it holds other books too."""
+    meta = sf.fetch_json(sf.METADATA + ident, sf.CACHE / f"{ident}.json", False)
+    only = ONLY_FILES.get(ident)
+    if not only:
+        return meta
+    return {**meta, "files": [f for f in meta.get("files", []) or [] if re.match(only, f.get("name", ""))]}
+
+
+def chosen(ident: str) -> dict:
+    """The columns that say who chose the item and when, and which printing it is when a reprint."""
+    out = {"chosen_by": CHOSEN[0], "chosen_on": CHOSEN_ON.get(ident, CHOSEN[1])}
+    return {**out, REPRINT: REPRINTS[ident]} if ident in REPRINTS else out
+
+
+def merge_pages(texts: list[list[tuple[int, int, str]]]) -> list[tuple[int, int, str]]:
+    """One row per printed page with all its words: the texts may be printed together on it, and a copy
+    may split a printed page into several (al-Sindi on Ibn Majah: 5,204 for 1,246)."""
+    out: dict[tuple[int, int], str] = {}
+    for rows in texts:
+        for v, p, t in rows:
+            out[v, p] = f"{out[v, p]} {t}" if (v, p) in out else t
+    return [(v, p, t) for (v, p), t in sorted(out.items())]
+
+
 def to_csv(rows: list[dict]) -> str:
     buf = io.StringIO()
-    w = csv.DictWriter(buf, fieldnames=FIELDS, lineterminator="\n")
+    fields = FIELDS + ([REPRINT] if any(r.get(REPRINT) for r in rows) else [])
+    w = csv.DictWriter(buf, fieldnames=fields, lineterminator="\n")
     w.writeheader()
     w.writerows(rows)
     return buf.getvalue()
@@ -132,17 +181,18 @@ def write_once(path: Path, text: str, replace: bool) -> str:
     return "new"
 
 
-def target(pr: dict) -> Path:
-    kind, key = pr["cites"]
+def target(cites: tuple[str, str]) -> Path:
+    kind, key = cites
     if kind == "hadith":
         return HADITH_SCANS / key / "scans.csv"
     book, edition = key.split(":")
     return sa.TEXT / book / edition / "scans.csv"
 
 
-def build(pr: dict, ident: str) -> tuple[list[dict], list[tuple[int, str]]]:
-    meta = sf.fetch_json(sf.METADATA + ident, sf.CACHE / f"{ident}.json", False)
-    pages = sa.samples(*pr["cites"], 10 ** 9)
+def build(cites: list[tuple[str, str]], ident: str) -> tuple[list[dict], list[tuple[int, str]]]:
+    meta = item_meta(ident)
+    texts = [sa.samples(*c, 10 ** 9) for c in cites]
+    pages = merge_pages(texts) if len(cites) > 1 or cites[0][1] in SPLIT else texts[0]
     test = sa.test_item(ident, meta, {"ours": pages})["sources"]["ours"]
     span: dict[int, list[int]] = {}
     for v, p, _ in pages:
@@ -157,7 +207,7 @@ def build(pr: dict, ident: str) -> tuple[list[dict], list[tuple[int, str]]]:
             continue
         for r in volume_rows(vol, min(span[vol]), max(span[vol]), v["stretches"]):
             rows.append({**r, "item": ident, "file": pdf_name(meta, v["file"]) if pdfs(meta) > 1 else "", "how": "ocr",
-                         "chosen_by": CHOSEN[0], "chosen_on": CHOSEN[1]})
+                         **chosen(ident)})
     return rows, left
 
 
@@ -168,16 +218,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--replace", action="store_true", help="overwrite a different scans.csv (the user's yes)")
     args = ap.parse_args(argv)
     report = []
-    for pr in sf.PRINTS:
-        ident = CHOICES.get(pr["id"])
-        if not ident or (args.only and pr["id"] not in args.only.split(",")):
+    cites = {pr["id"]: [pr["cites"]] for pr in sf.PRINTS} | {
+        k: [("commentary", e) for e in eds] for k, eds in SHARED.items()}
+    for pid, ident in CHOICES.items():
+        if args.only and pid not in args.only.split(","):
             continue
-        rows, left = build(pr, ident)
-        path = target(pr)
-        state = write_once(path, to_csv(rows), args.replace) if rows else "nothing to write"
+        rows, left = build(cites[pid], ident)
+        paths = [target(c) for c in cites[pid]]
+        state = ", ".join(write_once(p, to_csv(rows), args.replace) for p in paths) if rows else "nothing to write"
         vols = sorted({r["vol"] for r in rows})
-        print(f"{pr['id']}: {len(vols)} volumes, {len(rows)} rows, {len(left)} left out: {state}", flush=True)
-        report.append({"id": pr["id"], "item": ident, "file": str(path.relative_to(PROJECT_ROOT)), "state": state,
+        print(f"{pid}: {len(vols)} volumes, {len(rows)} rows, {len(left)} left out: {state}", flush=True)
+        report.append({"id": pid, "item": ident,
+                       "file": ", ".join(p.relative_to(PROJECT_ROOT).as_posix() for p in paths), "state": state,
                        "volumes": vols, "rows": len(rows), "left_out": left,
                        "changes": [(r["vol"], r["first_page"], r["gap"]) for r in rows
                                    if r["first_page"] != min(x["first_page"] for x in rows if x["vol"] == r["vol"])]})

@@ -11,11 +11,22 @@ import 'package:sqflite/sqflite.dart';
 
 /// Where one printed page is scanned.
 class PrintScan {
-  const PrintScan({required this.vol, required this.page, required this.item, required this.file, required this.gap});
+  const PrintScan({
+    required this.vol,
+    required this.page,
+    required this.item,
+    required this.file,
+    required this.gap,
+    this.reprint = '',
+  });
   final int vol, page, gap;
 
   /// The archive.org item, and the PDF in it (its path without .pdf; empty when the item has one PDF).
   final String item, file;
+
+  /// Which printing the scan is, when it is a later reprint with our print's pages ('4th printing,
+  /// 1414 AH / 1994'); empty when it is our own printing.
+  final String reprint;
 
   /// The scan's page number in the viewer, counted from 0.
   int get leaf => page + gap;
@@ -43,7 +54,7 @@ Future<bool> _hasTable(Database db, String name) async =>
 Future<PrintScan?> printScan(Database db, String printId, int vol, int page) async {
   if (!await _hasTable(db, 'print_scan')) return null;
   final r = await db.rawQuery(
-    'SELECT item, file, gap FROM print_scan WHERE print_id = ? AND vol = ? AND first_page <= ? AND last_page >= ?',
+    'SELECT item, file, gap, reprint FROM print_scan WHERE print_id = ? AND vol = ? AND first_page <= ? AND last_page >= ?',
     [printId, vol, page, page],
   );
   if (r.isEmpty) return null;
@@ -53,6 +64,7 @@ Future<PrintScan?> printScan(Database db, String printId, int vol, int page) asy
     item: r.first['item'] as String,
     file: r.first['file'] as String,
     gap: r.first['gap'] as int,
+    reprint: r.first['reprint'] as String,
   );
 }
 
@@ -100,7 +112,8 @@ Future<bool> openInBrowser(Uri uri) async {
   }
 }
 
-/// "Open the print · vol. 3, p. 214": opens the scan in the browser. Nothing when there is no scan.
+/// "Open the print · vol. 3, p. 214": opens the scan in the browser. Nothing when there is no scan. A scan
+/// of a later reprint says so, with a line under the link naming the printing.
 class PrintScanLink extends StatefulWidget {
   const PrintScanLink({super.key, required this.scan, this.what = 'Open the print'});
   final Future<PrintScan?> scan;
@@ -125,7 +138,7 @@ class _PrintScanLinkState extends State<PrintScanLink> {
   Widget build(BuildContext context) {
     final s = _scan;
     if (s == null) return const SizedBox.shrink();
-    return Align(
+    final link = Align(
       alignment: Alignment.centerLeft,
       child: TextButton.icon(
         key: const ValueKey('print_scan_link'),
@@ -137,8 +150,25 @@ class _PrintScanLinkState extends State<PrintScanLink> {
           }
         },
         icon: const Icon(Icons.open_in_new, size: 18),
-        label: Text('${widget.what} \u00B7 ${s.label}', textDirection: TextDirection.ltr),
+        label: Text(
+          '${widget.what} \u00B7 ${s.label}${s.reprint.isEmpty ? '' : ' (reprint)'}',
+          textDirection: TextDirection.ltr,
+        ),
       ),
+    );
+    if (s.reprint.isEmpty) return link;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        link,
+        Text(
+          'The scan is a later reprint with the same pages: ${s.reprint}.',
+          key: const ValueKey('print_scan_reprint'),
+          textDirection: TextDirection.ltr,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 }
