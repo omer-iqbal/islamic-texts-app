@@ -111,7 +111,7 @@ prints, the PDFs and how the Urdu one is read): `en.wahiduddin-khan-goodword-201
 - 16 spaces of the print are set at the size of a note's letter, or are only a gap. They are spaces here.
 - Double spaces inside a line are kept; 9 no-break spaces before the next ayah's number are not.
 - **Not stored:** the 1,957 letters that point to comments (their places are in the comments' `markers.csv`), and the
-  italics of 435 characters, because these files hold plain text.
+  italics of 435 characters, because these files hold plain text (issue 74).
 - Against Tanzil's copy: the same words in 6,208 ayahs. 2:2-3 of the copy have leftover codes of a web page in them.
   Several other places read like a later revision of the translation (3:13, 5:67, 33:39, 42:12, 68:18, 80:16).
 
@@ -134,8 +134,8 @@ How it was checked:
 - the words that no other Urdu text here has, 284 kinds, were looked at one by one;
 - 28 lines picked at random were compared with the drawing, letters and spaces: no difference.
 
-**Not checked against another copy.** QUL has this translation as a separate download that needs a sign-in, and the user
-has not supplied it. 289 spaces were close calls: `output/reports/15_urdu_spaces.csv`.
+Not checked against another copy (issue 73): 289 spaces were close calls, listed in
+`output/reports/15_urdu_spaces.csv`. Likely misprints, stored as printed: issue 71. The phone check: issue 69.
 
 ## In the app
 
