@@ -164,10 +164,12 @@ class BookTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (book.ar.isNotEmpty)
-                Text(
-                  book.ar,
+                Text.rich(
+                  libraryArabic(
+                    book.ar,
+                    TextStyle(fontSize: 24 * Settings.of(context).arabicScale, height: 1.6, color: pal.ink),
+                  ),
                   textDirection: TextDirection.rtl,
-                  style: hafs.copyWith(fontSize: 24 * Settings.of(context).arabicScale, height: 1.6, color: pal.ink),
                 ),
               Text(book.title, textDirection: TextDirection.ltr, textAlign: TextAlign.left, style: theme.bodyMedium),
               if (book.by.isNotEmpty)

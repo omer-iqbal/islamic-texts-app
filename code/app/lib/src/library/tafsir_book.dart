@@ -9,7 +9,6 @@ import 'package:sqflite/sqflite.dart';
 
 import '../app.dart';
 import '../content.dart';
-import '../hadith.dart' show hafs;
 import '../lookup.dart';
 import '../search.dart';
 import '../settings.dart';
@@ -107,10 +106,12 @@ class _TafsirBookScreenState extends State<TafsirBookScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (ar.isNotEmpty)
-                Text(
-                  ar,
+                Text.rich(
+                  libraryArabic(
+                    ar,
+                    TextStyle(fontSize: 26 * Settings.of(context).arabicScale, height: 1.6, color: pal.accent),
+                  ),
                   textDirection: TextDirection.rtl,
-                  style: hafs.copyWith(fontSize: 26 * Settings.of(context).arabicScale, height: 1.6, color: pal.accent),
                 ),
               Text(e.title, textDirection: TextDirection.ltr, textAlign: TextAlign.left, style: theme.bodyMedium),
               Text(e.print, textDirection: TextDirection.ltr, textAlign: TextAlign.left, style: theme.bodySmall),

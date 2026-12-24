@@ -39,7 +39,7 @@ Future<Database> hadithDb(String path) async {
       'collection': 'bukhari',
       'book_no': n,
       'number': '$n',
-      'title_ar': 'KITAB $n',
+      'title_ar': 'KITAB $n${n == 2 ? '\u061F' : ''}',
       'title_en': 'Book $n',
     });
   }
@@ -89,7 +89,7 @@ void main() {
         'linked_by': 'volume',
         'first_page': '1:None',
         'last_page': '1:7',
-        'text': '<page n="1:None"/>FOREWORD WORDS',
+        'text': '<page n="1:None"/>FOREWORD \u0662 WORDS',
       });
       tafsir = await tafsirs.tafsirDb();
       await tafsir.insert('tafsir_passage', {
@@ -158,6 +158,24 @@ void main() {
     Future<void> tap(WidgetTester tester, String key) async {
       await tester.tap(find.byKey(ValueKey(key)));
       await settle(tester);
+    }
+
+    // The font of the span whose text is exactly [text].
+    String? font(WidgetTester tester, String text) {
+      String? out;
+      for (final t in tester.widgetList<RichText>(find.byType(RichText))) {
+        void visit(InlineSpan s, TextStyle? above) {
+          if (s is! TextSpan) return;
+          final style = above?.merge(s.style) ?? s.style;
+          if (s.text == text) out = style?.fontFamily ?? 'default';
+          for (final c in s.children ?? const <InlineSpan>[]) {
+            visit(c, style);
+          }
+        }
+
+        visit(t.text, null);
+      }
+      return out;
     }
 
     List<String> tiles(WidgetTester tester, String prefix) => [
@@ -264,9 +282,12 @@ void main() {
       expect(find.text(frontMatter), findsOneWidget);
       expect(find.text('vol. 1'), findsOneWidget, reason: 'a page the print does not number');
       expect(find.text('Book 2 \u00B7 vol. 1, p. 12'), findsOneWidget);
+      expect(font(tester, '\u061F'), allOf(isNotNull, isNot('Hafs')), reason: 'Hafs has no question mark');
 
       await tap(tester, 'sharh_front');
-      expect(find.text('FOREWORD WORDS', findRichText: true), findsOneWidget);
+      expect(find.text('FOREWORD \u0662 WORDS', findRichText: true), findsOneWidget);
+      expect(font(tester, '\u0662'), allOf(isNotNull, isNot('Hafs')), reason: 'Hafs draws a digit as an ayah ornament');
+      expect(font(tester, ' WORDS'), 'Hafs');
       await tap(tester, 'sharh_vol:1');
       expect(find.byType(CommentaryScreen), findsOneWidget);
       expect(find.textContaining('None', findRichText: true), findsNothing);

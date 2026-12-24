@@ -2,6 +2,15 @@
 /// editions' records have the English ones. A work not listed is shown by its English title.
 library;
 
+import 'package:material_ui/material_ui.dart';
+
+import '../shamela_text.dart';
+
+/// A title or a text's first words as the Library's lists draw them: in Hafs, with what Hafs draws as
+/// something else (Arabic-Indic digits as ayah ornaments) or lacks (the question mark) in the other fonts.
+TextSpan libraryArabic(String text, TextStyle style) =>
+    shamelaSpan(text, style, style.color ?? const Color(0xFF000000));
+
 const bookTitlesAr = {
   // Tafsir (tafsir_edition.work).
   'tabari': '\u062C\u0627\u0645\u0639 \u0627\u0644\u0628\u064A\u0627\u0646 \u0639\u0646 \u062A\u0623\u0648\u064A\u0644 \u0622\u064A \u0627\u0644\u0642\u0631\u0622\u0646',

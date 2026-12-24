@@ -13,8 +13,6 @@ import 'package:sqflite/sqflite.dart';
 import '../app.dart';
 import '../commentary.dart';
 import '../content.dart';
-import '../hadith.dart' show hafs, hafsSpan;
-import '../lisan.dart' show forHafs;
 import '../lookup.dart';
 import '../settings.dart';
 import '../shamela_text.dart';
@@ -191,14 +189,16 @@ class _SharhBookScreenState extends State<SharhBookScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (ar.isNotEmpty)
-            Text(
-              ar,
-              textDirection: TextDirection.rtl,
-              style: hafs.copyWith(
-                fontSize: 26 * Settings.of(context).arabicScale,
-                height: 1.6,
-                color: Palette.of(context).accent,
+            Text.rich(
+              libraryArabic(
+                ar,
+                TextStyle(
+                  fontSize: 26 * Settings.of(context).arabicScale,
+                  height: 1.6,
+                  color: Palette.of(context).accent,
+                ),
               ),
+              textDirection: TextDirection.rtl,
             ),
           Text(e.title, textDirection: TextDirection.ltr, textAlign: TextAlign.left, style: theme.bodyMedium),
           Text(
@@ -232,10 +232,12 @@ class _SharhBookScreenState extends State<SharhBookScreen> {
     }
     return ListTile(
       key: ValueKey('sharh_book_${b.bookNo}'),
-      title: Text(
-        forHafs(b.titleAr),
+      title: Text.rich(
+        libraryArabic(
+          b.titleAr,
+          TextStyle(fontSize: 22 * Settings.of(context).arabicScale, height: 1.6, color: pal.ink),
+        ),
         textDirection: TextDirection.rtl,
-        style: hafs.copyWith(fontSize: 22 * Settings.of(context).arabicScale, height: 1.6, color: pal.ink),
       ),
       subtitle: under,
       onTap: () => _open(p),
@@ -293,7 +295,7 @@ class _SharhPartScreenState extends State<SharhPartScreen> {
         automaticallyImplyLeading: false,
         title: b == null
             ? const Text(frontMatter, textDirection: TextDirection.ltr)
-            : Text(forHafs(b.titleAr), style: hafs.copyWith(fontSize: 22)),
+            : Text.rich(libraryArabic(b.titleAr, const TextStyle(fontSize: 22))),
         actions: closeAction(context),
       ),
       body: rows == null
@@ -315,8 +317,8 @@ class _SharhPartScreenState extends State<SharhPartScreen> {
     return ListTile(
       key: ValueKey('sharh_${r['place']}'),
       title: Text.rich(
-        hafsSpan(
-          forHafs(heading ? title : shamelaOpening(head)),
+        libraryArabic(
+          heading ? title : shamelaOpening(head),
           TextStyle(
             fontSize: size * (heading ? 0.7 : 0.6),
             height: 1.7,
