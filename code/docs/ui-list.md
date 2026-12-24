@@ -28,7 +28,24 @@ what "done" looks like. Rough notes are fine.
 Whoever runs the next `check.ps1 -Phone` also looks at these briefly, then
 moves them to "Done" (or back to "To do" with a note).
 
+### Word matching: Save in "Match words in all translations" (bd3e682, 2026-12-23)
+
+The rest of this item was seen on the phone on 2026-12-23 (see "Done"). Not
+seen yet, because a save changes the matches already on the phone (17:1 in
+three translations): **the user's to try**, or to say a session may save there.
+
+- **Where:** a translation's ⋮ menu on the Verse screen > "Match words in
+  all translations".
+- **Look for:** Save says "Matches saved in N translations", and every changed
+  translation shows its colours on the Verse screen.
+
+## Done
+
 ### The Library by categories (2026-12-24)
+
+**Done 2026-12-24** (seen on the phone): the four categories and their books; al-Tabari's introduction, "2:255"
+in his search box (vol. 4, p. 526) and his page mark 1:4, which opened printed p. 4; *Fath al-Bari*'s books, headings
+and hadith 1. Titles then made smaller, to fit on one line.
 
 The user's request: the commentaries on the main screen too, readable from their prefaces, and the
 books grouped after the Quran by their scholarly terms.
@@ -43,19 +60,6 @@ books grouped after the Quran by their scholarly terms.
 - **Page marks:** in a tafsir or a hadith commentary with a scan, "‹3:6›" in the text has a small arrow,
   and a tap opens that page on archive.org.
 - The first opening of a category takes a few seconds (its database is copied out of the APK).
-
-### Word matching: Save in "Match words in all translations" (bd3e682, 2026-12-23)
-
-The rest of this item was seen on the phone on 2026-12-23 (see "Done"). Not
-seen yet, because a save changes the matches already on the phone (17:1 in
-three translations): **the user's to try**, or to say a session may save there.
-
-- **Where:** a translation's ⋮ menu on the Verse screen > "Match words in
-  all translations".
-- **Look for:** Save says "Matches saved in N translations", and every changed
-  translation shows its colours on the Verse screen.
-
-## Done
 
 ### Tafsir: "Open the print" (2026-12-24)
 

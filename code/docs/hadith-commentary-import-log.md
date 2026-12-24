@@ -600,6 +600,8 @@ were the run's beginning, so hadith 1 to 437 opened biographies of teachers ("nu
 - **Hadith 1 to 437:** all linked in vols. 1-3 (number and text 423, between confirmed 11, by text 3).
 - **The work:** number and text 4,673 to 5,094, between confirmed 118 to 129, number only 446 to 10, text only
   24 to 28, weak 1 and conflict 6 as before; 7,291 records to 7,288.
+- **Phone check (2026-12-24):** Abu Dawud 1 shows "number and text agree", vol. 1, pp. 304-308, and opens Ibn
+  Raslan's commentary on it.
 - **Headings:** 1,900 linked to 1,901, none to another chapter than before; title and following hadith agree on 1,898
   (was 1,749).
 
