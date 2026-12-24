@@ -73,6 +73,25 @@ class Tables(unittest.TestCase):
         with self.assertRaises(ValueError):
             t6.row_units(1, 100.0, [], [placed(3, "word")], set(), t6.Letters([]))
 
+    def test_a_pieced_word_has_the_marks_that_are_drawn(self):
+        get = t6.Letters([letter("DEHLN011", "z", B + "\u0670", 1)])
+        drawn = {1: mark(1, 70, "x", "DEHLVC"), 2: mark(2, 60, "M", "DEHLVC"), 3: mark(3, 60, "\u2026", "DEHLVC01"),
+                 4: mark(4, 50, "z", "DEHLN011")}
+        cases = [("1-2", B + "\u064e", False), ("1-2", B, True), ("1", B + "\u064e", True), ("2", "", True), ("1", "", False),
+                 ("1 3", B + "\u0651\u0650", False), ("1 3", B + "\u0650", True), ("1 4", B + B + "\u0670", False)]
+        for glyphs, text, want in cases:
+            with self.subTest(glyphs=glyphs, text=ascii(text)):
+                self.assertEqual(t6.missed_marks(1, placed(0, text, glyphs, "pieces"), drawn, get), want)
+
+    def test_marks_that_stand_where_none_can(self):
+        fatha, kasra, shadda, lam, he = "\u064e", "\u0650", "\u0651", "\u0644", "\u0647"
+        odd = [fatha + B, f"{A} {kasra}{B}", B + fatha + kasra, B + fatha + shadda + kasra, B + fatha + A + fatha,
+               A + lam + shadda + fatha + lam + he]
+        right = [B + shadda + fatha + A, B + fatha + A + "\u064b", W + fatha + A + kasra + B, B + fatha + " " + A + fatha,
+                 A + lam + lam + shadda + fatha + he, "free will"]
+        self.assertEqual([t6.odd_marks(x) for x in odd], [True] * len(odd))
+        self.assertEqual([t6.odd_marks(x) for x in right], [False] * len(right))
+
     def test_an_outlined_line(self):
         self.assertEqual([(u.text, u.own) for u in t6.table_units(1, 5.0, f"{A}|{{two words}}|{B}")],
                          [(A, True), ("two words", False), (B, True)])

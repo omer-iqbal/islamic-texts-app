@@ -41,7 +41,9 @@ Writes data/text/tafsir/tazkirulquran-ur-goodword-2023/:
 
 The proof (the import stops if it fails): every glyph of every comment line is in the text once, in the
 print's order, and every row of the three tables is used as often as it says; the files, read back, give that
-text exactly; every ayah number of the Quran is read in order.
+text exactly; every ayah number of the Quran is read in order. The tables are checked for slips of reading: a
+pieced word has the vowel marks that are drawn for it, no more and no fewer (missed_marks), and no text has its
+marks in an order that Arabic never has (odd_marks).
 The cross-check: every comment is compared with QUL's text (data/raw/tafsir/tarteel/tazkiru-quran-ur.db); the
 differences are listed for the user in output/reports/.
 
@@ -77,7 +79,7 @@ from t01_tafsir_import import (LINK_FIELDS, ayah_links, csv_text, merge_editions
 from urdu_print import (LETTER, NUMBER, PIECE, QURAN, Mark, Unit, Words, align, bare, digits_forward,  # noqa: E402
                         fixed_gaps, is_word, join_marks, lone, page_rows, settle_gaps, spelled)
 
-VERSION = "1.0"
+VERSION = "1.1"
 SCRIPT = "t06_tazkir_urdu_print_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 TABLES = PROJECT_ROOT / "data" / "overrides" / "tazkirulquran-ur"
@@ -150,6 +152,34 @@ def spans(s: str) -> list[int]:
         a, _, b = p.partition("-")
         out += range(int(a), int(b or a) + 1)
     return out
+
+
+MARK_SHAPES = {                 # the vowel marks of the fonts that words are pieced from: font, name -> marks
+    ("DEHLVC", "M"): "\u064e", ("DEHLVC", "N"): "\u064f", ("DEHLVC", "L"): "\u0650", ("DEHLVC", "O"): "\u0651",
+    ("DEHLVC", "S"): "\u064b", ("DEHLVC", "K"): "\u064d", ("DEHLVC", "W"): "\u0670",
+    ("DEHLVC01", "\u201a"): "\u0652", ("DEHLVC01", "\u0192"): "\u064c", ("DEHLVC01", "\u2021"): "\u0651\u064e",
+    ("DEHLVC01", "\u2030"): "\u0651\u064f", ("DEHLVC01", "\u2026"): "\u0651\u0650"}
+VOWEL_MARK = re.compile("[\u064b-\u0652\u0670]")
+STRAY_MARKS = {(1136, 656)}     # (page, glyph): a small alif printed on top of the alif of a word that has its own
+ODD_MARKS = re.compile("(?:^|[\\s(])[\u064b-\u0652\u0670]"                 # no letter under it
+                       "|[\u064b-\u0650]\u0651?[\u064b-\u0650]"            # two vowels on a letter
+                       "|(?<!\u0648)\u064e\u0627[\u064e-\u0650]"           # a long alif with a vowel of its own
+                       "|[\u0627\u0671]\u0644\u0651\u064e?\u0644\u064e?\u0647")     # Allah, doubled on the first lam
+
+
+def missed_marks(page: int, row: dict, glyphs: dict[int, Mark], letters: Letters) -> bool:
+    """Whether a pieced word's text has other vowel marks than the shapes drawn for it."""
+    drawn: Counter = Counter()
+    for n in spans(row["glyphs"]):
+        m = glyphs[n]
+        if (page, n) not in STRAY_MARKS:
+            whole = "" if m.font.startswith(PIECE) else letters.by[(m.font, m.char)][0]["text"]
+            drawn.update(VOWEL_MARK.findall(whole + MARK_SHAPES.get((m.font, m.char), "")))
+    return drawn != Counter(VOWEL_MARK.findall(row["text"]))
+
+
+def odd_marks(text: str) -> bool:
+    return bool(ODD_MARKS.search(text))
 
 
 def row_units(page: int, y: float, marks: list[Mark], placed: list[dict], taken: set[int],
@@ -456,7 +486,12 @@ def record_keys(comments: list[Comment]) -> list[str]:
 def read_print(path: Path, ayahs: list[tuple[int, int]], letters: Letters) -> Book:
     placed: dict[tuple[int, str], list[dict]] = defaultdict(list)
     taken: dict[int, set[int]] = defaultdict(set)
+    pieced: dict[int, list[dict]] = defaultdict(list)
     for r in read_csv(TABLES / "placed.csv"):
+        if odd_marks(r["text"]):
+            raise SystemExit(f"placed.csv: vowel marks out of place on page {r['page']}, line {r['line']}")
+        if r["kind"] == "pieces":
+            pieced[int(r["page"])].append(r)
         placed[(int(r["page"]), r["line"])].append(r)
         glyphs = spans(r["glyphs"])
         if taken[int(r["page"])] & set(glyphs):
@@ -464,6 +499,8 @@ def read_print(path: Path, ayahs: list[tuple[int, int]], letters: Letters) -> Bo
         taken[int(r["page"])].update(glyphs)
     outlined: dict[int, list[dict]] = defaultdict(list)
     for r in read_csv(TABLES / "outlined_pages.csv"):
+        if odd_marks(r["text"]):
+            raise SystemExit(f"outlined_pages.csv: vowel marks out of place on page {r['page']}, line {r['line']}")
         outlined[int(r["page"])].append(r)
     doc = Pdf(path.read_bytes())
     pages = doc.pages()
@@ -479,9 +516,12 @@ def read_print(path: Path, ayahs: list[tuple[int, int]], letters: Letters) -> Bo
                 for n in r["text"].split():
                     book.ayah(p, n)
             continue
-        rows, margin = page_rows([
-            Mark(i, g.font, g.text, g.face, round(g.x, 2), round(g.y, 2), round(g.size, 2), round(g.width, 3))
-            for i, g in enumerate(doc.glyphs(pages[p - 1], upright=True))])
+        drawn = [Mark(i, g.font, g.text, g.face, round(g.x, 2), round(g.y, 2), round(g.size, 2), round(g.width, 3))
+                 for i, g in enumerate(doc.glyphs(pages[p - 1], upright=True))]
+        missed = [r["line"] for r in pieced[p] if missed_marks(p, r, {m.n: m for m in drawn}, letters)]
+        if missed:
+            raise SystemExit(f"placed.csv: page {p}, lines {missed}: other vowel marks than the print draws")
+        rows, margin = page_rows(drawn)
         lines: list[tuple[float, str, list[Mark]]] = [
             (r.y, "comment" if (p, round(r.y)) in READ_AS_COMMENT else r.kind, r.marks) for r in rows]
         if p == OPENING[0]:

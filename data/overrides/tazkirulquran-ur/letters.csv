@@ -312,7 +312,7 @@ DEHLN004,00ec,,,پتی,2,qul+order
 DEHLN004,00ed,,,پتے,4,qul+order
 DEHLN004,00f0,,,پٹر,2,qul+order
 DEHLN004,00f2,,,جسد,1,qul+order
-DEHLN004,00f7,,,بغل,1,eye
+DEHLN004,00f7,,,پٹی,1,eye
 DEHLN004,00f9,,,پجا,1,qul+order
 DEHLN004,00fa,,,جھ,26,qul
 DEHLN004,00fc,,,بغر,1,eye
@@ -1691,7 +1691,7 @@ DEHLN020,0064,,,نشین,10,qul
 DEHLN020,0068,,,نکلی,15,qul
 DEHLN020,006b,,,ننگی,1,eye
 DEHLN020,006e,,,نیکی,37,qul
-DEHLN020,0078,,,ئنٹم,1,eye
+DEHLN020,0078,,,ئٹم,1,eye
 DEHLN020,008d,,,بخشے,1,eye
 DEHLN020,00a1,,,بیضا,5,qul
 DEHLN020,00a2,,,پختہ,15,qul

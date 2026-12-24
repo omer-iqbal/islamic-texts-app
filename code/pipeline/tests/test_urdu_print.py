@@ -117,6 +117,8 @@ class Gaps(unittest.TestCase):
             (u(A), u("\u2019"), True), (u("\u2019"), u(A), False), (u(A), u("\u2018"), False),
             (u("\u06f1"), u("\u06f2"), False), (u(A), u("\u06f2"), True),
             (u(A), u("-"), False), (u("-"), u(A), False),
+            (u(D + "\u064c"), u(B), True),                          # a tanween ends a word
+            (u(D + "\u064b"), u(A), None),                          # but an alif can carry it
             (u(A), u("book", own=False), True), (u("("), u("book", own=False), False),
         ]
         for a, b, want in cases:

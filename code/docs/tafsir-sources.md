@@ -363,12 +363,13 @@ stays in `data/raw`).
 - **The proof:** every one of the 768,284 shapes and every row of the tables is used once, in the print's order; the
   files give that text back exactly; the 6,236 ayah numbers are read in order. Every ayah has its comment.
 - **The spaces between words are ours.** The PDF does not store them. Of the places between two pieces of a word or two
-  words, 358,503 are settled by the letters (a joining letter that ends a shape ends a word), 378,622 are as in QUL's
-  copy, 1,511 as in QUL's though the count of words says otherwise, 1,863 not as QUL has them (slips of its typing: words
-  run together, a word cut in two), and 33,654, where QUL has no such text, are by the count of words. The 470 closest
+  words, 358,879 are settled by the letters (a joining letter that ends a shape ends a word, and so does a tanween),
+  378,268 are as in QUL's copy, 1,511 as in QUL's though the count of words says otherwise, 1,862 not as QUL has them
+  (slips of its typing: words run together, a word cut in two), and 33,634, where QUL has no such text, are by the count
+  of words. The 469 closest
   calls are in `output/reports/t06_tazkir_urdu_spaces.csv`. On texts left out of the count, about 2% came out
   unlike QUL's copy; most of these are phrases QUL itself writes both ways. Rare names are the likeliest to be wrong.
-- **Against QUL's 1,558 texts:** all are in the print; 1,313 comments are letter for letter the same, 242 differ, and 45
+- **Against QUL's 1,558 texts:** all are in the print; 1,316 comments are letter for letter the same, 239 differ, and 45
   are not in QUL. The print has about 79,000 letters more: the reprint adds whole passages, many of them references and
   hadith texts, most in the late surahs. Six passages are only in QUL (3:59-63, 5:27-29, 6:40-41, 34:48-50, 40:26-27,
   surah 114). Every difference: `output/reports/t06_tazkir_urdu_vs_qul.csv`.
@@ -380,6 +381,16 @@ stays in `data/raw`).
   - the 7 groups across a surah's end. From reading the start of each, the text belongs to the last surah the
     group reaches: 34:51-54 is on 35:1-2, 62:9-11 on 63:1-3, 63:9-11 on 64:1-4, 82:1-19 on surah 83, 84:1-25 on
     surah 94, 96:1-19 on 97, 100:1-11 on 102.
+- **58 words were misread at first and repaired on 2026-12-24** (t06 1.1, the user's yes; before-and-after with the
+  print's picture: `output/reports/t06_tazkir_urdu_repairs.html`). The check against QUL could not see them: they stood in
+  passages QUL lacks, or were vowel marks, which it does not compare. Three Quran quotations had lost a letter (9:113 on
+  p. 514, 17:65 on p. 757, 56:25 on p. 1381), seven Urdu words had a wrong letter or two letters in the wrong order (p. 253,
+  435, 714, 928, 1419, 1442, 1487), and the rest were marks, the dots of a final ye, spaces and a comma.
+- **What was looked at again then:** all 228 vowelled passages against enlarged pictures of the print, all 262 shapes and
+  131 pieced words that QUL never confirms, and every marked letter against QUL. The import now stops if a pieced word has
+  other vowel marks than the shapes drawn for it, or if a text has its marks in an order Arabic never has. **Not checked by
+  a person against the paper copy.** A plain (unvowelled) word that QUL has in the same letters counts as confirmed.
+- **Printed on top of a letter, left out:** a second small alif over the alif of a word on p. 1136.
 - **Likely misprints, stored as printed:** "cony" (p. 360), "Desius" (p. 775), "commonsense" (p. 1044), "membrance"
   (p. 1158).
 - **Gone with QUL's copy:** its 187 marked Quran quotations (the coloured ones with a label that opens the ayah). The

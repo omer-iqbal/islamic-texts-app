@@ -253,6 +253,7 @@ AFTER_FINAL = re.compile("(?<=[\u06ba\u06d2])(?=.)")
 JOINS = set("\u0626\u0628\u067e\u062a\u0679\u062b\u062c\u0686\u062d\u062e\u0633\u0634\u0635\u0636\u0637\u0638\u0639\u063a\u0641"
             "\u0642\u06a9\u06af\u0644\u0645\u0646\u06c1\u06be\u06cc")
 FINAL = set("\u06ba\u06d2")             # letters that only end a word
+TANWEENS = "\u064b\u064c\u064d"         # end a word too; only an alif that carries the tanween can follow
 MADDA = "\u0622"
 ONE_LETTER_WORDS = "\u0648" + MADDA        # and; come
 OPENS = "\u2019(["                      # the print's opening quotation mark is U+2019, its closing one U+2018
@@ -289,7 +290,7 @@ def fixed_gaps(units: list[Unit]) -> list[bool | None]:
         elif a.own and b.own and a.text in DIGITS and b.text in DIGITS:
             out.append(a.row != b.row)
         elif is_word(a) and is_word(b) and a.row == b.row and bare(a.text)[-1] not in JOINS | FINAL:
-            out.append(None)
+            out.append(True if a.text[-1] in TANWEENS and bare(b.text)[0] != "\u0627" else None)
         else:
             out.append(True)
     return out
