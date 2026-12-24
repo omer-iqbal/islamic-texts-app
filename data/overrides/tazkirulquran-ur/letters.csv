@@ -134,12 +134,12 @@ DEHLN001,0053,,,اِ,111,eye
 DEHLN001,0055,,,اً,151,eye
 DEHLN001,0056,,,ں,10695,eye
 DEHLN001,0057,,,آ,9223,eye
-DEHLN001,0058,,,۔,21972,eye
+DEHLN001,0058,,,۔,21973,eye
 DEHLN001,0059,,,ء,291,eye
-DEHLN001,005a,,,ا,80293,eye
+DEHLN001,005a,,,ا,80294,eye
 DEHLN001,005b,,,ب,2269,eye
 DEHLN001,005c,,,پ,1416,eye
-DEHLN001,005d,,,ت,8675,eye
+DEHLN001,005d,,,ت,8676,eye
 DEHLN001,005e,,,ٹ,229,eye
 DEHLN001,005f,,,ث,33,eye
 DEHLN001,0060,,,ج,528,eye
@@ -165,7 +165,7 @@ DEHLN001,0074,,,ق,721,eye
 DEHLN001,0075,,,ک,749,eye
 DEHLN001,0076,,,گ,1714,eye
 DEHLN001,0077,,,ل,3874,eye
-DEHLN001,0078,,,م,5751,eye
+DEHLN001,0078,,,م,5752,eye
 DEHLN001,0079,,,ن,11228,eye
 DEHLN001,007a,,,و,32790,eye
 DEHLN001,007b,,,ہ,13785,eye
@@ -193,7 +193,7 @@ DEHLN001,00cd,,,وّ,13,eye
 DEHLN001,00d0,,,ءِ,3,eye
 DEHLN001,00d2,,,ۂ,70,eye
 DEHLN001,00d3,,,ہِ,85,eye
-DEHLN001,00d4,,,،,4011,eye
+DEHLN001,00d4,,,،,4013,eye
 DEHLN001,0153,,,دّ,4,eye
 DEHLN001,0161,,,دَ,2,eye
 DEHLN001,0192,,,بِ,39,eye
@@ -660,7 +660,7 @@ DEHLN008,0081,,,سما,273,qul
 DEHLN008,008d,,,سند,3,eye
 DEHLN008,00a1,,,نپتا,1,eye
 DEHLN008,00a6,,,سید,43,qul
-DEHLN008,00a7,,,سیر,22,qul
+DEHLN008,00a7,,,سیر,23,qul
 DEHLN008,00aa,,,سیس,1,qul+order
 DEHLN008,00ac,,,بجتا,2,eye
 DEHLN008,00b1,,,سیو,6,qul
@@ -968,7 +968,7 @@ DEHLN011,007b,,,لثا,2,qul+order
 DEHLN011,007c,,,لفو,6,qul
 DEHLN011,008f,,,پچا,2,eye
 DEHLN011,00a1,,,جلن,7,qul
-DEHLN011,00a2,,,جلد,139,qul
+DEHLN011,00a2,,,جلد,140,qul
 DEHLN011,00a4,,,جلہ,6,qul
 DEHLN011,00a5,,,جلے,2,eye
 DEHLN011,00a6,,,جمع,128,qul
@@ -1562,7 +1562,7 @@ DEHLN017,00ee,,,مہم,20,qul
 DEHLN017,00f0,,,میہ,2,eye
 DEHLN017,00f1,,,میو,47,qul
 DEHLN017,00f3,,,ہجر,49,qul
-DEHLN017,00f7,,,ہشا,34,qul
+DEHLN017,00f7,,,ہشا,35,qul
 DEHLN017,00f8,,,ہما,252,qul
 DEHLN017,00fb,,,ہمو,6,qul
 DEHLN017,0152,,,یہا,821,qul
@@ -1928,7 +1928,7 @@ DEHLN024,2019,,,چھپی,35,qul
 DEHLN024,201d,,,چھٹی,2,qul+order
 DEHLN024,2021,,,تکیہ,1,qul+order
 DEHLN024,2022,,,چھنی,1,qul+order
-DEHLN024,2122,,,صفحہ,88,qul+order
+DEHLN024,2122,,,صفحہ,89,qul+order
 DEHLN024,f0b5,,,غیبا,9,qul
 DEHLN025,002c,,,گمنا,1,eye
 DEHLN025,0033,,,گھلا,1,eye
@@ -3001,7 +3001,7 @@ DEHLN057,0027,,,بس,87,qul
 DEHLN057,002a,,,بض,3,qul+order
 DEHLN057,002c,,,بع,40,qul
 DEHLN057,002e,,,بق,349,qul
-DEHLN057,0030,,,بن,917,qul
+DEHLN057,0030,,,بن,918,qul
 DEHLN057,0031,,,بو,347,qul
 DEHLN057,0033,,,پج,2,qul+order
 DEHLN057,0036,,,پن,19,qul

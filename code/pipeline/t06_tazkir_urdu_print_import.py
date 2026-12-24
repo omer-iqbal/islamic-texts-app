@@ -20,6 +20,8 @@ data/overrides/tazkirulquran-ur/:
                         from strokes and dots: 'glyphs' are their places in the page's order), 'quran' (words
                         in the Quran's font), 'outlines' (drawn text; its own spaces are in the table) and
                         'line' (a whole line of outlines)
+    one_word.csv        words that the count of words, or QUL's copy, cuts in two (a rare name, or a last letter
+                        left alone): never cut here. 'uses' is how many cuts each one mends
     outlined_pages.csv  thirteen pages that are outlines altogether, line by line: a comment's units with '|'
                         between them ({...}: a run with its own spaces), and the translation's ayah numbers
 
@@ -31,7 +33,7 @@ How the print is set, and how it is read (urdu_print.py):
       fixed. After a letter that does not join, QUL's copy decides where its letters are the same. Elsewhere a
       count of QUL's own words decides, and also where QUL's space is a slip of typing (known words run
       together, or a known word cut in two) or where it writes the same words otherwise nearly everywhere.
-      Only spaces are taken from QUL, never a letter.
+      The words of one_word.csv are never cut. Only spaces are taken from QUL, never a letter.
 
 Writes data/text/tafsir/tazkirulquran-ur-goodword-2023/:
     NNN.md        one record per comment, headed by its ayahs ('2:2-5'). <page n="19"/> where a printed page
@@ -44,7 +46,7 @@ print's order, and every row of the three tables is used as often as it says; th
 text exactly; every ayah number of the Quran is read in order. The tables are checked for slips of reading: a
 pieced word has the vowel marks that are drawn for it, no more and no fewer (missed_marks), and no text has its
 marks in an order that Arabic never has (odd_marks).
-The cross-check: every comment is compared with QUL's text (data/raw/tafsir/tarteel/tazkiru-quran-ur.db); the
+The cross-check: every comment is compared with QUL's text (data/raw/tafsir/tarteel/tazkirul-quran-ur.db); the
 differences are listed for the user in output/reports/.
 
 Usage (from the project root)
@@ -79,7 +81,7 @@ from t01_tafsir_import import (LINK_FIELDS, ayah_links, csv_text, merge_editions
 from urdu_print import (LETTER, NUMBER, PIECE, QURAN, Mark, Unit, Words, align, bare, digits_forward,  # noqa: E402
                         fixed_gaps, is_word, join_marks, lone, page_rows, settle_gaps, spelled)
 
-VERSION = "1.1"
+VERSION = "1.2"
 SCRIPT = "t06_tazkir_urdu_print_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 TABLES = PROJECT_ROOT / "data" / "overrides" / "tazkirulquran-ur"
@@ -88,13 +90,13 @@ PDF = RAW_DIR / "tafsir" / "cpsglobal" / "Urdu Tazkeer-ul-Quran.pdf"
 PDF_SHA256 = "3e80ca14613ccb7bdb47dc16fdea72c4b714dc1bcb539cd9d4619575cd3c51c3"
 PDF_URL = "https://cpsglobal.org/sites/default/files/2026-05/Urdu%20Tazkeer-ul-Quran.pdf"
 DOWNLOADED = "2026-12-23"
-QUL = RAW_DIR / "tafsir" / "tarteel" / "tazkiru-quran-ur.db"
+QUL = RAW_DIR / "tafsir" / "tarteel" / "tazkirul-quran-ur.db"
 PRINT = "Tazkirul Quran (Urdu), Goodword Books, first published 1985, reprinted 2023, ISBN 978-93-91969-29-5, 1 vol."
 LEFT_OUT = ["the introduction before the Quran", "the translation and the Arabic text",
             "the running heads and the surahs' titles"]
 
 FIRST, LAST = 18, 1492          # the pages of the Quran and its comments; the PDF's page is the printed one
-READ_AS_COMMENT = {(145, 238), (493, 271), (495, 120)}      # (page, height): lines set far in, but a comment's
+READ_AS_COMMENT = {(145, 238), (493, 271), (495, 120), (1100, 376)}     # (page, height): set far in, but a comment's
 OPENING = (18, 390, 150)        # above this height on page 18, where the Quran opens, each ayah stands beside its
 #                                 translation, which begins this far from the right margin; no comment yet
 AYAH_FONT = "DEHLN001"          # the translation's figures are in this font, under the names 0 to 9
@@ -302,6 +304,7 @@ TAG = re.compile(r"<[^>]*>")
 ONE_LETTER = re.compile(f"[{LETTER}]")
 WORDS = re.compile(f"[{LETTER}]+|[0-9\u06f0-\u06f9]+|[A-Za-z]+")
 BIT = 12                        # letters
+SIGNS = re.compile(f"^[^{LETTER}]+|[^{LETTER}]+$")
 
 
 def read_qul(path: Path) -> list[tuple[str, str]]:
@@ -413,6 +416,29 @@ def spaces(units: list[Unit], qul: str, words: Words, stats: Counter) -> tuple[l
         stats["spaces: as in QUL's copy, against the count of words"] -= 1
         stats["spaces: not as QUL has it there, a slip of typing"] += 1
     return out, close
+
+
+def mend(units: list[Unit], gaps: list[bool], whole: set[str]) -> Counter:
+    """Takes out the space between two words that are one word of the list, and counts them."""
+    mended: Counter = Counter()
+    start = 0
+    for i, gap in enumerate(gaps):
+        if not gap:
+            continue
+        end = i + 1
+        while end < len(gaps) and not gaps[end]:
+            end += 1
+        word = SIGNS.sub("", spelled(joined(units[start:end + 1])))
+        if word in whole:
+            gaps[i] = False
+            mended[word] += 1
+        else:
+            start = i + 1
+    return mended
+
+
+def joined(units: list[Unit]) -> str:
+    return "".join(u.text for u in units)
 
 
 def differences(print_text: str, qul: str) -> list[tuple[str, str]]:
@@ -637,9 +663,12 @@ def main(argv: list[str] | None = None) -> int:
     words = Words(t for _, t in qul)
     units = [[u for n in c.lines for u in n.units] for c in book.comments]
     hits = match_qul(["".join(letters_of(u.text) for u in us) for us in units], [letters_of(t) for _, t in qul])
+    listed = {spelled(r["word"]): int(r["uses"]) for r in read_csv(TABLES / "one_word.csv")}
+    mended: Counter = Counter()
     records, gaps, close, page = [], [], [], 0
     for c, key, us, h in zip(book.comments, keys, units, hits):
         g, doubts = spaces(us, " ".join(qul[q][1] for q in h), words, stats)
+        mended += mend(us, g, set(listed))
         gaps.append(g)
         parts = [u.text + " " * s for u, s in zip(us, [*g, False])]
         close += [{"comment": key, "page": us[i].row[0], "before": "".join(parts[max(0, i - 5):i + 1]),
@@ -648,6 +677,10 @@ def main(argv: list[str] | None = None) -> int:
         text, page = record_text(c, g, page)
         records.append((key, text))
         stats["paragraphs"] += len(c.paragraphs())
+    if mended != Counter(listed):
+        raise SystemExit("one_word.csv: other uses than it says: "
+                         + ", ".join(f"{w!a} {mended[w]}" for w in {**listed, **mended} if mended[w] != listed.get(w, 0)))
+    stats["spaces taken out: one word in one_word.csv"] = sum(mended.values())
     links = ayah_links(keys, ayahs)
     surah = [int(k.split(":")[0]) for k in keys]
     files = {f"{s:03d}.md": write_records([r for r, x in zip(records, surah) if x == s]) for s in sorted(set(surah))}

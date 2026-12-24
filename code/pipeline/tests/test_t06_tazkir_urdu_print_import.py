@@ -179,6 +179,17 @@ class Qul(unittest.TestCase):
         self.assertEqual(self.slips([yes, no, no], [no, no, no], []), [0])
         self.assertEqual(self.slips([yes, yes, no], [no, yes, no], []), [0])
 
+    def test_a_listed_word_is_never_cut(self):
+        listed = {self.word[0], self.word[1] + self.word[2]}
+        gaps = [True, True, False, True, True, False]
+        self.assertEqual(t6.mend(self.units, gaps, listed), Counter(listed))
+        self.assertEqual(gaps, [False, True, False, False, True, False])
+        # signs beside the word do not hide it, a part of a longer word is not it, and a second place is counted
+        units = [Unit(t, (1, 1.0)) for t in ("(", A, D, STOP, A, D, B, A, D)]
+        gaps = [False, True, False, True, True, False, True, True]
+        self.assertEqual(t6.mend(units, gaps, listed), Counter({self.word[0]: 2}))
+        self.assertEqual(gaps, [False, False, False, True, True, False, True, False])
+
     def test_differences_ignore_spaces_signs_and_marks(self):
         a, b, c = self.word[:3]
         self.assertEqual(t6.differences(f"{a} {b}{STOP} {c}", f"{a}{b} {c}\u064e"), [])

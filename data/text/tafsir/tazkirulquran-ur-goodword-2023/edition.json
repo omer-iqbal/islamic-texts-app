@@ -26,7 +26,7 @@
  ],
  "import": {
   "script": "t06_tazkir_urdu_print_import.py",
-  "version": "1.1",
+  "version": "1.2",
   "read_with": [
    "data/overrides/tazkirulquran-ur/letters.csv",
    "data/overrides/tazkirulquran-ur/placed.csv",
@@ -45,12 +45,13 @@
   "counts": {
    "comments that go on over a page": 658,
    "figures in the translation's words": 3,
-   "glyphs read by letters.csv": 768284,
+   "glyphs read by letters.csv": 768295,
    "paragraphs": 4364,
-   "spaces: as in QUL's copy": 378268,
+   "spaces taken out: one word in one_word.csv": 36,
+   "spaces: as in QUL's copy": 378272,
    "spaces: as in QUL's copy, against the count of words": 1511,
-   "spaces: by the count of words": 33634,
-   "spaces: by the fixed rules": 358879,
+   "spaces: by the count of words": 33633,
+   "spaces: by the fixed rules": 358889,
    "spaces: not as QUL has it there, a slip of typing": 30,
    "spaces: not as QUL has it there, but as it has the words elsewhere": 1832,
    "strokes of the translation far from its lines": 1
@@ -60,8 +61,8 @@
    "found in the print": 1558,
    "comments with a text in QUL": 1555,
    "comments not in QUL": 45,
-   "letter for letter the same": 1316,
-   "differences listed": 501
+   "letter for letter the same": 1318,
+   "differences listed": 499
   }
  },
  "ayah_links": {
