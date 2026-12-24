@@ -74,8 +74,9 @@ PRINTS = [
      "publisher": ["dAr Alfkr"], "editor": ["Sdqy", "jEyd"], "years": ["1420", "2000", "1412", "1992"]},
 ]
 
-# The scans (code/docs/tafsir-scans.md): the archive.org items of each print, and the columns that say
-# who chose them and when, and which printing they are when not ours (scan_map.LABELS).
+# The scans the user said yes to (2026-12-24; code/docs/tafsir-scans.md): the archive.org items of each
+# print, and the column that says which printing they are when not ours (scan_map.LABELS).
+CHOSEN = {"chosen_by": "omer-Iqbal", "chosen_on": "2026-12-24"}
 CHOICES: dict[str, dict] = {
     # Imprint page (taftabry01p): 1st printing, Cairo 1422/2001: ours.
     "tabari-hajr-1422": {"items": ["TafsirTabariTurki"], "labels": {}},
@@ -252,7 +253,7 @@ def map_pages(prints: list[dict], replace: bool, dry: bool) -> None:
         for ident in choice["items"]:
             meta = sf.fetch_json(sf.METADATA + urllib.parse.quote(ident), sf.CACHE / f"{ident}.json", False)
             tests.append((ident, meta, sa.test_item(ident, meta, {"ours": full})["sources"]["ours"]["volumes"]))
-        rows, left = rows_of(pages, tests, choice["labels"])
+        rows, left = rows_of(pages, tests, {**CHOSEN, **choice["labels"]})
         path = TEXT_DIR / pr["id"] / "scans.csv"
         state = ("nothing to write" if not rows else "dry run: not written" if dry
                  else sm.write_once(path, sm.to_csv(rows), replace))

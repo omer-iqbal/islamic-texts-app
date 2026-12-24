@@ -161,6 +161,7 @@ COMMENTARY_TABLES: dict[str, list[str] | None] = {
 RIJAL_TABLES: dict[str, list[str] | None] = {"rijal_edition": None, "rijal_entry": None, "rijal_name": None,
                                              "rijal_fact": None, "rijal_editor": None}
 OPTIONAL_DBS = {"tafsir.sqlite": TAFSIR_TABLES, "commentary.sqlite": COMMENTARY_TABLES, "rijal.sqlite": RIJAL_TABLES}
+SCAN_DBS = ("commentary.sqlite", "tafsir.sqlite")    # with print_scan (scan_db.py), as hadith.sqlite
 DB_FILES = ("content.sqlite", "lane.sqlite", "hadith.sqlite", *OPTIONAL_DBS)
 
 def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, int]:
@@ -383,8 +384,8 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
     if missing:
         errors.append(f"content: tables missing: {', '.join(missing)}")
     # written by 14_text.py: verifications and who made them, word matches, the state of the user's own
-    # passages, own hadith notes; by scan_db.py: where each print's scans are (print_scan, in both files
-    # the screens open, and each hadith's page on the scan, print_scan_page)
+    # passages, own hadith notes; by scan_db.py: where each print's scans are (print_scan, in each file its
+    # screens open: hadith.sqlite and SCAN_DBS) and each hadith's page on the scan (print_scan_page)
     content_tables = dict(TABLES, **{t: None for t in ("verification", "person", "word_match", "text_status")
                                      if t in present})
     hadith_tables = dict(HADITH_TABLES, **{t: None for t in ("hadith_translation_note", "print_scan",
@@ -411,8 +412,8 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
             counts.update(word_forms.build(out / "hadith.sqlite"))
             for name, group in OPTIONAL_DBS.items():
                 if set(group) <= present:
-                    extra = {"print_scan": None} if name == "commentary.sqlite" and "print_scan" in present else {}
-                    counts.update({(f"commentary.{k}" if k in extra else k): v
+                    extra = {"print_scan": None} if name in SCAN_DBS and "print_scan" in present else {}
+                    counts.update({(f"{name.removesuffix('.sqlite')}.{k}" if k in extra else k): v
                                    for k, v in build_db(db, out / name, dict(group, **extra)).items()})
                 else:
                     print(f"  {name}: not built: the database lacks {', '.join(sorted(set(group) - present))}")

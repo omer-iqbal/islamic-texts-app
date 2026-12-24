@@ -122,7 +122,7 @@ row. It reports how many entries fall on a page with a scan. To add a new kind o
 folder to `sources()`, its entries to `our_pages()`, and a `kind`.
 
 `app_bundle.py` ships `print_scan` in the files the screens open (hadith.sqlite and
-commentary.sqlite now; a Quran commentary or dictionary would add its own file) and
+commentary.sqlite, and tafsir.sqlite for the Arabic tafsirs: `tafsir-scans.md`; a dictionary would add its own file) and
 `print_scan_page` in hadith.sqlite.
 
 ### 5. The link in the app (`lib/src/print_scan.dart`)

@@ -439,8 +439,8 @@ class Bundle(unittest.TestCase):
             rj.close()
 
     def test_print_scan_shipped_when_present(self):
-        """scan_db.py's tables: print_scan in hadith.sqlite and commentary.sqlite (the files the screens
-        open), print_scan_page in hadith.sqlite, looked up by their keys; none in content.sqlite."""
+        """scan_db.py's tables: print_scan in hadith.sqlite, commentary.sqlite and tafsir.sqlite (the files
+        the screens open), print_scan_page in hadith.sqlite, looked up by their keys; none in content.sqlite."""
         make_raw(self.raw, ALL_PAGES)
         db = Path(self.case.name) / "content.sqlite"
         shutil.copyfile(self.db, db)
@@ -448,6 +448,7 @@ class Bundle(unittest.TestCase):
         try:
             con.executescript(common.load_script("scan_db.py").SCHEMA)
             con.executescript(common.load_script("hc_db.py").SCHEMA)
+            con.executescript(common.load_script("t02_tafsir_db.py").SCHEMA)
             con.executemany("INSERT INTO print_scan VALUES (?, 'hadith', ?, 1, 400, 'item', '', 30, 1, 400, 400, "
                             "390, 'ocr', 'omer-Iqbal', '2026-12-23', '', '')", [(p, v) for p in ("malik", "abudawud")
                                                                        for v in range(1, 5)])
@@ -464,7 +465,7 @@ class Bundle(unittest.TestCase):
                              (0,))
         finally:
             con.close()
-        for name in ("hadith.sqlite", "commentary.sqlite"):
+        for name in ("hadith.sqlite", "commentary.sqlite", "tafsir.sqlite"):
             con = sqlite3.connect(self.assets / name)
             try:
                 self.assertEqual(con.execute("SELECT count(*) FROM print_scan").fetchone(), (8,), name)

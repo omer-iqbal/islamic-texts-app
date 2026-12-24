@@ -28,6 +28,14 @@ what "done" looks like. Rough notes are fine.
 Whoever runs the next `check.ps1 -Phone` also looks at these briefly, then
 moves them to "Done" (or back to "To do" with a note).
 
+### Tafsir: "Open the print" (2026-12-24)
+
+- **Where:** Verse screen > Tafsir > a passage of al-Tabari, Ibn Kathir, al-Kashshaf, al-Baghawi,
+  al-Qurtubi or al-Bahr al-Muhit; under the citation.
+- **Look for:** "Open the print · vol. V, p. P"; al-Kashshaf and al-Baghawi say "(earlier printing)",
+  al-Qurtubi and al-Bahr "(reprint)", with the printing named under the link; al-Razi has no link. A tap opens
+  that page on archive.org. Al-Baghawi on 5:1 says vol. 3, p. 5.
+
 ### Word matching: Save in "Match words in all translations" (bd3e682, 2026-12-23)
 
 The rest of this item was seen on the phone on 2026-12-23 (see "Done"). Not

@@ -5,14 +5,23 @@ Hadith". The method is `print-scans-method.md`; the script is `t07_tafsir_scans.
 which reuses `scan_find.py`, `scan_align.py` and `scan_map.py`. Every passage's page comes from the
 `<page n="V:P"/>` markers in `data/text/tafsir/<edition>/`.
 
-## What was found (2026-12-24)
+## Built (2026-12-24, the user's yes to the six scans, their labels and the 13 page labels)
+
+- `data/text/tafsir/<edition>/scans.csv` for the six (74 rows, one per volume); `scan_db.py` 0.5 copies
+  them into `print_scan` (kind `tafsir`), and `app_bundle.py` ships the table in `tafsir.sqlite` too.
+- The app shows "Open the print · vol. V, p. P" under a passage's citation (`tafsir.dart`): the page the
+  passage starts on. All 17,901 passages of the six have it but one: the Kashshaf's preface (key `intro`),
+  whose pages the print numbers apart.
+- Order after a change: t01, t07 map, t02, `scan_db.py`, `app_bundle.py`.
+
+## What was found
 
 | Edition | Item | Which printing the scan is | Pages agreeing on their own | Gap |
 |---|---|---|---:|---|
 | `tabari-hajr-1422` | `TafsirTabariTurki` | **ours**: imprint page, 1st printing, Cairo 1422/2001 | 15,470 / 16,473 | -1 in all 24 volumes |
 | `ibnkathir-tayba-1420` | `tafsir-ibn-kathir-tayba` | **ours**: imprint page, 2nd printing 1420/1999 | 4,515 / 4,522 | -1 in all 8 |
 | `kashshaf-kitabarabi-1407` | `2_20210301_20210301_0738` | earlier: our publisher, no year; a library's copy catalogued as 1947 (ours: 3rd, 1407/1987) | 2,877 / 2,881 | +5, +3, +3, +3 |
-| `baghawi-tayba-1417` | `quran-tafsir-baghawi-pdf` | earlier: imprint page 1409 AH (ours: 4th, 1417/1997) | 2,919 / 3,015 | -1 in all 8 |
+| `baghawi-tayba-1417` | `quran-tafsir-baghawi-pdf` | earlier: imprint page 1409 AH (ours: 4th, 1417/1997) | 2,929 / 3,025 | -1 in all 8 |
 | `qurtubi-misriyya-1384` | `156609` | later reprint: 3rd printing, General Egyptian Book Organization, 1987, "photographed from the 2nd" (ours) | 7,416 / 7,433 | -1 in all 20 |
 | `bahr-fikr-1420` | `20260628_20260628_1047` (one PDF) | later reprint: the same edition (Sidqi Muhammad Jamil, Dar al-Fikr), 1431-1432 / 2010 | 6,100 / 6,197 | one per volume, 0 to +5800 |
 | `razi-ihya-1420` | none | every scan tested is another printing (below) | | |
@@ -36,7 +45,7 @@ Every volume of the six keeps one gap from its first page to its last.
 - **Checked by eye:** al-Baghawi 55:22 (vol. 7, p. 445), al-Qurtubi vol. 17 p. 151 (surah 55 begins),
   al-Bahr vol. 9 p. 5 (surah 35 begins), al-Kashshaf vol. 4 p. 824 (surah 114; in the other copy).
 
-## 13 page labels of al-Baghawi with the wrong volume
+## 13 page labels of al-Baghawi with the wrong volume: corrected
 
 Shamela's copy puts the first pages of three volumes, and one last page, under the neighbouring volume.
 The scan confirms the right one:
@@ -48,4 +57,7 @@ The scan confirms the right one:
 | surah 35, end | 7:427 | 6:427 |
 | surah 56, start | 7:7 to 7:9 | 8:7 to 8:9 |
 
-11 passages start on one of these pages, so the app cites the wrong volume for them, and the link would open it.
+11 passages start on one of these pages, so the app cited the wrong volume for them. Corrected on the
+user's yes (2026-12-24): `data/overrides/tafsir_page_labels.csv` lists the 13 pages, and
+`t01_tafsir_import.py` 0.10 writes their markers with the print's volume. Only the 13 markers changed: with
+the markers set aside, the four files (005, 016, 035, 056) are the same as before, character for character.
