@@ -161,6 +161,11 @@ String _note(String note, String? place, String? number) {
     return 'The print numbers ${m[1]}\u2013${m[2]} twice: after ${m[2]} it starts again at ${m[1]}. This entry is '
         'in the second run: the print has ${number ?? '?'}, listed here as ${_as(place, number)}.';
   }
+  m = RegExp(r'^number (\d+) printed beside the last line: no entry has it$').firstMatch(note);
+  if (m != null) {
+    return "The print also sets the number ${m[1]} beside this entry's last line (checked in a scan of the print). "
+        'No entry starts there, so none is listed as ${m[1]}.';
+  }
   if (note == 'number used again in the print') {
     return 'The print gives the number ${number ?? '?'} to more than one entry; this one is listed here as '
         '${_as(place, number)}.';

@@ -27,7 +27,7 @@ NOT = "\u00ac"
 FOUR = "\u0664"
 TITLE = "<span data-type='title' id=toc-{}>"
 NO_PINS = {"check": {}, "again": {}, "second_run": None, "skips": {}, "added": {}, "untagged": {}, "inside": {},
-           "unnumbered_untagged": {}}
+           "unnumbered_untagged": {}, "margin": {}}
 
 
 def ar(n: int) -> str:
@@ -155,6 +155,20 @@ class Entries(unittest.TestCase):
         got = places(pages, untagged={"1:9": 2}, inside={"1:9": 3})
         self.assertEqual([p for _, p, _ in got], ["v1:1", "v1:2", "v1:3", "v1:4"])
         self.assertIn("inside a line", got[2][2])
+
+    def test_a_number_beside_an_entrys_last_line_starts_no_entry(self):
+        # the copy types the margin's number before the words that end entry 1: they stay in entry 1
+        note = "number 2 printed beside the last line: no entry has it"
+        for middle in (f"{R}{A}{S}.\n({ar(2)}) {B}{A}{N}.", f"{R}{S} ({ar(2)}) {B}{N}.", f"{R}{A}{S}."):
+            pages = [page(1, 9, "\n".join([head(1), middle, head(3, k=2)]))]
+            got = places(pages, skips={"1:9": "2"}, margin={"v1:1": 2})
+            self.assertEqual([(p, n) for _, p, n in got], [("v1:1", [note]), ("v1:3", [])])
+        with self.assertRaises(SystemExit):   # not the number after the entry's own
+            places(pages, skips={"1:9": "2"}, margin={"v1:1": 4})
+        with self.assertRaises(SystemExit):   # an entry has the number
+            places(book([1, 2]), margin={"v1:1": 2})
+        with self.assertRaises(SystemExit):   # no such entry
+            places(pages, skips={"1:9": "2"}, margin={"v1:7": 8})
 
     def test_an_unnumbered_entry_without_a_tag_where_pinned(self):
         # the copy runs an entry the print does not number into the entry before, as a plain line

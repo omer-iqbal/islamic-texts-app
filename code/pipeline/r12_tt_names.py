@@ -42,7 +42,7 @@ from hadith_sources_check import letters  # noqa: E402
 from hc_import import read_records  # noqa: E402
 from r02_taqrib_names import NAME_FIELDS, PUNCT, entry_names  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.3"
 OUT_DIR = r11.OUT_DIR
 OWN_FILES = re.compile(r"^names\.csv$")
 MARKS = re.compile("[\u064B-\u0652\u0670\u0640]")
@@ -59,6 +59,8 @@ STOP = {w for b in ("\u0631\u0648\u0649", "\u0647\u0648", "\u0643\u0627\u0646", 
         for w in (b, "\u0648" + b)} | {"\u0639\u0646"}
 # The copy's star, after a heading or at an entry's end: the name ends there (the user's yes, 2026-12-24).
 END = re.compile(r"[.*]")
+# A number the print sets beside the entry's last line (r11's MARGIN), typed there by the copy: "(1498)".
+MARGIN_NUMBER = re.compile(r"\((?:" + "|".join(str(n).translate(r11.TO_ARABIC) for n in r11.MARGIN.values()) + r")\)")
 # A star between the number and the symbols ("(562) * (t-...") starts nothing: it is passed over.
 LEAD_STAR = re.compile(r"^(\s*\(\s*" + DIGIT + r"+\s*\)\s*)\*\s*")
 MAX_WORDS = 25
@@ -74,8 +76,8 @@ def symbols_only(words: str) -> bool:
 
 def name_text(text: str, numbered: bool) -> str:
     """The entry's name as printed: from the record's start, the tags, page markers and footnote marks
-    left out, the number (if numbered) and the book symbols taken away, up to the first full stop, star or a
-    word of STOP (not the first word), brackets left out, on the heading's line and, if the name has not
+    left out, the number (if numbered) and the book symbols taken away, up to the first full stop, star,
+    number of r11's MARGIN or word of STOP (not the first word), brackets left out, on the heading's line and, if the name has not
     ended there, the next."""
     t = r11.PAGE_MARK.sub("", text).lstrip("\n")
     first, _, rest = t.partition("\n")
@@ -84,7 +86,7 @@ def name_text(text: str, numbered: bool) -> str:
         line += " " + r11.TAG.sub("", rest.split("\n", 1)[0])
     line = " ".join(FOOTNOTE.sub("", line).split())
     if numbered:
-        line = NUMBER.sub("", line, count=1)
+        line = MARGIN_NUMBER.split(NUMBER.sub("", line, count=1), maxsplit=1)[0]
     if m := SYMBOLS.match(line):
         line = line[m.end():]
         close, stop = line.find(")"), line.find(".")

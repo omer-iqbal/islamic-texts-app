@@ -79,7 +79,7 @@ from r09_kamal_import import (  # noqa: E402
     PAGE_MARK, body, corrections_path, lines, marker, page_gaps, ranges, record_pages, segments, text_pages, vol,
     with_corrections)
 
-VERSION = "0.2"
+VERSION = "0.3"
 BOOK, EDITION = "tahdhib-al-tahdhib", "hyderabad-1325"
 EDITION_ID = f"{BOOK}:{EDITION}"
 COPY = "shamela4-1689"
@@ -132,13 +132,18 @@ PRINT_AGAIN = {"2:439": [766], "2:452": [786], "3:415": [755], "3:487": [908], "
 SECOND_RUN = ("4:216", 361, 370)
 # Numbers no entry has, kept as printed: "vol:page" of the entry after the gap.
 SKIPS = {"3:65": "122", "3:472": "878", "4:213": "366", "5:271": "466", "6:393": "741-840", "10:24": "38",
-         "10:300": "519", "10:344": "607", "11:259": "418-517", "12:92": "404"}
+         "10:300": "519", "10:344": "607", "11:259": "418-517", "12:92": "404", "12:297": "1498",
+         "12:343": "2172"}
+# Three of them stand in the print's margin beside the last line of the entry before, where no entry starts:
+# that entry's place, and the number (10:299, 12:297 and 12:343 on the scans; the user's yes 2026-12-24). The
+# copy types 1498 and 2172 before that line's words, and leaves 519 out.
+MARGIN = {"v10:518": 519, "v12:1497": 1498, "v12:2171": 2172}
 # Entries without a number in the copy where the sequence needs one: "vol:page": (number, "none" if the
 # scan shows none either, "print" if the print has it).
 ADDED = {"10:5": (3, "none"), "10:200": (373, "print"), "10:491": (883, "none")}
 # Entries the copy gives no heading tag: at a line's start, or inside a line ("vol:page": number).
-UNTAGGED = {"12:25": 129, "12:297": 1498}
-INSIDE = {"12:343": 2172}
+UNTAGGED = {"12:25": 129}
+INSIDE: dict[str, int] = {}
 # Entries the print does not number that the copy runs into the entry before, with no tag: a line that
 # starts "(<symbols> - <name>)" ("vol:page": how many such lines start an entry there; seen on the scans,
 # the user's yes 2026-12-24).
@@ -152,7 +157,8 @@ SCAN = {"site": "archive.org", "items": "AAlexandrina-144997 .. AAlexandrina-145
         "checked_by": "Claude, by eye, 2026-12-24: every page in print_check, used_again, second_run, skips, "
                       "added and unnumbered"}
 PINS = {"check": PRINT_CHECK, "again": PRINT_AGAIN, "second_run": SECOND_RUN, "skips": SKIPS, "added": ADDED,
-        "untagged": UNTAGGED, "inside": INSIDE, "unnumbered_untagged": UNNUMBERED_UNTAGGED}
+        "untagged": UNTAGGED, "inside": INSIDE, "unnumbered_untagged": UNNUMBERED_UNTAGGED,
+        "margin": MARGIN}
 
 
 # ---------------------------------------------------------------- where records start (tested)
@@ -231,6 +237,7 @@ def number_entries(pages: list[dict], found: list[dict], pins: dict) -> dict:
     check = {(pg, t): (n, who) for pg, rows in pins["check"].items() for t, n, who in rows}
     again = {(pg, n) for pg, ns in pins["again"].items() for n in ns}
     run_page, run_from, run_to = pins["second_run"] or ("", 0, 0)
+    margin = pins.get("margin", {})
     used: Counter = Counter()
     errors: list[str] = []
     last, last_place, cur, in_run, after = 0, "", None, False, Counter()
@@ -297,9 +304,14 @@ def number_entries(pages: list[dict], found: list[dict], pins: dict) -> dict:
         e["place"], last, last_place = place, n, place
         if pg in pins["inside"] and pins["inside"][pg] == n:
             e["notes"].append("inside a line")
+        if margin.get(place) == n + 1:
+            used["margin", place] += 1
+            e["notes"].append(f"number {n + 1} printed beside the last line: no entry has it")
+    if has := sorted({e.get("place") for e in found} & {f"{pl.split(':')[0]}:{n}" for pl, n in margin.items()}):
+        errors.append(f"a number pinned as beside a last line has an entry: {has}")
     want = ({("check", pg, t) for pg, rows in pins["check"].items() for t, _, _ in rows}
             | {("again", pg, n) for pg, n in again} | {("skips", pg) for pg in pins["skips"]}
-            | {("added", pg) for pg in pins["added"]} | ({("second_run",)} if pins["second_run"] else set()))
+            | {("added", pg) for pg in pins["added"]} | {("margin", pl) for pl in margin} | ({("second_run",)} if pins["second_run"] else set()))
     got = {k if isinstance(k, tuple) else (k,) for k in used}
     if got != want:
         errors.append(f"pinned readings not found in the copy: {sorted(map(str, want - got))[:6]}; found "
@@ -497,7 +509,10 @@ def edition_doc(facts: dict, pin: dict) -> dict:
                            "what": "after 370 (4:215) the print starts again at 361 (4:216) and counts on"},
             "skips": SKIPS,
             "skips_what": {"6:393": "740 is followed by 841", "11:259": "417 is followed by 518",
-                           "10:300": "the print sets 519 beside the last line of 518; no entry 519 starts"},
+                           "10:300": "the print sets 519 beside the last line of 518 (10:299); no entry 519 starts",
+                           "12:297": "the print sets 1498 beside the last line of 1497; no entry 1498 starts",
+                           "12:343": "the print sets 2172 beside the last line of 2171; no entry 2172 starts"},
+            "beside_the_last_line": MARGIN,
             "added": {pg: {"number": n, "print": "has it" if w == "print" else "has none"}
                       for pg, (n, w) in ADDED.items()},
             "no_tag_in_the_copy": {**{pg: n for pg, n in UNTAGGED.items()}, **{pg: n for pg, n in INSIDE.items()}},

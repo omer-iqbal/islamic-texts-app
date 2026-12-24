@@ -423,12 +423,21 @@
    "10:300": "519",
    "10:344": "607",
    "11:259": "418-517",
-   "12:92": "404"
+   "12:92": "404",
+   "12:297": "1498",
+   "12:343": "2172"
   },
   "skips_what": {
    "6:393": "740 is followed by 841",
    "11:259": "417 is followed by 518",
-   "10:300": "the print sets 519 beside the last line of 518; no entry 519 starts"
+   "10:300": "the print sets 519 beside the last line of 518 (10:299); no entry 519 starts",
+   "12:297": "the print sets 1498 beside the last line of 1497; no entry 1498 starts",
+   "12:343": "the print sets 2172 beside the last line of 2171; no entry 2172 starts"
+  },
+  "beside_the_last_line": {
+   "v10:518": 519,
+   "v12:1497": 1498,
+   "v12:2171": 2172
   },
   "added": {
    "10:5": {
@@ -445,9 +454,7 @@
    }
   },
   "no_tag_in_the_copy": {
-   "12:25": 129,
-   "12:297": 1498,
-   "12:343": 2172
+   "12:25": 129
   },
   "unnumbered_no_tag_in_the_copy": {
    "8:105": "1 entry the print does not number, run into the entry before",
@@ -477,7 +484,7 @@
   },
   "pages_the_copy_skips": {},
   "records": {
-   "entry": 12268,
+   "entry": 12266,
    "front": 12,
    "head": 1305,
    "unnumbered": 14
@@ -494,9 +501,9 @@
    "vol-09.md": 917,
    "vol-10.md": 1064,
    "vol-11.md": 833,
-   "vol-12.md": 3674
+   "vol-12.md": 3672
   },
-  "entries_numbered": 12268,
+  "entries_numbered": 12266,
   "entries_by_volume": {
    "1": 961,
    "2": 792,
@@ -509,7 +516,7 @@
    "9": 889,
    "10": 885,
    "11": 771,
-   "12": 3042
+   "12": 3040
   },
   "highest_number_by_volume": {
    "1": 961,
@@ -545,18 +552,23 @@
     "418-517"
    ],
    "12": [
-    "404"
+    "404",
+    "1498",
+    "2172"
    ]
   },
   "pins_used": {
    "check": 52,
    "again": 11,
-   "skips": 10,
+   "skips": 12,
    "second_run": 1,
-   "added": 3
+   "added": 3,
+   "margin": 3
   },
   "notes": {
-   "inside a line": 1,
+   "number 1498 printed beside the last line: no entry has it": 1,
+   "number 2172 printed beside the last line: no entry has it": 1,
+   "number 519 printed beside the last line: no entry has it": 1,
    "number added from the print: the copy gives none": 1,
    "number added: the print and the copy give this entry none": 2,
    "number corrected": 52,

@@ -61,6 +61,14 @@ class Name(unittest.TestCase):
         text = f"{TITLE}({TWELVE}) * ({D}-{NAME}) {IBN}</span>\n{R}{D}. {RAWA} {AN} {B}{A}"
         self.assertEqual(r12.name_text(text, True), f"{NAME} {IBN} {R}{D}")
 
+    def test_the_name_ends_at_a_number_beside_the_last_line(self):
+        # r11's MARGIN: the copy types 1498 before the words that end entry 1497; "(1)" ends nothing
+        n = "\u0661\u0664\u0669\u0668"
+        text = f"{TITLE}({TWELVE}) ({D}-{NAME})</span>\n{IBN} {R}{D}<page n=\"1:2\"/>({n}) {S}{R} {B}{A}."
+        self.assertEqual(r12.name_text(text, True), f"{NAME} {IBN} {R}{D}")
+        text = f"{TITLE}({TWELVE}) ({D}-{NAME}) {IBN} (\u0661) {R}{D}.</span>"
+        self.assertTrue(r12.name_text(text, True).endswith(f"{R}{D}"))
+
     def test_forms_read_without_vowels_and_match_is_letters(self):
         rows = r12.name_rows("v3:12", f"{TITLE}({TWELVE}) ({D}-{NAME} {IBN} {R}{D}).</span>", True)
         self.assertEqual(rows[0]["text"], f"{NAME} {IBN} {R}{D}")  # as printed, the vowel kept

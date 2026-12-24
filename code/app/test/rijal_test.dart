@@ -136,6 +136,14 @@ void main() {
       expect(rijalNote('page out of order'), contains('out of its order; the citation leaves it out'));
       expect(rijalNote('number printed again'), contains('likely misprint'));
       expect(rijalNote('something else'), 'something else');
+      const margin = 'number 1498 printed beside the last line: no entry has it';
+      expect(
+        rijalNote(margin, place: 'v12:1497', number: '1497'),
+        "The print also sets the number 1498 beside this entry's last line (checked in a scan of the print). "
+        'No entry starts there, so none is listed as 1498.',
+      );
+      expect(rijalPrinted('1497', margin), '1497');
+      expect(rijalTags(margin), isEmpty);
       expect(
         rijalNote('filled from openiti-JK000121: pp. 73-74 and the start of p. 75'),
         "Not in the base copy, and taken from another typing of the same print (OpenITI's JK000121): "
