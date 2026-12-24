@@ -484,7 +484,8 @@ ed. 1421 AH / 2000 CE, ed. Husayn Salim Asad.
 - **The vowels and some marks are Shamela's, not the print's.** Ahmad's print vowels lightly (a few
   words); the copy vowels every word. The print quotes with guillemets, the copy with straight
   quotes; the print's solid circle is typed as a bullet. Al-Darimi's print vowels the matn and leaves
-  the chain mostly bare; the copy vowels both. The words checked agree.
+  the chain mostly bare; the copy vowels both. The words checked agree (the hadith numbers' pages;
+  the pilot below found word differences on other lines).
 - **Al-Darimi's copy lacks the print's apparatus:** none of its "[ra: N]" cross-references or
   "(ka: N)" manuscript page references (0 of each in the copy), no footnote marks in the text, and
   each of its 3,422 editor notes is one short grading line (56 to 86 characters on the hadith
@@ -514,6 +515,36 @@ ed. 1421 AH / 2000 CE, ed. Husayn Salim Asad.
   likely descend from one older fully vowelled digital text, not from these prints.
 - **Al-Darimi's footnotes:** no fuller copy was found, so Shamela's copy is used, and the app says
   it gives only the editor's grading, not the print's footnotes (omer-Iqbal's fallback, 2026-12-24).
+
+#### Pilot: al-Darimi read from the scans (2026-12-24)
+
+To see whether the print-exact base can be made by reading the scans, 23 al-Darimi pages (the ones
+already downloaded, 2,265 words) were each read twice by Claude, independently: once from the whole
+page image, once from the page cut into strips enlarged 2x. Each reading was guided by Shamela's
+page text for the words and wrote the print's marks and punctuation as seen. A third check read
+39 random lines (319 words) blind, from crops enlarged 3x, and judged the words where the two
+readings disagreed. Scripts and readings are in the session's scratchpad (not kept).
+
+- **Letters and punctuation:** the two readings agree on 264 of 265 lines once marks are removed
+  (the one exception is a Quran verse). Shamela's copy differs from the print on these 23 pages:
+  17 word differences (names such as Umar/Amr and Sumayr/Shumayr, words added or missing,
+  "haddathana" written out where the print has "thana", a verse cut short, a verse reference
+  added; several match a variant the print gives in a footnote); 11 eulogies the print spells out
+  where Shamela has a ligature character; 12 cross-references "(k: N)" and "[r: N]" in the text and
+  82 footnote marks that Shamela leaves out; 70 small alifs (U+0670), none in Shamela; the print's
+  own punctuation (colons 170 against Shamela's 117, full stops 88 against 10, guillemets 27 pairs
+  against 59).
+- **Vowel marks:** the print leaves 27.5% of words bare (most chains); Shamela 0.4%. The two
+  readings agree on the marks of 96.7% of words. Of the 75 words where they disagree, 49 could be
+  judged on the crops: the strips reading was right 32 times, the whole-page reading 12, neither 5;
+  the right one usually had fewer marks (readers add marks the print lacks). Of the 319 words the
+  blind check read where both readings agree, 311 match (97.5%); the 8 others were all doubtful to
+  the checker too. The hard marks: a kasra before a long ya, a shadda with kasra on a final ya, a
+  fatha on vocative ya, two fathas side by side. The scans used are archive.org's half-size images
+  (about 1,950 pixels wide), where a mark is a few pixels.
+- **Cost:** a reading took about 17,000 (whole page) to 20,000 (strips) tokens a page and about
+  40 seconds a page per reader; the checks about 3,000 tokens a word. The prints have 1,879
+  (al-Darimi) and 23,338 (Ahmad, 45 volumes) pages of text.
 
 ### Import (h01, decided 2026-12-11)
 
