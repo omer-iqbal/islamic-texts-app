@@ -221,8 +221,8 @@ String _filled(String rest) {
 /// A record's text as the reader sees it. Only markup goes, which a part taken from an OpenITI typing
 /// carries (the stored text keeps it): a line OpenITI wraps ("~~") joins the line before; paragraph
 /// and heading signs ("# ", "### | "), milestones ("ms12") and the typist's bars (" | ") are taken out.
-/// A heading tag the copy never closes (once, Tahdhib al-Tahdhib 8:807) ends with its line, so that the
-/// entry's text is not drawn as its heading.
+/// A heading tag the copy never closes (once, Tahdhib al-Tahdhib 8:807, an entry all on one line) ends after
+/// the entry's number and bracketed name, or else with its line, so that the text is not drawn as its heading.
 String rijalShown(String text) => _closeTitle(
   text
       .replaceAll(RegExp(r'\n~~'), ' ')
@@ -234,7 +234,8 @@ String rijalShown(String text) => _closeTitle(
 String _closeTitle(String text) {
   final open = RegExp(r"""<span data-type=['"]title['"][^<>]*>""").allMatches(text).lastOrNull;
   if (open == null || text.contains('</span>', open.end)) return text;
-  final end = text.indexOf('\n', open.end);
+  final brackets = RegExp(r'\s*\([^()\n]*\)\s*\([^()\n]*\)').matchAsPrefix(text, open.end);
+  final end = brackets?.end ?? text.indexOf('\n', open.end);
   return end < 0 ? '$text</span>' : '${text.substring(0, end)}</span>${text.substring(end)}';
 }
 

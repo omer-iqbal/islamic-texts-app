@@ -474,7 +474,7 @@ data/text/rijal/tahdhib-al-tahdhib/
   starts "(symbols-name)"; below). "(n -" and "(n (" (the bracket left open,
   2:56 and 9:219) count as a number only when n is the next number: "(4 - " (5:199) is the book symbol of
   the four Sunan, and that entry is unnumbered. The copy leaves 807's tag open (8:446); the text keeps it,
-  and the app ends the heading with its line (the only tag in the four books never closed; 173 close on a
+  and the app ends the heading after the number and the bracketed name, since the entry is all on one line (the only tag in the four books never closed; 173 close on a
   later line, headings over two lines, and stay as they are).
 - **Added, and nothing else:** `<page n="V:P"/>` where each page starts, the record headings, and
   Shamela's line break (CR) as LF. The proof: the records without the markers give back the 5,739 pages

@@ -218,6 +218,11 @@ void main() {
       const open = "<span data-type='title' id=toc-7>";
       expect(rijalShown('$open($ba) $nafil\n$samrad $ibn\n'), '$open($ba) $nafil</span>\n$samrad $ibn\n');
       expect(rijalShown('$open($ba) $nafil'), '$open($ba) $nafil</span>');
+      // 8:807 itself: the whole entry on the tag's one line; the heading is its number and bracketed name
+      expect(
+        rijalShown('$open($ba) ($mim-$nafil) $ibn $samrad $nafil. $samrad\n'),
+        '$open($ba) ($mim-$nafil)</span> $ibn $samrad $nafil. $samrad\n',
+      );
       expect(rijalShown('$open$nafil\n$samrad</span>\n$ibn'), '$open$nafil\n$samrad</span>\n$ibn');
     });
 
