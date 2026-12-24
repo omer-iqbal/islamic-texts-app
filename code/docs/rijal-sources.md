@@ -469,8 +469,8 @@ data/text/rijal/tahdhib-al-tahdhib/
 - **Records** (13,597 since r11 0.3), each cut where a heading tag opens (at its line's start when only a
   footnote mark stands before it, 5:111), so at times inside a line (8:418; 10:300 has a heading and an
   entry on one line): 12,266 numbered entries `vV:n` (`-2`), 14 unnumbered entries `vV:n:after`, 1,305
-  headings `vV:pP:head`, 12 volume openings `vV:front`. One number has no tag and is pinned: 12:25 (129); see
-  "Open" below for what the scan shows there. Five unnumbered entries have no tag either (pinned in `UNNUMBERED_UNTAGGED`: the line
+  headings `vV:pP:head`, 12 volume openings `vV:front`. One entry has neither number nor tag: 12:25 (130;
+  below). Five unnumbered entries have no tag either (pinned in `UNNUMBERED_UNTAGGED`: the line
   starts "(symbols-name)"; below). "(n -" and "(n (" (the bracket left open,
   2:56 and 9:219) count as a number only when n is the next number: "(4 - " (5:199) is the book symbol of
   the four Sunan, and that entry is unnumbered. The copy leaves 807's tag open (8:446); the text keeps it,
@@ -504,6 +504,12 @@ edition.json repeats them.
   again at 361 (4:216) and counts on; 361-2 .. 370-2.
 - **Kept as printed:** no entry has 3:122, 3:878, 4:366 (the second run has one), 5:466, 10:38, 10:607,
   12:404; vol. 6 jumps from 740 to 841 and vol. 11 from 417 to 518, and the counts go on from there.
+- **Numbers set a line high (12:25; `HIGH`, r11 0.4, the user's yes, omer-Iqbal, 2026-12-24):** the print
+  sets 129 and 130 one under the other beside the last line of 128 and the one line of Ibn Abi Sabra, and
+  nothing beside the full entry after them, Abu Bakr ibn Sulayman ibn Abi Hathma. Read a line lower, each
+  entry has its number: 129 Ibn Abi Sabra, 130 Ibn Abi Hathma. The copy followed the lines (129 typed in the
+  end of 128, 130 for Ibn Abi Sabra, no number or tag for the other); its text stays, the three entries say
+  so, and 129 and 130 are tagged "corrected".
 - **Numbers beside an entry's last line (3; `MARGIN`, r11 0.3, the user's yes, omer-Iqbal, 2026-12-24):**
   519 (10:299, beside the end of 518), 1498 (12:297, the end of 1497) and 2172 (12:343, the end of 2171).
   No entry starts there, so no key has the number; the entry before has the note "number N printed beside
@@ -543,12 +549,14 @@ edition.json repeats them.
   pair that opens a cross-reference, "an entry 'Awwama does not number". Arrows go to the entry or
   cross-reference before and after. The words are not linked to the dictionaries (narrator names get
   no dictionary link, `lane-linking-guide.md` 2.3d).
-- **Tahdhib al-Tahdhib (2026-12-24):** `r12_tt_names.py` writes `names.csv` beside the entries (0.3:
-  74,610 rows for 12,280 entries): the name from the heading, the number and symbols left out, to the first
+- **Tahdhib al-Tahdhib (2026-12-24):** `r12_tt_names.py` writes `names.csv` beside the entries (0.4:
+  74,682 rows for 12,280 entries): the name from the heading, the number and symbols left out, to the first
   full stop, the copy's star "*" (one between the number and the symbols, 11:562, is passed over) or the
   first word that starts what follows the name ((wa-)rawa, 'an, (wa-)huwa, (wa-)kana, (wa-)adraka,
   (wa-)qala; "X huwa Y" names X), at most 25 words, then r02's forms. 0.2 (the user's yes, after the phone
-  check): 536 names ran on past the star ("...thabit*rawa") and 103 into "qala ..."; none now. Still in
+  check): 536 names ran on past the star ("...thabit*rawa") and 103 into "qala ..."; none now. 0.4 (the user's yes): a name alone in brackets, "('Umar) ibn ...", was taken for book symbols and
+  left out (213 entries), and symbols in a bracket with no hyphen, "(d Ishaq) ibn ...", were read as part of the
+  name (81); the book symbols are now a list (`BOOKS`). Still in
   some cross-references' names: the pointer that ends them ("fi al-kuna", "fi tarjamat X", "taqaddama",
   "ya'ti"), not yet cut. `r03` 0.4 also reads the
   footnotes' places `vV:pP:editor`. In the app, a place that starts with the volume is said "Vol. 6, no.
@@ -565,13 +573,6 @@ edition.json repeats them.
 - 'Awwama's study (pp. 1-72) is in no copy downloaded.
 - al-Kashif: JK's "@ 324" and "@ 293" (typists' notes of the page) are shown in the app as they are;
   to hide them, or not.
-- Tahdhib al-Tahdhib 12:25, asked 2026-12-24: the print squeezes 129 and 130 a little high beside the end of
-  128 and the cross-reference to Ibn Abi Sabra; the copy gives 129 to that line of 128 and 130 to Ibn Abi
-  Sabra, and the full entry "(kh m d t s) Abu Bakr ibn Sulayman ibn Abi Hathma" has no record of its own (it
-  is in v12:130).
-- Tahdhib al-Tahdhib names (r12): where the copy brackets the name alone, "(n) ('Umar) ibn ...", a bracket of
-  short words is taken for book symbols and left out of the name (about 210 entries). Found 2026-12-24,
-  not fixed: rewriting names.csv for it needs the user's yes.
 - Tahdhib al-Kamal's 35 volume openings (`vol:N`, kind vol) were a blank row in the list that did not
   open (seen on the phone, 2026-12-24); the app now reads them as front matter, "Vol. N, opening".
 - Tahdhib al-Kamal is in the app (309c95e): the list tags a corrected or repeated number ("corrected",

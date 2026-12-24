@@ -144,6 +144,23 @@ void main() {
       );
       expect(rijalPrinted('1497', margin), '1497');
       expect(rijalTags(margin), isEmpty);
+      const high = 'number corrected: the print sets 129 a line high; the copy gives this entry 130';
+      expect(
+        rijalNote(high, place: 'v12:129', number: '129'),
+        'Number corrected: the copy gives this entry 130; the print sets 129 a line too high, beside the line above '
+        '(checked in a scan of the print). It is listed here as 129.',
+      );
+      expect(
+        rijalNote('number corrected: the print sets 130 a line high; the copy gives this entry none'),
+        contains('the copy gives this entry no number; the print sets 130 a line too high'),
+      );
+      expect(rijalTags(high), ['corrected']);
+      expect(rijalPrinted('129', high), '129');
+      expect(
+        rijalNote("number 129 typed in the last line: it is the next entry's"),
+        "The number 129 in this entry's last line is the next entry's: the print sets it a line too high (checked in "
+        'a scan of the print).',
+      );
       expect(
         rijalNote('filled from openiti-JK000121: pp. 73-74 and the start of p. 75'),
         "Not in the base copy, and taken from another typing of the same print (OpenITI's JK000121): "

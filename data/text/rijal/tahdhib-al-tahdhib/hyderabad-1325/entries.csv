@@ -10084,9 +10084,9 @@ seq,key,place,kind,number,page,last_page,heads,note,file
 10083,tahdhib-al-tahdhib:hyderabad-1325:v12:125,v12:125,entry,125,12:24,12:24,,,vol-12.md
 10084,tahdhib-al-tahdhib:hyderabad-1325:v12:126,v12:126,entry,126,12:24,12:24,,,vol-12.md
 10085,tahdhib-al-tahdhib:hyderabad-1325:v12:127,v12:127,entry,127,12:24,12:24,,,vol-12.md
-10086,tahdhib-al-tahdhib:hyderabad-1325:v12:128,v12:128,entry,128,12:24,12:25,,,vol-12.md
-10087,tahdhib-al-tahdhib:hyderabad-1325:v12:129,v12:129,entry,129,12:25,12:25,,,vol-12.md
-10088,tahdhib-al-tahdhib:hyderabad-1325:v12:130,v12:130,entry,130,12:25,12:25,,,vol-12.md
+10086,tahdhib-al-tahdhib:hyderabad-1325:v12:128,v12:128,entry,128,12:24,12:25,,number 129 typed in the last line: it is the next entry's,vol-12.md
+10087,tahdhib-al-tahdhib:hyderabad-1325:v12:129,v12:129,entry,129,12:25,12:25,,number corrected: the print sets 129 a line high; the copy gives this entry 130,vol-12.md
+10088,tahdhib-al-tahdhib:hyderabad-1325:v12:130,v12:130,entry,130,12:25,12:25,,number corrected: the print sets 130 a line high; the copy gives this entry none,vol-12.md
 10089,tahdhib-al-tahdhib:hyderabad-1325:v12:131,v12:131,entry,131,12:25,12:26,,,vol-12.md
 10090,tahdhib-al-tahdhib:hyderabad-1325:v12:132,v12:132,entry,132,12:26,12:26,,,vol-12.md
 10091,tahdhib-al-tahdhib:hyderabad-1325:v12:133,v12:133,entry,133,12:26,12:26,,,vol-12.md

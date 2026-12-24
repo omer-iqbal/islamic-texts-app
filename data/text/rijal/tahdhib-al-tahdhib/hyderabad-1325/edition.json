@@ -453,8 +453,11 @@
     "print": "has none"
    }
   },
+  "a_line_high": {
+   "12:25": "the print sets 129 and 130 a line high; 129 is Ibn Abi Sabra, 130 Abu Bakr ibn Sulayman ibn Abi Hathma; the copy types 129 in the last line of 128 and gives 130 to Ibn Abi Sabra"
+  },
   "no_tag_in_the_copy": {
-   "12:25": 129
+   "12:25": 130
   },
   "unnumbered_no_tag_in_the_copy": {
    "8:105": "1 entry the print does not number, run into the entry before",
@@ -558,20 +561,22 @@
    ]
   },
   "pins_used": {
-   "check": 52,
+   "check": 53,
    "again": 11,
    "skips": 12,
    "second_run": 1,
-   "added": 3,
-   "margin": 3
+   "added": 4,
+   "margin": 3,
+   "high": 1
   },
   "notes": {
+   "number 129 typed in the last line: it is the next entry's": 1,
    "number 1498 printed beside the last line: no entry has it": 1,
    "number 2172 printed beside the last line: no entry has it": 1,
    "number 519 printed beside the last line: no entry has it": 1,
    "number added from the print: the copy gives none": 1,
    "number added: the print and the copy give this entry none": 2,
-   "number corrected": 52,
+   "number corrected": 54,
    "number used again in the print": 11,
    "second run of 361-370 in the print": 10,
    "the print gives no number": 14

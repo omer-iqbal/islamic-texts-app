@@ -61,6 +61,18 @@ class Name(unittest.TestCase):
         text = f"{TITLE}({TWELVE}) * ({D}-{NAME}) {IBN}</span>\n{R}{D}. {RAWA} {AN} {B}{A}"
         self.assertEqual(r12.name_text(text, True), f"{NAME} {IBN} {R}{D}")
 
+    def test_a_short_name_alone_in_brackets_is_not_symbols(self):
+        # about 210 entries lost their first name so: "('Umar) ibn ..." was listed as "ibn ..."
+        umar, kht = "\u0639\u0645\u0631", "\u062e\u062a"
+        text = f"{TITLE}({TWELVE}) ({umar})</span>\n{IBN} {R}{D}. {RAWA} {AN} {B}{A}."
+        self.assertEqual(r12.name_text(text, True), f"{umar} {IBN} {R}{D}")
+        text = f"{TITLE}({TWELVE}) (\u062f \u0633 {umar}) {IBN} {R}{D}.</span>"   # symbols, then the name
+        self.assertEqual(r12.name_text(text, True), f"{umar} {IBN} {R}{D}")
+        text = f"{TITLE}({TWELVE}) (\u062f \u0633) {NAME} {IBN} {R}{D}.</span>"   # symbols alone
+        self.assertEqual(r12.name_text(text, True), f"{NAME} {IBN} {R}{D}")
+        text = f"{TITLE}({TWELVE}) ({kht}) {HUWA} {NAME}.</span>"   # a laqab spelt like a symbol
+        self.assertEqual(r12.name_text(text, True), kht)
+
     def test_the_name_ends_at_a_number_beside_the_last_line(self):
         # r11's MARGIN: the copy types 1498 before the words that end entry 1497; "(1)" ends nothing
         n = "\u0661\u0664\u0669\u0668"

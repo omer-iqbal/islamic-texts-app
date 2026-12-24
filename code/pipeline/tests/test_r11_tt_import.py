@@ -27,7 +27,7 @@ NOT = "\u00ac"
 FOUR = "\u0664"
 TITLE = "<span data-type='title' id=toc-{}>"
 NO_PINS = {"check": {}, "again": {}, "second_run": None, "skips": {}, "added": {}, "untagged": {}, "inside": {},
-           "unnumbered_untagged": {}, "margin": {}}
+           "unnumbered_untagged": {}, "margin": {}, "high": {}}
 
 
 def ar(n: int) -> str:
@@ -169,6 +169,23 @@ class Entries(unittest.TestCase):
             places(book([1, 2]), margin={"v1:1": 2})
         with self.assertRaises(SystemExit):   # no such entry
             places(pages, skips={"1:9": "2"}, margin={"v1:7": 8})
+
+    def test_numbers_the_print_sets_a_line_high(self):
+        # the copy gives 2 to the last line of 1, 3 to the entry 2 is for, and no number or tag to 3
+        body = "\n".join([head(1), f"({ar(2)}) {R}{A}{S}.", head(3, k=2), f"{R}{S}.", f"({D} {M}-{B}{A}{N}) {R}{S}.",
+                          head(4, k=3)])
+        pages = [page(1, 9, body)]
+        with self.assertRaises(SystemExit):
+            entries(pages)
+        pins = {"check": {"1:9": [(3, 2, "high")]}, "added": {"1:9": (3, "high")}, "unnumbered_untagged": {"1:9": 1}}
+        got = places(pages, **pins, high={"v1:1": 2})
+        self.assertEqual([(k, p) for k, p, _ in got], [("entry", f"v1:{n}") for n in (1, 2, 3, 4)])
+        self.assertEqual([n for _, _, n in got], [
+            ["number 2 typed in the last line: it is the next entry's"],
+            ["number corrected: the print sets 2 a line high; the copy gives this entry 3"],
+            ["number corrected: the print sets 3 a line high; the copy gives this entry none"], []])
+        with self.assertRaises(SystemExit):   # not the next entry's number
+            places(pages, **pins, high={"v1:1": 3})
 
     def test_an_unnumbered_entry_without_a_tag_where_pinned(self):
         # the copy runs an entry the print does not number into the entry before, as a plain line

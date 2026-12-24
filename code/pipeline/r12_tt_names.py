@@ -15,8 +15,8 @@ names.csv, one row per name form, with r02's columns:
     place, n, part (head), kind (name, and r02's forms: ism, nasab, kunya, nisba, laqab, ...), text, match
     The first row of each place is the name as printed (vowel marks kept; the number, the symbols, the
     tags, the footnote marks "(¬N)" and brackets left out; up to a full stop, the copy's star "*" or a
-    word that starts what follows the name); the forms are read by r02's rules from the same words without vowel marks. match is
-    the letters only (hadith_sources_check.letters), as r02's.
+    word that starts what follows the name); the forms are read by r02's rules from the same
+    words without vowel marks. match is the letters only (hadith_sources_check.letters), as r02's.
 
 A list that already holds different bytes is not overwritten without --replace (the user's yes).
 
@@ -42,7 +42,7 @@ from hadith_sources_check import letters  # noqa: E402
 from hc_import import read_records  # noqa: E402
 from r02_taqrib_names import NAME_FIELDS, PUNCT, entry_names  # noqa: E402
 
-VERSION = "0.3"
+VERSION = "0.4"
 OUT_DIR = r11.OUT_DIR
 OWN_FILES = re.compile(r"^names\.csv$")
 MARKS = re.compile("[\u064B-\u0652\u0670\u0640]")
@@ -51,7 +51,14 @@ FOOTNOTE = re.compile(r"\(\s*\u00ac[^()\u0621-\u064A]{0,4}\)?")
 NUMBER = re.compile(r"^\(\s*" + DIGIT + r"+\s*(?:\)|-|(?=\())\s*")
 SYMBOLS = re.compile(r"^\(([^()\-]{0,25})-\s*")
 BRACKET = re.compile(r"^\(([^()]{0,30})\)\s*")
+# The book symbols, as they stand before the hyphen in "(symbols-name)"; 4 is the four Sunan, tamyiz marks a
+# narrator listed only to tell him from another. Short names are not symbols: 'Umar, 'Ali, Zayd.
 TAMYIZ = "\u062a\u0645\u064a\u064a\u0632"
+BOOKS = {"4", "\u0664", TAMYIZ} | set((
+    "\u0633 \u062f \u0642 \u062a \u0645 \u062e \u0639 \u0635 \u0632 \u0644 \u064a \u0641 \u0643 \u0628\u062e "
+    "\u062e\u062a \u0633\u064a \u0645\u062f \u0639\u0633 \u0641\u0642 \u0642\u062f \u0639\u062e \u062a\u0645 "
+    "\u0643\u0646 \u0635\u062f \u062e\u062f \u0645\u0642 \u0643\u062f"
+).split())
 # Words that start what follows the name: (wa-)rawa (he narrated), 'an (from), (wa-)huwa (he is: "X is Y" names X),
 # (wa-)kana (he was), (wa-)adraka (he lived to see), (wa-)qala (he said: a critic's words, the user's yes 2026-12-24).
 STOP = {w for b in ("\u0631\u0648\u0649", "\u0647\u0648", "\u0643\u0627\u0646", "\u0623\u062f\u0631\u0643",
@@ -68,17 +75,22 @@ MAX_WORDS = 25
 
 # ---------------------------------------------------------------- reading a name (tested)
 
-def symbols_only(words: str) -> bool:
-    """Whether a bracket holds only book symbols: words of 1-3 letters, the digit 4, or tamyiz."""
+def bracket_name(words: str, rest: str) -> str:
+    """The name in a bracket that opens the entry with no hyphen: "('Umar) ibn ..." 'Umar; "(d s 'Ali)" 'Ali;
+    "(d s) 'Ali ..." none. A bracket of symbols alone that no name follows is the name itself: "(kht) he is ..."."""
     ws = words.split()
-    return bool(ws) and all(re.fullmatch("[\u0621-\u064A]{1,3}|[4\u0664]", w) or w == TAMYIZ for w in ws)
+    k = next((i for i, w in enumerate(ws) if w not in BOOKS), len(ws))
+    if k < len(ws):
+        return " ".join(ws[k:])
+    after = rest.split()
+    return "" if after and MARKS.sub("", after[0]).strip(PUNCT) not in STOP else words
 
 
 def name_text(text: str, numbered: bool) -> str:
     """The entry's name as printed: from the record's start, the tags, page markers and footnote marks
     left out, the number (if numbered) and the book symbols taken away, up to the first full stop, star,
-    number of r11's MARGIN or word of STOP (not the first word), brackets left out, on the heading's line and, if the name has not
-    ended there, the next."""
+    number of r11's MARGIN or word of STOP (not the first word), brackets left out, on the heading's line and,
+    if the name has not ended there, the next."""
     t = r11.PAGE_MARK.sub("", text).lstrip("\n")
     first, _, rest = t.partition("\n")
     line = LEAD_STAR.sub(r"\1", r11.TAG.sub("", first))
@@ -92,10 +104,8 @@ def name_text(text: str, numbered: bool) -> str:
         close, stop = line.find(")"), line.find(".")
         if close >= 0 and (stop < 0 or close < stop):
             line = line[:close] + line[close + 1:]
-    elif (m := BRACKET.match(line)) and symbols_only(m[1]):
-        line = line[m.end():]
-    elif m:
-        line = m[1] + " " + line[m.end():]
+    elif m := BRACKET.match(line):
+        line = bracket_name(m[1], line[m.end():]) + " " + line[m.end():]
     words = END.split(line, 1)[0].replace("(", " ").replace(")", " ").split()
     end = next((i for i, w in enumerate(words) if i and MARKS.sub("", w).strip(PUNCT) in STOP), len(words))
     return " ".join(words[:min(end, MAX_WORDS)]).strip(" .\u060c")

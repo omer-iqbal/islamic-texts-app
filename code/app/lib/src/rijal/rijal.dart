@@ -166,6 +166,17 @@ String _note(String note, String? place, String? number) {
     return "The print also sets the number ${m[1]} beside this entry's last line (checked in a scan of the print). "
         'No entry starts there, so none is listed as ${m[1]}.';
   }
+  m = RegExp(r'^number corrected: the print sets (\d+) a line high; the copy gives this entry (\d+|none)$')
+      .firstMatch(note);
+  if (m != null) {
+    return 'Number corrected: the copy gives this entry ${m[2] == 'none' ? 'no number' : m[2]}; the print sets ${m[1]} '
+        'a line too high, beside the line above (checked in a scan of the print). It is listed here as ${m[1]}.';
+  }
+  m = RegExp(r"^number (\d+) typed in the last line: it is the next entry's$").firstMatch(note);
+  if (m != null) {
+    return "The number ${m[1]} in this entry's last line is the next entry's: the print sets it a line too high "
+        '(checked in a scan of the print).';
+  }
   if (note == 'number used again in the print') {
     return 'The print gives the number ${number ?? '?'} to more than one entry; this one is listed here as '
         '${_as(place, number)}.';

@@ -79,7 +79,7 @@ from r09_kamal_import import (  # noqa: E402
     PAGE_MARK, body, corrections_path, lines, marker, page_gaps, ranges, record_pages, segments, text_pages, vol,
     with_corrections)
 
-VERSION = "0.3"
+VERSION = "0.4"
 BOOK, EDITION = "tahdhib-al-tahdhib", "hyderabad-1325"
 EDITION_ID = f"{BOOK}:{EDITION}"
 COPY = "shamela4-1689"
@@ -104,7 +104,8 @@ TO_ARABIC = str.maketrans("0123456789", "\u0660\u0661\u0662\u0663\u0664\u0665\u0
 
 # The entries whose number the copy gives differently from the sequence, each read on the scan.
 # "vol:page": [(the number as the copy types it, the number the sequence needs, who)]; who is "copy" (the
-# print has the needed number), "print" (the print has the copy's number, a misprint) or "unclear".
+# print has the needed number), "print" (the print has the copy's number, a misprint), "unclear", or "high"
+# (HIGH below).
 PRINT_CHECK = {
     "1:244": [(257, 457, "print")], "1:247": [(414, 464, "copy")], "1:356": [(250, 650, "print")],
     "1:357": [(654, 652, "copy")], "1:500": [(936, 926, "print")], "2:205": [(371, 381, "print")],
@@ -119,6 +120,7 @@ PRINT_CHECK = {
     "10:465": [(387, 837, "print")], "10:473": [(750, 850, "print")],
     "11:264": [(309, 529, "print"), (52, 530, "print")], "11:272": [(545, 544, "print")],
     "11:374": [(274, 724, "copy")], "11:440": [(752, 852, "print")], "11:450": [(769, 869, "print")],
+    "12:25": [(130, 129, "high")],
     "12:97": [(539, 439, "print")], "12:150": [(814, 714, "print")], "12:157": [(771, 751, "print")],
     "12:174": [(831, 821, "copy")], "12:181": [(748, 848, "print")], "12:184": [(754, 854, "print")],
     "12:204": [(646, 946, "print")], "12:295": [(1495, 1465, "print")],
@@ -139,15 +141,21 @@ SKIPS = {"3:65": "122", "3:472": "878", "4:213": "366", "5:271": "466", "6:393":
 # copy types 1498 and 2172 before that line's words, and leaves 519 out.
 MARGIN = {"v10:518": 519, "v12:1497": 1498, "v12:2171": 2172}
 # Entries without a number in the copy where the sequence needs one: "vol:page": (number, "none" if the
-# scan shows none either, "print" if the print has it).
-ADDED = {"10:5": (3, "none"), "10:200": (373, "print"), "10:491": (883, "none")}
+# scan shows none either, "print" if the print has it, "high": HIGH below).
+ADDED = {"10:5": (3, "none"), "10:200": (373, "print"), "10:491": (883, "none"),
+         "12:25": (130, "high")}
+# At 12:25 the print sets 129 and 130, one under the other, a line high: beside the last line of 128 and the one
+# line of the entry after it (Ibn Abi Sabra), where the entry after that (Ibn Abi Hathma) has none. The copy
+# followed the lines: 129 typed in the end of 128, 130 for 129, no number or tag for 130. The entry with the
+# typed number in its end, and that number (the user's yes 2026-12-24).
+HIGH = {"v12:128": 129}
 # Entries the copy gives no heading tag: at a line's start, or inside a line ("vol:page": number).
-UNTAGGED = {"12:25": 129}
+UNTAGGED: dict[str, int] = {}
 INSIDE: dict[str, int] = {}
-# Entries the print does not number that the copy runs into the entry before, with no tag: a line that
-# starts "(<symbols> - <name>)" ("vol:page": how many such lines start an entry there; seen on the scans,
-# the user's yes 2026-12-24).
-UNNUMBERED_UNTAGGED = {"8:105": 1, "8:279": 1, "11:206": 1, "12:242": 1, "12:365": 1}
+# Entries with no number and no tag in the copy, run into the entry before: a line that starts
+# "(<symbols> - <name>)" ("vol:page": how many such lines start an entry there; seen on the scans, the user's
+# yes 2026-12-24). The print does not number them either, but for 12:25 (HIGH).
+UNNUMBERED_UNTAGGED = {"8:105": 1, "8:279": 1, "11:206": 1, "12:242": 1, "12:365": 1, "12:25": 1}
 ITEMS = {1: ("144997", 3), 2: ("144997", 519), 3: ("144998", 3), 4: ("144998", 491), 5: ("144999", 3),
          6: ("144999", 395), 7: ("145000", 3), 8: ("145000", 511), 9: ("145001", 3), 10: ("145001", 549),
          11: ("145002", 3), 12: ("145002", 459)}
@@ -158,7 +166,7 @@ SCAN = {"site": "archive.org", "items": "AAlexandrina-144997 .. AAlexandrina-145
                       "added and unnumbered"}
 PINS = {"check": PRINT_CHECK, "again": PRINT_AGAIN, "second_run": SECOND_RUN, "skips": SKIPS, "added": ADDED,
         "untagged": UNTAGGED, "inside": INSIDE, "unnumbered_untagged": UNNUMBERED_UNTAGGED,
-        "margin": MARGIN}
+        "margin": MARGIN, "high": HIGH}
 
 
 # ---------------------------------------------------------------- where records start (tested)
@@ -237,7 +245,7 @@ def number_entries(pages: list[dict], found: list[dict], pins: dict) -> dict:
     check = {(pg, t): (n, who) for pg, rows in pins["check"].items() for t, n, who in rows}
     again = {(pg, n) for pg, ns in pins["again"].items() for n in ns}
     run_page, run_from, run_to = pins["second_run"] or ("", 0, 0)
-    margin = pins.get("margin", {})
+    margin, high = pins.get("margin", {}), pins.get("high", {})
     used: Counter = Counter()
     errors: list[str] = []
     last, last_place, cur, in_run, after = 0, "", None, False, Counter()
@@ -256,8 +264,10 @@ def number_entries(pages: list[dict], found: list[dict], pins: dict) -> dict:
                 if n != last + 1:
                     errors.append(f"{pg}: added number {n} does not follow {last}")
                 e["kind"], e["number"] = "entry", n
-                e["notes"].append("number added from the print: the copy gives none" if who == "print"
-                                  else "number added: the print and the copy give this entry none")
+                e["notes"].append({"print": "number added from the print: the copy gives none",
+                                   "none": "number added: the print and the copy give this entry none",
+                                   "high": f"number corrected: the print sets {n} a line high; the copy gives this "
+                                           "entry none"}[who])
                 used["added", pg] += 1
             else:
                 after[last_place] += 1
@@ -274,6 +284,8 @@ def number_entries(pages: list[dict], found: list[dict], pins: dict) -> dict:
             e["number"] = n
             e["notes"].append({"copy": f"number corrected: the copy types {t}; the print has {n}",
                                "print": f"number corrected: the print has {t}, a misprint",
+                               "high": f"number corrected: the print sets {n} a line high; the copy gives this "
+                                       f"entry {t}",
                                "unclear": f"number corrected: the copy types {t}; the scan's last digit is unclear "
                                           f"({t} or {n})"}[who])
         elif t == last + 1:
@@ -307,11 +319,15 @@ def number_entries(pages: list[dict], found: list[dict], pins: dict) -> dict:
         if margin.get(place) == n + 1:
             used["margin", place] += 1
             e["notes"].append(f"number {n + 1} printed beside the last line: no entry has it")
+        if high.get(place) == n + 1:
+            used["high", place] += 1
+            e["notes"].append(f"number {n + 1} typed in the last line: it is the next entry's")
     if has := sorted({e.get("place") for e in found} & {f"{pl.split(':')[0]}:{n}" for pl, n in margin.items()}):
         errors.append(f"a number pinned as beside a last line has an entry: {has}")
     want = ({("check", pg, t) for pg, rows in pins["check"].items() for t, _, _ in rows}
             | {("again", pg, n) for pg, n in again} | {("skips", pg) for pg in pins["skips"]}
-            | {("added", pg) for pg in pins["added"]} | {("margin", pl) for pl in margin} | ({("second_run",)} if pins["second_run"] else set()))
+            | {("added", pg) for pg in pins["added"]} | {("margin", pl) for pl in margin}
+            | {("high", pl) for pl in high} | ({("second_run",)} if pins["second_run"] else set()))
     got = {k if isinstance(k, tuple) else (k,) for k in used}
     if got != want:
         errors.append(f"pinned readings not found in the copy: {sorted(map(str, want - got))[:6]}; found "
@@ -514,10 +530,14 @@ def edition_doc(facts: dict, pin: dict) -> dict:
                            "12:343": "the print sets 2172 beside the last line of 2171; no entry 2172 starts"},
             "beside_the_last_line": MARGIN,
             "added": {pg: {"number": n, "print": "has it" if w == "print" else "has none"}
-                      for pg, (n, w) in ADDED.items()},
-            "no_tag_in_the_copy": {**{pg: n for pg, n in UNTAGGED.items()}, **{pg: n for pg, n in INSIDE.items()}},
+                      for pg, (n, w) in ADDED.items() if w != "high"},
+            "a_line_high": {"12:25": "the print sets 129 and 130 a line high; 129 is Ibn Abi Sabra, 130 Abu Bakr ibn "
+                                     "Sulayman ibn Abi Hathma; the copy types 129 in the last line of 128 and gives "
+                                     "130 to Ibn Abi Sabra"},
+            "no_tag_in_the_copy": {**UNTAGGED, **INSIDE, "12:25": 130},
             "unnumbered_no_tag_in_the_copy": {pg: f"{n} entry the print does not number, run into the entry "
-                                                  "before" for pg, n in UNNUMBERED_UNTAGGED.items()},
+                                                  "before" for pg, n in UNNUMBERED_UNTAGGED.items()
+                                              if pg not in ADDED},
         },
         "facts": facts,
         "other_copies": {
