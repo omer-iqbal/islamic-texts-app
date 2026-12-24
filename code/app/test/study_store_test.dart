@@ -246,6 +246,10 @@ void main() {
       expect((await store.plan(a.id))!.settings, ramadan);
       expect((await store.plan(b.id))!.settings.translations, ['ur.maududi', 'ur.jalandhry']);
       expect(PlanSettings.fromJson('{}'), const PlanSettings(), reason: 'old plans read with the defaults');
+      expect(PlanSettings.fromJson('{"translations": ["ur.maududi", "en.yusufali"]}').translations, [
+        'ur.maududi',
+        'en.yusuf-ali-commentary-1938',
+      ], reason: 'a hidden copy reads as the edition kept in its place');
     });
   });
 

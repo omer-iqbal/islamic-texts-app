@@ -134,6 +134,25 @@ class Run(unittest.TestCase):
         self.assertEqual(self.q("SELECT count(*) FROM edition"), [(8,)])
         self.assertEqual(self.q("SELECT count(*) FROM quran_commentary"), [(1,)])
 
+    def test_a_tanzil_copy_of_a_corpus_edition(self):
+        # script 08 ran before the kept edition was written, so script 13 marks the copy
+        copy = "SELECT duplicate_of FROM edition WHERE edition_id = 'en.sahih'"
+        table = [["en.sahih", "tanzil", "", "", "", "z", "recorded", "", "", "en.notes"],
+                 ["en.notes", "corpus", "N", "Au", "1938", "x", "recorded", "", "", ""],
+                 ["en.plain", "corpus", "P", "Au", "", "y", "private_only", "", "en.notes", ""]]
+        self.rows(table)
+        self.assertEqual(self.q(copy), [(None,)])
+        code, out = self.run13()
+        self.assertEqual((code, self.q(copy)), (0, [("en.notes",)]), out)
+        self.assertEqual(self.q("PRAGMA foreign_key_check"), [])
+        self.assertIn("| en.sahih (script 08) | | | en.notes | 0 of",
+                      (self.out / "r" / "13_corpus_editions.md").read_text(encoding="utf-8"))
+        table[1][-1] = "en.plain"       # a copy of a copy
+        self.rows(table)
+        code, out = self.run13()
+        self.assertEqual(code, 1)
+        self.assertIn("en.sahih: duplicate_of en.notes is a copy itself", out)
+
     def test_file_without_a_row_fails_and_writes_nothing(self):
         self.rows([["en.notes", "corpus", "N", "Au", "", "x", "recorded", "", "", ""]])
         code, out = self.run13()

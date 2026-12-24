@@ -13,25 +13,38 @@ Four of the 15 hold notes, 17,696 in all, in table `commentary`: Maududi's
    own, in any order after 01 (the first corpus run needs 08 before it). If
    the declaration of `edition` changes, run both: 08, then 13.
 2. **Ids** are `en.<file name>`, such as `en.yusuf-ali-commentary-1938`.
-   Tanzil's ids are unchanged, so saved settings and study plans still hold.
-3. **All 15 are imported; three copies are not offered to the reader.**
-   `edition.duplicate_of` names the edition a copy repeats, and the app lists
-   only editions without it. To offer a copy, clear the column in
-   `data/overrides/translations.csv` and run 13 and `app_bundle.py`.
+   Tanzil's ids are unchanged. A saved choice or study plan that names a
+   Tanzil edition hidden since (decision 3) opens the printed one instead
+   (`keptEditions` in `lib/src/notes/editions.dart`; a test compares it with
+   the database).
+3. **All are imported; copies of a printed edition are not offered to the
+   reader** (the user, 2026-12-24: hide the duplicates, web copies and
+   Tanzil's too, and keep the printed ones). `edition.duplicate_of` names the
+   edition a copy repeats, and the app lists only editions without it: 16 of
+   21. To offer a copy, clear the column in `data/overrides/translations.csv`,
+   run 08, 13, 14 and `app_bundle.py`, and take it out of `keptEditions`.
+   `translation_compare.py` compares each copy with the kept edition:
 
-   | Copy (not listed) | Listed instead | Ayahs with the same words |
-   |---|---|---|
-   | `en.yusuf-ali-web` | `en.yusufali` (Tanzil) | 6,224 of 6,236 |
-   | `en.pickthall-web` | `en.pickthall` (Tanzil) | 6,235 of 6,236 |
-   | `en.m-asad-web` | `en.m-asad-message-2003` | 5,935 of 6,236; 0.4% of the words differ |
+   | Copy (not listed) | Listed instead | Ayahs with the same words | God/Allah | Other words |
+   |---|---|---|---|---|
+   | `en.yusufali` (Tanzil) | `en.yusuf-ali-commentary-1938` | 3,974 of 6,236 | 2,949 places | 158 places, 0.19% |
+   | `en.yusuf-ali-web` | the same | 3,981 | 2,949 | 151, 0.19% |
+   | `en.pickthall` (Tanzil) | `en.pickthall-meaning-1930` | 6,233 | 0 | 2 |
+   | `en.pickthall-web` | the same | 6,234 | 0 | 2 |
+   | `en.m-asad-web` | `en.m-asad-message-2003` | 5,935 | 0 | 168, 0.18% |
 
-   `en.pickthall-meaning-1930` has the same words as Tanzil's in 6,232
-   ayahs, but it is listed: it is the 1930 print's own wording, with 2 notes.
-4. **Tanzil's Yusuf Ali is the 1938 text with "God" written "Allah".** With
-   that one substitution, 5,695 ayahs are the same. In the other 541, about
-   1,100 of 168,107 words differ (0.7%), more than half of them only joined or
-   hyphenated otherwise ("Qur-an" / "Quran"); about 450 words (0.3%) are
-   really different, added or missing. So the question "which edition is it?"
+   The rest is spelling and hyphens. Every place is in
+   `output/reports/translation_compare.csv`. Not copies, so still listed:
+   - the seven `-web` texts with no printed edition here (Arberry, Ayub Khan,
+     Darwish and Qaribullah, Daryabadi, Khan and Hilali, Shakir, Sher Ali);
+   - Maududi's two works: 18% of the words differ;
+   - `en.wahiduddin` (Tanzil). The print of his Tazkirul Quran is in the app
+     with its comments only (`tafsir-sources.md`), so this is the one text of
+     his translation. The print's own translation was read from the PDF once
+     and compared, by a script that was not kept: 6,205 of 6,236 ayahs have
+     the same words, and 23 ayahs have other words.
+4. **Tanzil's Yusuf Ali is the 1938 text with "God" written "Allah"**, but
+   for the 158 places above; 2:260 is worded anew. So the question "which edition is it?"
    (`to_verify`) is settled, and both are recorded as public domain. **Open before a release:** the US copyright term of a work first
    published in the 1930s abroad can run 95 years; check it for 1934/1938.
 5. **Maududi's *The Meaning of the Qur'an* opens the notes of *Towards
@@ -81,6 +94,14 @@ Counts are in `output/reports/13_corpus_editions.md`. What is odd in them:
 - **The Meaning of the Qur'an:** 9:129 is empty in the file, so the app shows
   nothing for it there. Five markers have no note in the other work.
 - **Asad 2003:** 5,321 notes, numbered again in each surah, none missing.
+- **Likely slips in the two kept files, for the user to check with the print**
+  (found 2026-12-24 by comparing the copies; nothing is changed):
+  - Asad 2003 lacks words that the web copy has at or beside 3:32, 4:47, 4:135, 5:62,
+    6:114, 9:40, 12:91, 14:41, 25:16, 27:46, 29:66, 43:79 and 46:9; and a few
+    words look misread by a scanner.
+  - Yusuf Ali 1938 has "sings" where the copy has "signs" 11 times, "day" for
+    "nay" or "say" 7 times (7:158 and 96:6 among them), "claw" for "law" at
+    4:176 and "cans" for "can" at 6:135.
 - **The `-web` texts** are shown as they are, such as `__` for a dash in Ayub
   Khan. HTML entities are decoded.
 
@@ -88,7 +109,8 @@ Counts are in `output/reports/13_corpus_editions.md`. What is odd in them:
 
 - **Choosing:** Settings > Translations has one list for the Verse screen and
   one for the Contextual view. The Verse screen's app bar opens its own list.
-  By default the Verse screen shows the six Tanzil editions, as before. A
+  By default the Verse screen shows the same six translations as before; since
+  2026-12-24 Yusuf Ali's and Pickthall's are the printed editions, with notes. A
   study plan keeps its own choice.
 - **Notes:** a marker is a small raised number in the translation
   (`lib/src/notes/note_text.dart`), on the Verse screen, in the Contextual

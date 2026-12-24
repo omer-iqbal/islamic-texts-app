@@ -14,6 +14,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 PIPELINE = Path(__file__).resolve().parents[1]
@@ -109,6 +110,45 @@ class SampleRun(unittest.TestCase):
     def test_report_has_no_text(self):
         md = (self.reports / "08_translations.md").read_text(encoding="utf-8")
         self.assertNotIn("Merciful", md)
+
+
+class Copies(unittest.TestCase):
+    def test_a_copy_of_another_scripts_edition(self):
+        with tempfile.TemporaryDirectory() as tmp, unittest.mock.patch.object(common, "PROJECT_ROOT", Path(tmp)):
+            out = Path(tmp)
+            build(out)
+            shutil.copytree(common.SAMPLES_DIR, out / "raw")
+            rows = t08.load_licenses(common.OVERRIDES_DIR / t08.LICENSE_FILE)
+
+            def table(copy_of):
+                path = out / "t.csv"
+                with path.open("w", newline="", encoding="utf-8") as f:
+                    w = csv.DictWriter(f, list(rows["en.sahih"]))
+                    w.writeheader()
+                    w.writerows(r | {"duplicate_of": copy_of if i == "en.sahih" else ""} for i, r in rows.items())
+                return path
+
+            def marked():
+                con = sqlite3.connect(out / "content.sqlite")
+                try:
+                    return con.execute("SELECT edition_id, duplicate_of FROM edition WHERE duplicate_of <> ''").fetchall()
+                finally:
+                    con.close()
+
+            kept = "en.pickthall-meaning-1930"
+            code, text = run08(out / "raw", out, license_file=table(kept))
+            self.assertEqual((code, marked()), (0, []))         # not written yet: script 13 will mark it
+            self.assertIn("Run 13", text)
+            with sqlite3.connect(out / "content.sqlite") as con:
+                con.execute("INSERT INTO edition VALUES (?, 'translation', 'en', 'ltr', 'test', NULL, 'x', "
+                            "'recorded', NULL, 'x', NULL, 'x', NULL, NULL)", (kept,))
+            con.close()
+            code, text = run08(out / "raw", out, license_file=table(kept))
+            self.assertEqual((code, marked()), (0, [("en.sahih", kept)]))
+            self.assertNotIn("Run 13", text)
+            code, text = run08(out / "raw", out, license_file=table("en.nothing"))
+            self.assertEqual(code, 1)
+            self.assertIn("en.sahih: duplicate_of en.nothing has no row", text)
 
 
 class Rerun(unittest.TestCase):

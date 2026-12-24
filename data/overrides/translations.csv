@@ -1,6 +1,6 @@
 id,source,name,author,year,license,license_status,note,notes_edition_id,duplicate_of
-en.pickthall,tanzil,Tanzil text,,1930,Public domain,recorded,Plan section 7,,
-en.yusufali,tanzil,Tanzil text,,,Public domain (the 1938 text),recorded,"Compared with the 1938 edition on 2026-12-15: the same text with God written Allah (see code/docs/translation-editions.md). US term of a 1938 work: check before any public release",,
+en.pickthall,tanzil,Tanzil text,,1930,Public domain,recorded,Plan section 7,,en.pickthall-meaning-1930
+en.yusufali,tanzil,Tanzil text,,,Public domain (the 1938 text),recorded,"Compared with the 1938 edition on 2026-12-15: the same text with God written Allah (see code/docs/translation-editions.md). US term of a 1938 work: check before any public release",,en.yusuf-ali-commentary-1938
 en.sahih,tanzil,,,,Non-commercial use only,recorded,Plan section 7,,
 en.wahiduddin,tanzil,,,,Non-commercial use only,recorded,Plan section 7,,
 ur.jalandhry,tanzil,,,,Non-commercial use only,recorded,Plan section 7,,
@@ -15,8 +15,8 @@ en.m-asad-web,corpus,The Message of the Qur'an (web copy),Muhammad Asad,,Copyrig
 en.maududi-meaning-quran,corpus,The Meaning of the Qur'an,Abul A'ala Maududi,,Copyright of the publisher,private_only,Private build only; no permission recorded. Its note numbers are those of Towards Understanding the Qur'an,en.maududi-towards-understanding-quran,
 en.maududi-towards-understanding-quran,corpus,Towards Understanding the Qur'an,Abul A'ala Maududi,,Copyright of the publisher,private_only,Private build only; no permission recorded,,
 en.pickthall-meaning-1930,corpus,"The Meaning of the Glorious Koran, 1930",Mohammed Marmaduke William Pickthall,1930,Public domain,recorded,Plan section 7,,
-en.pickthall-web,corpus,The Meaning of the Glorious Koran (web copy),Mohammed Marmaduke William Pickthall,1930,Public domain,recorded,Plan section 7,,en.pickthall
+en.pickthall-web,corpus,The Meaning of the Glorious Koran (web copy),Mohammed Marmaduke William Pickthall,1930,Public domain,recorded,Plan section 7,,en.pickthall-meaning-1930
 en.shakir-web,corpus,The Holy Qur'an,M. H. Shakir,,Copyright of the publisher,private_only,Private build only; no permission recorded,,
 en.sher-ali-web,corpus,The Holy Qur'an,Maulawi Sher Ali,,Copyright of the publisher,private_only,Private build only; no permission recorded,,
 en.yusuf-ali-commentary-1938,corpus,"Text, Translation and Commentary, 1938",Abdullah Yusuf Ali,1938,Public domain (the 1938 text),recorded,"US term of a 1938 work: check before any public release",,
-en.yusuf-ali-web,corpus,The Holy Qur'an (web copy),Abdullah Yusuf Ali,,Public domain (the 1938 text),recorded,"US term of a 1938 work: check before any public release",,en.yusufali
+en.yusuf-ali-web,corpus,The Holy Qur'an (web copy),Abdullah Yusuf Ali,,Public domain (the 1938 text),recorded,"US term of a 1938 work: check before any public release",,en.yusuf-ali-commentary-1938

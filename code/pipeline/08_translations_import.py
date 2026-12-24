@@ -48,7 +48,7 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 
 SCRIPT = "08_translations_import.py"
-VERSION = "2.2"
+VERSION = "2.3"
 SOURCE = "Tanzil.net"  # edition.source of every edition this script owns
 
 TANZIL_DIR = Path("tanzil")
@@ -92,12 +92,17 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
         return 1
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     keys = {(s, a) for s, a in con.execute("SELECT surah_no, ayah_no FROM ayah")}
+    others = set()
+    if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'edition'").fetchone():
+        others = {i for i, in con.execute("SELECT edition_id FROM edition WHERE source <> ?", (SOURCE,))}
     con.close()
-    licenses = {i: r for i, r in load_licenses(license_file).items() if r.get("source", "tanzil") == "tanzil"}
+    listed = load_licenses(license_file)
+    licenses = {i: r for i, r in listed.items() if r.get("source", "tanzil") == "tanzil"}
 
     errors: list[str] = []
     stats: dict[str, Counter] = {}
     translations, names, texts = [], [], []
+    later: list[str] = []
     for path in files:
         tid = path.stem
         header, rows = read_file(path)
@@ -129,12 +134,18 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
         c["texts with parentheses"] = sum(1 for _, _, t in rows if "(" in t)
         c["texts with angle brackets or braces"] = sum(1 for _, _, t in rows if re.search(r"[<>{}]", t))
         lic = licenses[tid]
+        copy_of = lic.get("duplicate_of") or None
+        if copy_of and copy_of not in listed:
+            errors.append(f"{tid}: duplicate_of {copy_of} has no row in {license_file.name}")
+        elif copy_of and copy_of not in others and copy_of not in licenses:
+            later.append(tid)       # script 13 writes that edition, and then marks this copy
+            copy_of = None
         translations.append((
             tid, "translation", lang, "rtl" if lang in RTL_LANGUAGES else "ltr", SOURCE,
             int(lic["year"]) if lic.get("year") else None, lic["license"], lic["license_status"], lic.get("note", ""),
             "https://tanzil.net/trans/" + tid, header.get("Last Update", ""),
             f"Translation by {header.get('Translator', '')}, from Tanzil.net (https://tanzil.net)",
-            None, lic.get("duplicate_of") or None))
+            None, copy_of))
         names.append((tid, "en", lic.get("name") or header.get("Name") or tid, header.get("Translator", "")))
         texts.extend((tid, s, a, t) for s, a, t in rows)
     stale = sorted(set(licenses) - {p.stem for p in files})
@@ -170,6 +181,8 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
     write_report(reports, stats, translations, files, partial)
     for tid, c in stats.items():
         print(f"  {tid:15} {c['ayahs']:5d} ayahs  {c['characters']:9,d} characters")
+    if later:
+        print(f"  Copies not marked yet, their edition is script 13's: {', '.join(later)}. Run 13.")
     print(f"Report: {reports / '08_translations.md'}")
     return 0
 

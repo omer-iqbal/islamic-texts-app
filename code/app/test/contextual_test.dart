@@ -64,7 +64,7 @@ Future<Database> makeDb() async {
         'text': 'sahih ${s.id}:$a',
       });
       b.insert('quran_translation_text', {
-        'edition_id': 'en.pickthall',
+        'edition_id': 'en.arberry',
         'surah_no': s.id,
         'ayah_no': a,
         'text': 'pick ${s.id}:$a',
@@ -79,7 +79,7 @@ Future<Database> makeDb() async {
   }
   for (final (id, kind, lang, dir, author) in [
     ('en.sahih', 'translation', 'en', 'ltr', 'Saheeh International'),
-    ('en.pickthall', 'translation', 'en', 'ltr', 'Pickthall'),
+    ('en.arberry', 'translation', 'en', 'ltr', 'Pickthall'),
     ('ur.x', 'translation', 'ur', 'rtl', 'Urdu one'),
     ('en.notes', 'commentary', 'en', 'ltr', 'Not a translation'), // not listed
   ]) {
@@ -156,17 +156,17 @@ void main() {
 
     test('ayahs with only the chosen translations, also across a surah end', () async {
       final ds = await source.divisions();
-      final ayahs = await source.ayahs(ds[1].unit(2)!, ['en.pickthall']);
+      final ayahs = await source.ayahs(ds[1].unit(2)!, ['en.arberry']);
       expect([for (final a in ayahs) a.key], ['1:5', '1:6', '1:7', '2:1', '2:2', '2:3']);
       expect(ayahs.first.words, ['w1.5']);
       expect(ayahs.first.end, '(5)');
-      expect(ayahs.first.translations, {'en.pickthall': 'pick 1:5'});
+      expect(ayahs.first.translations, {'en.arberry': 'pick 1:5'});
       final none = await source.ayahs(ds.first.unit(1)!, const []);
       expect(none.length, 7);
       expect(none.every((a) => a.translations.isEmpty), isTrue);
       expect(await source.firstAyahOfPage(3), 12); // Madinah page 3 starts at 2:6
       expect(await source.firstAyahOfPage(3, MushafEdition.indopak), 10); // IndoPak page 3 starts at 2:4
-      expect([for (final t in await source.translations()) t.id], ['en.pickthall', 'en.sahih', 'ur.x']);
+      expect([for (final t in await source.translations()) t.id], ['en.arberry', 'en.sahih', 'ur.x']);
     });
 
     test('the basmala: 1:1 in the chosen script, with its translations; none before surahs 1 and 9', () async {
@@ -185,11 +185,11 @@ void main() {
 
     test("ayahs in the IndoPak script: the same ayahs, each word's IndoPak text", () async {
       final ds = await source.divisions();
-      final ayahs = await source.ayahs(ds[1].unit(2)!, ['en.pickthall'], MushafEdition.indopak);
+      final ayahs = await source.ayahs(ds[1].unit(2)!, ['en.arberry'], MushafEdition.indopak);
       expect([for (final a in ayahs) a.key], ['1:5', '1:6', '1:7', '2:1', '2:2', '2:3']);
       expect(ayahs.first.words, ['i1.5']);
       expect((ayahs.first.end, ayahs.first.edition), ('e5', MushafEdition.indopak));
-      expect(ayahs.first.translations, {'en.pickthall': 'pick 1:5'});
+      expect(ayahs.first.translations, {'en.arberry': 'pick 1:5'});
       expect((await source.ayahs(ds[1].unit(2)!, const [])).first.edition, MushafEdition.madinah);
     });
   });
@@ -266,7 +266,7 @@ void main() {
         .style!;
 
     testWidgets("the basmala and its translation stand before a surah's first ayah", (tester) async {
-      settings.contextTranslations = const ['en.sahih', 'en.pickthall'];
+      settings.contextTranslations = const ['en.sahih', 'en.arberry'];
       await pumpView(tester); // ruku 2: al-Baqarah 1-5
       final basmala = find.byKey(const ValueKey('cx_basmala_2'));
       expect(basmala, findsOneWidget);
@@ -332,7 +332,7 @@ void main() {
       await pumpView(tester);
       expect(find.textContaining('sahih'), findsNothing);
       expect(find.byKey(const ValueKey('cx_ayah_2:1')), findsOneWidget);
-      settings.contextTranslations = const ['en.pickthall', 'ur.x'];
+      settings.contextTranslations = const ['en.arberry', 'ur.x'];
       await tester.pumpAndSettle();
       expect(find.text('1. pick 2:1'), findsOneWidget);
       expect(find.text('urdu 2:1'), findsOneWidget);
@@ -342,7 +342,7 @@ void main() {
     });
 
     testWidgets("a caller's translations (a study plan's) override Settings without changing them", (tester) async {
-      await pumpView(tester, translations: const ['ur.x', 'en.pickthall']);
+      await pumpView(tester, translations: const ['ur.x', 'en.arberry']);
       expect(find.text('urdu 2:1'), findsOneWidget);
       expect(find.text('1. pick 2:1'), findsOneWidget);
       expect(find.textContaining('sahih'), findsNothing);
@@ -495,10 +495,10 @@ void main() {
       // Translations: open the list, add one (it goes last: the reader orders them), then clear all.
       await tester.tap(find.byKey(const ValueKey('context_tr_list')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('context_tr_en.pickthall')));
+      await tester.tap(find.byKey(const ValueKey('context_tr_en.arberry')));
       await tester.pumpAndSettle();
-      expect(settings.contextTranslations, ['en.sahih', 'en.pickthall']);
-      await tester.tap(find.byKey(const ValueKey('context_tr_en.pickthall')));
+      expect(settings.contextTranslations, ['en.sahih', 'en.arberry']);
+      await tester.tap(find.byKey(const ValueKey('context_tr_en.arberry')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('context_tr_en.sahih')));
       await tester.pumpAndSettle();

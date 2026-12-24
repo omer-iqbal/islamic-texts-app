@@ -7,7 +7,9 @@ folder Verses) as editions of kind 'translation', beside the Tanzil ones of scri
     quran_commentary        one row per note: note_no as printed ('45', '25a',
                             '2122-A'), anchored to its ayah's words, seq in file order;
                             the paragraphs of a long note are separated by a newline
-Only the editions of this source, and their notes, are deleted and rewritten.
+Only the editions of this source, and their notes, are deleted and rewritten. A Tanzil edition that
+translations.csv calls a copy of one of these is marked so (edition.duplicate_of): script 08 can't
+name an edition that is not written yet.
 
 File format
     |surah|ayah|            a key line ('|2|1|v|' in part of the 1930 Pickthall)
@@ -27,7 +29,8 @@ Changes to the text, all counted in the report (nothing else is changed)
 Checks (any failure: exit code 1, nothing written)
     the files are those of translations.csv; every file has the ayahs of the ayah table, once
     each, in order, none empty (but KNOWN_EMPTY); no note is empty or numbered twice in its
-    ayah; no HTML is left; notes_edition_id and duplicate_of name editions that exist.
+    ayah; no HTML is left; notes_edition_id and duplicate_of name editions that exist, and a
+    copy's edition is not a copy itself.
 
 Reports
     output/reports/13_corpus_editions.md    counts and note numbers only
@@ -52,7 +55,7 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 
 SCRIPT = "13_corpus_editions.py"
-VERSION = "1.2"
+VERSION = "1.3"
 SOURCE = "islamitexts-corpus"  # edition.source of every edition this script owns
 CORPUS_DIR = Path("corpus") / "Verses"
 COMMIT = "2e65f4912c21fbb7e6dc6e4ff499d3c60a3e4146"
@@ -251,6 +254,12 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
         elif dup:
             same[eid] = (dup, *same_words(editions[eid].texts,
                                           editions[dup].texts if dup in editions else other_texts[dup]))
+    copies = {i: r["duplicate_of"] for i, r in tables.items()
+              if r["source"] != "corpus" and i in others and r["duplicate_of"] in editions}
+    for i, dup in copies.items():
+        same[i] = (dup, *same_words(other_texts[i], editions[dup].texts))
+    errors += [f"{i}: duplicate_of {r['duplicate_of']} is a copy itself" for i, r in tables.items()
+               if tables.get(r["duplicate_of"], {}).get("duplicate_of")]
     if errors:
         for x in errors:
             print(f"  FAIL {x}")
@@ -276,6 +285,7 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
         with con:
             quran_schema.delete_editions(con, SOURCE)
             con.executemany(quran_schema.INSERT_EDITION, edition_rows)
+            con.executemany("UPDATE edition SET duplicate_of = ? WHERE edition_id = ?", [(d, i) for i, d in copies.items()])
             con.executemany("INSERT INTO edition_name VALUES (?,?,?,?)", name_rows)
             con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", text_rows)
             con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?)", note_rows)
@@ -308,7 +318,8 @@ def write_report(reports: Path, editions: dict[str, Edition], rows: dict[str, di
         "| Edition | Licence status | Notes from | Duplicate of | Same words as that edition |",
         "| --- | --- | --- | --- | --- |",
         *[f"| {i} | {rows[i]['license_status']} | {rows[i]['notes_edition_id']} | {rows[i]['duplicate_of']} | "
-          + (f"{same[i][1]:,} of {same[i][2]:,} ayahs |" if i in same else "|") for i in editions], "",
+          + (f"{same[i][1]:,} of {same[i][2]:,} ayahs |" if i in same else "|") for i in editions],
+        *[f"| {i} (script 08) | | | {d} | {n:,} of {both:,} ayahs |" for i, (d, n, both) in same.items() if i not in editions], "",
         "## Counts", "", "Measures that are 0 for an edition are left blank.", "",
     ]
     for i, e in editions.items():

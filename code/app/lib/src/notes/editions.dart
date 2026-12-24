@@ -11,6 +11,16 @@ class TranslationInfo {
   final bool rtl, hasNotes;
 }
 
+/// Translations the app once offered and now hides, each with the printed edition of the same text
+/// that took its place (the user, 2026-12-24). Settings and study plans saved before then name them.
+const keptEditions = {
+  'en.pickthall': 'en.pickthall-meaning-1930',
+  'en.yusufali': 'en.yusuf-ali-commentary-1938', //
+};
+
+/// A saved choice of translations, in its order, with the kept edition for a hidden one, each once.
+List<String> keptTranslations(Iterable<String> ids) => {for (final id in ids) keptEditions[id] ?? id}.toList();
+
 /// Every translation a reader can choose, English first. A second copy of
 /// the same text (edition.duplicate_of) is left out.
 Future<List<TranslationInfo>> loadTranslations(DatabaseExecutor db) async {

@@ -10,6 +10,7 @@ import 'edits/overlay.dart';
 import 'edits/verifier.dart';
 import 'mushaf_choice/chooser.dart';
 import 'mushaf_choice/edition.dart';
+import 'notes/editions.dart';
 import 'notes/translation_choice.dart';
 import 'words/progress.dart';
 
@@ -63,7 +64,8 @@ class Settings extends ChangeNotifier {
   }
 
   /// Translation ids shown under each ayah in the Contextual view, in order; may be empty.
-  List<String> get contextTranslations => _prefs.getStringList('context_translations') ?? const ['en.sahih'];
+  List<String> get contextTranslations =>
+      keptTranslations(_prefs.getStringList('context_translations') ?? const ['en.sahih']);
   set contextTranslations(List<String> ids) {
     _prefs.setStringList('context_translations', ids);
     notifyListeners();
@@ -71,9 +73,15 @@ class Settings extends ChangeNotifier {
 
   /// Translation ids shown on the Verse screen; may be empty.
   static const verseTranslationsDefault = [
-    'en.pickthall', 'en.sahih', 'en.wahiduddin', 'en.yusufali', 'ur.jalandhry', 'ur.maududi', //
+    'en.pickthall-meaning-1930',
+    'en.sahih',
+    'en.wahiduddin',
+    'en.yusuf-ali-commentary-1938',
+    'ur.jalandhry',
+    'ur.maududi',
   ];
-  List<String> get verseTranslations => _prefs.getStringList('verse_translations') ?? verseTranslationsDefault;
+  List<String> get verseTranslations =>
+      keptTranslations(_prefs.getStringList('verse_translations') ?? verseTranslationsDefault);
   set verseTranslations(List<String> ids) {
     _prefs.setStringList('verse_translations', ids);
     notifyListeners();

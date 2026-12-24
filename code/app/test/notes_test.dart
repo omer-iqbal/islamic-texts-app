@@ -200,6 +200,15 @@ void main() {
       expect(top('uno'), lessThan(top('bee 1:1')));
     });
 
+    test('a choice saved before copies were hidden shows the kept editions, each once', () {
+      settings.verseTranslations = ['en.yusufali', 'en.sahih', 'en.yusuf-ali-commentary-1938', 'en.pickthall'];
+      expect(settings.verseTranslations, ['en.yusuf-ali-commentary-1938', 'en.sahih', 'en.pickthall-meaning-1930']);
+      settings.contextTranslations = ['en.pickthall'];
+      expect(settings.contextTranslations, ['en.pickthall-meaning-1930']);
+      settings.verseTranslations = [];
+      expect(settings.verseTranslations, isEmpty);
+    });
+
     test('by default, the translations shown before the corpus editions came', () {
       expect(settings.verseTranslations, Settings.verseTranslationsDefault);
     });
@@ -270,10 +279,10 @@ void main() {
     });
     tearDownAll(() => real.close());
 
-    test('18 translations to choose from: 6 from Tanzil, 12 of the corpus (3 are copies)', () async {
+    test('16 translations to choose from: 4 from Tanzil, 12 of the corpus (5 are copies)', () async {
       final ts = await loadTranslations(real);
-      expect(ts.length, 18);
-      expect({for (final t in ts) t.translator}.length, 18, reason: 'every name is different');
+      expect(ts.length, 16);
+      expect({for (final t in ts) t.translator}.length, 16, reason: 'every name is different');
       expect(
         [
           for (final t in ts)
@@ -288,6 +297,17 @@ void main() {
         ],
       );
       expect(ts.map((t) => t.id), containsAll(Settings.verseTranslationsDefault));
+    });
+
+    test('a hidden translation that was once offered opens the edition kept in its place', () async {
+      final copies = {
+        for (final r in await real.rawQuery(
+          "SELECT edition_id, duplicate_of FROM edition WHERE duplicate_of IS NOT NULL AND source = 'Tanzil.net'",
+        ))
+          r['edition_id']: r['duplicate_of'],
+      };
+      expect(keptEditions, copies);
+      expect([for (final t in await loadTranslations(real)) t.id], containsAll(keptEditions.values));
     });
 
     test('every marker opens a note, but the 38 the sources lack', () async {

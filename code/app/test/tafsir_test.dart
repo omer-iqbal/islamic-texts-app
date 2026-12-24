@@ -174,6 +174,32 @@ void main() {
       expect((await tafsirFor(tafsir, 2, 1))['a']!.single.nearby, isFalse);
     });
 
+    test("two editions of one work are told apart by language; QUL's text is named as QUL's", () async {
+      for (final (id, title, language, source) in [
+        ('a', 'Work', 'ur', 'print-pdf'),
+        ('b', 'Work', 'en', 'print-pdf'),
+        ('c', 'Work C', 'en', 'qul-work-c'),
+      ]) {
+        final row = {
+          'edition_id': id,
+          'work': id,
+          'title': title,
+          'author': 'Au',
+          'print': 'P',
+          'source': source,
+          'shamela_id': '',
+          'ayahs_by': 'x',
+          'left_out': '',
+          'about': jsonEncode({'language': language}),
+        };
+        await db.insert('tafsir_edition', row, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      expect(
+        {for (final e in await tafsirEditions(db)) e.id: e.title},
+        {'a': 'Work (Urdu)', 'b': 'Work (English)', 'c': 'Work C (QUL)'},
+      );
+    });
+
     test('the passage before and after; the margins of its pages', () async {
       final p = (await tafsirFor(tafsir, 1, 1))['a']!.single;
       expect((await tafsirStep(tafsir, p, -1))!.ayahs, 'Surah 1, introduction');

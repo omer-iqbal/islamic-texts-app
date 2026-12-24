@@ -105,18 +105,31 @@ const _passageColumns =
 /// The works in this build, by the author's death.
 Future<List<TafsirEdition>> tafsirEditions(Database db) async {
   final out = <TafsirEdition>[];
-  for (final r in await db.rawQuery('SELECT edition_id, title, author, print, about FROM tafsir_edition')) {
+  final rows = await db.rawQuery('SELECT edition_id, title, author, print, source, about FROM tafsir_edition');
+  for (final r in rows) {
     final about = jsonDecode(r['about'] as String) as Map<String, dynamic>;
+    final language = about['language'] as String? ?? 'ar';
+    // What tells two editions of one work apart: the language; and QUL's texts are named as QUL's,
+    // since their print is not known (the user, 2026-12-24).
+    final label = [
+      if (rows.where((o) => o['title'] == r['title']).length > 1)
+        switch (language) {
+          'en' => 'English',
+          'ur' => 'Urdu',
+          _ => 'Arabic',
+        },
+      if ((r['source'] as String).startsWith('qul-')) 'QUL',
+    ].join(', ');
     final work = (about['work'] as Map?)?.cast<String, dynamic>() ?? const {};
     out.add(
       TafsirEdition(
         r['edition_id'] as String,
-        r['title'] as String,
+        label.isEmpty ? r['title'] as String : '${r['title']} ($label)',
         work['author'] as String? ?? r['author'] as String,
         work['author_died'] as String? ?? '',
         r['print'] as String,
         [for (final p in about['about'] as List? ?? const []) p as String],
-        language: about['language'] as String? ?? 'ar',
+        language: language,
       ),
     );
   }

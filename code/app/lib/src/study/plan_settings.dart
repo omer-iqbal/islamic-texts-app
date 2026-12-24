@@ -6,6 +6,8 @@ library;
 
 import 'dart:convert';
 
+import '../notes/editions.dart';
+
 /// What a plan logs or rates as one unit.
 enum StudyUnit {
   /// The day's passage, as cut by the plan (plans made before 2026-12-13).
@@ -51,7 +53,7 @@ class PlanSettings {
     return PlanSettings(
       mushaf: m['mushaf'] as String? ?? 'madinah',
       view: m['view'] as String? ?? 'page',
-      translations: [for (final t in (m['translations'] as List? ?? const [])) t as String],
+      translations: keptTranslations((m['translations'] as List? ?? const []).cast<String>()),
       unit: StudyUnit.parse(m['unit'] as String?),
     );
   }
