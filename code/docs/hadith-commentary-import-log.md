@@ -641,6 +641,15 @@ one):
 
 A heading's record that holds only its title (1,770 of 2,013) is no longer shown as commentary on the chapter.
 
+**Checked on the phone** (2026-12-24, at 82ec118): 778 shows its hadith (vol. 4, p. 434; the link opens that page)
+and then "[778]" (p. 438); 777, whose hadith the copy numbers "77", the same; 789, alone in its chapter, reads
+through as one record; the book's list gives each hadith once, by its own first words. "Previous" opened a line
+too low: fixed (82ec118), looked at again.
+
+**Open, for the user to decide: the editors' footnotes of this work do not open.** Its marks are a plain "(2)", not
+the marker the app knows from the Fath, so they are drawn as text. Of 67,007 such marks, 65,699 have a note of
+that number on their page, 753 are on a page whose notes lack the number, and 555 on a page without notes.
+
 ### 2026-12-22: books not titled kitab (hc_chapters v0.3)
 
 **The user's yes** (2026-12-22): "Yes, link books 7, 24 and 30".
