@@ -12,6 +12,7 @@ which reuses `scan_find.py`, `scan_align.py` and `scan_map.py`. Every passage's 
 - The app shows "Open the print · vol. V, p. P" under a passage's citation (`tafsir.dart`): the page the
   passage starts on. All 17,901 passages of the six have it but one: the Kashshaf's preface (key `intro`),
   whose pages the print numbers apart.
+- Phone check (2026-12-24): passed. On 5:1, the link of each of the six works opened its own page.
 - Order after a change: t01, t07 map, t02, `scan_db.py`, `app_bundle.py`.
 
 ## What was found
