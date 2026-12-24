@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PIPELINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE))
@@ -107,6 +108,26 @@ class Rows(unittest.TestCase):
         self.assertEqual(sorted(sd.our_pages(con, "malik", "hadith")), [(1, 5), (1, 6)], "no pages: our own")
         con.execute("INSERT INTO print_scan_page VALUES ('malik', 'malik:1', 1, 7, 'ocr')")
         self.assertEqual(sorted(sd.our_pages(con, "malik", "hadith")), [sd.NO_PAGE, (1, 7)])
+        con.close()
+
+    def test_a_tafsirs_file_is_its_editions_and_its_passages_are_counted(self):
+        con = sqlite3.connect(":memory:")
+        con.executescript("CREATE TABLE hadith_commentary_edition (edition_id, work, edition);"
+                          "CREATE TABLE hadith_collection (id); CREATE TABLE tafsir_edition (edition_id);"
+                          "CREATE TABLE tafsir_passage (edition_id, first_page);"
+                          "INSERT INTO tafsir_edition VALUES ('work-press-1400');"
+                          "INSERT INTO tafsir_passage VALUES ('work-press-1400', '1:5'), ('work-press-1400', '2:9'),"
+                          " ('work-press-1400', 'intro:1'), ('work-press-1400', NULL), ('other', '1:7');")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for name in ("work-press-1400", "stray"):
+                (root / name).mkdir()
+                (root / name / "scans.csv").write_text("", encoding="utf-8")
+            with mock.patch.multiple(sd, COMMENTARY_DIR=root / "none", HADITH_SCANS=root / "none", TAFSIR_DIR=root):
+                out, errors = sd.sources(con)
+        self.assertEqual([r[:2] for r in out], [("work-press-1400", "tafsir")])
+        self.assertEqual(errors, ["tafsir/stray/scans.csv: not an edition of editions.csv"])
+        self.assertEqual(sd.our_pages(con, "work-press-1400", "tafsir"), [(1, 5), (2, 9)])
         con.close()
 
     def test_on_a_scan(self):

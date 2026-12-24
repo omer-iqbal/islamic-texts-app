@@ -9,10 +9,12 @@ them; it decides nothing. The plan: code/docs/print-scans-plan.md.
                                                              edition_id, 'fath-al-bari:salafiyya-1380')
     data/text/scans/hadith/<collection>/scans.csv            a hadith collection's print (print_id:
                                                              the collection, 'malik')
+    data/text/tafsir/<edition>/scans.csv                     a tafsir's print (print_id: its edition_id,
+                                                             'tabari-hajr-1422'; t07_tafsir_scans.py)
 
-Tables (in output/content/content.sqlite; app_bundle.py ships print_scan in hadith.sqlite and
-commentary.sqlite, print_scan_page in hadith.sqlite)
-    print_scan  print_id, kind ('commentary' or 'hadith'), and the file's columns: vol, first_page,
+Tables (in output/content/content.sqlite; app_bundle.py ships print_scan in hadith.sqlite,
+commentary.sqlite and tafsir.sqlite, print_scan_page in hadith.sqlite)
+    print_scan  print_id, kind ('commentary', 'hadith' or 'tafsir'), and the file's columns: vol, first_page,
                 last_page, item, file, gap, evidence_first, evidence_last, pages_tested,
                 pages_agreeing, how, chosen_by, chosen_on; and reprint: which printing the scan is, when
                 it is a later photographic reprint with our print's pages ('4th printing, 1414 AH /
@@ -31,16 +33,16 @@ commentary.sqlite, print_scan_page in hadith.sqlite)
 
 The script stops, writing nothing, if a file's columns are not scan_map.py's, a number is not a
 whole number, a row's pages run backwards or overlap another row of the same volume, its evidence or
-counts lie outside it, item is empty, how is not a known way, a commentary edition is not in
+counts lie outside it, item is empty, how is not a known way, a commentary or tafsir edition is not in
 editions.csv or a collection not in the database, a pages.csv key is not a hadith of its collection
 or not in its volume, a page is in no row of its volume, or the tables read back are not the files.
 
-Usage (from the project root, after h01 and hc_db.py)
+Usage (from the project root, after h01, hc_db.py and t02)
     python code/pipeline/scan_db.py
 
 Writes
     print_scan, print_scan_page; output/reports/scan_db.md, .json (counts and keys only: how many of each print's
-    records or hadith fall on a page with a scan)
+    records, hadith or passages fall on a page with a scan)
 """
 
 from __future__ import annotations
@@ -56,11 +58,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, record_provenance, utf8_console  # noqa: E402
 
-VERSION = "0.4"
+VERSION = "0.5"
 SCRIPT = "scan_db.py"
 TEXT = PROJECT_ROOT / "data" / "text"
 COMMENTARY_DIR = TEXT / "hadith-commentary"
 HADITH_SCANS = TEXT / "scans" / "hadith"
+TAFSIR_DIR = TEXT / "tafsir"
 # The columns scan_map.py writes; a file with others stops the script.
 FIELDS = ["vol", "first_page", "last_page", "item", "file", "gap", "evidence_first", "evidence_last",
           "pages_tested", "pages_agreeing", "how", "chosen_by", "chosen_on"]
@@ -196,12 +199,19 @@ def sources(con: sqlite3.Connection) -> tuple[list[tuple[str, str, Path]], list[
             out.append((p.parent.name, "hadith", p))
         else:
             errors.append(f"scans/hadith/{p.parent.name}/scans.csv: not one of our collections")
+    tafsir = sorted(TAFSIR_DIR.glob("*/scans.csv"))
+    works = {e for (e,) in con.execute("SELECT edition_id FROM tafsir_edition")} if tafsir else set()
+    for p in tafsir:
+        if p.parent.name in works:
+            out.append((p.parent.name, "tafsir", p))
+        else:
+            errors.append(f"tafsir/{p.parent.name}/scans.csv: not an edition of editions.csv")
     return out, errors
 
 
 def our_pages(con: sqlite3.Connection, print_id: str, kind: str) -> list[tuple[int, int]]:
-    """(vol, page) of each record of a commentary (its first page) or each hadith of a collection: as the
-    app finds it, its page in print_scan_page, or the hadith table's when the collection has no pages
+    """(vol, page) of each record of a commentary or passage of a tafsir (its first page) or each hadith of
+    a collection: as the app finds it, its page in print_scan_page, or the hadith table's when the collection has no pages
     there. A hadith left out of a collection's pages has no link: it is NO_PAGE, on no scan."""
     if kind == "hadith":
         if con.execute("SELECT 1 FROM print_scan_page WHERE print_id = ?", (print_id,)).fetchone():
@@ -211,7 +221,8 @@ def our_pages(con: sqlite3.Connection, print_id: str, kind: str) -> list[tuple[i
         return list(con.execute("SELECT vol, page FROM hadith WHERE collection = ? AND page IS NOT NULL",
                                 (print_id,)))
     out = []
-    for (fp,) in con.execute("SELECT first_page FROM hadith_commentary WHERE edition_id = ? AND first_page "
+    table = "tafsir_passage" if kind == "tafsir" else "hadith_commentary"
+    for (fp,) in con.execute(f"SELECT first_page FROM {table} WHERE edition_id = ? AND first_page "
                              "GLOB '[0-9]*:[0-9]*'", (print_id,)):
         v, _, p = fp.partition(":")
         if v.isdigit() and p.isdigit():
@@ -263,7 +274,7 @@ def main(argv: list[str] | None = None) -> int:
                 "gaps": sorted({r[7] for r in tr}),
                 "pages_tested": sum(r[10] for r in tr), "pages_agreeing": sum(r[11] for r in tr),
                 "ours": len(pages), "ours_on_a_scan": on_a_scan(pages, tr),
-                "what": "records" if kind == "commentary" else "hadith",
+                "what": {"commentary": "records", "hadith": "hadith", "tafsir": "passages"}[kind],
                 "pages_csv": dict(by_how), "printing": sorted({f"{c}: {v}" for r in tr for c, v in zip(LABELS, r[-len(LABELS):]) if v}),
             })
         if errors:

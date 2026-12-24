@@ -14,6 +14,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'lookup.dart';
 import 'pinch.dart';
+import 'print_scan.dart';
 import 'qul_text.dart';
 import 'settings.dart';
 import 'shamela_text.dart';
@@ -324,7 +325,12 @@ class _TafsirScreenState extends State<TafsirScreen> {
   TafsirPassage? _before, _after;
   List<(String, String)> _margins = const [];
   List<ShamelaQuote> _quotes = const [];
+
+  /// The scan of the printed page the passage starts on (print_scan, t07_tafsir_scans.py).
+  late Future<PrintScan?> _scan = _scanOf(_p);
   final _scroll = ScrollController();
+
+  Future<PrintScan?> _scanOf(TafsirPassage p) => recordScan(widget.db, p.editionId, p.firstPage);
 
   @override
   void initState() {
@@ -356,6 +362,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
   void _go(TafsirPassage p) {
     setState(() {
       _p = p;
+      _scan = _scanOf(p);
       _before = _after = null;
       _margins = const [];
       _quotes = const [];
@@ -393,6 +400,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
                       textDirection: TextDirection.ltr,
                       style: small,
                     ),
+                    PrintScanLink(key: ValueKey('tafsir_scan_${p.editionId}:${p.place}'), scan: _scan),
                     if (p.continued)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),

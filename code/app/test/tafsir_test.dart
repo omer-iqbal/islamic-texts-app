@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
+import 'package:mushaf_study/src/print_scan.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/shamela_text.dart';
 import 'package:mushaf_study/src/tafsir.dart';
@@ -363,6 +364,39 @@ void main() {
       await tester.tap(find.text('About this text'));
       await settle(tester);
       expect(find.text('ABOUT ONE of Work A.'), findsOneWidget);
+    });
+
+    testWidgets('a passage links to the scan of the page it starts on, and the next passage to its own', (
+      tester,
+    ) async {
+      await pumpVerse(tester, 1, 1);
+      await tester.tap(find.byKey(const ValueKey('tafsir_a_1:1-2')));
+      await settle(tester);
+      expect(find.byType(PrintScanLink), findsOneWidget);
+      expect(find.textContaining('Open the print'), findsNothing, reason: 'a build without the scans');
+      await tester.pageBack();
+      await settle(tester);
+
+      // t07_tafsir_scans.py's rows, shipped by app_bundle.py: page 2 is scan page 6, page 5 a reprint's page 4.
+      await tester.runAsync(() async {
+        await tafsir.execute(
+          'CREATE TABLE print_scan (print_id TEXT, vol INTEGER, first_page INTEGER, last_page INTEGER, item TEXT, '
+          'file TEXT, gap INTEGER, reprint TEXT, earlier_printing TEXT)',
+        );
+        await tafsir.execute("INSERT INTO print_scan VALUES ('a', 1, 1, 4, 'item', 'v1', 4, '', '')");
+        await tafsir.execute("INSERT INTO print_scan VALUES ('a', 1, 5, 9, 'item', 'v1', -1, '3rd printing', '')");
+      });
+      expect(
+        (await tester.runAsync(() => recordScan(tafsir, 'a', '1:2')))!.uri.toString(),
+        'https://archive.org/details/item/v1/page/n6/mode/1up',
+      );
+      await tester.tap(find.byKey(const ValueKey('tafsir_a_1:1-2')));
+      await settle(tester);
+      expect(find.text('Open the print \u00B7 vol. 1, p. 2'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tafsir_after')));
+      await settle(tester);
+      expect(find.text('Open the print \u00B7 vol. 1, p. 5 (reprint)'), findsOneWidget);
+      expect(find.text('Open the print \u00B7 vol. 1, p. 2'), findsNothing);
     });
 
     testWidgets('the nearest passage says so', (tester) async {
