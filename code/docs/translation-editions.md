@@ -131,3 +131,11 @@ A cold start took 0.4 s with the database already copied. **Not measured:** the
 first launch after an update, which copies the 73.5 MB `content.sqlite`. Its log line
 (`PERF first_launch_copy_content.sqlite`) was no longer in the phone's log. Read it
 after the next bundle change.
+
+**The hidden copies, checked on 2026-12-24** on the same phone. `check.ps1 -Phone` was run by the print scans session at
+`e05c22a`, which includes `5bd9646`; the app on the phone was that build, with the current app data. By eye:
+
+- the Verse screen's list offers 16, each translator's work once; the choice saved before the change now shows the
+  printed Yusuf Ali and Pickthall, in the same places (4:107);
+- the commentary rows read "Tazkirul Quran (English)", "Tazkirul Quran (Urdu)" and "Maariful Quran (QUL)";
+- the repaired Urdu words in the comment on 111:1-5 show as printed.

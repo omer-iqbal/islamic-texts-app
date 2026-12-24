@@ -369,6 +369,8 @@ stays in `data/raw`).
   of words. The 469 closest
   calls are in `output/reports/t06_tazkir_urdu_spaces.csv`. On texts left out of the count, about 2% came out
   unlike QUL's copy; most of these are phrases QUL itself writes both ways. Rare names are the likeliest to be wrong.
+  One is known, seen on the phone on 2026-12-24 and not repaired yet: the name Abu 'Awana in the comment on 111:1-5
+  (p. 1487) is cut in two by a space.
 - **Against QUL's 1,558 texts:** all are in the print; 1,316 comments are letter for letter the same, 239 differ, and 45
   are not in QUL. The print has about 79,000 letters more: the reprint adds whole passages, many of them references and
   hadith texts, most in the late surahs. Six passages are only in QUL (3:59-63, 5:27-29, 6:40-41, 34:48-50, 40:26-27,
@@ -392,7 +394,8 @@ stays in `data/raw`).
   a person against the paper copy.** A plain (unvowelled) word that QUL has in the same letters counts as confirmed.
 - **Printed on top of a letter, left out:** a second small alif over the alif of a word on p. 1136.
 - **Likely misprints, stored as printed:** "cony" (p. 360), "Desius" (p. 775), "commonsense" (p. 1044), "membrance"
-  (p. 1158).
+  (p. 1158). In the Urdu, the reference (8:29) on p. 1488: the words quoted before it are 8:39 (the enlarged print shows a
+  2). Of the 16 references that follow a vowelled quotation of three words or more, it is the only one that does not fit.
 - **Gone with QUL's copy:** its 187 marked Quran quotations (the coloured ones with a label that opens the ayah). The
   print's own references, such as (15:9), are in the text.
 
