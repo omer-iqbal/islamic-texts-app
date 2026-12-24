@@ -22,6 +22,9 @@ the `main` branch. These rules keep them from breaking each other's work.
   see below).
 - **The plan** is a Claude Doc:
   https://claude.ai/artifact/SMfdZPEMfLQ9DvVSnbpQFj
+- **The issue tracker** is a Claude Sheet that the user and the sessions add to:
+  https://claude.ai/artifact/Nq7S2XiA62KcgYSceLu3xs. How to add or close an issue:
+  `code/docs/issue-tracker.md`.
 
 ## Source text and the console (always)
 
