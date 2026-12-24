@@ -491,6 +491,30 @@ ed. 1421 AH / 2000 CE, ed. Husayn Salim Asad.
   checked), where the print's footnotes also give the takhrij, the manuscripts' variants (sigla q,
   k, d: none in the copy) and glosses.
 
+#### The base should match the print (omer-Iqbal, 2026-12-24)
+
+- **The decision:** the base text mirrors exactly what the print has, its own vowels included;
+  Shamela's vowels go in a separate file. A reader who wants vowels sees them; a reader who wants
+  the print as printed turns them off. How to make that base is still open.
+- **No digital copy matches either print** (searched 2026-12-24). Every text copy online is the one
+  Shamela typing: Ahmad on shamela.ws 25794, ketabonline 3161 (the same vowelled text, 0.34 marks per
+  letter, the same typo 13349), turath.io, islamarchive, a Rufoof e-book, OpenITI's Shamela0013157
+  and Shamela0025794; al-Darimi on shamela.ws 21795, ketabonline 2802 (the same 4,840 records) and
+  OpenITI's ShamAY0033928. Every OpenITI version of both books has no vowel marks at all.
+  archive.org's machine reading of the al-Darimi scan has the footnotes but has lost almost every
+  vowel (0.04 marks per letter) and 30-45% of common words ("akhbarana" 1,795 against the copy's
+  2,554). So the print's own vowels exist only on the scans.
+- **Where Shamela's vowels come from is not stated** (the cards say nothing; Ahmad's copy is
+  Shamela's version 2.0). The older Shamela typing, as OpenITI keeps it, had the print's guillemets
+  (Ahmad 33,058, al-Darimi 3,772) where Shamela 4 has straight quotes, so the full vowels and the
+  quotes changed in a later Shamela update. Shamela's vowels agree with Sanadset's far more closely
+  than independent vowellings do (aligned words, 1,500 Sanadset hadith each: Ahmad 91.5% the same,
+  5.6% one side lacks a mark, 1.8% ending differs, 0.23% differs inside the word; al-Darimi 96.8%,
+  0.4%, 2.6%, 0.14%; against 1.2-2.3% inside the word between the commentaries and our hadith). Both
+  likely descend from one older fully vowelled digital text, not from these prints.
+- **Al-Darimi's footnotes:** no fuller copy was found, so Shamela's copy is used, and the app says
+  it gives only the editor's grading, not the print's footnotes (omer-Iqbal's fallback, 2026-12-24).
+
 ### Import (h01, decided 2026-12-11)
 
 `python code/pipeline/h01_hadith_import.py` builds the hadith tables in content.sqlite and the
