@@ -80,7 +80,7 @@ import common  # noqa: E402
 import word_tags  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.7"
+VERSION = "1.8"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format"]
@@ -106,8 +106,9 @@ STATUS_TABLE = """CREATE TABLE text_status (
     status     TEXT NOT NULL CHECK (status IN ('draft', 'needs_look', 'complete')),
     date       TEXT NOT NULL,
     PRIMARY KEY (edition_id, at, note_no)) WITHOUT ROWID"""
-# The tables of the import this script compares with: (provenance table_name) written by 08 and 13.
-IMPORT_PROVENANCE = ["edition.translation", "quran_translation_text", "edition.corpus", "quran_commentary.note"]
+# The tables of the import this script compares with: (provenance table_name) written by 08, 13 and 15.
+IMPORT_PROVENANCE = ["edition.translation", "quran_translation_text", "edition.corpus", "quran_commentary.note",
+                     "edition.print"]
 
 VERIFICATION_TABLE = """CREATE TABLE verification (
     edition_id TEXT NOT NULL,
@@ -483,7 +484,7 @@ def read_import(con: sqlite3.Connection, editions: list[str] | None = None) -> d
 
 
 def snapshot(con: sqlite3.Connection) -> dict[Key, str]:
-    """The import, kept in text_import: taken again whenever 08 or 13 has run since the last time."""
+    """The import, kept in text_import: taken again whenever 08, 13 or 15 has run since the last time."""
     con.execute("CREATE TABLE IF NOT EXISTS text_import (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, "
                 "note_no TEXT, ord INTEGER, text TEXT, PRIMARY KEY (edition_id, surah_no, ayah_no, note_no)) WITHOUT ROWID")
     con.execute("CREATE TABLE IF NOT EXISTS text_import_state (table_name TEXT, built_at TEXT)")

@@ -75,7 +75,7 @@ class Settings extends ChangeNotifier {
   static const verseTranslationsDefault = [
     'en.pickthall-meaning-1930',
     'en.sahih',
-    'en.wahiduddin',
+    'en.wahiduddin-khan-goodword-2016',
     'en.yusuf-ali-commentary-1938',
     'ur.jalandhry',
     'ur.maududi',

@@ -203,8 +203,8 @@ void main() {
     test('a choice saved before copies were hidden shows the kept editions, each once', () {
       settings.verseTranslations = ['en.yusufali', 'en.sahih', 'en.yusuf-ali-commentary-1938', 'en.pickthall'];
       expect(settings.verseTranslations, ['en.yusuf-ali-commentary-1938', 'en.sahih', 'en.pickthall-meaning-1930']);
-      settings.contextTranslations = ['en.pickthall'];
-      expect(settings.contextTranslations, ['en.pickthall-meaning-1930']);
+      settings.contextTranslations = ['en.pickthall', 'en.wahiduddin'];
+      expect(settings.contextTranslations, ['en.pickthall-meaning-1930', 'en.wahiduddin-khan-goodword-2016']);
       settings.verseTranslations = [];
       expect(settings.verseTranslations, isEmpty);
     });
@@ -279,10 +279,10 @@ void main() {
     });
     tearDownAll(() => real.close());
 
-    test('16 translations to choose from: 4 from Tanzil, 12 of the corpus (5 are copies)', () async {
+    test('17 translations to choose from: 3 from Tanzil, 12 of the corpus, 2 from prints (6 are copies)', () async {
       final ts = await loadTranslations(real);
-      expect(ts.length, 16);
-      expect({for (final t in ts) t.translator}.length, 16, reason: 'every name is different');
+      expect(ts.length, 17);
+      expect({for (final t in ts) t.language + t.translator}.length, 17, reason: 'every name is different');
       expect(
         [
           for (final t in ts)
@@ -297,6 +297,13 @@ void main() {
         ],
       );
       expect(ts.map((t) => t.id), containsAll(Settings.verseTranslationsDefault));
+      expect(
+        [
+          for (final t in ts)
+            if (t.translator == 'Maulana Wahiduddin Khan') (t.id, t.language, t.rtl),
+        ],
+        [('en.wahiduddin-khan-goodword-2016', 'en', false), ('ur.wahiduddin-khan-goodword-2023', 'ur', true)],
+      );
     });
 
     test('a hidden translation that was once offered opens the edition kept in its place', () async {

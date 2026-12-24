@@ -228,7 +228,7 @@ class Book:
             if n.size < body:
                 if not BASMALA.fullmatch(n.text):
                     raise ValueError(f"PDF page {page}: a small line above the translation is not the basmala")
-                self.stats["basmala lines at the notes' size"] += 1
+                self._basmala(page, n)
             elif n.size >= TITLE:
                 self._title(n.text)
             elif k == 0 and self._head(n):
@@ -236,6 +236,9 @@ class Book:
             else:
                 self._translation(page, n)
         self._notes(page, lines[start:])
+
+    def _basmala(self, page: int, n: Line) -> None:
+        self.stats["basmala lines at the notes' size"] += 1
 
     def _title(self, text: str) -> None:
         m = re.match(r"\s*(\d+)\s*\.", text)
@@ -513,10 +516,11 @@ def read_qul(path: Path) -> list[tuple[str, str]]:
 
 # ---------------------------------------------------------------- run
 
-def read_print(path: Path) -> Book:
+def read_print(path: Path, book: Book | None = None) -> Book:
+    """book: one that also keeps what this script leaves out (15_print_translations.py)."""
     doc = Pdf(path.read_bytes())
     pages = doc.pages()
-    book = Book()
+    book = book or Book()
     for p in range(FIRST, LAST + 1):
         glyphs = [Glyph(plain(g.text), g.x, g.y, g.size, g.font, g.width) for g in doc.glyphs(pages[p - 1])]
         if p in ON_TOP:

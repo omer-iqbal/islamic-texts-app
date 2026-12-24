@@ -1,7 +1,8 @@
 # Translation editions and their notes (2026-12-15)
 
-The app has 21 translation editions: 6 from Tanzil (script 08) and 15 from the
-user's corpus, https://github.com/omer-iqbal/islamitexts-corpus (script 13).
+The app has 23 translation editions: 6 from Tanzil (script 08), 15 from the
+user's corpus, https://github.com/omer-iqbal/islamitexts-corpus (script 13), and
+since 2026-12-24 2 from the publisher's PDFs of two prints (script 15, below).
 Four of the 15 hold notes, 17,696 in all, in table `commentary`: Maududi's
 *Towards Understanding the Qur'an* 6,080, Yusuf Ali 1938 6,293, Asad 2003
 5,321 and Pickthall 1930 two.
@@ -9,9 +10,10 @@ Four of the 15 hold notes, 17,696 in all, in table `commentary`: Maududi's
 ## Decisions
 
 1. **One script per source.** 08 owns the editions whose `source` is
-   `Tanzil.net`, 13 those from `islamitexts-corpus`. Each rewrites only its
-   own, in any order after 01 (the first corpus run needs 08 before it). If
-   the declaration of `edition` changes, run both: 08, then 13.
+   `Tanzil.net`, 13 those from `islamitexts-corpus`, 15 those from
+   `cpsglobal-pdf`. Each rewrites only its own, in any order after 01 (on a new
+   database: 08, 13, 15). If the declaration of `edition` changes, run all three.
+   Then 14, as always.
 2. **Ids** are `en.<file name>`, such as `en.yusuf-ali-commentary-1938`.
    Tanzil's ids are unchanged. A saved choice or study plan that names a
    Tanzil edition hidden since (decision 3) opens the printed one instead
@@ -20,9 +22,9 @@ Four of the 15 hold notes, 17,696 in all, in table `commentary`: Maududi's
 3. **All are imported; copies of a printed edition are not offered to the
    reader** (the user, 2026-12-24: hide the duplicates, web copies and
    Tanzil's too, and keep the printed ones). `edition.duplicate_of` names the
-   edition a copy repeats, and the app lists only editions without it: 16 of
-   21. To offer a copy, clear the column in `data/overrides/translations.csv`,
-   run 08, 13, 14 and `app_bundle.py`, and take it out of `keptEditions`.
+   edition a copy repeats, and the app lists only editions without it: 17 of
+   23. To offer a copy, clear the column in `data/overrides/translations.csv`,
+   run 08, 13, 15, 14 and `app_bundle.py`, and take it out of `keptEditions`.
    `translation_compare.py` compares each copy with the kept edition:
 
    | Copy (not listed) | Listed instead | Ayahs with the same words | God/Allah | Other words |
@@ -32,17 +34,13 @@ Four of the 15 hold notes, 17,696 in all, in table `commentary`: Maududi's
    | `en.pickthall` (Tanzil) | `en.pickthall-meaning-1930` | 6,233 | 0 | 2 |
    | `en.pickthall-web` | the same | 6,234 | 0 | 2 |
    | `en.m-asad-web` | `en.m-asad-message-2003` | 5,935 | 0 | 168, 0.18% |
+   | `en.wahiduddin` (Tanzil) | `en.wahiduddin-khan-goodword-2016` | 6,208 | 0 | 30, 0.05% |
 
    The rest is spelling and hyphens. Every place is in
    `output/reports/translation_compare.csv`. Not copies, so still listed:
    - the seven `-web` texts with no printed edition here (Arberry, Ayub Khan,
      Darwish and Qaribullah, Daryabadi, Khan and Hilali, Shakir, Sher Ali);
-   - Maududi's two works: 18% of the words differ;
-   - `en.wahiduddin` (Tanzil). The print of his Tazkirul Quran is in the app
-     with its comments only (`tafsir-sources.md`), so this is the one text of
-     his translation. The print's own translation was read from the PDF once
-     and compared, by a script that was not kept: 6,205 of 6,236 ayahs have
-     the same words, and 23 ayahs have other words.
+   - Maududi's two works: 18% of the words differ.
 4. **Tanzil's Yusuf Ali is the 1938 text with "God" written "Allah"**, but
    for the 158 places above; 2:260 is worded anew. So the question "which edition is it?"
    (`to_verify`) is settled, and both are recorded as public domain. **Open before a release:** the US copyright term of a work first
@@ -66,7 +64,8 @@ Four of the 15 hold notes, 17,696 in all, in table `commentary`: Maududi's
 Statuses in `translations.csv`: `recorded`, `to_verify`, `private_only`.
 `private_only` means copyright with no permission recorded: **private build
 only.** Of the corpus editions, the two Yusuf Ali and the two Pickthall are
-public domain and the other 11 are `private_only`.
+public domain and the other 11 are `private_only`, as are the two prints of
+script 15.
 
 **For the user:** some publishers gave permission in an earlier project. Which
 ones is not recorded here. For each, set the status to `recorded` and put the
@@ -99,12 +98,52 @@ Counts are in `output/reports/13_corpus_editions.md`. What is odd in them:
 - **The `-web` texts** are shown as they are, such as `__` for a dash in Ayub
   Khan. HTML entities are decoded.
 
+## Wahiduddin Khan's translations, from the prints (2026-12-24)
+
+The user asked for both translations from the PDFs that already gave the comments (`tafsir-sources.md` has the
+prints, the PDFs and how the Urdu one is read): `en.wahiduddin-khan-goodword-2016` and
+`ur.wahiduddin-khan-goodword-2023`. `15_print_translations.py` reads them; its report is
+`output/reports/15_print_translations.md`. Both have all 6,236 ayahs.
+
+**English.** The PDF holds its characters, so the text is the print's, each character once.
+
+- A line's end is a space: none after a hyphen (all 55 are in compound words) and none beside an em dash.
+- 16 spaces of the print are set at the size of a note's letter, or are only a gap. They are spaces here.
+- Double spaces inside a line are kept; 9 no-break spaces before the next ayah's number are not.
+- **Not stored:** the 1,957 letters that point to comments (their places are in the comments' `markers.csv`), and the
+  italics of 435 characters, because these files hold plain text.
+- Against Tanzil's copy: the same words in 6,208 ayahs. 2:2-3 of the copy have leftover codes of a web page in them.
+  Several other places read like a later revision of the translation (3:13, 5:67, 33:39, 42:12, 68:18, 80:16).
+
+**Urdu.** The PDF holds shapes, not letters. The comments' table gave most of them. New tables in
+`data/overrides/tazkirulquran-ur/`, all made by looking at the drawing:
+
+- `translation_letters.csv`: 344 shapes that the comments do not have, or that stand for something else here.
+- `translation_placed.csv`: 1,401 words put together from strokes (79 different ones) and 46 that are pictures.
+- `translation_outlined.csv`: the 185 lines of the 13 pages that are pictures altogether, typed from them.
+- `translation_words.csv`: about 1,230 words and phrases that settle the spaces. The PDF stores no spaces. Half are fixed
+  by the letters and signs; the others come from counting words in QUL's copy of the comments. That copy lacks some of
+  the translation's words, and writes others in two ways. 583 rows are words of Tanzil's two Urdu translations; the
+  others were judged by reading.
+
+How it was checked:
+
+- each of the 347,448 glyphs is in the text once, or among what is left out (the ayah numbers, 29 juz stars, one foot
+  line, the basmala above 109 surahs, which is the text of 1:1);
+- each drawn shape has one reading, and 2,219 shapes also stand in the comments, with the same reading;
+- the words that no other Urdu text here has, 284 kinds, were looked at one by one;
+- 28 lines picked at random were compared with the drawing, letters and spaces: no difference.
+
+**Not checked against another copy.** QUL has this translation as a separate download that needs a sign-in, and the user
+has not supplied it. 289 spaces were close calls: `output/reports/15_urdu_spaces.csv`.
+
 ## In the app
 
 - **Choosing:** Settings > Translations has one list for the Verse screen and
   one for the Contextual view. The Verse screen's app bar opens its own list.
   By default the Verse screen shows the same six translations as before; since
-  2026-12-24 Yusuf Ali's and Pickthall's are the printed editions, with notes. A
+  2026-12-24 Yusuf Ali's, Pickthall's and Wahiduddin Khan's are the printed
+  editions. His Urdu translation is not among the six: it is ticked in the list. A
   study plan keeps its own choice.
 - **Notes:** a marker is a small raised number in the translation
   (`lib/src/notes/note_text.dart`), on the Verse screen, in the Contextual
