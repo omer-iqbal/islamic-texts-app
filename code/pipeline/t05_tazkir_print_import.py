@@ -29,8 +29,9 @@ Writes data/text/tafsir/tazkirulquran-en-goodword-2016/:
 
 Not stored: the line breaks (a line's end is a space, or nothing after a hyphen), and a character drawn
 again in the same place to look bold. On PDF page 242 (printed 221) the publisher painted
-white boxes over the text and set it again on top, with one sentence worded differently: the text on top
-is read, as a reader of the page sees it. No other page has text under a painted box.
+white boxes over the text and set it again on top, with one sentence worded differently. The text under the
+boxes is read: it is what the printed book has (the user, 2026-12-25, from a copy of the 2024 reprint). No other
+page has text under a painted box.
 
 The proof (the import stops if it fails): the files, read back, give every paragraph of every note in the
 PDF exactly, every space and hyphen included; every ayah number of the
@@ -67,7 +68,7 @@ from pdf_text import MISSING, Glyph, Pdf  # noqa: E402
 from t01_tafsir_import import (LINK_FIELDS, ayah_links, csv_text, merge_editions, read_records,  # noqa: E402
                                write_folder, write_records)
 
-VERSION = "1.0"
+VERSION = "1.1"
 SCRIPT = "t05_tazkir_print_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 EDITION = "tazkirulquran-en-goodword-2016"
@@ -88,8 +89,8 @@ BODY = 10.2                     # the translation (10.5) and the titles are larg
                                 # paragraph of PDF page 203 is set at 10)
 TITLE = 13
 GAP = 13.5                      # lines of a paragraph are at most 12 pt apart, paragraphs 14 or more
-# The page whose old text is under white boxes: the fonts of the text on top, and its body size there.
-ON_TOP = {242: ({"HoeflerText-Regular", "HoeflerText-Italic"}, 9.8)}
+# The page whose text was set again over white boxes, in other words than the printed book's: the fonts on top.
+ON_TOP = {242: {"HoeflerText-Regular", "HoeflerText-Italic"}}
 BASMALA = re.compile(r"\s*(In the name of God,?|the Most Gracious, the Most Merciful)\s*")
 MARKER_FIELDS = ["page", "letter", "surah", "ayah", "words_before", "words_after", "place"]
 
@@ -219,13 +220,13 @@ class Book:
         self.stats: Counter = Counter()
         self.full = False           # the last note line reached the right margin
 
-    def add_page(self, page: int, lines: list[Line], body: float = BODY) -> None:
+    def add_page(self, page: int, lines: list[Line]) -> None:
         if not lines or lines[-1].text.strip() != str(page - OFFSET):
             raise ValueError(f"PDF page {page}: the printed page number is not {page - OFFSET}")
         lines = lines[:-1]
-        start = max((k for k, n in enumerate(lines) if n.size >= body), default=-1) + 1
+        start = max((k for k, n in enumerate(lines) if n.size >= BODY), default=-1) + 1
         for k, n in enumerate(lines[:start]):
-            if n.size < body:
+            if n.size < BODY:
                 if not BASMALA.fullmatch(n.text):
                     raise ValueError(f"PDF page {page}: a small line above the translation is not the basmala")
                 self._basmala(page, n)
@@ -516,6 +517,15 @@ def read_qul(path: Path) -> list[tuple[str, str]]:
 
 # ---------------------------------------------------------------- run
 
+def as_in_the_book(page: int, glyphs: list[Glyph], stats: Counter) -> list[Glyph]:
+    """Without the text that the PDF sets again over the book's."""
+    kept = [g for g in glyphs if g.font not in ON_TOP.get(page, ())]
+    again = sum(g.text != " " for g in glyphs) - sum(g.text != " " for g in kept)
+    if again:
+        stats["characters set again over painted boxes, not read"] += again
+    return kept
+
+
 def read_print(path: Path, book: Book | None = None) -> Book:
     """book: one that also keeps what this script leaves out (15_print_translations.py)."""
     doc = Pdf(path.read_bytes())
@@ -523,12 +533,7 @@ def read_print(path: Path, book: Book | None = None) -> Book:
     book = book or Book()
     for p in range(FIRST, LAST + 1):
         glyphs = [Glyph(plain(g.text), g.x, g.y, g.size, g.font, g.width) for g in doc.glyphs(pages[p - 1])]
-        if p in ON_TOP:
-            fonts, body = ON_TOP[p]
-            book.stats["characters under painted boxes, not read"] += sum(1 for g in glyphs if g.font not in fonts and g.text != " ")
-            book.add_page(p, page_lines([g for g in glyphs if g.font in fonts], book.stats), body)
-            continue
-        book.add_page(p, page_lines(glyphs, book.stats))
+        book.add_page(p, page_lines(as_in_the_book(p, glyphs, book.stats), book.stats))
     book.finish()
     return book
 
@@ -564,7 +569,8 @@ def edition_record(path: Path, keys: list[str], links: list[dict], stats: Counte
             "Tazkirul Quran by Maulana Wahiduddin Khan (d. 1442 AH, 2021 CE), in English: the commentary printed as "
             "notes under his translation of the Quran.",
             f"The text is the print's: {PRINT} It was read from the publisher's own PDF ({PDF_URL}), downloaded on "
-            f"{DOWNLOADED}, and checked against it character by character.",
+            f"{DOWNLOADED}, and checked against it character by character. On page 221 (4:58-60) that PDF words one "
+            "sentence differently from the printed book; the book's wording, from a copy of the 2024 reprint, is kept.",
             "It was compared with the copy in the Quranic Universal Library (QUL, Tarteel), which agrees almost "
             "everywhere; where they differ, the print's wording is kept.",
             f"Each of the {len(keys):,} notes is shown with the ayahs its letter follows in the print. {len(near)} ayahs "

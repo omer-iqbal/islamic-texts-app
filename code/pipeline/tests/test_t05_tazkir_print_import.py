@@ -96,6 +96,16 @@ class Pages(unittest.TestCase):
     def test_the_symbol_range_is_windows_latin(self):
         self.assertEqual([t5.plain(c) for c in ("\uf041", "\uf092", "A")], ["A", "\u2019", "A"])
 
+    def test_a_page_set_again_over_its_old_text_is_read_as_the_book_has_it(self):
+        old, new = line(680, "the old words", 10.5), line(680, "a new wording", 9.5)
+        for g in new:
+            g.font = "HoeflerText-Regular"
+        stats: Counter = Counter()
+        (page_number,) = t5.ON_TOP
+        self.assertEqual(t5.as_in_the_book(page_number, old + new, stats), old)
+        self.assertEqual(list(stats.values()), [len("anewwording")])
+        self.assertEqual(t5.as_in_the_book(page_number + 1, old, stats), old)
+
     def test_anything_unexpected_stops(self):
         good = ["one~a"], [(12, "~aText.")], "1. Made Up"
         bad = {
