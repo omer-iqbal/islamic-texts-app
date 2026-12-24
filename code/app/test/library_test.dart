@@ -208,7 +208,7 @@ void main() {
       await pump(tester, HomeScreen(content: content));
       await tap(tester, 'home_category_tafasir');
       expect(tiles(tester, 'book_'), ['book_b', 'book_a'], reason: 'by the death of their authors');
-      expect(find.text('Author A (d. 900 AH)'), findsOneWidget);
+      expect(find.text('Author A, d. 900 AH'), findsOneWidget);
       await tap(tester, 'close');
 
       await tap(tester, 'home_category_hadith');

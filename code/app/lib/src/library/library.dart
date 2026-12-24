@@ -54,7 +54,7 @@ Future<List<LibraryBook>> libraryBooks(Content content, BookCategory category) a
             key: 'book_${e.id}',
             ar: bookTitlesAr[e.work] ?? '',
             title: e.title,
-            by: e.died.isEmpty ? e.author : '${e.author} (d. ${e.died})',
+            by: e.authorDied,
             screen: (_) => TafsirBookScreen(content: content, db: db, edition: e),
           ),
       ];
@@ -167,7 +167,7 @@ class BookTile extends StatelessWidget {
                 Text.rich(
                   libraryArabic(
                     book.ar,
-                    TextStyle(fontSize: 24 * Settings.of(context).arabicScale, height: 1.6, color: pal.ink),
+                    TextStyle(fontSize: 20 * Settings.of(context).arabicScale, height: 1.6, color: pal.ink),
                   ),
                   textDirection: TextDirection.rtl,
                 ),

@@ -41,6 +41,9 @@ class TafsirEdition {
   /// 'ar' (Shamela's text), or 'en' and 'ur' (HTML).
   final String language;
 
+  /// 'al-Tabari, d. 310 AH (923 CE)'.
+  String get authorDied => died.isEmpty ? author : '$author, d. $died';
+
   /// The order of the works on the screen: by the author's death.
   int get diedAh => int.tryParse(RegExp(r'\d+').stringMatch(died) ?? '') ?? 9999;
 }
@@ -618,7 +621,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
                     tilePadding: EdgeInsets.zero,
                     title: Text('About this text', textDirection: TextDirection.ltr, style: label),
                     children: [
-                      Text('${e.author} (d. ${e.died})', textDirection: TextDirection.ltr, style: small),
+                      Text(e.authorDied, textDirection: TextDirection.ltr, style: small),
                       Text(e.print, textDirection: TextDirection.ltr, style: small),
                       for (final a in e.about)
                         Padding(
