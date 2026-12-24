@@ -1,0 +1,569 @@
+{
+ "edition": {
+  "id": "tahdhib-al-tahdhib:hyderabad-1325",
+  "book": "tahdhib-al-tahdhib",
+  "edition": "hyderabad-1325",
+  "title": "Tahdhib al-Tahdhib",
+  "author": "Ibn Hajar al-'Asqalani (d. 852 AH)",
+  "editor": "",
+  "publisher": "Matba'at Da'irat al-Ma'arif al-Nizamiyya, Hyderabad (Deccan)",
+  "printing": "1st, 1325-1327 AH",
+  "pages": "12 volumes",
+  "cite_as": "Ibn Hajar, Tahdhib al-Tahdhib (Hyderabad: Da'irat al-Ma'arif al-Nizamiyya, 1325-1327 AH), <page>, no. <number>",
+  "decided_by": "omer-Iqbal",
+  "decided_on": "2026-12-24"
+ },
+ "copy": {
+  "id": "shamela4-1689",
+  "source": "Shamela 4 (Hugging Face dataset)",
+  "dataset": "AuthenticIlm/Shamela4_Full_DB",
+  "revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+  "file": "shamela4/1689/pages.jsonl",
+  "sha256": "ca88e7a2c7f58821486259d8271e1c8852a6dcf05f6aae5981776b019466c5e8",
+  "what": "Shamela 4 book 1689 (= Shamela 3310): the print's text, its pages, its entry numbers at the start of the copy's headings, and the footnotes of each page (the body cites them as (¬N))"
+ },
+ "text": {
+  "changed": [
+   "<page n=\"V:P\"/> where each page starts",
+   "Shamela's line break (CR) written as LF",
+   "the record headings ## <place>",
+   "the print's footnotes in vol-NN-editor.md, one record per page (vV:pP:editor)"
+  ],
+  "records": "vV:front, vV:pP:head, entries vV:n (a number printed again: vV:n-2), vV:n:after (an entry the print does not number); vV:pP:editor (the footnotes)"
+ },
+ "keys": {
+  "rule": "the print numbers its entries again from 1 in each volume: the place of an entry is v<vol>:<no.> as the sequence needs it; a number the print gives to a second entry: v<vol>:<no.>-2; an entry the print does not number: v<vol>:<no. before>:after; places go from the general to the specific (the user)",
+  "corrected": "where the copy or the print gives another number, the key is the number the sequence needs, the text keeps what the copy typed, and the note says what the copy and the print have; the app shows it",
+  "on_screen": "\"Vol. 6, no. 13\", cited \"6:8, no. 13\"",
+  "decided_by": "omer-Iqbal",
+  "decided_on": "2026-12-24"
+ },
+ "print_check": {
+  "scan": {
+   "site": "archive.org",
+   "items": "AAlexandrina-144997 .. AAlexandrina-145002, two volumes each",
+   "leaf": {
+    "1": "AAlexandrina-144997, the print's page + 3",
+    "2": "AAlexandrina-144997, the print's page + 519",
+    "3": "AAlexandrina-144998, the print's page + 3",
+    "4": "AAlexandrina-144998, the print's page + 491",
+    "5": "AAlexandrina-144999, the print's page + 3",
+    "6": "AAlexandrina-144999, the print's page + 395",
+    "7": "AAlexandrina-145000, the print's page + 3",
+    "8": "AAlexandrina-145000, the print's page + 511",
+    "9": "AAlexandrina-145001, the print's page + 3",
+    "10": "AAlexandrina-145001, the print's page + 549",
+    "11": "AAlexandrina-145002, the print's page + 3",
+    "12": "AAlexandrina-145002, the print's page + 459"
+   },
+   "viewer": "https://archive.org/details/AAlexandrina-<item>/page/n<leaf>/mode/1up",
+   "checked_by": "Claude, by eye, 2026-12-24: every page in print_check, used_again, second_run, skips, added and unnumbered"
+  },
+  "typed_differently_in_the_copy": {
+   "1:247": [
+    {
+     "copy": 414,
+     "print": 464
+    }
+   ],
+   "1:357": [
+    {
+     "copy": 654,
+     "print": 652
+    }
+   ],
+   "2:219": [
+    {
+     "copy": 454,
+     "print": 404
+    }
+   ],
+   "7:401": [
+    {
+     "copy": 450,
+     "print": 650
+    }
+   ],
+   "9:184": [
+    {
+     "copy": 267,
+     "print": 276
+    }
+   ],
+   "11:374": [
+    {
+     "copy": 274,
+     "print": 724
+    }
+   ],
+   "12:174": [
+    {
+     "copy": 831,
+     "print": 821
+    }
+   ]
+  },
+  "misprinted_in_the_print": {
+   "1:244": [
+    {
+     "print": 257,
+     "sequence": 457
+    }
+   ],
+   "1:356": [
+    {
+     "print": 250,
+     "sequence": 650
+    }
+   ],
+   "1:500": [
+    {
+     "print": 936,
+     "sequence": 926
+    }
+   ],
+   "2:205": [
+    {
+     "print": 371,
+     "sequence": 381
+    }
+   ],
+   "2:221": [
+    {
+     "print": 459,
+     "sequence": 409
+    }
+   ],
+   "2:390": [
+    {
+     "print": 677,
+     "sequence": 678
+    }
+   ],
+   "3:145": [
+    {
+     "print": 268,
+     "sequence": 278
+    }
+   ],
+   "3:146": [
+    {
+     "print": 289,
+     "sequence": 279
+    }
+   ],
+   "3:171": [
+    {
+     "print": 424,
+     "sequence": 324
+    }
+   ],
+   "3:367": [
+    {
+     "print": 684,
+     "sequence": 674
+    }
+   ],
+   "3:429": [
+    {
+     "print": 774,
+     "sequence": 784
+    }
+   ],
+   "4:92": [
+    {
+     "print": 158,
+     "sequence": 157
+    }
+   ],
+   "5:382": [
+    {
+     "print": 606,
+     "sequence": 656
+    }
+   ],
+   "6:123": [
+    {
+     "print": 556,
+     "sequence": 256
+    }
+   ],
+   "6:426": [
+    {
+     "print": 875,
+     "sequence": 885
+    }
+   ],
+   "7:443": [
+    {
+     "print": 830,
+     "sequence": 730
+    }
+   ],
+   "7:480": [
+    {
+     "print": 896,
+     "sequence": 796
+    }
+   ],
+   "8:423": [
+    {
+     "print": 751,
+     "sequence": 752
+    }
+   ],
+   "9:322": [
+    {
+     "print": 633,
+     "sequence": 533
+    }
+   ],
+   "9:462": [
+    {
+     "print": 743,
+     "sequence": 744
+    }
+   ],
+   "10:48": [
+    {
+     "print": 78,
+     "sequence": 77
+    }
+   ],
+   "10:348": [
+    {
+     "print": 623,
+     "sequence": 622
+    }
+   ],
+   "10:439": [
+    {
+     "print": 977,
+     "sequence": 797
+    }
+   ],
+   "10:456": [
+    {
+     "print": 826,
+     "sequence": 827
+    }
+   ],
+   "10:465": [
+    {
+     "print": 387,
+     "sequence": 837
+    }
+   ],
+   "10:473": [
+    {
+     "print": 750,
+     "sequence": 850
+    }
+   ],
+   "11:264": [
+    {
+     "print": 309,
+     "sequence": 529
+    },
+    {
+     "print": 52,
+     "sequence": 530
+    }
+   ],
+   "11:272": [
+    {
+     "print": 545,
+     "sequence": 544
+    }
+   ],
+   "11:440": [
+    {
+     "print": 752,
+     "sequence": 852
+    }
+   ],
+   "11:450": [
+    {
+     "print": 769,
+     "sequence": 869
+    }
+   ],
+   "12:97": [
+    {
+     "print": 539,
+     "sequence": 439
+    }
+   ],
+   "12:150": [
+    {
+     "print": 814,
+     "sequence": 714
+    }
+   ],
+   "12:157": [
+    {
+     "print": 771,
+     "sequence": 751
+    }
+   ],
+   "12:181": [
+    {
+     "print": 748,
+     "sequence": 848
+    }
+   ],
+   "12:184": [
+    {
+     "print": 754,
+     "sequence": 854
+    }
+   ],
+   "12:204": [
+    {
+     "print": 646,
+     "sequence": 946
+    }
+   ],
+   "12:295": [
+    {
+     "print": 1495,
+     "sequence": 1465
+    }
+   ],
+   "12:323": [
+    {
+     "print": 1869,
+     "sequence": 1859
+    },
+    {
+     "print": 1864,
+     "sequence": 1865
+    }
+   ],
+   "12:352": [
+    {
+     "print": 2354,
+     "sequence": 2314
+    }
+   ],
+   "12:418": [
+    {
+     "print": 2892,
+     "sequence": 2792
+    }
+   ],
+   "12:427": [
+    {
+     "print": 2823,
+     "sequence": 2822
+    }
+   ],
+   "12:446": [
+    {
+     "print": 2775,
+     "sequence": 2875
+    }
+   ]
+  },
+  "unclear": {
+   "10:196": [
+    {
+     "copy": 367,
+     "sequence": 368
+    }
+   ]
+  },
+  "used_again": {
+   "2:439": [
+    766
+   ],
+   "2:452": [
+    786
+   ],
+   "3:415": [
+    755
+   ],
+   "3:487": [
+    908
+   ],
+   "4:103": [
+    172
+   ],
+   "4:246": [
+    420
+   ],
+   "6:95": [
+    197
+   ],
+   "6:161": [
+    327
+   ],
+   "7:143": [
+    290
+   ],
+   "9:120": [
+    164
+   ],
+   "10:23": [
+    35
+   ]
+  },
+  "second_run": {
+   "from": "4:216",
+   "numbers": "361-370",
+   "what": "after 370 (4:215) the print starts again at 361 (4:216) and counts on"
+  },
+  "skips": {
+   "3:65": "122",
+   "3:472": "878",
+   "4:213": "366",
+   "5:271": "466",
+   "6:393": "741-840",
+   "10:24": "38",
+   "10:300": "519",
+   "10:344": "607",
+   "11:259": "418-517",
+   "12:92": "404"
+  },
+  "skips_what": {
+   "6:393": "740 is followed by 841",
+   "11:259": "417 is followed by 518",
+   "10:300": "the print sets 519 beside the last line of 518; no entry 519 starts"
+  },
+  "added": {
+   "10:5": {
+    "number": 3,
+    "print": "has none"
+   },
+   "10:200": {
+    "number": 373,
+    "print": "has it"
+   },
+   "10:491": {
+    "number": 883,
+    "print": "has none"
+   }
+  },
+  "no_tag_in_the_copy": {
+   "12:25": 129,
+   "12:297": 1498,
+   "12:343": 2172
+  }
+ },
+ "facts": {
+  "pages": 5739,
+  "empty_pages": 0,
+  "volumes": 12,
+  "pages_by_volume": {
+   "1": 516,
+   "2": 453,
+   "3": 487,
+   "4": 463,
+   "5": 390,
+   "6": 462,
+   "7": 506,
+   "8": 469,
+   "9": 545,
+   "10": 493,
+   "11": 452,
+   "12": 503
+  },
+  "pages_the_copy_skips": {},
+  "records": {
+   "entry": 12268,
+   "front": 12,
+   "head": 1305,
+   "unnumbered": 9
+  },
+  "records_by_file": {
+   "vol-01.md": 1010,
+   "vol-02.md": 846,
+   "vol-03.md": 984,
+   "vol-04.md": 887,
+   "vol-05.md": 695,
+   "vol-06.md": 887,
+   "vol-07.md": 888,
+   "vol-08.md": 912,
+   "vol-09.md": 917,
+   "vol-10.md": 1064,
+   "vol-11.md": 832,
+   "vol-12.md": 3672
+  },
+  "entries_numbered": 12268,
+  "entries_by_volume": {
+   "1": 961,
+   "2": 792,
+   "3": 912,
+   "4": 812,
+   "5": 663,
+   "6": 853,
+   "7": 853,
+   "8": 835,
+   "9": 889,
+   "10": 885,
+   "11": 771,
+   "12": 3042
+  },
+  "highest_number_by_volume": {
+   "1": 961,
+   "2": 790,
+   "3": 912,
+   "4": 801,
+   "5": 664,
+   "6": 951,
+   "7": 852,
+   "8": 835,
+   "9": 888,
+   "10": 887,
+   "11": 871,
+   "12": 3043
+  },
+  "numbers_missing_by_volume": {
+   "3": [
+    "122",
+    "878"
+   ],
+   "5": [
+    "466"
+   ],
+   "6": [
+    "741-840"
+   ],
+   "10": [
+    "38",
+    "519",
+    "607"
+   ],
+   "11": [
+    "418-517"
+   ],
+   "12": [
+    "404"
+   ]
+  },
+  "pins_used": {
+   "check": 52,
+   "again": 11,
+   "skips": 10,
+   "second_run": 1,
+   "added": 3
+  },
+  "notes": {
+   "inside a line": 1,
+   "number added from the print: the copy gives none": 1,
+   "number added: the print and the copy give this entry none": 2,
+   "number corrected": 52,
+   "number used again in the print": 11,
+   "second run of 361-370 in the print": 10,
+   "the print gives no number": 9
+  },
+  "editor_pages": 3881,
+  "footnote_marks_in_text": 5843,
+  "footnote_letters": 313579,
+  "vowel_marks": 2609,
+  "letters": 4920856
+ },
+ "other_copies": {
+  "shamela4-other prints": "Dar al-Ma'rifa 1417, al-Risala 1435, Dar al-Birr 1443: other prints, kept to compare"
+ }
+}

@@ -443,6 +443,70 @@ looked at, by eye, in the browser; nothing was downloaded. `r09` pins the result
   keyed by the number the sequence needs, as in Tahdhib al-Kamal, and the app shows each correction. On
   screen the key is never bare: "Vol. 6, no. 13", cited "6:8, no. 13" (scholars write 6/8 or 6:8 for
   volume and page, and the entry number as "raqm" or "no.").
+- **Records with no number** (asked with the full keys): an entry the print leaves unnumbered is
+  `tahdhib-al-tahdhib:hyderabad-1325:v10:127:after` (after no. 127; a second one `after-2`); a heading
+  `v10:p5:head` (`-2` for a second on the page); a volume's opening `v10:front`. The user: "It's going
+  from more general to more specific." The page's footnotes, by the same rule, are `v6:p8:editor`.
+
+## Tahdhib al-Tahdhib: data/text (2026-12-24)
+
+`r11_tt_import.py` (count-only report `output/reports/r11_tt_import.md`) writes:
+
+```
+data/text/rijal/tahdhib-al-tahdhib/
+    corrections.csv                    the user's corrections (empty; apply_edits.py adds rows)
+    hyderabad-1325/
+        vol-01.md ... vol-12.md        the records of each volume: "## <place>", a blank line, the text
+        vol-01-editor.md ...           the print's footnotes, one record vV:pP:editor per page (3,881)
+        entries.csv                    seq, key, place, kind, number, page, last_page, heads, note, file
+        edition.json                   the edition, the copy (pinned), the keys, the print check, facts
+```
+
+- **The copy:** Shamela 4 book 1689, 5,739 pages in 12 volumes (516, 453, 487, 463, 390, 462, 506, 469,
+  545, 493, 452, 503), none empty or skipped; 4.92 M letters, almost no vowel marks (2,609); the
+  footnotes of each page (0.31 M letters; the body cites them "(¬N)", 5,843 times). Every heading is
+  one of the copy's tags (`<span data-type='title'>`); an entry's tag starts with its number "(n)".
+- **Records** (13,594), each cut where a heading tag opens (at its line's start when only a footnote
+  mark stands before it, 5:111), so at times inside a line (8:418; 10:300 has a heading and an entry on
+  one line): 12,268 numbered entries `vV:n` (`-2`), 9 unnumbered entries `vV:n:after`, 1,305 headings
+  `vV:pP:head`, 12 volume openings `vV:front`. Three entries have no tag and are pinned: 12:25 (129),
+  12:297 (1498), and 2172, inside the line of 2171 (12:343). "(n -" and "(n (" (the bracket left open,
+  2:56 and 9:219) count as a number only when n is the next number: "(4 - " (5:199) is the book symbol of
+  the four Sunan, and that entry is unnumbered. The copy leaves 807's tag open (8:446); the text keeps it
+  and the app reads it.
+- **Added, and nothing else:** `<page n="V:P"/>` where each page starts, the record headings, and
+  Shamela's line break (CR) as LF. The proof: the records without the markers give back the 5,739 pages
+  character for character, the editor files every page's footnotes, and the source file is the one the
+  manifest pinned.
+- **Entries per volume** (numbered): 961, 792, 912, 812, 663, 853, 853, 835, 889, 885, 771, 3,042; the
+  highest numbers 961, 790, 912, 801, 664, 951, 852, 835, 888, 887, 871, 3,043. Every volume's count
+  agrees with its highest number once the skips, repeats and the second run below are counted.
+
+## Tahdhib al-Tahdhib: the numbers checked against the print (2026-12-24)
+
+The scan: archive.org `AAlexandrina-144997` .. `145002`, two volumes each; the viewer's leaf is the
+print's page plus 3 for the odd volumes, plus 519, 491, 395, 511, 549, 459 for vols. 2, 4, 6, 8, 10, 12.
+All 134 places where the copy's number is not the one before + 1 were read by eye in the browser;
+nothing was downloaded. The list, with a link to each scan page, is `output/reports/r11_tt_print_check.md`
+(written by hand, not by a script). `r11` pins the results and stops if the copy shows anything else;
+edition.json repeats them.
+
+- **The copy's slips (8); the print has the number the sequence needs:** 1:247 414 (464), 1:357 654
+  (652), 2:219 454 (404), 7:401 450 (650), 9:184 267 (276), 11:374 274 (724), 12:174 831 (821), and
+  10:200, where the copy's heading has no number and the print has 373. Unclear: 10:196, the copy 367
+  where 368 is needed; the scan's last digit is blurred.
+- **The print's misprints (44); the copy follows the print:** listed in `PRINT_CHECK` (e.g. 1:244 257 for
+  457, 11:264 309 and 52 for 529 and 530, 12:295 1495 for 1465).
+- **Used again (11), key `-2`:** 2:439 766, 2:452 786, 3:415 755, 3:487 908, 4:103 172, 4:246 420, 6:95
+  197, 6:161 327, 7:143 290, 9:120 164, 10:23 35. **A second run:** after 370 (4:215) the print starts
+  again at 361 (4:216) and counts on; 361-2 .. 370-2.
+- **Kept as printed:** no entry has 3:122, 3:878, 4:366 (the second run has one), 5:466, 10:38, 10:607,
+  12:404; 10:519 is printed beside the last line of 518 and no entry starts there; vol. 6 jumps from
+  740 to 841 and vol. 11 from 417 to 518, and the counts go on from there.
+- **Numbers added where the sequence needs one:** 10:3 (Malik ibn Anas) and 10:883 have no number in
+  the scan or the copy; 10:373 is in the print only. Note: "number added ...".
+- **Unnumbered in the print, nothing missing (9):** 1:388, 3:72, 5:199, 5:306, 6:19, 9:143, 10:74,
+  10:131, 10:405; note "the print gives no number".
 
 ## The database and the app
 
