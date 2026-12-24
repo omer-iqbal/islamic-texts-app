@@ -466,14 +466,17 @@ data/text/rijal/tahdhib-al-tahdhib/
   545, 493, 452, 503), none empty or skipped; 4.92 M letters, almost no vowel marks (2,609); the
   footnotes of each page (0.31 M letters; the body cites them "(¬N)", 5,843 times). Every heading is
   one of the copy's tags (`<span data-type='title'>`); an entry's tag starts with its number "(n)".
-- **Records** (13,594), each cut where a heading tag opens (at its line's start when only a footnote
-  mark stands before it, 5:111), so at times inside a line (8:418; 10:300 has a heading and an entry on
-  one line): 12,268 numbered entries `vV:n` (`-2`), 9 unnumbered entries `vV:n:after`, 1,305 headings
-  `vV:pP:head`, 12 volume openings `vV:front`. Three entries have no tag and are pinned: 12:25 (129),
-  12:297 (1498), and 2172, inside the line of 2171 (12:343). "(n -" and "(n (" (the bracket left open,
+- **Records** (13,599 since r11 0.2), each cut where a heading tag opens (at its line's start when only a
+  footnote mark stands before it, 5:111), so at times inside a line (8:418; 10:300 has a heading and an
+  entry on one line): 12,268 numbered entries `vV:n` (`-2`), 14 unnumbered entries `vV:n:after`, 1,305
+  headings `vV:pP:head`, 12 volume openings `vV:front`. Three numbers have no tag and are pinned: 12:25
+  (129), 12:297 (1498), and 2172, inside the line of 2171 (12:343); see "Open" below for what the scan
+  shows there. Five unnumbered entries have no tag either (pinned in `UNNUMBERED_UNTAGGED`: the line
+  starts "(symbols-name)"; below). "(n -" and "(n (" (the bracket left open,
   2:56 and 9:219) count as a number only when n is the next number: "(4 - " (5:199) is the book symbol of
-  the four Sunan, and that entry is unnumbered. The copy leaves 807's tag open (8:446); the text keeps it
-  and the app reads it.
+  the four Sunan, and that entry is unnumbered. The copy leaves 807's tag open (8:446); the text keeps it,
+  and the app ends the heading with its line (the only tag in the four books never closed; 173 close on a
+  later line, headings over two lines, and stay as they are).
 - **Added, and nothing else:** `<page n="V:P"/>` where each page starts, the record headings, and
   Shamela's line break (CR) as LF. The proof: the records without the markers give back the 5,739 pages
   character for character, the editor files every page's footnotes, and the source file is the one the
@@ -507,6 +510,13 @@ edition.json repeats them.
   the scan or the copy; 10:373 is in the print only. Note: "number added ...".
 - **Unnumbered in the print, nothing missing (9):** 1:388, 3:72, 5:199, 5:306, 6:19, 9:143, 10:74,
   10:131, 10:405; note "the print gives no number".
+- **Unnumbered in the print, run by the copy into the entry before, with no tag (5; found after the phone
+  check, 2026-12-24, by a count of lines inside a record that start "(symbols-name)", each read on the
+  scan; r11 0.2, the user's yes to own records):** after 8:170 (8:105, 'Amr ibn Mu'adh), after 8:509
+  (8:279, al-Fadl ibn al-Sabbah), after 11:345 (11:206, Yahya ibn Rashid), after 12:1101 (12:242, the second
+  Abu Ma'qil), after 12:2499 (12:365, Hajjaj ibn Furafisa): keys `v8:170:after` etc., the same note. The
+  other lines the count found: the footnote mark "(1)" in 6:422, and 12:491, an appendix to a footnote
+  written as one paragraph (one heading record, right as it is).
 
 ## The database and the app
 
@@ -530,10 +540,14 @@ edition.json repeats them.
   pair that opens a cross-reference, "an entry 'Awwama does not number". Arrows go to the entry or
   cross-reference before and after. The words are not linked to the dictionaries (narrator names get
   no dictionary link, `lane-linking-guide.md` 2.3d).
-- **Tahdhib al-Tahdhib (2026-12-24):** `r12_tt_names.py` writes `names.csv` beside the entries (74,856
-  rows for 12,277 entries): the name from the heading, the number and symbols left out, to the first full
-  stop or the first word that starts what follows the name ((wa-)rawa, 'an, (wa-)huwa, (wa-)kana,
-  (wa-)adraka; "X huwa Y" names X), at most 25 words, then r02's forms. `r03` 0.4 also reads the
+- **Tahdhib al-Tahdhib (2026-12-24):** `r12_tt_names.py` writes `names.csv` beside the entries (0.2:
+  74,618 rows for 12,282 entries): the name from the heading, the number and symbols left out, to the first
+  full stop, the copy's star "*" (one between the number and the symbols, 11:562, is passed over) or the
+  first word that starts what follows the name ((wa-)rawa, 'an, (wa-)huwa, (wa-)kana, (wa-)adraka,
+  (wa-)qala; "X huwa Y" names X), at most 25 words, then r02's forms. 0.2 (the user's yes, after the phone
+  check): 536 names ran on past the star ("...thabit*rawa") and 103 into "qala ..."; none now. Still in
+  some cross-references' names: the pointer that ends them ("fi al-kuna", "fi tarjamat X", "taqaddama",
+  "ya'ti"), not yet cut. `r03` 0.4 also reads the
   footnotes' places `vV:pP:editor`. In the app, a place that starts with the volume is said "Vol. 6, no.
   13" ("Vol. 4, no. 361-2"; "Vol. 10, after no. 127" for an entry the print does not number; "Vol. 2,
   opening"), cited "6:8, no. 13"; an added number the print does not have is not cited. The list tags
@@ -548,6 +562,16 @@ edition.json repeats them.
 - 'Awwama's study (pp. 1-72) is in no copy downloaded.
 - al-Kashif: JK's "@ 324" and "@ 293" (typists' notes of the page) are shown in the app as they are;
   to hide them, or not.
+- Tahdhib al-Tahdhib vol. 12, asked 2026-12-24 (the user is looking at the scans): the print sets 1498
+  (12:297, the first line of the page, "wa-'anhu Rabi'a...") beside the last line of 1497, and 2172
+  (12:343, in the list of laqabs) beside the second line of 2171; the copy makes each a record of its own
+  holding that line. As at 10:300 (519 beside the last line of 518, kept as a skip), the line could go
+  back to its entry. At 12:25 the print squeezes 129 and 130 a little high beside the end of 128 and the
+  cross-reference to Ibn Abi Sabra; the copy gives 129 to that line of 128 and 130 to Ibn Abi Sabra, and
+  the full entry "(kh m d t s) Abu Bakr ibn Sulayman ibn Abi Hathma" has no record of its own (it is in
+  v12:130).
+- Tahdhib al-Kamal's 35 volume openings (`vol:N`, kind vol) were a blank row in the list that did not
+  open (seen on the phone, 2026-12-24); the app now reads them as front matter, "Vol. N, opening".
 - Tahdhib al-Kamal is in the app (309c95e): the list tags a corrected or repeated number ("corrected",
   "second run", "used again"; a repeated number shows its key's place, 3400-2), the entry says what the
   print has, the citation gives the print's number, and Bashshar's footnotes of the entry's pages are under

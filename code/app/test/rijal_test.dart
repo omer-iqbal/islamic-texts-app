@@ -188,6 +188,14 @@ void main() {
       expect(rijalShown('$nafil [$bin] $samrad\n'), '$nafil [$bin] $samrad\n'); // a Shamela text is untouched
     });
 
+    test('a heading tag never closed ends with its line; one closed on a later line stays as it is', () {
+      // Tahdhib al-Tahdhib 8:807, seen on the phone 2026-12-24: the whole entry was drawn as its heading.
+      const open = "<span data-type='title' id=toc-7>";
+      expect(rijalShown('$open($ba) $nafil\n$samrad $ibn\n'), '$open($ba) $nafil</span>\n$samrad $ibn\n');
+      expect(rijalShown('$open($ba) $nafil'), '$open($ba) $nafil</span>');
+      expect(rijalShown('$open$nafil\n$samrad</span>\n$ibn'), '$open$nafil\n$samrad</span>\n$ibn');
+    });
+
     test('the citation: one page or a range; a cross-reference has no number', () async {
       final e = (await rijal.editions()).single;
       expect(rijalCitation(e, (await rijal.entry(ed, '1'))!), 'Author X, Book X, p. 5, no. 1.');
@@ -227,6 +235,33 @@ void main() {
       expect((await rijal.step(ed, -1, 1, front: true))?.place, 'front:1:1-2');
       expect(await rijal.step(ed, 0, 1, front: true), isNull);
       expect((await rijal.step(ed, 0, 1))?.place, '1');
+    });
+
+    test("a volume's opening keyed vol:2 (Tahdhib al-Kamal) opens as front matter: Vol. 2, opening", () async {
+      // Seen on the phone, 2026-12-24: these records were a blank row that did not open.
+      expect(rijalLabel('vol:2', null), 'Vol. 2, opening');
+      expect(rijalLabel('vol:2x', null), '');
+      Future<void> vol(String place, int seq) => db.insert('rijal_entry', {
+        'key': '$ed:$place',
+        'edition_id': ed,
+        'place': place,
+        'seq': seq,
+        'kind': 'vol',
+        'page': '1:1',
+        'last_page': '1:1',
+        'text': '<page n="1:1"/>$nafil',
+      });
+      await vol('vol:1', -1);
+      await vol('vol:2', 5);
+      final rows = await rijal.rows(ed);
+      expect(
+        [
+          for (final r in [rows.first, rows.last]) (r.place, r.kind, r.opens),
+        ],
+        [('vol:1', 'front', true), ('vol:2', 'front', true)],
+      );
+      expect((await rijal.entry(ed, 'vol:1'))?.kind, 'front');
+      expect((await rijal.step(ed, -1, 1, front: true))?.place, 'vol:2');
     });
 
     test('pages in a book of volumes: volume:page, a range within a volume or across two', () {

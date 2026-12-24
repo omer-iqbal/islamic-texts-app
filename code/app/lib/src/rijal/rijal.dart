@@ -78,9 +78,11 @@ String rijalNo(String place, String? number) => number == null ? '' : (place.sta
 
 /// How a record is named on screen by its number: No. 13 (No. 3400-2 for a number given twice). In a book that
 /// numbers each volume again, whose places start with the volume (the user, 2026-12-24), Vol. 6, no. 13; an entry
-/// the print leaves unnumbered, Vol. 10, after no. 127; a volume's opening, Vol. 2, opening. '' for any other
-/// record.
+/// the print leaves unnumbered, Vol. 10, after no. 127; a volume's opening, Vol. 2, opening (v2:front, or vol:2 as
+/// Tahdhib al-Kamal keys it). '' for any other record.
 String rijalLabel(String place, String? number) {
+  final opening = RegExp(r'^vol:(\d+)$').firstMatch(place);
+  if (opening != null) return 'Vol. ${opening[1]}, opening';
   final v = RegExp(r'^v(\d+):(.+)$').firstMatch(place);
   if (v == null) return number == null ? '' : 'No. ${rijalNo(place, number)}';
   final (vol, rest) = (v[1]!, v[2]!);
@@ -203,11 +205,22 @@ String _filled(String rest) {
 /// A record's text as the reader sees it. Only markup goes, which a part taken from an OpenITI typing
 /// carries (the stored text keeps it): a line OpenITI wraps ("~~") joins the line before; paragraph
 /// and heading signs ("# ", "### | "), milestones ("ms12") and the typist's bars (" | ") are taken out.
-String rijalShown(String text) => text
-    .replaceAll(RegExp(r'\n~~'), ' ')
-    .replaceAll(RegExp(r' ?\bms\d+\b'), '')
-    .replaceAllMapped(RegExp(r'^(<page n="[^"<>]*"/>)?#+ (\|+ ?)?', multiLine: true), (m) => m[1] ?? '')
-    .replaceAll(RegExp(r' \|(?= |$)', multiLine: true), '');
+/// A heading tag the copy never closes (once, Tahdhib al-Tahdhib 8:807) ends with its line, so that the
+/// entry's text is not drawn as its heading.
+String rijalShown(String text) => _closeTitle(
+  text
+      .replaceAll(RegExp(r'\n~~'), ' ')
+      .replaceAll(RegExp(r' ?\bms\d+\b'), '')
+      .replaceAllMapped(RegExp(r'^(<page n="[^"<>]*"/>)?#+ (\|+ ?)?', multiLine: true), (m) => m[1] ?? '')
+      .replaceAll(RegExp(r' \|(?= |$)', multiLine: true), ''),
+);
+
+String _closeTitle(String text) {
+  final open = RegExp(r"""<span data-type=['"]title['"][^<>]*>""").allMatches(text).lastOrNull;
+  if (open == null || text.contains('</span>', open.end)) return text;
+  final end = text.indexOf('\n', open.end);
+  return end < 0 ? '$text</span>' : '${text.substring(0, end)}</span>${text.substring(end)}';
+}
 
 /// A record's pages for a reader: p. 73, pp. 73–76; in a book of volumes 1:189, 1:189–190, 1:697–2:5.
 String rijalPages(String? page, [String? last]) {
@@ -340,17 +353,17 @@ class Rijal {
     }
     return [
       for (final r in await db.rawQuery(
-        "SELECT place, seq, kind, number, page, note, CASE WHEN kind IN ('head', 'front') THEN text END head "
+        "SELECT place, seq, kind, number, page, note, CASE WHEN kind IN ('head', 'front', 'vol') THEN text END head "
         'FROM rijal_entry WHERE edition_id = ? ORDER BY seq',
         [edition],
       ))
         RijalRow(
           r['place'] as String,
           r['seq'] as int,
-          r['kind'] as String,
+          _kind(r['kind']),
           r['number'] as String?,
           r['page'] as String?,
-          switch (r['kind']) {
+          switch (_kind(r['kind'])) {
             'head' => _heading(r['head'] as String).$1,
             'front' => rijalFrontTitle(r['head'] as String),
             _ => names[r['place']] ?? '',
@@ -411,7 +424,7 @@ class Rijal {
   /// part of the front matter or the preface before or after instead.
   Future<RijalEntry?> step(String edition, int seq, int step, {bool front = false}) async => _one(
     await db.rawQuery(
-      "$_select WHERE edition_id = ? AND kind IN (${front ? "'front', 'intro'" : "'entry', 'unnumbered', 'ref'"}) "
+      "$_select WHERE edition_id = ? AND kind IN (${front ? "'front', 'vol', 'intro'" : "'entry', 'unnumbered', 'ref'"}) "
       "AND seq ${step < 0 ? '<' : '>'} ? "
       'ORDER BY seq ${step < 0 ? 'DESC' : 'ASC'} LIMIT 1',
       [edition, seq],
@@ -420,12 +433,16 @@ class Rijal {
 
   static const _select = 'SELECT place, seq, kind, number, page, last_page, note, text FROM rijal_entry';
 
+  /// A record's kind as the screens know it: a volume's opening that Tahdhib al-Kamal keys vol:2 (kind vol) is
+  /// front matter, as Tahdhib al-Tahdhib's v2:front is.
+  static String _kind(Object? kind) => kind == 'vol' ? 'front' : kind as String;
+
   static RijalEntry? _one(List<Map<String, Object?>> rs) => rs.isEmpty
       ? null
       : RijalEntry(
           rs.first['place'] as String,
           rs.first['seq'] as int,
-          rs.first['kind'] as String,
+          _kind(rs.first['kind']),
           rs.first['number'] as String?,
           rs.first['page'] as String?,
           rs.first['last_page'] as String?,
