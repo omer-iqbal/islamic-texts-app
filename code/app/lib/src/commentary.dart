@@ -320,7 +320,6 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
 
   /// The whole print's scans, for the page marks in the text.
   PrintScans? _scans;
-  final _scroll = ScrollController();
 
   @override
   void initState() {
@@ -334,12 +333,6 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
   VoidCallback? _pageTap(String page) {
     final s = _scans?.at(page);
     return s == null ? null : () => openScan(context, s);
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
   }
 
   Future<void> _around() async {
@@ -358,7 +351,6 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
       _r = r;
       _before = _after = null;
     });
-    if (_scroll.hasClients) _scroll.jumpTo(0);
     _around();
   }
 
@@ -433,8 +425,9 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
         body: LookupArea(
           onWord: widget.onWord,
           child: CustomScrollView(
-            key: const ValueKey('commentary_text'),
-            controller: _scroll,
+            // A view of its own for each record: one kept for the next record opens a line too low when their
+            // citations differ in height.
+            key: ValueKey('commentary_text_${r.editionId}:${r.place}'),
             slivers: [
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),

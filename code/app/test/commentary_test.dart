@@ -314,6 +314,48 @@ void main() {
       expect(find.textContaining('F ONE', findRichText: true), findsOneWidget);
     });
 
+    testWidgets('previous and next open a record at its top, whatever the length of the one before', (tester) async {
+      await addMatn(commentary);
+      final long = List.filled(80, 'WORDS').join('\n');
+      await commentary.update('hadith_commentary', {'text': long}, where: "place IN ('6', '7')");
+      // Its citation is a line longer than the next one's.
+      await commentary.update('hadith_commentary', {'last_page': '1:14000000'}, where: "place = '6'");
+      final [six, seven] = [
+        for (final n in [6, 7]) (await tester.runAsync(() => commentaryFor(commentary, 'bukhari:$n')))!.single,
+      ];
+      tester.view.physicalSize = const Size(420, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Future<void> open(CommentaryRecord r) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          SettingsScope(
+            settings: settings,
+            child: MaterialApp(
+              theme: themeFor(Palette.light, Brightness.light),
+              builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+              home: CommentaryScreen(db: commentary, record: r),
+            ),
+          ),
+        );
+        await settle(tester);
+      }
+
+      final citation = find.byKey(const ValueKey('commentary_citation'));
+      await open(six);
+      final top = tester.getTopLeft(citation).dy;
+      final height = tester.getSize(citation).height;
+      await open(seven);
+      expect(tester.getSize(citation).height, lessThan(height), reason: 'the case this test is for');
+      final before = find.byKey(const ValueKey('commentary_before'));
+      await tester.scrollUntilVisible(before, 600, scrollable: find.byType(Scrollable).first, maxScrolls: 200);
+      await settle(tester);
+      await tester.tap(before);
+      await settle(tester);
+      expect(find.text(six.citation), findsOneWidget);
+      expect(tester.getTopLeft(citation).dy, top);
+    });
+
     testWidgets('a hadith with no record says so; a build without commentary has no section', (tester) async {
       await commentary.delete('hadith_commentary_link');
       await pumpHadith(tester);
