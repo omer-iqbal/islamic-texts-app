@@ -206,8 +206,9 @@ fawaz = sunnah.com numbers and the English alignment. Differences go to a report
 
 `python code/pipeline/hadith_print_check.py` → `output/reports/hadith_print_check.md` (counts only).
 Each hadith of the print (OpenITI, Shamela digitisation) is matched by content to fawazahmed0 and
-to Sanadset; letters only, because **the OpenITI texts carry no vowel marks at all, and neither
-does Shamela's own website text** (about 5–9% of words on a sampled page have any mark).
+to Sanadset; letters only, because **the OpenITI texts carry no vowel marks at all**. (Corrected
+2026-12-25: Shamela's own website text and its Shamela 4 copies of all seven prints are vowelled,
+0.77-0.96 marks a letter; see "The seven against Shamela 4 and their scans".)
 
 | | Bukhari (Sultaniyya / Tawq al-Najat) | Muslim (Abd al-Baqi) |
 |---|---|---|
@@ -227,6 +228,8 @@ does Shamela's own website text** (about 5–9% of words on a sampled page have 
 - **Vowels**: no digital copy of either print has them. The print's vowels exist only on the
   page (archive.org scans). So vowels must come from the two vowelled digital witnesses
   (fawazahmed0, Sanadset), checked against each other; where they disagree, the scan decides.
+  (Corrected 2026-12-25: Shamela 4's copies of both prints are vowelled, close to the print but not
+  mark for mark; see "The seven against Shamela 4 and their scans".)
 
 ### Disagreements broken down (2026-12-11)
 
@@ -582,6 +585,87 @@ not found. Marks per letter count the vowel marks.
 - **shamela.ws now has only two al-Darimi texts** (21795 and 36114). The Dar al-Ta'sil, Zamarli
   and Dahman copies survive only in OpenITI, without vowel marks.
 - Testing sunnah.com's al-Darimi needs its 24 book pages read by script; that was not done.
+
+#### The seven against Shamela 4 and their scans (2026-12-25)
+
+For issues 78-81 (the user's checks of 2026-12-24). The user's decision (omer-Iqbal, 2026-12-25):
+download Shamela 4's copies of the seven and spot-check them on the scans; **keep the OpenITI-based
+texts in `data/text/hadith/` as they are**, so that the app can later show both copies. A Shamela 4
+copy, if used, is stored beside the OpenITI one, never in its place.
+
+**The downloads.** `data/raw/hadith/shamela4/<id>/` (pages.jsonl, toc.jsonl, book_metadata.json),
+pinned in `data/raw/hadith/manifest-seven-shamela4.json` (Hugging Face revision 07554bee48, the one
+of the Ahmad and al-Darimi download; 54.6 MB, each file checked against its LFS SHA-256). Each is the
+same Shamela book as our OpenITI source (its `shamela_id` is the OpenITI ShamelaNNNN number):
+Bukhari 1458 (1681, al-Sultaniyya via Tawq al-Najat 1422), Muslim 1481 (1727), Abu Dawud 1480
+(1726), Tirmidhi 1279 (1435), Nasa'i 797 (829, the Egyptian print, Abu Ghudda's numbers), Ibn Majah
+1095 (1198), Malik 1468 (1699). Shamela 4 marks the print's page turns inside the text (U+2997 N
+U+2998); on the scans they fall exactly at the print's page turns.
+
+**Their letters against our stored text** (vowel marks removed; Shamela's ligature signs U+FDFA,
+U+FD40-FD4F and U+FDFB-FDFF written out as the words they stand for; Shamela's footnotes, tags and
+page marks left out; the alignment re-synchronises on runs of words that occur once):
+
+| | Words in ours | Same | One-word changes | What else differs |
+|---|---|---|---|---|
+| Bukhari | 603,614 | 95.0% | 1,468 | ours has the sura names of verse references, 1,281 stray "s" (sad); spellings: ours al-samawat 68 / Shamela al-sama'awat 66, bint/ibna, "ba'da ma" / "ba'dama"; a few real ones (haddathana/'an, "Anas bin Malik"/"Anasan") |
+| Muslim | 498,138 | 98.1% | 2,500 | bin/ibn 439, Yahya with a dotted final ya in Shamela 141, anna/inna 136, zakariyya/zakariyya' 42, "ha huna"/"hahuna"; Shamela fills in Abd al-Baqi's book numbers |
+| Abu Dawud | 344,580 | 99.7% | 1 | only Shamela's inline numbers and 880 stray "s" in ours |
+| Tirmidhi | 377,996 | 100% | 0 | none |
+| Nasa'i | 354,603 | 98.4% | 647 | Ishaq: ours 512 without the long alif, 303 with; Shamela 814 with. Isma'il likewise (260/208; Shamela 468 with); akhbarana/anba'ana 15 |
+| Ibn Majah | 260,065 | 99.98% | 0 | only Shamela's inline numbers |
+| Malik | 146,475 | 99.7% | 2 | only Shamela's inline numbers and 447 stray "s" in ours |
+
+So Shamela 4's vowels can be laid on our words wherever the letters agree: all of Tirmidhi and Ibn
+Majah, nearly all of Abu Dawud and Malik, 95-98% of Bukhari, Muslim and Nasa'i. (The "radiya Allahu
+anhu" that first looked missing in Shamela is there as a ligature sign.)
+
+**The scan check.** Ten printed pages per print (the issue hadith: Tirmidhi 1205 and 1322, Abu Dawud
+1250; places where the two copies differ; random pages), each read against Shamela 4's vowelled text
+there. 99 scan files, 52 MB, in `data/raw/hadith/scans/<item>/` (30 of them unusable: Bukhari's first
+set too small to read, Muslim's first set one page early and Ibn Majah's one page late, see below).
+
+| Print | How much the print vowels | Shamela 4's vowels against the print's | Words: Shamela's letters (and ours) against the print |
+|---|---|---|---|
+| Bukhari (Sultaniyya) | partly: Quran and short reports fully; common words, case endings, wa-/fa- and the al- bare | never against a mark of the print (1 exception in 271 words), but marks 130 of 271 words the print leaves bare | the print writes names without the long alif (Ibrahim, Harun, Ishaq, Khalid, Uthman, Isma'il, Sulayman); both copies have the alif. Ours has the print's al-samawat and "iswa"; Shamela has the print's joined "arba'ami'a". Variant sigla over words, not in either copy |
+| Muslim (Abd al-Baqi) | fully, except the notes, bab titles and each entry's bold opening "haddathana" | of the words Shamela vowels, 90% are the same; 84 of 406 words have no marks in Shamela; Shamela lacks the small upright alif, adds a shadda on "Allah" | ours matched the print at 3 places, Shamela at 1; Shamela alone has "inna", "'asani", "bi-l-sabt" against the print; Shamela fills in book numbers where the print has "(...)" |
+| Abu Dawud (Muhyi al-Din) | about 13% of words (chains bare; rare words, the Prophet's words) | never against a mark of the print (1 doubtful), but marks the other 87% | the print shortens every "haddathana" after a chain's first to "thana" (7 times in 5 samples); both copies write it out (11,414 "haddathana" in ours, 1 "thana"); Shamela has one "qala" the print lacks |
+| Tirmidhi (al-Halabi) | vols 3-5 fully; vol 2 (Shakir) lightly | 88% with no visible difference; Shamela adds a shadda on "Allah" and similar, writes "'an" with a sukun where the print has "'ani", a fatha for the small upright alif | Shamela's letters, and so ours, add "qala:" between the links of a chain in every sample (the print has a full stop); hadith 1205 has "qala: haddathana Hammad" for the print's "anba'ana Hammad"; one grading reads "hasan sahih" where the print has "gharib" (p. 5:693); "tabaraka wa ta'ala" once not in the print; Ishaq and al-Harith with the alif |
+| Nasa'i (Egyptian) | the Sunan's text fully | 154 of 184 words the same; Shamela drops the wasla sign and the shadda and small alif of "Allah", adds a kasra under the hamza; 2 real differences | the print writes Ishaq without the long alif (as ours mostly does; Shamela always with); Shamela lacks one blessing the print has (hadith 691) |
+| Ibn Majah (Abd al-Baqi) | fully, chains included (396 of 398 words; the editor's notes and "fi al-zawa'id" bare) | 367 of 398 words the same (92%); 16 are the small upright alif as a fatha ("Allahi" 11 times, al-Rahman, al-Harith); 2 real case endings (Hassanin / Hassana, ghayri / ghayra); 8 marks only in Shamela | Shamela's letters, and so ours, put "qala:" before the next "haddathana" of a chain at all 15 such places in the samples, where the print has ". thana" (11), ". haddathani", "ana" or ". anba'ana"; one place reads differently (p. 390: "qala Salama ibn Nubayt. ana" in the print, "qala: haddathana Salama ibn Nubayt" in Shamela); the print writes "ibn" with an alif at the start of a line |
+| Malik (Abd al-Baqi) | fully (each entry's bold opening "haddathana" has only its shadda) | 242 of 283 words the same (86%); nearly all the rest is Shamela's modernising (the small upright alif as a fatha, a shadda on "Allah", the bold verb vowelled); real differences: al-Musayyab / al-Musayyib (2), "'ani" / "'an" (1) | one: the print has "Hisham bin Hisham bin Utba" (p. 727) where both copies have "Hashim bin Hashim" (usually Hashim: perhaps a misprint, for the user's list); Shamela adds sura references; "tabaraka wa ta'ala" is in words in the print, as in ours |
+
+- **Blessings:** Bukhari, Abu Dawud, Tirmidhi and Nasa'i write them in words. Muslim, Ibn Majah and
+  Malik use a small ligature for the blessing on the Prophet and for "radiya Allahu anhu/anhuma" (words
+  in bab titles; Malik's "tabaraka wa ta'ala" and Ibn Majah's "alayhi al-salam" in words). Our
+  OpenITI copies write them all in words; Shamela uses ligature signs. The words are the same.
+- **Line breaks:** no print breaks between a chain and its text. Bukhari runs everything on (a new
+  hadith starts mid-line with a large "haddathana"); Muslim, Abu Dawud, Tirmidhi, Ibn Majah and Malik
+  start a paragraph for each hadith (Muslim also for an added remark, "qala X:", Tirmidhi for "qala Abu
+  Isa" in vol 3 and for the grading in vols 4-5, Ibn Majah for "qala Abu Abd Allah" and a narrator's
+  remark, Malik for "qala Yahya:" and "qala Malik:"); Nasa'i runs hadith on until a chapter title.
+  Shamela's line breaks are mostly its own. The print's paragraphs would have to be marked from the
+  scans.
+- **Numbers:** Tirmidhi prints the second 1322 as "1322 m" (a separate mim), with its own footnote
+  "1322m" (issue 78). No other sampled page has a mim. Shamela 4 also types 1322 twice; it has the mim
+  only at Nasa'i 512 and 3721.
+- **Page maps:** Muslim's scan map (`data/text/scans/hadith/muslim/scans.csv`, gap -2) opens the page
+  before the one asked for on all 10 pages, in all four volumes; the archive.org viewer at that leaf
+  shows the same page. Ibn Majah's (`ibnmajah/scans.csv`, gaps 0 and -720) opens the page after it on
+  all 10 pages, in both volumes; the viewer's leaf n47 of vol 1 shows p. 48 (issue 93). In Tirmidhi
+  vol 3 both copies' page numbers run one too high from somewhere between p. 282 and p. 502; the scan
+  links still land on the right page, because the map was fitted to these numbers (issue 94).
+
+**What follows.** No digital copy of the seven has its print's vowels mark for mark: in the partly
+vowelled prints (Bukhari, Abu Dawud) Shamela 4 agrees with every mark the print has and adds many; in
+the fully vowelled ones it agrees on about 85-90% of words, in a modernised style. Our "as printed"
+view (letters only) is therefore not as printed for the vowelled prints. And neither copy's words
+mirror the print: both differ in spelling habits and in some real places (issue 95). The largest is
+in Tirmidhi and Ibn Majah, where both copies write "qala: haddathana" between the links of a chain and
+the samples' prints have a full stop and "thana" or "haddathana": our texts have 4,984 (Tirmidhi) and
+5,612 (Ibn Majah) "qala haddathana" pairs, and how many of them the prints lack is not counted yet.
+Abu Dawud's print shortens to "thana" as well, without the "qala". Likely misprints of the prints
+found on the way are listed for the user in issue 96; the next steps of issues 78-81 are in their rows.
 
 ### Import (h01, decided 2026-12-11)
 
