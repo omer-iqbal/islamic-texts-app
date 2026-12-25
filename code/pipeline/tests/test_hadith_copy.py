@@ -147,6 +147,12 @@ class Copy(unittest.TestCase):
         with self.assertRaises(ht.WriteError):
             self.run_copy()
 
+    def test_strip_copy_takes_out_tag_lines_and_tags_inside_lines(self):
+        plain = f'<page n="1:3"/>\n{QAL} {AN}\n<page n="1:4"/>\n{NAFI}\n'
+        tagged = (f'<page n="1:3"/>\n<chapter n="2">\n{QAL} </chapter>{AN}\n</hadith>\n<page n="1:4"/>\n'
+                  f'<hadith n="7" part="2">\n{NAFI}\n</hadith>\n')
+        self.assertEqual(hc.strip_copy(tagged), plain)
+
     def test_a_line_feed_or_a_tag_in_the_copy_stops(self):
         p = hc.source("sunan-darimi", self.raw)
         p.write_text(json.dumps(dict(DARIMI[0], body=f"{QAL}\n{AN}")) + "\n", encoding="utf-8")

@@ -86,6 +86,16 @@ TOC_COLUMNS = ["id", "parent", "page", "title"]
 OURS = re.compile(r"</?(page|note|hadith|chapter|book)[\s>/]")
 
 
+OUR_TAG = re.compile(r"</?(hadith|chapter|book)(\s[^<>]*)?>")
+
+
+def strip_copy(text: str) -> str:
+    """A copy's file without our hadith tags (hadith_copy_tags.py): lines that are only tags go, and tags
+    inside a line; the file as written here is left."""
+    lines = [x for x in text.split("\n") if not (x and not OUR_TAG.sub("", x))]
+    return OUR_TAG.sub("", "\n".join(lines))
+
+
 class CopyError(SystemExit):
     """The copy, or what data/text holds, is not what this script expects: nothing written."""
 
@@ -308,7 +318,7 @@ def run(colls: list[str], raw: Path = RAW_DIR, root: Path = ht.HADITH_DIR, repla
             raise CopyError(f"hadith_copy: {coll}: the folder holds files this run would not write; nothing written.")
         for name, text in sorted(contents.items()):
             path = d / name
-            if path.exists() and name.endswith(".md") and ht.read(path) != text and ht.strip(ht.read(path)) == text:
+            if path.exists() and name.endswith(".md") and ht.read(path) != text and strip_copy(ht.read(path)) == text:
                 status["same (with the hadith tags)"] += 1      # h01's tags, added later, change no text
                 continue
             # copy.json holds the pins and counts, no text: it says what this run found
