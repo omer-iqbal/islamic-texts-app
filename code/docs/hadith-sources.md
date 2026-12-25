@@ -620,6 +620,20 @@ So Shamela 4's vowels can be laid on our words wherever the letters agree: all o
 Majah, nearly all of Abu Dawud and Malik, 95-98% of Bukhari, Muslim and Nasa'i. (The "radiya Allahu
 anhu" that first looked missing in Shamela is there as a ligature sign.)
 
+Of the words that differ, apart from numbers and the stray "s": in Abu Dawud, Ibn Majah and Malik
+11-33 places each, all spelling only (alif, hamza, dotted ya, ta marbuta, words joined or split);
+Nasa'i 1.21% of words spelling only (Ishaq, Isma'il) and 0.5% other; Muslim 0.61% spelling only and
+1.7% other (chain segments in one copy only, Shamela's 558 "m" signs, blessings); Bukhari 0.17%
+spelling only and 3.3% other (ours has the sura names of verse references, Bukhari's "qala Abu Abd
+Allah" remarks and some "bab" words where Shamela has none), and 1.5% the alignment could not follow.
+
+**What each copy says it is.** Each Shamela 4 card names the same printing as our scan (Nasa'i: the
+Egyptian print of al-Maktaba al-Tijariyya, 1348, with Abu Ghudda's numbers, whose 1406 reprint is our
+scan; Bukhari: al-Sultaniyya, Bulaq 1311, in Dar Tawq al-Najat's 1422 photographic reprint) and says
+"the book's numbering agrees with the print", that is its pages. None says its words were typed letter
+for letter from the print, and the samples show the typists' habits (abbreviations written out,
+"qala" added, names' long alif).
+
 **The scan check.** Ten printed pages per print (the issue hadith: Tirmidhi 1205 and 1322, Abu Dawud
 1250; places where the two copies differ; random pages), each read against Shamela 4's vowelled text
 there. 99 scan files, 52 MB, in `data/raw/hadith/scans/<item>/` (30 of them unusable: Bukhari's first
@@ -649,10 +663,20 @@ set too small to read, Muslim's first set one page early and Ibn Majah's one pag
 - **Numbers:** Tirmidhi prints the second 1322 as "1322 m" (a separate mim), with its own footnote
   "1322m" (issue 78). No other sampled page has a mim. Shamela 4 also types 1322 twice; it has the mim
   only at Nasa'i 512 and 3721.
-- **Page maps:** Muslim's scan map (`data/text/scans/hadith/muslim/scans.csv`, gap -2) opens the page
-  before the one asked for on all 10 pages, in all four volumes; the archive.org viewer at that leaf
-  shows the same page. Ibn Majah's (`ibnmajah/scans.csv`, gaps 0 and -720) opens the page after it on
-  all 10 pages, in both volumes; the viewer's leaf n47 of vol 1 shows p. 48 (issue 93). In Tirmidhi
+- **Page maps and our pages:** for a page number from Shamela 4, Muslim's scan map
+  (`data/text/scans/hadith/muslim/scans.csv`, gap -2) opens the page before, and Ibn Majah's (gaps 0
+  and -720) the page after, on all 10 sampled pages (the viewer's leaf n47 of Ibn Majah vol 1 shows
+  p. 48). But the maps were fitted to our own page numbers (scan_hadith.py), and those are one off in
+  the other direction: h01 reads Ibn Majah's OpenITI page markers as page starts and Muslim's as page
+  ends, and they behave the other way round (a word's Shamela page against the marker before and after
+  it). Hadith pinned by the scan's OCR have our page one below Shamela's (Ibn Majah, 90-93%) or one
+  above (Muslim, 91-94%); in the other five prints they agree with Shamela's (74-97%). So the links
+  are mostly right and the page numbers shown are wrong; moving the maps alone would break the links.
+  Measured against Shamela 4's page of each hadith's first words (2026-12-25), the link opens that page
+  for: Bukhari 61.7%, Muslim 45.7%, Abu Dawud 93.5%, Tirmidhi 98.5%, Nasa'i 67.2%, Ibn Majah 55.9%,
+  Malik 79.7% of hadith, nearly all the rest one page off. These are mostly hadith whose page the OCR
+  could not pin: they keep the page of the nearest OpenITI marker, and the copies mark only some pages,
+  while Shamela 4 marks every page (issue 93). In Tirmidhi
   vol 3 both copies' page numbers run one too high from somewhere between p. 282 and p. 502; the scan
   links still land on the right page, because the map was fitted to these numbers (issue 94).
 
