@@ -13,7 +13,17 @@ shown from that copy instead (hadith_copy_read.py): its words with their vowels,
 at each hadith, its pages and titles, and the isnad runs in shamela4/isnad.csv (hadith_copy_tags.py);
 the books, chapters, references and English stay the print folder's. A hadith the copy lacks (a row
 of dots in its place) is shown from the OpenITI copy, its words marked 'openiti'; a hadith or chapter
-with no page in the copy (a page line out of order) takes the OpenITI copy's.
+with no page in the copy (a page line out of order) takes the OpenITI copy's. A hadith split off in the
+copy (Bukhari: printed on its own where the OpenITI copy joins it to another, issue 99) is not in
+hadith.csv: its book is its chapter's (chapters.csv), its isnad split the one it was split from if it
+has isnad runs, else 0. The numbers printed with a hadith's own ("408 - 409 - ") are print_number
+references too, noted "printed with the number before it"; a hadith of the OpenITI copy whose number
+the copy prints only so, with no words of its own (Bukhari 1544, 6907), has a printed_with reference: the
+number of the hadith it is printed with.
+
+margins.csv in the print folder (chapter, scan_leaf, vs_openiti, note; issue 98): the chapters whose
+heading the print gives only in its notes, not its text (read on the scans); hadith_chapter.margin_ar
+holds the OpenITI copy's title of each (parse_print's), shown as a note.
 
 Tables (in output/content/content.sqlite; app_bundle.py copies them to hadith.sqlite)
     hadith_collection, hadith_book, hadith_chapter, hadith, hadith_ref, hadith_word,
@@ -43,9 +53,12 @@ import hadith_copy_read as hr  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_db.py"
-VERSION = "1.2"
+VERSION = "1.3"
 TABLES = ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
           "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place"]
+MARGINS = "margins.csv"
+MARGIN_COLUMNS = ["chapter", "scan_leaf", "vs_openiti", "note"]
+PRINTED_WITH = "printed with the number before it"
 
 
 class DataError(SystemExit):
@@ -72,13 +85,17 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
             # and the isnad runs carried to its words; vowels.csv is the OpenITI copy's
             book_titles, chapters, units = hr.read(coll, copy)
             keys = [f"{coll}:{u.n}" for u in units]
+            split = {f"{coll}:{u.n}": u for u in units if u.split_from}
             links["isnad.csv"] = ht.read_csv(hc.print_dir(coll, root) / "isnad.csv", ht.LINKS["isnad.csv"])
             links["vowels.csv"] = []
             book_titles = {b.book_no: b.title for b in book_titles if b.title}
             print_source = hc.print_dir(coll, root).relative_to(root.parents[2]).as_posix()
             # a hadith the copy lacks (a row of dots in its place) is shown from the OpenITI copy; a hadith
             # or chapter with no page in the copy (a page line out of order: hadith_copy_read) takes its page
-            missing = {k for u, k in zip(units, keys) if not u.text}
+            # (not one split off in the copy, nor one whose number the copy prints with another's: no words
+            # of its own; it gets a printed_with reference to that hadith)
+            with_other = {f"{coll}:{x}": u.num or u.n for u in units for x in u.also}
+            missing = {k for u, k in zip(units, keys) if not u.text and k not in split and k not in with_other}
             if missing or any(x.page is None for x in (*units, *chapters)):
                 _, old_chapters, old_units = h01.parse_print(coll, md, Counter())
                 place = ht.place_of(coll, h01.keyed_by_number(coll))
@@ -96,19 +113,32 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
             _, chapters, units = h01.parse_print(coll, md, Counter())
             place = ht.place_of(coll, h01.keyed_by_number(coll))
             keys = [f"{coll}:{place(u)}" for u in units]
-            book_titles, missing = {}, set()
+            book_titles, missing, split, with_other = {}, set(), {}, {}
             print_source = f"data/raw/hadith/openiti/{cfg['print']}"
         hadith = {r["key"]: r for r in links["hadith.csv"]}
-        if set(keys) != set(hadith) or len(keys) != len(hadith):
-            raise DataError(f"hadith_db: {coll}: hadith.csv lists {len(hadith):,} hadith, the print {len(keys):,}.")
+        if set(keys) - set(split) != set(hadith) or len(keys) != len(hadith) + len(split) or set(split) & set(hadith):
+            raise DataError(f"hadith_db: {coll}: hadith.csv lists {len(hadith):,} hadith, the print "
+                            f"{len(keys) - len(split):,} (and {len(split):,} split off in the copy).")
         chap_book = {int(r["chapter_no"]): int(r["book_no"]) for r in links["chapters.csv"]}
         if set(chap_book) != {c.chapter_no for c in chapters}:
             raise DataError(f"hadith_db: {coll}: chapters.csv does not list the print's chapters.")
+        margin: dict[int, str] = {}
+        if (ht.links_dir(coll, root) / MARGINS).exists():
+            titles = {c.chapter_no: c.title for c in h01.parse_print(coll, md, Counter())[1]}
+            for r in ht.read_csv(ht.links_dir(coll, root) / MARGINS, MARGIN_COLUMNS):
+                if not titles.get(int(r["chapter"])):
+                    raise DataError(f"hadith_db: {coll}: {MARGINS} names chapter {r['chapter']}, which has no "
+                                    "title in the OpenITI copy.")
+                margin[int(r["chapter"])] = titles[int(r["chapter"])]
         vowels = {(r["key"], int(r["pos"])): (r["word"], r["source"]) for r in links["vowels.csv"]}
         runs: dict[str, list[tuple[int, int, str | None, int, int]]] = defaultdict(list)
         for r in links["isnad.csv"]:
             runs[r["key"]].append((int(r["first"]), int(r["last"]), _none(r["part"]), int(r["chain"]),
                                    int(r["narrator"])))
+        for key, u in split.items():          # split off in the copy: its chapter's book, the isnad split it got
+            src = hadith.get(f"{coll}:{u.split_from}")
+            hadith[key] = {"key": key, "book_no": str(chap_book[u.chapter_no]),
+                           "isnad_split": src["isnad_split"] if src is not None and runs.get(key) else "0"}
         refs: dict[str, list[tuple]] = defaultdict(list)
         for r in links["refs.csv"]:
             refs[r["key"]].append((r["scheme"], r["value"], _none(r["note"])))
@@ -151,10 +181,14 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
                                     w.narrator) for w in words]
             out["hadith_narrator"] += h01.mentions(key, words)
             mine = [("print_number", u.num, "as printed")] if u.num else []
+            mine += [("print_number", x, PRINTED_WITH) for x in getattr(u, "also", [])]
             if u.abd_al_baqi is not None:
                 mine.append(("abd_al_baqi", str(u.abd_al_baqi), "as printed"))
             if u.vol:
                 mine.append(("print_vol_page", f"{u.vol}:{u.page}", "where the hadith starts"))
+            if key in with_other and not u.text:
+                mine.append(("printed_with", with_other[key], "its number is printed with that hadith's; no text "
+                             "of its own"))
             out["hadith_ref"] += [(key, a, b, c) for a, b, c in mine + refs.get(key, [])]
             out["hadith_translation_text"] += [(tid, key, seq, n, english[n]) for seq, n, _ in placed[key]]
             out["hadith_translation_place"] += [(tid, key, seq, n, same) for seq, n, same in placed[key]]
@@ -167,7 +201,7 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
                                        int(r["section"]) if r["section"] else None))
         for c in chapters:
             out["hadith_chapter"].append((coll, c.chapter_no, chap_book[c.chapter_no], c.number, c.title,
-                                          " ".join(c.intro), c.vol, c.page))
+                                          " ".join(c.intro), c.vol, c.page, margin.get(c.chapter_no)))
     return out
 
 
@@ -179,6 +213,8 @@ def sources(h01, root: Path = ht.HADITH_DIR) -> list[Path]:
             tid = h01.TRANSLATIONS[coll][0]
             paths += [ht.print_path(coll, root)] + [ht.links_dir(coll, root) / n for n in ht.LINKS] + \
                 [ht.english_path(coll, tid, root), ht.english_path(coll, tid, root).parent / "placement.csv"]
+            if (ht.links_dir(coll, root) / MARGINS).exists():
+                paths.append(ht.links_dir(coll, root) / MARGINS)
             if hr.copy_files(coll, root) is not None:
                 d = hc.print_dir(coll, root)
                 paths += sorted(d.glob("vol-*.md")) + [d / "isnad.csv"]

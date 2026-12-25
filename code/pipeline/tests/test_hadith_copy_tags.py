@@ -95,6 +95,137 @@ class CarryRunsTest(unittest.TestCase):
                          ([(1, 2, "isnad", "1", "0"), (3, 4, "isnad", "1", "1"), (5, 7, "matn", "1", "0")], 1))
 
 
+# Bukhari-like: hadith 3 printed on its own line, joined to 2 in the OpenITI copy; 5 printed inside a
+# line; 6 not numbered in the copy
+OPENITI_B = "\n".join([
+    "######OpenITI#", "#META# 000.SortField :: x", "#META#Header#End#", "",
+    '<hadith n="1">', "### | 1 - ", f"# {ws(0, 10)}", "</hadith>",
+    '<chapter n="1">', f"### || {ws(10, 12)}</chapter>",
+    '<hadith n="2">', "### | 2 - ", f"# {ws(12, 22)} {ws(22, 30)}", "</hadith>",
+    '<chapter n="2">', f"### || {ws(60, 62)}</chapter>",
+    '<hadith n="4">', "### | 4 - ", f"# {ws(30, 40)}", "</hadith>",
+    '<hadith n="5">', "### | 5 - ", f"# {ws(40, 45)}", "</hadith>",
+    '<hadith n="6">', "### | 6 - ", f"# {ws(45, 55)}", "</hadith>", ""])
+COPY_B = {"vol-01.md": "\n".join([
+    '<page n="1:1"/>', f"{ind(1)} - {ws(0, 10, True)}",
+    '<page n="1:1"/>', f"<span data-type='title' id=toc-1>{ws(10, 12)}</span>",
+    '<page n="1:1"/>', f"{ind(2)} - {ws(12, 22)}",
+    '<page n="1:2"/>', f"{ind(3)} - {ws(22, 30)}",
+    f"{ws(70, 72)}",                                     # the print's heading of chapter 2 (other words)
+    f"{ind(4)} - {ws(30, 40)} {ind(5)} - {ws(40, 45)}",
+    f"{ws(45, 55)}", ""])}
+
+
+class ReboundTest(unittest.TestCase):
+    def read(self, out):
+        import hadith_copy_read as hr
+        _, chapters, units = hr.read("bukhari", out, Counter())
+        return chapters, units
+
+    def test_hadith_where_their_numbers_are_printed(self):
+        st = Counter()
+        out = tg.tag_copy(OPENITI_B, dict(COPY_B), st, rebound_=True)
+        self.assertEqual(hc.strip_copy(out["vol-01.md"]), COPY_B["vol-01.md"])
+        chapters, units = self.read(out)
+        self.assertEqual([(u.n, u.num, u.split_from) for u in units],
+                         [("1", "1", None), ("2", "2", None), ("3", "3", "2"), ("4", "4", None), ("5", "5", None),
+                          ("6", None, None)])
+        self.assertEqual(units[1].text, ws(12, 22))         # 3's words are 3's
+        self.assertEqual(units[2].text, ws(22, 30))
+        self.assertEqual(units[4].text, ws(40, 45))         # 5 ends where 6 starts
+        self.assertEqual(units[5].text, ws(45, 55))         # kept where the OpenITI copy's words put it
+        self.assertEqual(st["hadith printed on their own that the OpenITI copy joins to another (new keys)"], 1)
+
+    def test_a_heading_puts_its_chapter_around_its_words(self):
+        line = COPY_B["vol-01.md"].split("\n").index(ws(70, 72))
+        rows = [{"chapter": "2", "file": "vol-01.md", "line": str(line), "col": "0",
+                 "end_line": str(line), "end_col": str(len(ws(70, 71)) + 1), "where": "main", "note": ""}]
+        out = tg.tag_copy(OPENITI_B, dict(COPY_B), Counter(), rows, rebound_=True)
+        chapters, units = self.read(out)
+        self.assertEqual([(c.chapter_no, c.title) for c in chapters], [(1, ws(10, 12)), (2, ws(70, 72))])
+        self.assertEqual(units[2].text, ws(22, 30))         # 3 ends before the heading
+        self.assertEqual([u.chapter_no for u in units], [0, 1, 1, 2, 2, 2])
+        # without rebound, a heading inside an element that goes on after it stops the run
+        bad = [dict(rows[0], line=str(line + 1), end_line=str(line + 1), col=str(len(ind(4)) + 3),
+                    end_col=str(len(ind(4)) + 3 + len(w(30)) + 1))]
+        with self.assertRaises(tg.TagError):
+            tg.tag_copy(OPENITI_B, dict(COPY_B), Counter(), bad)
+
+    def test_a_heading_ending_in_a_ligature_takes_all_its_words(self):
+        lines = COPY_B["vol-01.md"].split("\n")
+        line = lines.index(ws(70, 72))
+        lines[line] = f"{ws(70, 72)} \ufdfa"
+        copy = {"vol-01.md": "\n".join(lines)}
+        rows = [{"chapter": "2", "file": "vol-01.md", "line": str(line), "col": "0", "end_line": str(line),
+                 "end_col": str(len(ws(70, 72)) + 1), "where": "main", "note": ""}]
+        chapters, _ = self.read(tg.tag_copy(OPENITI_B, copy, Counter(), rows, rebound_=True))
+        self.assertEqual(chapters[1].title, f"{ws(70, 72)} \ufdfa")
+
+    def test_slips_order_and_numbers_printed_together(self):
+        # the OpenITI copy: 1..4 and 8..10; the copy prints 4 where the OpenITI copy has 2 (2 is printed
+        # nowhere: a slip), prints 6 after 7 (out of the numbers' order, once; the OpenITI copy has no 6),
+        # and prints "10 - 11 - " where the OpenITI copy starts 11 (one hadith, two numbers)
+        oi = "\n".join([
+            "######OpenITI#", "#META# 000.SortField :: x", "#META#Header#End#", "",
+            '<hadith n="1">', "### | 1 - ", f"# {ws(0, 10)}", "</hadith>",
+            '<hadith n="2">', "### | 2 - ", f"# {ws(10, 20)}", "</hadith>",
+            '<hadith n="3">', "### | 3 - ", f"# {ws(20, 30)}", "</hadith>",
+            '<hadith n="4">', "### | 4 - ", f"# {ws(30, 40)}", "</hadith>",
+            '<hadith n="5">', "### | 5 - ", f"# {ws(40, 50)}", "</hadith>",
+            '<hadith n="7">', "### | 7 - ", f"# {ws(50, 60)} {ws(60, 70)}", "</hadith>",
+            '<hadith n="9">', "### | 9 - ", f"# {ws(70, 80)}", "</hadith>",
+            '<hadith n="10">', "### | 10 - ", f"# {ws(80, 85)}", "</hadith>",
+            '<hadith n="11">', "### | 11 - ", f"# {ws(85, 95)}", "</hadith>", ""])
+        copy = {"vol-01.md": "\n".join([
+            '<page n="1:1"/>', f"{ind(1)} - {ws(0, 10)}",
+            '<page n="1:1"/>', f"{ind(4)} - {ws(10, 20)} {ws(20, 30)}",
+            '<page n="1:1"/>', f"{ws(30, 40)}",
+            '<page n="1:2"/>', f"{ind(5)} - {ws(40, 50)}",
+            '<page n="1:2"/>', f"{ind(7)} - {ws(50, 60)}",
+            '<page n="1:2"/>', f"{ind(6)} - {ws(60, 70)}",
+            '<page n="1:3"/>', f"{ind(9)} - {ws(70, 80)} {ws(80, 85)}",
+            '<page n="1:3"/>', f"{ind(10)} - {ind(11)} - {ws(85, 95)}", ""])}
+        st, slips = Counter(), []
+        out = tg.tag_copy(oi, dict(copy), st, rebound_=True, slips=slips)
+        self.assertEqual(hc.strip_copy(out["vol-01.md"]), copy["vol-01.md"])
+        _, units = self.read(out)
+        self.assertEqual([(u.n, u.split_from, u.also) for u in units], [
+            ("1", None, []), ("2", None, []), ("3", None, []), ("4", None, []), ("5", None, []),
+            ("7", None, []), ("6", "7", []), ("9", None, []), ("10", None, ["11"]), ("11", None, [])])
+        self.assertEqual(slips, [(4, "2", "vol-01.md", 3)])
+        self.assertEqual((units[1].num, units[1].text), ("4", ws(10, 20)))  # 2 where the OpenITI copy has it
+        self.assertEqual(units[3].text, ws(30, 40))                       # 4 too
+        self.assertEqual(units[6].text, ws(60, 70))
+        self.assertEqual(units[7].text, f"{ws(70, 80)} {ws(80, 85)}")     # 10's words go with 9
+        self.assertEqual(units[9].text, "")                                # 11: no words of its own
+        self.assertEqual(st["likely slips in the copy's numbers (the OpenITI copy's hadith kept)"], 1)
+        self.assertEqual(st["hadith of the OpenITI copy printed only with another's number (no words of their own)"], 1)
+
+    def test_runs_of_two_hadith_cut_where_one_ends(self):
+        runs = [(1, 2, "isnad", "1", "3"), (3, 5, "matn", "1", "0"), (6, 7, "isnad", "2", "4")]
+        self.assertEqual(tg.split_runs(runs, [4, 3]), [
+            [(1, 2, "isnad", "1", "3"), (3, 4, "matn", "1", "0")],
+            [(1, 1, "matn", "1", "0"), (2, 3, "isnad", "2", "4")]])
+
+    def test_the_english_of_a_split_hadith_goes_with_it(self):
+        import common
+        h01 = common.load_script("h01_hadith_import.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            d = hc.print_dir("bukhari", root)
+            d.mkdir(parents=True)
+            (d / "vol-01.md").write_bytes("\n".join([
+                '<page n="1:1"/>', '<hadith n="2">', f"{ind(2)} - {ws(0, 5)}", "</hadith>",
+                '<hadith n="3" split="2">', f"{ind(3)} - {ws(5, 9)}", "</hadith>", ""]).encode("utf-8"))
+            tid = h01.TRANSLATIONS["bukhari"][0]
+            pl = ht.english_path("bukhari", tid, root).parent / "placement.csv"
+            pl.parent.mkdir(parents=True)
+            pl.write_text("key,seq,n,same\nbukhari:2,1,2,1.0\nbukhari:2,2,3,0.4\n", encoding="utf-8")
+            st = tg.place_split_english("bukhari", h01, root, replace=True, arabic={"2": ws(0, 5), "3": ws(5, 9)})
+            self.assertEqual(ht.read(pl), "key,seq,n,same\nbukhari:2,1,2,1.0\nbukhari:3,1,3,1.0\n")
+            self.assertEqual(st["English records moved to the hadith split off with their number"], 1)
+
+
 class RunTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

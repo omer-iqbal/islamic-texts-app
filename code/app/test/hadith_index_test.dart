@@ -34,14 +34,15 @@ void main() {
     await db.execute('CREATE TABLE hadith_ref (hadith_key TEXT, scheme TEXT, value TEXT)');
     await db.execute(
       'CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, book_no INT, number TEXT, title_ar TEXT, '
-      'intro_ar TEXT)',
+      'intro_ar TEXT, margin_ar TEXT)',
     );
-    // chapter 4: text and no hadith (Muslim's introduction, Malik's statements)
-    for (final (c, n, t, intro) in [
-      (1, '1', 'a', ''),
-      (2, null, 'b', ''),
-      (3, '2', 'c', 'x'),
-      (4, '3', 'd @QB@e@QE@', 'y @QB@z@QE@'),
+    // chapter 4: text and no hadith (Muslim's introduction, Malik's statements); chapter 2: its heading
+    // only in the print's notes (issue 98)
+    for (final (c, n, t, intro, margin) in [
+      (1, '1', 'a', '', null),
+      (2, null, '', '', 'b'),
+      (3, '2', 'c', 'x', null),
+      (4, '3', 'd @QB@e@QE@', 'y @QB@z@QE@', null),
     ]) {
       await db.insert('hadith_chapter', {
         'collection': 'muslim',
@@ -50,6 +51,7 @@ void main() {
         'number': n,
         'title_ar': t,
         'intro_ar': intro,
+        'margin_ar': margin,
       });
     }
     // hadith 1-2 in chapter 1, 3 in chapter 2, 4 in chapter 3; hadith 2 has two fawazahmed0 numbers;
@@ -83,6 +85,8 @@ void main() {
     final text = await HadithChapterText.query(db, 'muslim', 4);
     expect((text?.titleAr, text?.textAr), ('d e', 'y z')); // the digitisation's Quran markers hidden
     expect(chapters.last.titleAr, 'd e');
+    expect([for (final c in chapters) c.marginAr], ['', 'b', '', '']);
+    expect((await HadithChapterText.query(db, 'muslim', 2))?.marginAr, 'b');
     expect(await HadithChapterText.query(db, 'muslim', 9), isNull);
   });
 
@@ -174,6 +178,7 @@ void main() {
                 HadithChapter(2, '11', '$_bab a', 1, 4, '2', '5'),
                 HadithChapter(3, null, '$_bab b', 5, 2, '6', '7'), // Muslim's "* baab"
                 HadithChapter(4, '12', '$_bab c', 7, 2, '8', '9'),
+                HadithChapter(5, '13', '', 9, 1, '10', '10', marginAr: '$_bab d'), // its heading in the notes only
               ],
               onOpen: (_, _) {},
             ),
@@ -195,6 +200,14 @@ void main() {
       find.descendant(of: find.byKey(const ValueKey('chapter_4')), matching: find.textContaining('Baab 12')),
       findsOneWidget,
     );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('chapter_5')),
+        matching: find.textContaining("heading in the print's notes only"),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('$_bab d', findRichText: true), findsOneWidget);
   });
 
   testWidgets('a chapter page shows the title and text of the chapter', (tester) async {
@@ -215,5 +228,26 @@ void main() {
     expect(find.byKey(const ValueKey('hadith_chapter_title')), findsOneWidget);
     expect(find.textContaining(intro, findRichText: true), findsOneWidget);
     expect(find.textContaining('$_bab a', findRichText: true), findsOneWidget);
+    expect(find.byKey(const ValueKey('hadith_chapter_margin_label')), findsNothing);
+  });
+
+  testWidgets("a chapter page whose heading is in the print's notes only says so", (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await Settings.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeFor(Palette.light, Brightness.light),
+        home: SettingsScope(
+          settings: settings,
+          child: HadithChapterScreen(
+            title: 'Bukhari',
+            load: () async => const HadithChapterText('', 'x', marginAr: '$_bab e'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('hadith_chapter_margin_label')), findsOneWidget);
+    expect(find.textContaining('$_bab e', findRichText: true), findsOneWidget);
   });
 }

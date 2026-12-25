@@ -259,6 +259,7 @@ class _HadithBodyState extends State<_HadithBody> {
     'print_number': 'Number in the print',
     'abd_al_baqi': "'Abd al-Baqi",
     'print_vol_page': 'Print volume:page',
+    'printed_with': 'Printed with',
     'sunnah_com': 'sunnah.com',
     'sunnah_com_inbook': 'sunnah.com book:hadith',
     'abd_al_baqi_fawaz': "'Abd al-Baqi (sunnah.com)",
@@ -309,6 +310,19 @@ class _HadithBodyState extends State<_HadithBody> {
             ),
             key: const ValueKey('chapter_title'),
           ),
+        // a heading the print gives only in its notes (issue 98)
+        if (d.chapterTitle.isEmpty && d.chapterMargin.isNotEmpty) ...[
+          Text(
+            "Heading the print gives only in its notes (the OpenITI copy's words):",
+            key: const ValueKey('chapter_margin_label'),
+            textDirection: TextDirection.ltr,
+            style: theme.bodySmall?.copyWith(color: pal.accent),
+          ),
+          Text.rich(
+            hafsSpan(_shown(d.chapterMargin), TextStyle(fontSize: size.arabicSize * 0.7, height: 1.6, color: isnad)),
+            key: const ValueKey('chapter_margin'),
+          ),
+        ],
         if (d.firstInChapter && d.chapterIntro.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -316,7 +330,7 @@ class _HadithBodyState extends State<_HadithBody> {
               hafsSpan(_shown(d.chapterIntro), TextStyle(fontSize: size.arabicSize * 0.7, height: 1.7, color: isnad)),
             ),
           ),
-        if (d.chapterTitle.isNotEmpty) const Divider(height: 20),
+        if (d.chapterTitle.isNotEmpty || d.chapterMargin.isNotEmpty) const Divider(height: 20),
         if (widget.vowels && d.words.any((w) => w.printed != w.text))
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -361,6 +375,16 @@ class _HadithBodyState extends State<_HadithBody> {
               ),
           ],
         ),
+        // a number the print gives with another hadith's, with no text of its own (Bukhari 1544, 6907)
+        if (d.words.isEmpty)
+          Text(
+            refs['printed_with'] != null
+                ? 'The print gives this number with ${refs['printed_with']!.join(', ')}, and no text of its own.'
+                : 'The print gives no text for this number.',
+            key: const ValueKey('hadith_no_text'),
+            textDirection: TextDirection.ltr,
+            style: theme.bodyMedium?.copyWith(color: pal.accent),
+          ),
         const Divider(height: 32),
         Directionality(
           textDirection: TextDirection.ltr,

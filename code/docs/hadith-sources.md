@@ -767,6 +767,48 @@ This replaces "The base should match the print" (2026-12-24) for every hadith co
    2026-12-25): the marks are taken off the words, chapter titles and introductions as shown.
 5. The quality gate, the phone, and the issues (78-81, 93, 95) updated.
 
+#### Bukhari: headings, margin headings and the hadith printed on their own (issues 98, 99; 2026-12-26)
+
+The user's yes (2026-12-26): "Re-tag the 26 headings, show margin ones as notes and fix issue 99".
+Done by `hadith_copy_tags.py` 0.3 and `hadith_db.py` 1.3; the text is unchanged (`strip_copy()` gives
+it back), only our tag lines moved.
+
+- **Printed headings** (`shamela4/headings.csv`, 31 rows, each with its scan leaf): the chapters whose
+  heading the print has in its main text, and Shamela's copy too, but our tags had left outside the
+  chapter. The 26 of issue 98's count, plus 2001, 2004, 2005, 1810 and 1811, whose headings the print
+  gives in another order than the OpenITI copy (blocks where the OpenITI copy lacks the hadith and
+  stacks the chapters: 720 then 717-719, 1811 before 1810, 2004 and 2001 before 1998). Chapters with no
+  title shown: 64 to 40 empty (31 of those now show a margin heading, below; the other 9 are 1, 153,
+  2276 and the 6 the print does not have). Chapter 153 is not re-tagged: its
+  heading stands inside chapter 221's text in Shamela's copy. Nasa'i 391 needed none: the OpenITI
+  title is its editor's bracketed words, and the printed heading is chapter 392's, already tagged.
+- **Margin headings** (`margins.csv` beside the print, 31 rows): a heading the print gives only in its
+  margin, as the reading of another transmission. The app shows the OpenITI copy's title for it,
+  muted, under "Heading the print gives only in its notes (the OpenITI copy's words)"
+  (`hadith_chapter.margin_ar`). Not for chapter 1 (OpenITI's "bad' al-wahy" is not the margin's words)
+  or 2276 (OpenITI's title runs on into the gloss).
+- **Hadith start where the print's number stands.** The OpenITI copy joined 183 of Abd al-Baqi's
+  numbers to a neighbour, and 172 of them are not in it at all; so for Bukhari the printed numbers
+  in Shamela's copy decide where a hadith starts, and the OpenITI copy everything else (keys, order
+  check, English, isnad runs). 57 numbers printed on their own got keys of their own
+  (`<hadith n="2297" split="2298">`; 5257, printed with the "(m)" mark after "5256 - 5257 -", is one).
+  Keys 7,380 to 7,437. Their English moves with them (placement.csv), and they take their share of
+  the isnad runs (35 of them; the rest get none, isnad_split 0).
+- **Numbers printed together** ("408 - 409 - " over one hadith): the second is a `print_number` ref,
+  "printed with the number before it", and the app shows "408, 409". 130 such numbers on 124 hadith.
+  Two OpenITI hadith have no words of their own in the print, only their number beside another's
+  (1544 with 1543, 6907 with 6906): they stay as keys, with no text, a `printed_with` ref and the
+  note "The print gives this number with 1543, and no text of its own."
+- **Slips in the copy's numbers** (listed in output/reports/hadith_copy_tags.md, for the user: issue
+  96): Shamela's copy prints 3934 for 4034 (5:89), 4515 for 4513 (6:26), 6592 for 6591 (8:121) and
+  7126 for 7125 (9:59), each where the OpenITI copy starts that hadith and the copy prints its number
+  nowhere else. The OpenITI copy's hadith stays.
+- **Not done, and why:** chapters the print does not have (Bukhari 6, Muslim's 57 starred, Nasa'i 2)
+  stay as they are. 143 Shamela headings with no OpenITI chapter (mostly Bukhari's "kitab" headings)
+  stand at the end of the hadith before them, as before. Chapter 350's tag holds Shamela's toc-380
+  where its OpenITI title matches toc-381. Fath al-Bari's records of the 57 new numbers are not linked
+  to them yet (hc_link.py, the commentaries' session), and P3's Lane links wait for the hadith work.
+
 #### Other prints in Shamela 4: are ours the right ones? (survey, 2026-12-25)
 
 The user asked whether better-regarded prints are in Shamela, with a scan online. A web survey

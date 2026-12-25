@@ -17,6 +17,11 @@ void main() {
     expect(hadithDisplayNumber('muslim', [('abd_al_baqi_fawaz', '9')]), '');
     expect(hadithDisplayNumber('bukhari', [('print_number', '1'), ('sunnah_com', '1')]), '1');
     expect(hadithDisplayNumber('malik', [('abd_al_baqi_fawaz', '4')]), '');
+    // one hadith printed with two numbers ("408 - 409 - ": Bukhari, issue 99)
+    expect(
+      hadithDisplayNumber('bukhari', [('print_number', '408'), ('sunnah_com', '408'), ('print_number', '409')]),
+      '408, 409',
+    );
   });
 
   test('hadith word: packed fields; the print form shown by default, the vowels on request', () {

@@ -84,6 +84,31 @@ class ReadTest(unittest.TestCase):
         with self.assertRaises(hr.ReadError):
             hr.read("muslim", {"vol-01.md": '<page n="1:1"/>\n<hadith n="1">\n</hadith>\n<hadith n="1">\n</hadith>\n'})
 
+    def test_numbers_printed_with_a_hadith_and_split_hadith(self):
+        mim = "(\u0645)"
+        files = {"vol-01.md": "\n".join([
+            '<page n="1:1"/>', '<hadith n="408">', f"{ind(408)} - {ind(409)} - {QAL} {AN}", "</hadith>",
+            '<hadith n="4246">', f"{ind(4246)} {ind(4247)} - {QAL}", "</hadith>",
+            '<hadith n="4456">', f"{ind(4456)} - {ind(4457)} {QAL}", "</hadith>",
+            '<hadith n="5490">', f"{ind(5490)} - {QAL}", "</hadith>",
+            '<hadith n="5491" split="5490">', f"{ind(5491)} {mim} - {AN}", "</hadith>",
+            '<hadith n="7">', f"{ind(7)} - {ind(3)} {QAL}", "</hadith>", ""])}
+        st = Counter()
+        _, _, units = hr.read("bukhari", files, st)
+        got = [(u.n, u.num, u.also, u.text, u.split_from) for u in units]
+        self.assertEqual(got, [
+            ("408", "408", ["409"], f"{QAL} {AN}", None),
+            ("4246", "4246", ["4247"], QAL, None),
+            ("4456", "4456", ["4457"], QAL, None),
+            ("5490", "5490", [], QAL, None),
+            ("5491", "5491", [], AN, "5490"),             # the letter in brackets is not part of the text
+            ("7", "7", [], f"{ind(3)} {QAL}", None),       # a smaller number is the text's
+        ])
+        self.assertEqual(st["hadith printed with two or more numbers"], 3)
+        # only Bukhari prints hadith with two numbers: elsewhere the second stays in the text
+        _, _, units = hr.read("tirmidhi", {"vol-01.md": files["vol-01.md"].split('<hadith n="4246">')[0]}, Counter())
+        self.assertEqual((units[0].also, units[0].text), ([], f"{ind(409)} - {QAL} {AN}"))
+
 
 if __name__ == "__main__":
     unittest.main()

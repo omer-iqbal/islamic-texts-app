@@ -4,13 +4,16 @@ The shown text of a collection built from a Shamela 4 copy (hadith_copy.py; tagg
 hadith_copy_tags.py) is read here for hadith_db.py, as h01.parse_print reads an OpenITI copy:
 
 - each <hadith n="..">: its text (all its parts, part="2" going on), the number printed at its start
-  ("169 - ", in Muslim also the parenthesised Abd al-Baqi number), and the volume and page where its
+  ("169 - ", also with a letter in brackets: "5491 (m) - "; in Muslim also the parenthesised Abd al-Baqi
+  number; in Bukhari also the numbers printed with it, of one hadith with two or more: "408 - 409 - ",
+  "4246 4247 - ", "4456 - 4457 "), and the volume and page where its
   first word is: the copy's page line, or the print's page turn (U+2997 N U+2998) before it (a hadith
   with no text, a row of dots in the copy: where its tag stands). A page line out of its volume file's
   page order (not in its longest non-decreasing run: Shamela starts a few parts with the page of the
   part before, "2:463" then "2:5", and once labels a page 1 between 9 and 10) is not used: after it the
   page before goes on, and at a file's start the volume and page are unknown (None: hadith_db.py takes
-  the OpenITI copy's);
+  the OpenITI copy's); split="..": a hadith the copy prints on its own that the OpenITI copy joins to
+  the hadith before (split="2296") or to a chapter's text (split="text"): hadith_copy_tags.py;
 - each <chapter n="..">: its title (a number printed before it apart: "(61)" or "1 - "), its page, and as
   its own text what stands outside every tag after it, before the next tag that opens;
 - each <book n=".."> (with chapter=".." also that chapter's title): its title, without the number
@@ -37,7 +40,11 @@ DIGITS = str.maketrans({chr(0x0660 + d): str(d) for d in range(10)})
 TOKEN = re.compile(r"(</?(?:hadith|chapter|book)(?:\s[^<>]*)?>)|\u2997([^\u2998]*)\u2998")
 ATTR = re.compile(r'(\w+)="([^"]*)"')
 MARKUP = re.compile(r"<[^<>]*>")
-NUMBER = re.compile(r"([0-9\u0660-\u0669]+)\s*-\s*")
+NUMBER = re.compile(r"([0-9\u0660-\u0669]+)\s*(?:\([^()\s]{1,2}\)\s*)?-\s*")
+# Bukhari: one hadith printed with two or more numbers; the next is a greater number at most 10 on
+NUMBERED_WITH = ("bukhari",)
+MORE = re.compile(r"([0-9\u0660-\u0669]+)(?:\s*(?:\([^()\s]{1,2}\)\s*)?-\s*|\s+(?=\S))")
+FIRST_OF_TWO = re.compile(r"([0-9\u0660-\u0669]+)\s+(?=[0-9\u0660-\u0669]+\s*-)")
 BRACKETED = re.compile(r"\(([0-9\u0660-\u0669]+)\)\s*-?\s*")
 
 
@@ -54,6 +61,8 @@ class Unit:
     page: int | None = None
     num: str | None = None          # the number printed at its start (digits 0-9)
     abd_al_baqi: int | None = None  # Muslim: the bracketed number printed after it
+    also: list[str] = field(default_factory=list)   # Bukhari: the other numbers printed with it
+    split_from: str | None = None   # split="..": printed on its own, joined in the OpenITI copy
     pieces: list[str] = field(default_factory=list)
     text: str = ""
 
@@ -182,7 +191,8 @@ def read(coll: str, files: dict[str, str], st: Counter | None = None) -> tuple[l
                 if kind == "hadith":
                     u = by_n.get(attrs["n"])
                     if u is None:
-                        u = Unit(attrs["n"], len(units) + 1, chapter.chapter_no if chapter else 0)
+                        u = Unit(attrs["n"], len(units) + 1, chapter.chapter_no if chapter else 0,
+                                 split_from=attrs.get("split"))
                         units.append(u)
                         by_n[u.n] = u
                     elif "part" not in attrs:
@@ -228,10 +238,19 @@ def read(coll: str, files: dict[str, str], st: Counter | None = None) -> tuple[l
             st["hadith and chapters with no page in the copy"] += 1
     for u in units:
         u.text = shown("".join(u.pieces))
-        m = NUMBER.match(u.text)
+        m = NUMBER.match(u.text) or (FIRST_OF_TWO.match(u.text) if coll in NUMBERED_WITH else None)
         if m:
             u.num, u.text = m.group(1).translate(DIGITS), u.text[m.end():]
             st["hadith with a printed number"] += 1
+            while coll in NUMBERED_WITH:
+                more = MORE.match(u.text)
+                last = int((u.also or [u.num])[-1])
+                if not more or not last < int(more.group(1).translate(DIGITS)) <= last + 10:
+                    break
+                u.also.append(more.group(1).translate(DIGITS))
+                u.text = u.text[more.end():]
+            if u.also:
+                st["hadith printed with two or more numbers"] += 1
         if coll == "muslim":
             a = BRACKETED.match(u.text)
             if a:

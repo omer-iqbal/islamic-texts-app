@@ -14,9 +14,33 @@ up with. Where words around it do not line up, it goes to the first word of a re
 the copy, which has one record per hadith or title), else of a line, else in proportion; the report
 counts each kind.
 
-The copy's text is not changed: hadith_copy.strip_copy() gives it back, and the tags are in the same
-order as in the OpenITI copy; else nothing is written. Written once: a copy that holds other tags
-stops it (--replace, with the user's yes).
+Two corrections to what the OpenITI copy's places give (the user, 2026-12-25; issues 98 and 99):
+
+- headings.csv beside the copy: a chapter heading the print has in its main text, which Shamela's copy
+  has but the lining up left outside the chapter's tag (the scans read in
+  output/reports/hadith_empty_chapter_titles_check.csv). Each row puts the chapter's tag around those
+  words, by where they are in the copy (file, line, column of the first and of the last word); what
+  overlapped them gives way. Such a chapter may come before one the OpenITI copy puts first, as the
+  print has them (Bukhari 720 before 717-719, 1811 before 1810, 2004 and 2001 before 1998: blocks where
+  the OpenITI copy lacks the hadith and stacks the chapters);
+- Bukhari (REBOUND): a hadith starts where the copy prints its number ("2297 - ", "5491 (m) - ",
+  "408 - 409 - ": the first), at the start of a line, or inside one where it is the number expected
+  between its neighbours (not a second number: "409" of "408 - 409 - "), and ends where the next
+  hadith, chapter or book starts. A number the OpenITI copy has no hadith for (Bukhari, issue 99),
+  printed so, is a hadith of its own: <hadith n="2297" split="2298">, split from the hadith whose tag
+  it stood in, or split="text" from a chapter's text. A hadith whose number the copy does not print
+  where it starts keeps its place; one whose number the copy prints only with another's, where the
+  OpenITI copy starts it ("1543 - 1544 - ": 1544), has no words of its own and comes right after it.
+  The numbers taken are those in the order of the numbers (the longest run that does not go down),
+  and one out of that order that is printed once, where the OpenITI copy has no hadith of that number
+  or has its own (the print orders 2976, 2973, 2977). A number printed where the OpenITI copy starts
+  a hadith (with words) whose own number the copy prints nowhere is a slip in the copy ("4515 - " for
+  4513): the OpenITI copy's hadith stays, and the report lists it with its page.
+
+The copy's text is not changed: hadith_copy.strip_copy() gives it back; the books and chapters are in
+the OpenITI copy's order (apart from those headings.csv moves), and so are the hadith (Bukhari: every
+hadith of the OpenITI copy is there); else nothing is written. Written once: a copy that holds other
+tags stops it (--replace, with the user's yes).
 
 The isnad runs (where each hadith's isnad, matn and each narrator's name is: the OpenITI copy's
 isnad.csv) are carried to the copy's words the same way, into isnad.csv beside the copy.
@@ -24,11 +48,13 @@ isnad.csv) are carried to the copy's words the same way, into isnad.csv beside t
 from __future__ import annotations
 
 import argparse
+import bisect
 import difflib
 import re
 import sys
 import unicodedata
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -37,9 +63,12 @@ import hadith_copy as hc  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_copy_tags.py"
-VERSION = "0.2"
+VERSION = "0.3"
 SEVEN = tuple(ht.PRINTS)
 REPORT = ht.HADITH_DIR.parents[2] / "output" / "reports" / "hadith_copy_tags.md"
+REBOUND = ("bukhari",)       # hadith where the copy prints their numbers (issue 99)
+HEADINGS = "headings.csv"    # beside the copy: chapters put around their printed heading (issue 98)
+HEADING_COLUMNS = ["chapter", "file", "line", "col", "end_line", "end_col", "where", "note"]
 
 # --------------------------------------------------------------------------
 # Words: what the two copies are lined up by (letters only, a few spellings made one)
@@ -369,30 +398,82 @@ def carry_runs(old: list[str], new: list[str], runs: list[tuple]) -> tuple[list[
     return out, empty
 
 
+def split_runs(runs: list[tuple], sizes: list[int]) -> list[list[tuple]]:
+    """Runs (first, last, ...) on words that are several hadith one after another (sizes: each one's
+    words), cut where one hadith ends: each hadith's runs, on its own words."""
+    out, lo = [], 1
+    for n in sizes:
+        hi = lo + n - 1
+        out.append([(max(f, lo) - lo + 1, min(l_, hi) - lo + 1, *rest) for f, l_, *rest in runs
+                    if max(f, lo) <= min(l_, hi)])
+        lo = hi + 1
+    return out
+
+
 def carry_isnad(coll: str, h01, root: Path = ht.HADITH_DIR, replace: bool = False) -> Counter:
     """The OpenITI copy's isnad.csv carried to the words of the Shamela copy: isnad.csv beside the copy.
-    The words are both copies' hadith text split by h01.tokens, as hadith_db splits them."""
+    The words are both copies' hadith text split by h01.tokens, as hadith_db splits them. A hadith split
+    off in the copy (split="..") takes its share of the runs of the hadith it was joined to: the runs go
+    on the words of the two, one after the other in the copy, and are cut where one ends."""
     import hadith_copy_read as hr
     st: Counter = Counter()
     _, _, units = h01.parse_print(coll, ht.print_path(coll, root), Counter())
     place = ht.place_of(coll, h01.keyed_by_number(coll))
     old = {f"{coll}:{place(u)}": u.text for u in units}
     _, _, cunits = hr.read(coll, hr.copy_files(coll, root))
-    new = {f"{coll}:{u.n}": u.text for u in cunits}
+    group: dict[str, list] = defaultdict(list)       # an OpenITI hadith -> the copy's hadith of its words
+    for u in cunits:
+        group[f"{coll}:{u.split_from if u.split_from and u.split_from != 'text' else u.n}"].append(u)
     runs: dict[str, list[tuple]] = defaultdict(list)
     for r in ht.read_csv(ht.links_dir(coll, root) / "isnad.csv", ht.LINKS["isnad.csv"]):
         runs[r["key"]].append((int(r["first"]), int(r["last"]), r["part"], r["chain"], r["narrator"]))
     rows = []
     for key, rs in runs.items():
         ow = [w.core_print for w in h01.tokens(old[key], coll, key, [], Counter())]
-        nw = [w.core_print for w in h01.tokens(new[key], coll, key, [], Counter())]
-        got, empty = carry_runs(ow, nw, rs)
+        members = sorted(group[key], key=lambda u: u.seq)
+        nws = [[w.core_print for w in h01.tokens(u.text, coll, f"{coll}:{u.n}", [], Counter())] for u in members]
+        got, empty = carry_runs(ow, [x for nw in nws for x in nw], rs)
         st["isnad runs"] += len(rs)
         st["isnad runs with no word in the copy (left out)"] += empty
         st["hadith with isnad runs"] += 1
-        rows += [(key, *r) for r in got]
+        if len(members) > 1:
+            st["hadith split off in the copy that take a share of the runs"] += len(members) - 1
+        for u, mine in zip(members, split_runs(got, [len(nw) for nw in nws])):
+            rows += [(f"{coll}:{u.n}", *r) for r in mine]
     out = hc.print_dir(coll, root) / "isnad.csv"
     st["isnad.csv: " + ht.write_once(out, ht.csv_text(ht.LINKS["isnad.csv"], rows), replace)] += 1
+    return st
+
+
+def place_split_english(coll: str, h01, root: Path = ht.HADITH_DIR, replace: bool = False,
+                        arabic: dict[str, str] | None = None) -> Counter:
+    """A hadith split off in the copy (split="..") gets the English record of its number, as h01 places
+    Bukhari's (the record stays with the hadith whose number is printed): placement.csv's row for that
+    record names it, seq 1, its share the same (h01.arabic_share) against its own words. arabic: the
+    records' Arabic by number (default: fawazahmed0's, in data/raw, as h01 reads it)."""
+    import json
+    import hadith_copy_read as hr
+    st: Counter = Counter()
+    _, _, cunits = hr.read(coll, hr.copy_files(coll, root))
+    split = {u.n: u for u in cunits if u.split_from}
+    tid = h01.TRANSLATIONS[coll][0]
+    path = ht.english_path(coll, tid, root).parent / "placement.csv"
+    if not split or not path.exists():
+        return st
+    if arabic is None:
+        raw = json.loads((common.RAW_DIR / "hadith" / "fawazahmed0" / f"ara-{coll}.json").read_text(encoding="utf-8"))
+        arabic = {h01.chk.num_key(h["hadithnumber"]): h["text"] for h in raw["hadiths"] if h["text"].strip()}
+    rows = ht.read_csv(path, ht.PLACEMENT)
+    for r in rows:
+        u = split.get(r["n"])
+        if u is None:
+            continue
+        letters = [x for x in (h01.chk.letters(w) for w in h01.chk.tokens(u.text)) if x]
+        same = h01.arabic_share(arabic[r["n"]], letters)[0] if r["n"] in arabic else None
+        r.update(key=f"{coll}:{u.n}", seq="1", same="" if same is None else str(round(same, 2)))
+        st["English records moved to the hadith split off with their number"] += 1
+    text = ht.csv_text(ht.PLACEMENT, [(r["key"], r["seq"], r["n"], r["same"]) for r in rows])
+    st["placement.csv: " + ht.write_once(path, text, replace)] += 1
     return st
 
 
@@ -400,8 +481,324 @@ class TagError(SystemExit):
     """The tags could not be put in without changing the copy, or not in the OpenITI copy's order."""
 
 
-def tag_copy(openiti_text: str, files: dict[str, str], st: Counter) -> dict[str, str]:
-    """The volume files of the copy with the OpenITI copy's tags put in; checked."""
+# --------------------------------------------------------------------------
+# Elements: books, chapters and hadith, each from a copy word to a copy word (they do not nest)
+# --------------------------------------------------------------------------
+
+ATTR = re.compile(r'(\w+)="([^"]*)"')
+
+
+@dataclass
+class Elem:
+    kind: str          # hadith, chapter, book
+    tag: str           # its opening tag
+    start: int         # the copy word it opens before
+    end: int           # the copy word it closes before
+    order: float       # its place in the OpenITI copy's order
+
+    @property
+    def chapter(self) -> str | None:
+        """the chapter whose title it is (a chapter, or a book with chapter="..")"""
+        a = dict(ATTR.findall(self.tag))
+        return a.get("n") if self.kind == "chapter" else a.get("chapter")
+
+    @property
+    def n(self) -> str:
+        return dict(ATTR.findall(self.tag)).get("n", "")
+
+
+def elements(tags: list[tuple[int, str]], where: list[int]) -> list[Elem]:
+    out: list[Elem] = []
+    cur: Elem | None = None
+    for k, ((_, t), w) in enumerate(zip(tags, where)):
+        if t.startswith("</"):
+            if cur is None:
+                raise TagError(f"hadith_copy_tags: {t} closes nothing.")
+            cur.end = w
+            out.append(cur)
+            cur = None
+        else:
+            if cur is not None:
+                raise TagError(f"hadith_copy_tags: {t} opens inside {cur.tag}.")
+            cur = Elem(t[1:].split()[0].rstrip(">"), t, w, w, k)
+    if cur is not None:
+        raise TagError(f"hadith_copy_tags: {cur.tag} is not closed.")
+    return out
+
+
+def from_elements(elems: list[Elem]) -> tuple[list[tuple[int, str]], list[int]]:
+    """The tags and the words they go before, in order: empty elements first where several start at a word."""
+    tags: list[tuple[int, str]] = []
+    where: list[int] = []
+    last = -1
+    for e in sorted(elems, key=lambda e: (e.start, e.end > e.start, e.order)):
+        if e.start < last:
+            raise TagError(f"hadith_copy_tags: {e.tag} starts inside the element before it.")
+        tags += [(0, e.tag), (0, f"</{e.kind}>")]
+        where += [e.start, e.end]
+        last = e.end
+    return tags, where
+
+
+def read_headings(rows: list[dict], copy: Copy) -> dict[str, tuple[int, int]]:
+    """chapter -> (its first word, the word after its last), from headings.csv's rows: the words that start
+    at those columns of those lines (the copy's files without tags; lines and columns counted from 0). A
+    ligature is several words at one column: the first of them starts a heading, the last ends one."""
+    first: dict[tuple[str, int, int], int] = {}
+    last: dict[tuple[str, int, int], int] = {}
+    if rows:
+        for j, x in enumerate(copy.where):
+            first.setdefault(x, j)
+            last[x] = j
+
+    def word_at(at: dict, name: str, line: str, col: str) -> int:
+        j = at.get((name, int(line), int(col)))
+        if j is None:
+            raise TagError(f"hadith_copy_tags: {HEADINGS}: no word starts at {name} line {line} column {col}.")
+        return j
+
+    out = {}
+    for r in rows:
+        a = word_at(first, r["file"], r["line"], r["col"])
+        b = word_at(last, r["file"], r["end_line"], r["end_col"]) + 1
+        if not a < b or r["chapter"] in out:
+            raise TagError(f"hadith_copy_tags: {HEADINGS}: chapter {r['chapter']}: words {a}-{b}.")
+        out[r["chapter"]] = (a, b)
+    return out
+
+
+def apply_headings(elems: list[Elem], heads: dict[str, tuple[int, int]], rebound: bool, st: Counter) -> None:
+    """Each chapter of heads put around its heading's words; what overlapped them gives way: an element
+    that starts before the heading ends at it, one that starts inside it starts after it. A heading
+    inside an element that goes on after it stops the run, except in a hadith that rebound() puts
+    where its number is printed."""
+    found = {e.chapter: e for e in elems if e.chapter in heads}
+    missing = set(heads) - set(found)
+    if missing:
+        raise TagError(f"hadith_copy_tags: {HEADINGS}: chapters {sorted(missing)} are not in the copy.")
+    for c, (a, b) in heads.items():
+        e = found[c]
+        e.start, e.end = a, b
+        st["chapters put around their heading (headings.csv)"] += 1
+        for o in elems:
+            if o is e or o.end <= a or o.start >= b:
+                continue
+            if o.start < a:
+                if o.end > b and not (rebound and o.kind == "hadith"):
+                    raise TagError(f"hadith_copy_tags: chapter {c}: its heading stands inside {o.tag}.")
+                o.end = a
+            else:
+                o.start, o.end = b, max(o.end, b)
+            st["elements given way to a heading"] += 1
+
+
+NUMBERED = re.compile(r"[0-9\u0660-\u0669]+\s*(?:\([^()\s]{1,2}\)\s*)?(?:-|\s+[0-9\u0660-\u0669]+\s*-)")
+SECOND = re.compile(r"[0-9\u0660-\u0669]+\s*(?:\([^()\s]{1,2}\)\s*)?-?\s+")   # a number, then the next
+
+
+def printed_number(copy: Copy, j: int) -> int | None:
+    """The number of a hadith whose printed number is copy word j ("12 - ", "12 (m) - ", "12 13 - ")."""
+    n, li, at = copy.where[j]
+    if not copy.words[j].isdigit() or not NUMBERED.match(copy.lines[n][li], at):
+        return None
+    return int(copy.words[j])
+
+
+def rebound(elems: list[Elem], copy: Copy, st: Counter, slips: list | None = None) -> list[Elem]:
+    """The hadith put where the copy prints their numbers (see the module's note); books and chapters
+    stay. New hadith for the numbers the OpenITI copy has none for. slips: gets (the number printed,
+    the OpenITI copy's hadith there, the copy's file and line) for each likely slip in the copy's numbers."""
+    hs = [e for e in elems if e.kind == "hadith"]
+    others = [e for e in elems if e.kind != "hadith"]
+    keys = {e.n for e in hs}
+    nums = sorted(int(k) for k in keys if k.isdigit())
+    missing = set(range(nums[0], nums[-1] + 1)) - set(nums) if nums else set()
+    titles = sorted((o.start, o.end) for o in others if o.end > o.start)
+    t_starts = [s for s, _ in titles]
+
+    def in_title(j: int) -> bool:
+        i = bisect.bisect_right(t_starts, j) - 1
+        return i >= 0 and titles[i][0] <= j < titles[i][1]
+
+    def wanted(n: int | None) -> bool:
+        return n is not None and (str(n) in keys or n in missing)
+
+    # a number at the start of a line where the OpenITI copy starts another hadith (with words), whose
+    # own number the copy prints nowhere: a slip in the copy's typing ("4515 - " for 4513); the OpenITI
+    # copy's hadith stays
+    printed_any = {int(copy.words[j]) for j in range(len(copy.words))
+                   if copy.words[j].isdigit() and printed_number(copy, j) is not None}
+    starts_at: dict[int, list[Elem]] = defaultdict(list)
+    for e in hs:
+        if e.end > e.start:
+            starts_at[e.start].append(e)
+
+    def slip(j: int, n: int) -> Elem | None:
+        return next((e for e in starts_at.get(j, []) if e.n != str(n) and e.n.isdigit()
+                     and int(e.n) not in printed_any), None)
+
+    cands = []
+    for j in range(len(copy.words)):
+        if copy.first_in_line[j] and wanted(n := printed_number(copy, j)) and not in_title(j):
+            if (e := slip(j, n)) is not None:
+                st["likely slips in the copy's numbers (the OpenITI copy's hadith kept)"] += 1
+                if slips is not None:
+                    slips.append((n, e.n, *copy.where[j][:2]))
+                continue
+            cands.append((j, n))
+    import hadith_copy_read as hr
+    keep = hr.in_order([n for _, n in cands])
+    # out of the order of the numbers but printed once: taken where the OpenITI copy has no hadith of that
+    # number, or where its own hadith is (the print's order differs from the numbers': 2976, 2973, 2977)
+    once = Counter(n for _, n in cands)
+
+    def own(j: int, n: int) -> bool:
+        return str(n) not in keys or any(e.n == str(n) and e.start <= j < max(e.end, e.start + 1) for e in hs)
+
+    keep = [k or (once[n] == 1 and own(j, n)) for (j, n), k in zip(cands, keep)]
+    st["hadith numbers printed at the start of a line out of the numbers' order, printed once (taken)"] += sum(
+        keep) - sum(hr.in_order([n for _, n in cands]))
+    sel = [c for c, k in zip(cands, keep) if k]
+    st["hadith numbers printed at the start of a line, out of the print's order (not taken)"] += len(cands) - len(sel)
+    # the same number again: a part (after a book or chapter), else the number printed again inside it
+    starts: list[tuple[int, int, int]] = []          # (word, number, part)
+    o_starts = sorted(o.start for o in others)
+    for j, n in sel:
+        if starts and starts[-1][1] == n:
+            if bisect.bisect_left(o_starts, starts[-1][0]) < bisect.bisect_right(o_starts, j):
+                starts.append((j, n, starts[-1][2] + 1))
+                st["hadith printed again after a heading (a part)"] += 1
+            else:
+                st["hadith numbers printed again inside their hadith (text)"] += 1
+            continue
+        starts.append((j, n, 1))
+    # numbers inside a line: only the number expected between two that are taken, and not a second number
+    # of the hadith before ("408 - 409 - ": 409 is printed with 408)
+    def second_number(x: int) -> bool:
+        if x == 0 or not copy.words[x - 1].isdigit():
+            return False
+        (n1, l1, a1), (n2, l2, a2) = copy.where[x - 1], copy.where[x]
+        return (n1, l1) == (n2, l2) and SECOND.fullmatch(copy.lines[n1][l1][a1:a2]) is not None
+
+    more = []
+    taken_n = {n for _, n, _ in starts}
+    for (j1, n1, _), (j2, n2, _) in zip(starts, starts[1:]):
+        j = j1 + 1
+        for n in range(n1 + 1, n2):
+            if not wanted(n) or n in taken_n:
+                continue
+            hit = next((x for x in range(j, j2) if copy.words[x] == str(n) and printed_number(copy, x) == n
+                        and copy.lines[copy.where[x][0]][copy.where[x][1]][copy.where[x][2] - 1:copy.where[x][2]].isspace()
+                        and not in_title(x) and not second_number(x)), None)
+            if hit is not None:
+                more.append((hit, n, 1))
+                j = hit + 1
+    st["hadith numbers printed inside a line (taken)"] += len(more)
+    starts = sorted(starts + more)
+    taken = {n for _, n, _ in starts}
+    # the numbers printed with each start ("1543 - 1544 - ": 1544 is printed with 1543)
+    with_start: dict[int, int] = {}
+    for j, n, _ in starts:
+        x = j + 1
+        while x < len(copy.words) and copy.words[x].isdigit() and second_number(x):
+            with_start.setdefault(int(copy.words[x]), j)
+            x += 1
+    nostart = [e for e in hs if int(e.n) not in taken] if all(e.n.isdigit() for e in hs) else []
+    taken_at = {j for j, _, _ in starts} | set(o_starts)
+
+    def kept_at(e: Elem) -> int:
+        i = bisect.bisect_right(t_starts, e.start) - 1      # not inside a title
+        return titles[i][1] if i >= 0 and titles[i][0] < e.start < titles[i][1] else e.start
+
+    # printed only with another hadith's number, where the OpenITI copy starts it at that hadith's start:
+    # no words of its own; it goes right after that hadith ("1543 - 1544 - ": 1544)
+    joined = {e.n: with_start[int(e.n)] for e in nostart
+              if int(e.n) in with_start and kept_at(e) in {with_start[int(e.n)]}}
+    nostart_kept = [e for e in nostart if e.n not in joined]
+    st["hadith whose number the copy does not print where they start (kept where they were)"] += len(
+        {e.n for e in nostart_kept})
+    bounds = sorted({j for j, _, _ in starts} | {o.start for o in others} | {e.start for e in nostart_kept})
+
+    def end_of(s: int) -> int:
+        i = bisect.bisect_right(bounds, s)
+        return bounds[i] if i < len(bounds) else len(copy.words)
+
+    by_start = sorted(hs, key=lambda e: e.start)
+    h_starts = [e.start for e in by_start]
+
+    def holder(j: int) -> Elem | None:
+        i = bisect.bisect_right(h_starts, j) - 1
+        while i >= 0 and not by_start[i].start <= j < by_start[i].end:
+            if by_start[i].end <= j and by_start[i].start < by_start[i].end:
+                return None
+            i -= 1
+        return by_start[i] if i >= 0 else None
+
+    out = list(others)
+    first_start = {}
+    for j, n, part in starts:
+        old = holder(j)
+        attrs = f' part="{part}"' if part > 1 else ""
+        if str(n) not in keys:
+            attrs += f' split="{old.n if old else "text"}"'
+            st["hadith printed on their own that the OpenITI copy joins to another (new keys)"] += 1
+        order = (old.order if old else 0) + 0.5
+        e = Elem("hadith", f'<hadith n="{n}"{attrs}>', j, end_of(j), order)
+        first_start.setdefault(n, j)
+        out.append(e)
+    kept: dict[int, list[Elem]] = defaultdict(list)
+    for e in nostart:
+        if e.n in joined:
+            out.append(Elem("hadith", e.tag, end_of(joined[e.n]), end_of(joined[e.n]), e.order))
+            st["hadith of the OpenITI copy printed only with another's number (no words of their own)"] += 1
+        else:
+            kept[kept_at(e)].append(e)
+    for s, es in kept.items():
+        es.sort(key=lambda e: e.order)
+        for k, e in enumerate(es):
+            # empty where another element starts at the same word (it comes after), or another kept one follows
+            last = k == len(es) - 1 and s not in taken_at
+            out.append(Elem("hadith", e.tag, s, end_of(s) if last else s, e.order))
+    moved = sum(1 for e in hs if e.n.isdigit() and first_start.get(int(e.n), e.start) != e.start)
+    st["hadith moved to where their number is printed"] += moved
+    return out
+
+
+def check_order(out: dict[str, str], tags: list[tuple[int, str]], heads: dict, rebound_: bool) -> None:
+    """The books and chapters in the OpenITI copy's order (apart from those heads moves); the hadith too,
+    except in a rebound collection, which must still have every hadith of the OpenITI copy."""
+    got = [x.group() for n in sorted(out) for x in TAG_ANY.finditer(out[n])]
+    want = [t for _, t in tags]
+
+    def skeleton(seq: list[str], hadith: bool) -> list[str]:
+        res, skip = [], False
+        for t in seq:
+            if t.startswith("</"):
+                if not skip:
+                    res.append(t)
+                skip = False
+                continue
+            kind = t[1:].split()[0].rstrip(">")
+            a = dict(ATTR.findall(t))
+            chap = a.get("n") if kind == "chapter" else a.get("chapter") if kind == "book" else None
+            skip = (kind == "hadith" and not hadith) or (chap is not None and chap in heads)
+            if not skip:
+                res.append(t)
+        return res
+
+    if skeleton(got, not rebound_) != skeleton(want, not rebound_):
+        raise TagError("hadith_copy_tags: the tags are not in the OpenITI copy's order; nothing written.")
+    if rebound_:
+        old = {dict(ATTR.findall(t))["n"] for t in want if t.startswith("<hadith")}
+        new = {dict(ATTR.findall(t))["n"] for t in got if t.startswith("<hadith")}
+        if old - new:
+            raise TagError(f"hadith_copy_tags: hadith {sorted(old - new)[:5]} are not in the copy; nothing written.")
+
+
+def tag_copy(openiti_text: str, files: dict[str, str], st: Counter, headings: list[dict] | None = None,
+             rebound_: bool = False, slips: list | None = None) -> dict[str, str]:
+    """The volume files of the copy with the OpenITI copy's tags put in, the headings of headings.csv
+    and (rebound_) the hadith where their numbers are printed; checked. slips: see rebound()."""
     if any(TAG_ANY.search(t) for t in files.values()):
         raise TagError("hadith_copy_tags: the copy already holds tags; it is read as it is.")
     a, tags = openiti(openiti_text)
@@ -411,24 +808,43 @@ def tag_copy(openiti_text: str, files: dict[str, str], st: Counter) -> dict[str,
     st["copy words"] += len(copy.words)
     st["OpenITI words lined up"] += sum(1 for x in m if x is not None)
     where = targets(tags, m, copy, st)
-    out = place(copy, tags, where, st)
+    heads = read_headings(headings or [], copy)
+    if heads or rebound_:
+        elems = elements(tags, where)
+        apply_headings(elems, heads, rebound_, st)
+        if rebound_:
+            elems = rebound(elems, copy, st, slips)
+        new_tags, where = from_elements(elems)
+    else:
+        new_tags = tags
+    out = place(copy, new_tags, where, st)
     if {n: hc.strip_copy(t) for n, t in out.items()} != files:
         raise TagError("hadith_copy_tags: the tagged copy does not give the copy back; nothing written.")
-    got = [x.group() for n in sorted(out) for x in TAG_ANY.finditer(out[n])]
-    if got != [t for _, t in tags]:
-        raise TagError("hadith_copy_tags: the tags are not in the OpenITI copy's order; nothing written.")
+    check_order(out, tags, heads, rebound_)
     return out
+
+
+def page_before(text: str, line: int) -> str:
+    """The page of a line of a copy's file: the last page line before it."""
+    for x in reversed(text.split("\n")[:line]):
+        if m := hc.PAGE_LINE.fullmatch(x):
+            return m.group(1) + (f":{m.group(2)}" if m.group(2) else "")
+    return ""
 
 
 def run(colls, root: Path = ht.HADITH_DIR, replace: bool = False, report: Path | None = REPORT) -> dict[str, Counter]:
     done = {}
+    slips: dict[str, list[tuple]] = {}
     for coll in colls:
         st: Counter = Counter()
         d = hc.print_dir(coll, root)
         names = sorted(p.name for p in d.glob("vol-*.md") if not p.name.endswith("-editor.md"))
         now = {n: ht.read(d / n) for n in names}
         plain = {n: hc.strip_copy(t) for n, t in now.items()}
-        tagged = tag_copy(ht.read(ht.print_path(coll, root)), plain, st)
+        heads = ht.read_csv(d / HEADINGS, HEADING_COLUMNS) if (d / HEADINGS).exists() else []
+        found: list[tuple] = []
+        tagged = tag_copy(ht.read(ht.print_path(coll, root)), plain, st, heads, coll in REBOUND, found)
+        slips[coll] = [(n, k, page_before(plain[f], line)) for n, k, f, line in found]
         if now != plain and now != tagged and not replace:
             raise TagError(f"hadith_copy_tags: {coll}: the copy holds other tags; nothing written (--replace, "
                            "with the user's yes).")
@@ -440,16 +856,23 @@ def run(colls, root: Path = ht.HADITH_DIR, replace: bool = False, report: Path |
                 st["files the same"] += 1
         if (ht.links_dir(coll, root) / "isnad.csv").exists():
             st.update(carry_isnad(coll, common.load_script("h01_hadith_import.py"), root, replace))
+        if coll in REBOUND:
+            st.update(place_split_english(coll, common.load_script("h01_hadith_import.py"), root, replace))
         done[coll] = st
     if report is not None:
-        write_report(done, report)
+        write_report(done, report, slips)
     return done
 
 
-def write_report(done: dict[str, Counter], report: Path) -> None:
+def write_report(done: dict[str, Counter], report: Path, slips: dict[str, list[tuple]] | None = None) -> None:
     out = [f"# {SCRIPT} {VERSION}: the hadith tags in the Shamela 4 copies", ""]
     for coll, st in done.items():
         out += [f"## {coll}", ""] + [f"- {k}: {v:,}" for k, v in st.items()] + [""]
+        if (slips or {}).get(coll):
+            out += ["Likely slips in the copy's numbers (to check against the print; the OpenITI copy's hadith "
+                    "kept there):", ""]
+            out += [f"- page {pg}: the copy prints {n} where the OpenITI copy has {k}" for n, k, pg in slips[coll]]
+            out += [""]
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text("\n".join(out), encoding="utf-8")
 

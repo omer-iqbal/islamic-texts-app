@@ -63,7 +63,9 @@ Future<Database> makeHadithDb(String path, Database content) async {
   await h.execute(
     'CREATE TABLE hadith (key TEXT, collection TEXT, seq INT, book_no INT, chapter_no INT, vol TEXT, page TEXT)',
   );
-  await h.execute('CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, title_ar TEXT, intro_ar TEXT)');
+  await h.execute(
+    'CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, title_ar TEXT, intro_ar TEXT, margin_ar TEXT)',
+  );
   await h.execute('CREATE TABLE hadith_ref (hadith_key TEXT, scheme TEXT, value TEXT)');
   await h.execute('CREATE TABLE hadith_text (hadith_key TEXT, words TEXT)');
   await h.execute(

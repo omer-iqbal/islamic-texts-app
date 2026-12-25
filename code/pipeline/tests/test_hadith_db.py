@@ -93,6 +93,53 @@ class FromText(unittest.TestCase):
         coll_row = next(r for r in got["hadith_collection"] if r[0] == coll)
         self.assertTrue(coll_row[-1].endswith("/shamela4"))
 
+    def test_split_hadith_numbers_printed_together_and_notes(self):
+        # Bukhari's copy as above, with: a hadith split off from the first (split="..", issue 99), the last
+        # printed with the next number too ("L - L+1 - "), the second printed with the third, whose words
+        # are gone (no words of its own), and margins.csv naming a chapter (issue 98)
+        t = self.copy()
+        coll = "bukhari"
+        body = ht.read(ht.print_path(coll, t)).split("#META#Header#End#", 1)[1]
+        lines = ['<page n="1:1"/>']
+        for x in body.split("\n"):
+            if not ht.TAG_LINE.fullmatch(x):
+                x = re.sub(r"PageV\d+P\d+|\bms\d+\b|@QB@|@QE@", " ", x)
+                x = re.sub(r"^#+\s*\|*\s*|^~~", "", x)
+            lines.append(x)
+        opens = [i for i, x in enumerate(lines) if x.startswith("<hadith n=")]
+        n = [re.match(r'<hadith n="(\d+)"', lines[i]).group(1) for i in opens]
+        first_end = lines.index("</hadith>", opens[0])
+        lines[first_end:first_end] = ["</hadith>", f'<hadith n="9001" split="{n[0]}">',
+                                      "9001 - \u0628\u062a\u062b \u062c\u062d\u062e"]
+        opens = [i for i, x in enumerate(lines) if x.startswith("<hadith n=")]
+        lines[opens[2] + 1] = lines[opens[2] + 1].replace(f"{n[1]} - ", f"{n[1]} - {n[2]} - ", 1)
+        third_end = lines.index("</hadith>", opens[3])
+        lines[opens[3] + 1:third_end] = []
+        last = max(i for i, x in enumerate(lines) if x.startswith(f'<hadith n="{n[-1]}"'))
+        lines[last + 1] = lines[last + 1].replace(f"{n[-1]} - ", f"{n[-1]} - {int(n[-1]) + 1} - ", 1)
+        d = hc.print_dir(coll, t)
+        d.mkdir(parents=True)
+        (d / "vol-01.md").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+        tg.carry_isnad(coll, h01, t)
+        titles = {c.chapter_no: c.title for c in h01.parse_print(coll, ht.print_path(coll, t), Counter())[1]}
+        chapter = next(c for c, x in titles.items() if x)
+        (ht.links_dir(coll, t) / hdb.MARGINS).write_text(f"chapter,scan_leaf,vs_openiti,note\n{chapter},1,same,\n",
+                                                         encoding="utf-8")
+        got = hdb.rows(h01, t)
+        row = {r[0]: r for r in got["hadith"]}
+        first = row[f"{coll}:{n[0]}"]
+        self.assertEqual(row[f"{coll}:9001"][3:5], first[3:5])           # its chapter's book and chapter
+        runs = any(w[0] == f"{coll}:9001" and w[7] is not None for w in got["hadith_word"])
+        self.assertEqual(row[f"{coll}:9001"][-1], first[-1] if runs else 0)   # its source's split, if it has runs
+        refs = {(r[0], r[1], r[2], r[3]) for r in got["hadith_ref"]}
+        self.assertIn((f"{coll}:{n[1]}", "print_number", n[2], hdb.PRINTED_WITH), refs)
+        self.assertIn((f"{coll}:{n[-1]}", "print_number", str(int(n[-1]) + 1), hdb.PRINTED_WITH), refs)
+        self.assertEqual(row[f"{coll}:{n[2]}"][8], "")                    # no words of its own, not the OpenITI's
+        self.assertIn(f"{coll}:{n[2]}", {r[0] for r in got["hadith_ref"] if r[1] == "printed_with"})
+        margins = {r[1]: r[8] for r in got["hadith_chapter"] if r[0] == coll}
+        self.assertEqual(margins[chapter], titles[chapter])
+        self.assertEqual(sum(1 for v in margins.values() if v), 1)
+
     def test_a_vowel_for_a_word_the_print_lacks_stops(self):
         t = self.copy()
         p = ht.links_dir(self.colls[0], t) / "vowels.csv"

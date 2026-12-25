@@ -9,19 +9,23 @@ import 'settings.dart';
 
 /// A chapter's own text: its title and the text the print gives under it.
 class HadithChapterText {
-  const HadithChapterText(this.titleAr, this.textAr);
+  const HadithChapterText(this.titleAr, this.textAr, {this.marginAr = ''});
   final String titleAr, textAr;
 
-  /// One chapter from the hadith database [h] (hadith_chapter's title_ar and intro_ar).
+  /// A heading the print gives only in its notes, not its text (the OpenITI copy's words; issue 98).
+  final String marginAr;
+
+  /// One chapter from the hadith database [h] (hadith_chapter's title_ar, intro_ar and margin_ar).
   static Future<HadithChapterText?> query(DatabaseExecutor h, String collection, int chapterNo) async {
     final r = await h.rawQuery(
-      'SELECT title_ar, intro_ar FROM hadith_chapter WHERE collection = ? AND chapter_no = ?',
+      'SELECT title_ar, intro_ar, margin_ar FROM hadith_chapter WHERE collection = ? AND chapter_no = ?',
       [collection, chapterNo],
     );
     if (r.isEmpty) return null;
     return HadithChapterText(
       hidePrintMarks(r.first['title_ar'] as String? ?? ''),
       hidePrintMarks(r.first['intro_ar'] as String? ?? ''),
+      marginAr: hidePrintMarks(r.first['margin_ar'] as String? ?? ''),
     );
   }
 }
@@ -73,10 +77,25 @@ class _HadithChapterScreenState extends State<HadithChapterScreen> {
               key: const ValueKey('hadith_chapter'),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
+                if (t.titleAr.isEmpty && t.marginAr.isNotEmpty)
+                  Text(
+                    "Heading the print gives only in its notes (the OpenITI copy's words):",
+                    key: const ValueKey('hadith_chapter_margin_label'),
+                    textDirection: TextDirection.ltr,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: pal.accent),
+                  ),
                 Text.rich(
                   hafsSpan(
-                    t.titleAr.isNotEmpty ? t.titleAr : '\u0628\u0627\u0628',
-                    TextStyle(fontSize: size.arabicSize * 0.75, height: 1.6, color: pal.accent),
+                    t.titleAr.isNotEmpty
+                        ? t.titleAr
+                        : t.marginAr.isNotEmpty
+                        ? t.marginAr
+                        : '\u0628\u0627\u0628',
+                    TextStyle(
+                      fontSize: size.arabicSize * 0.75,
+                      height: 1.6,
+                      color: t.titleAr.isEmpty && t.marginAr.isNotEmpty ? pal.ink.withValues(alpha: 0.55) : pal.accent,
+                    ),
                   ),
                   key: const ValueKey('hadith_chapter_title'),
                 ),

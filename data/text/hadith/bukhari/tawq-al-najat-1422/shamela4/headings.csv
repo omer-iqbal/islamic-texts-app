@@ -1,0 +1,32 @@
+chapter,file,line,col,end_line,end_col,where,note
+407,vol-01.md,3270,35,3270,57,elsewhere,scan leaf 137; the print has the heading one sentence after the OpenITI copy's place
+717,vol-02.md,1385,35,1385,78,main,"the print has 720 first, then 1162-1167, then 717, 718 and 719"
+718,vol-02.md,1390,35,1390,91,main,"scan leaf 239; the print has 720 first, then 1162-1167, then 717, 718 and 719"
+719,vol-02.md,1395,35,1395,69,main,"scan leaf 239; the print has 720 first, then 1162-1167, then 717, 718 and 719"
+720,vol-02.md,1362,35,1362,76,main,"the print has 720 first, then 1162-1167, then 717, 718 and 719"
+730,vol-02.md,1478,35,1478,80,main,scan leaf 243
+1392,vol-03.md,2469,36,2469,87,elsewhere,"scan leaf 465; the print has the heading before hadith 2297, not inside its isnad"
+1679,vol-04.md,153,36,153,126,main,scan leaf 581
+1810,vol-04.md,1191,36,1191,42,main,"the print has these chapters in another order, with hadith the OpenITI copy lacks (issue 99)"
+1811,vol-04.md,1180,36,1180,75,main,"the print has these chapters in another order, with hadith the OpenITI copy lacks (issue 99)"
+2001,vol-04.md,3549,36,3549,50,main,"the print has these chapters in another order, with hadith the OpenITI copy lacks (issue 99)"
+2002,vol-04.md,3587,36,3587,68,main,scan leaf 755
+2004,vol-04.md,3544,36,3544,86,main,"the print has these chapters in another order, with hadith the OpenITI copy lacks (issue 99)"
+2005,vol-04.md,3605,36,3605,92,main,"the print has these chapters in another order, with hadith the OpenITI copy lacks (issue 99)"
+2016,vol-05.md,2,36,2,73,main,scan leaf 784
+2072,vol-05.md,860,0,860,17,main,scan leaf 825
+2222,vol-06.md,483,1,483,106,main,scan leaf 992
+2246,vol-06.md,651,1,651,75,main,scan leaf 1001
+2288,vol-06.md,942,0,942,0,main,scan leaf 1014
+2314,vol-06.md,1141,1,1141,11,main,scan leaf 1024
+2343,vol-06.md,1355,0,1356,44,main,"scan leaf 1036; the basmala and the sura's name, in a box in the print"
+2389,vol-06.md,1735,1,1735,17,main,scan leaf 1060
+2423,vol-06.md,2037,4,2037,36,main,"scan leaf 1080; the whole line, with its note marks"
+2442,vol-06.md,2252,1,2252,23,main,scan leaf 1093
+2454,vol-06.md,2338,1,2338,15,main,scan leaf 1098
+2481,vol-06.md,2594,1,2594,9,main,scan leaf 1110
+2482,vol-06.md,2609,0,2609,0,main,scan leaf 1111
+2501,vol-06.md,2759,36,2759,44,main,scan leaf 1119
+2515,vol-06.md,2895,36,2895,44,main,scan leaf 1127
+2536,vol-06.md,3152,1,3152,27,main,scan leaf 1139
+3437,vol-08.md,2674,36,2674,54,main,scan leaf 1482

@@ -27,7 +27,9 @@ Future<Database> makeHadithDb(String path) async {
   await h.execute(
     'CREATE TABLE hadith (key TEXT, collection TEXT, seq INT, book_no INT, chapter_no INT, vol TEXT, page TEXT)',
   );
-  await h.execute('CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, title_ar TEXT, intro_ar TEXT)');
+  await h.execute(
+    'CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, title_ar TEXT, intro_ar TEXT, margin_ar TEXT)',
+  );
   await h.execute('CREATE TABLE hadith_ref (hadith_key TEXT, scheme TEXT, value TEXT)');
   await h.execute('CREATE TABLE hadith_text (hadith_key TEXT, words TEXT)');
   await h.execute(
@@ -221,6 +223,37 @@ void main() {
     await pumpHadith(tester);
     expect(find.text('sunnah.com book:hadith'), findsOneWidget);
     expect(find.text('1:8'), findsOneWidget);
+  });
+
+  // issue 98: a heading the print gives only in its notes
+  testWidgets("a heading from the print's notes, under a label; the print's own title wins", (tester) async {
+    await hadith.insert('hadith_chapter', {
+      'collection': 'muslim',
+      'chapter_no': 1,
+      'title_ar': '',
+      'intro_ar': '',
+      'margin_ar': qalV,
+    });
+    await pumpHadith(tester);
+    expect(find.byKey(const ValueKey('chapter_margin_label')), findsOneWidget);
+    expect(find.text(qalV, findRichText: true), findsOneWidget);
+    expect(find.byKey(const ValueKey('chapter_title')), findsNothing);
+    expect(find.byKey(const ValueKey('hadith_no_text')), findsNothing);
+
+    await hadith.update('hadith_chapter', {'title_ar': naam});
+    await tester.pumpWidget(const SizedBox());
+    await pumpHadith(tester);
+    expect(find.byKey(const ValueKey('chapter_margin_label')), findsNothing);
+    expect(find.byKey(const ValueKey('chapter_title')), findsOneWidget);
+  });
+
+  // issue 99: a number the print gives with another hadith's (Bukhari 1544 with 1543)
+  testWidgets('a number printed with another, with no text of its own, says so', (tester) async {
+    await hadith.update('hadith_text', {'words': ''});
+    await hadith.insert('hadith_ref', {'hadith_key': 'muslim:1', 'scheme': 'printed_with', 'value': '1543'});
+    await pumpHadith(tester);
+    expect(find.text('The print gives this number with 1543, and no text of its own.'), findsOneWidget);
+    expect(find.text('Printed with'), findsOneWidget);
   });
 
   testWidgets('the vowels button shows when the vowels are on', (tester) async {

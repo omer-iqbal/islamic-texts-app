@@ -1311,7 +1311,9 @@ CREATE TABLE hadith_book (collection TEXT NOT NULL, book_no INTEGER NOT NULL,   
 CREATE TABLE hadith_chapter (collection TEXT NOT NULL, chapter_no INTEGER NOT NULL, book_no INTEGER NOT NULL,
     number TEXT, title_ar TEXT NOT NULL,
     intro_ar TEXT NOT NULL,         -- chapter text before its first hadith (verses, reports); print letters
-    vol INTEGER, page INTEGER, PRIMARY KEY (collection, chapter_no));
+    vol INTEGER, page INTEGER,
+    margin_ar TEXT,                 -- a heading the print gives only in its notes (the OpenITI copy's title)
+    PRIMARY KEY (collection, chapter_no));
 CREATE TABLE hadith (key TEXT PRIMARY KEY,   -- bukhari:<printed number>, muslim:<order in the print>
     collection TEXT NOT NULL, seq INTEGER NOT NULL, book_no INTEGER NOT NULL, chapter_no INTEGER NOT NULL,
     vol INTEGER, page INTEGER,      -- where the hadith starts in the print
@@ -1726,7 +1728,8 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
             sec = book_sec[b.book_no].most_common(1)[0][0] if book_sec[b.book_no] else None
             rows_book.append((coll, b.book_no, b.number, b.title, sections.get(str(sec)) if sec is not None else None, sec))
         for c in chapters:
-            rows_chap.append((coll, c.chapter_no, c.book_no, c.number, c.title, " ".join(c.intro), c.vol, c.page))
+            rows_chap.append((coll, c.chapter_no, c.book_no, c.number, c.title, " ".join(c.intro), c.vol, c.page,
+                              None))
         st["books (print)"] = sum(1 for b in books if b.title or b.number)
         st["chapters (print)"] = len(chapters)
 

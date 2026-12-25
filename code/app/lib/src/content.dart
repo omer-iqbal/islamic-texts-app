@@ -114,14 +114,18 @@ class WordData {
 String hadithNumberScheme(String collection) => collection == 'muslim' ? 'abd_al_baqi' : 'print_number';
 
 /// The number a hadith's header shows, from its [refs] (scheme, value) in order: only the print's
-/// own numbers (the user, 2026-12-23): the printed number of [hadithNumberScheme]; for a Muslim
+/// own numbers (the user, 2026-12-23): the printed numbers of [hadithNumberScheme], all of them
+/// where the print gives one hadith two or more ("408, 409": Bukhari, issue 99); for a Muslim
 /// hadith whose print gives no Abd al-Baqi number, the printed number in its book, labelled;
 /// empty when the print has none.
 String hadithDisplayNumber(String collection, List<(String, String)> refs) {
-  String ref(String scheme) => refs.firstWhere((r) => r.$1 == scheme, orElse: () => ('', '')).$2;
-  final printed = ref(hadithNumberScheme(collection));
+  String all(String scheme) => [
+    for (final r in refs)
+      if (r.$1 == scheme && r.$2.isNotEmpty) r.$2,
+  ].join(', ');
+  final printed = all(hadithNumberScheme(collection));
   if (printed.isNotEmpty) return printed;
-  final inBook = ref('print_number');
+  final inBook = all('print_number');
   return collection == 'muslim' && inBook.isNotEmpty ? 'in book $inBook' : inBook;
 }
 
@@ -211,8 +215,12 @@ class HadithData {
     required this.words,
     required this.refs,
     required this.english,
+    this.chapterMargin = '',
   });
   final String key, collection, number, chapterTitle, chapterIntro;
+
+  /// A heading the print gives only in its notes, not its text (the OpenITI copy's words; issue 98).
+  final String chapterMargin;
   final bool firstInChapter;
   final List<HadithWord> words;
   final List<(String scheme, String value)> refs;
@@ -584,7 +592,8 @@ class Content {
     if (hit != null) return hit;
     final h = (await hadith())!;
     final r = await h.rawQuery('SELECT words FROM hadith_text WHERE hadith_key = ?', [hadithKey]);
-    final lines = r.isEmpty ? const <String>[] : (r.first['words'] as String).split('\n');
+    final packed = r.isEmpty ? '' : r.first['words'] as String;
+    final lines = packed.isEmpty ? const <String>[] : packed.split('\n'); // a hadith with no words: none
     final words = [for (final (i, l) in lines.indexed) HadithWord.parse(i + 1, l)];
     if (_hadithWords.length > 20) _hadithWords.remove(_hadithWords.keys.first);
     return _hadithWords[hadithKey] = words;
@@ -833,7 +842,7 @@ class Content {
   Future<HadithData> hadithData(String key) async {
     final h = (await hadith())!;
     final x = (await h.rawQuery(
-      'SELECT h.collection, h.seq, h.chapter_no, c.title_ar, c.intro_ar, '
+      'SELECT h.collection, h.seq, h.chapter_no, c.title_ar, c.intro_ar, c.margin_ar, '
       '(SELECT min(seq) FROM hadith y WHERE y.collection = h.collection AND y.chapter_no = h.chapter_no) first '
       'FROM hadith h LEFT JOIN hadith_chapter c ON c.collection = h.collection AND c.chapter_no = h.chapter_no '
       'WHERE h.key = ?',
@@ -860,6 +869,7 @@ class Content {
       number: number,
       chapterTitle: hidePrintMarks((x['title_ar'] as String?) ?? ''),
       chapterIntro: hidePrintMarks((x['intro_ar'] as String?) ?? ''),
+      chapterMargin: hidePrintMarks((x['margin_ar'] as String?) ?? ''),
       firstInChapter: x['first'] == x['seq'],
       words: await _wordsOf(key),
       refs: refs,

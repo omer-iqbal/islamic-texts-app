@@ -17,8 +17,12 @@ class HadithChapter {
     this.first,
     this.last, {
     this.hasText = false,
+    this.marginAr = '',
   });
   final int chapterNo, count;
+
+  /// A heading the print gives only in its notes, not its text (the OpenITI copy's words; issue 98).
+  final String marginAr;
 
   /// The print gives text under its title (hadith_chapter.intro_ar): verses, a statement, an
   /// introduction. A chapter with text and no hadith opens a page of its own.
@@ -32,12 +36,13 @@ class HadithChapter {
 
   /// [chapters]: (chapter_no, number, title) in the order of the print; [hadith]: the
   /// book's hadith in reading order as (chapter_no, hadith number or null); [withText]: the
-  /// chapters with text of their own. A chapter gets the position of its first hadith, its
-  /// count and its number range.
+  /// chapters with text of their own; [margins]: the headings the print gives only in its notes.
+  /// A chapter gets the position of its first hadith, its count and its number range.
   static List<HadithChapter> place(
     List<(int, String?, String)> chapters,
     List<(int, String?)> hadith, {
     Set<int> withText = const {},
+    Map<int, String> margins = const {},
   }) {
     final index = <int, int>{}, count = <int, int>{};
     final range = <int, (String, String)>{};
@@ -58,6 +63,7 @@ class HadithChapter {
           range[c]?.$1,
           range[c]?.$2,
           hasText: withText.contains(c),
+          marginAr: margins[c] ?? '',
         ),
     ];
   }
@@ -79,9 +85,10 @@ class HadithChapter {
     ];
     final withHadith = {for (final (c, _) in hadithRows) c};
     final withText = <int>{};
+    final margins = <int, String>{};
     final chapters = <(int, String?, String)>[];
     for (final r in await h.rawQuery(
-      "SELECT chapter_no, book_no, number, title_ar, intro_ar <> '' has_text FROM hadith_chapter "
+      "SELECT chapter_no, book_no, number, title_ar, intro_ar <> '' has_text, margin_ar FROM hadith_chapter "
       'WHERE collection = ? ORDER BY chapter_no',
       [collection],
     )) {
@@ -89,8 +96,9 @@ class HadithChapter {
       if (r['book_no'] != bookNo && !withHadith.contains(c)) continue;
       chapters.add((c, r['number'] as String?, hidePrintMarks(r['title_ar'] as String)));
       if (r['has_text'] == 1) withText.add(c);
+      if (r['margin_ar'] case final String m when m.isNotEmpty) margins[c] = hidePrintMarks(m);
     }
-    return place(chapters, hadithRows, withText: withText);
+    return place(chapters, hadithRows, withText: withText, margins: margins);
   }
 }
 
@@ -234,15 +242,25 @@ class _BookIndexState extends State<BookIndex> {
           children: [
             Text.rich(
               hafsSpan(
-                ch.titleAr.isNotEmpty ? ch.titleAr : '\u0628\u0627\u0628',
-                TextStyle(fontSize: 19 * ar, height: 1.6, color: faint),
+                ch.titleAr.isNotEmpty
+                    ? ch.titleAr
+                    : ch.marginAr.isNotEmpty
+                    ? ch.marginAr
+                    : '\u0628\u0627\u0628',
+                TextStyle(
+                  fontSize: 19 * ar,
+                  height: 1.6,
+                  color: faint ?? (ch.titleAr.isEmpty && ch.marginAr.isNotEmpty ? theme.bodySmall?.color : null),
+                ),
               ),
+              key: ValueKey('chapter_title_${ch.chapterNo}'),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
             _english([
               [
                 if (ch.number != null && ch.number!.isNotEmpty) 'Baab ${ch.number}',
+                if (ch.titleAr.isEmpty && ch.marginAr.isNotEmpty) "heading in the print's notes only",
                 if (after != null) 'Unnumbered, after Baab $after',
                 index != null
                     ? _count(ch.count, ch.first, ch.last)

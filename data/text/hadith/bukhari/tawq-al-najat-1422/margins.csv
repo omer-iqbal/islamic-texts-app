@@ -1,0 +1,32 @@
+chapter,scan_leaf,vs_openiti,note
+114,49,same,
+441,149,same,
+495,164,same,
+496,164,same,
+1223,416,same,
+1485,496,same,
+2009,757,same,
+2231,995,differs,the print's note gives the verse alone; the OpenITI title adds a word before it
+2261,1006,same,
+2310,1022,same,
+2364,1047,same,
+2365,1047,differs,the print's note gives two readings; the OpenITI title is the second with three more words
+2366,1048,same,
+2393,1061,same,
+2416,1077,same,
+2422,1080,differs,the print's note gives the verse alone; the OpenITI title adds a word before it
+2439,1090,same,
+2465,1105,same,
+2466,1105,same,
+2467,1105,same,
+2470,1106,same,
+2472,1107,same,
+2488,1113,same,
+2510,1124,same,
+2522,1131,differs,the print's note gives the verse alone; the OpenITI title adds a word before it
+2523,1131,same,
+2524,1132,same,
+2525,1134,same,
+2532,1136,same,
+3312,1419,same,
+3785,1654,same,

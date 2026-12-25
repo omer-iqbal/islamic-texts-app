@@ -864,7 +864,9 @@ bukhari:868,1,173,order
 bukhari:869,1,173,order
 bukhari:870,1,173,order
 bukhari:871,1,173,order
+bukhari:872,1,173,order
 bukhari:873,1,173,order
+bukhari:874,1,173,order
 bukhari:875,1,173,order
 bukhari:876,2,2,order
 bukhari:877,2,2,order
@@ -929,6 +931,7 @@ bukhari:935,2,13,order
 bukhari:936,2,13,order
 bukhari:937,2,13,order
 bukhari:938,2,13,order
+bukhari:939,2,13,order
 bukhari:940,2,13,order
 bukhari:941,2,13,order
 bukhari:942,2,14,order
@@ -1151,10 +1154,16 @@ bukhari:1158,2,55,order
 bukhari:1159,2,55,order
 bukhari:1160,2,55,order
 bukhari:1161,2,55,order
-bukhari:1168,2,56,order
-bukhari:1169,2,56,order
-bukhari:1170,2,56,order
-bukhari:1171,2,56,order
+bukhari:1162,2,56,order
+bukhari:1163,2,56,order
+bukhari:1164,2,56,order
+bukhari:1165,2,56,order
+bukhari:1166,2,56,order
+bukhari:1167,2,56,order
+bukhari:1168,2,57,order
+bukhari:1169,2,57,order
+bukhari:1170,2,57,order
+bukhari:1171,2,57,order
 bukhari:1172,2,57,order
 bukhari:1173,2,57,order
 bukhari:1174,2,58,order
@@ -1225,6 +1234,7 @@ bukhari:1238,2,71,order
 bukhari:1239,2,71,order
 bukhari:1240,2,71,order
 bukhari:1241,2,71,order
+bukhari:1243,2,72,order
 bukhari:1244,2,72,order
 bukhari:1245,2,72,order
 bukhari:1246,2,72,order
@@ -1640,6 +1650,7 @@ bukhari:1656,2,161,order
 bukhari:1657,2,161,order
 bukhari:1658,2,161,order
 bukhari:1659,2,161,order
+bukhari:1660,2,162,order
 bukhari:1661,2,162,order
 bukhari:1662,2,162,order
 bukhari:1663,2,162,order
@@ -2211,6 +2222,7 @@ bukhari:2239,3,85,order
 bukhari:2240,3,85,order
 bukhari:2241,3,85,order
 bukhari:2242,3,85,order
+bukhari:2243,3,85,order
 bukhari:2244,3,85,order
 bukhari:2246,3,86,order
 bukhari:2247,3,86,order
@@ -2260,7 +2272,8 @@ bukhari:2293,3,96,order
 bukhari:2294,3,96,order
 bukhari:2295,3,96,order
 bukhari:2296,3,96,order
-bukhari:2298,3,96,order
+bukhari:2297,3,96,order
+bukhari:2298,3,97,order
 bukhari:2299,3,98,order
 bukhari:2300,3,98,order
 bukhari:2301,3,98,order
@@ -2907,7 +2920,10 @@ bukhari:2969,4,52,order
 bukhari:2970,4,52,order
 bukhari:2971,4,53,order
 bukhari:2972,4,53,order
+bukhari:2974,4,53,order
+bukhari:2975,4,53,order
 bukhari:2976,4,53,order
+bukhari:2973,4,53,order
 bukhari:2977,4,54,order
 bukhari:2978,4,54,order
 bukhari:2979,4,54,order
@@ -2956,7 +2972,7 @@ bukhari:3021,4,62,order
 bukhari:3022,4,63,ocr
 bukhari:3023,4,63,ocr
 bukhari:3024,4,63,order
-bukhari:3025,4,63,ocr
+bukhari:3025,4,63,order
 bukhari:3026,4,63,order
 bukhari:3027,4,63,order
 bukhari:3028,4,64,order
@@ -3291,6 +3307,7 @@ bukhari:3359,4,141,order
 bukhari:3360,4,141,order
 bukhari:3361,4,141,order
 bukhari:3362,4,142,order
+bukhari:3363,4,142,order
 bukhari:3364,4,142,order
 bukhari:3365,4,144,order
 bukhari:3366,4,145,order
@@ -3309,6 +3326,7 @@ bukhari:3378,4,148,order
 bukhari:3379,4,149,order
 bukhari:3380,4,149,order
 bukhari:3381,4,149,order
+bukhari:3382,4,149,order
 bukhari:3383,4,149,order
 bukhari:3384,4,149,order
 bukhari:3385,4,150,order
@@ -3443,6 +3461,17 @@ bukhari:3514,4,181,order
 bukhari:3515,4,181,order
 bukhari:3516,4,182,order
 bukhari:3528,4,182,order
+bukhari:3522,4,182,order
+bukhari:3523,4,183,order
+bukhari:3517,4,183,order
+bukhari:3518,4,183,order
+bukhari:3519,4,184,order
+bukhari:3520,4,184,order
+bukhari:3521,4,184,order
+bukhari:3524,4,184,order
+bukhari:3525,4,184,order
+bukhari:3526,4,184,order
+bukhari:3527,4,185,order
 bukhari:3529,4,185,order
 bukhari:3530,4,185,order
 bukhari:3531,4,185,order
@@ -3890,6 +3919,7 @@ bukhari:3975,5,76,order
 bukhari:3976,5,76,order
 bukhari:3977,5,76,order
 bukhari:3978,5,77,order
+bukhari:3979,5,77,order
 bukhari:3980,5,77,order
 bukhari:3982,5,77,order
 bukhari:3983,5,77,order
@@ -3926,6 +3956,7 @@ bukhari:4014,5,84,order
 bukhari:4015,5,84,order
 bukhari:4016,5,85,order
 bukhari:4017,5,85,order
+bukhari:4018,5,85,order
 bukhari:4019,5,85,order
 bukhari:4020,5,85,order
 bukhari:4021,5,86,order
@@ -3943,6 +3974,7 @@ bukhari:4032,5,88,order
 bukhari:4033,5,89,order
 bukhari:4034,5,90,order
 bukhari:4035,5,90,order
+bukhari:4036,5,90,order
 bukhari:4037,5,90,order
 bukhari:4038,5,91,order
 bukhari:4039,5,91,order
@@ -4042,6 +4074,7 @@ bukhari:4133,5,114,order
 bukhari:4134,5,114,order
 bukhari:4135,5,114,order
 bukhari:4136,5,115,order
+bukhari:4137,5,115,order
 bukhari:4138,5,115,order
 bukhari:4139,5,116,order
 bukhari:4140,5,116,order
@@ -4104,6 +4137,7 @@ bukhari:4200,5,132,order
 bukhari:4201,5,132,order
 bukhari:4202,5,132,order
 bukhari:4203,5,132,order
+bukhari:4204,5,133,order
 bukhari:4205,5,133,order
 bukhari:4206,5,133,order
 bukhari:4207,5,133,order
@@ -4143,6 +4177,7 @@ bukhari:4243,5,140,order
 bukhari:4244,5,140,order
 bukhari:4246,5,140,order
 bukhari:4248,5,140,order
+bukhari:4249,5,141,order
 bukhari:4250,5,141,order
 bukhari:4251,5,141,order
 bukhari:4252,5,142,order
@@ -4261,6 +4296,7 @@ bukhari:4371,5,169,order
 bukhari:4372,5,170,order
 bukhari:4373,5,170,order
 bukhari:4374,5,170,order
+bukhari:4375,5,170,order
 bukhari:4376,5,171,order
 bukhari:4377,5,171,order
 bukhari:4378,5,171,order
@@ -4461,6 +4497,7 @@ bukhari:4579,6,44,order
 bukhari:4580,6,44,order
 bukhari:4581,6,44,order
 bukhari:4582,6,45,order
+bukhari:4583,6,45,order
 bukhari:4584,6,46,order
 bukhari:4585,6,46,order
 bukhari:4586,6,46,order
@@ -4712,6 +4749,7 @@ bukhari:4831,6,134,order
 bukhari:4832,6,134,order
 bukhari:4833,6,135,order
 bukhari:4834,6,135,order
+bukhari:4835,6,135,order
 bukhari:4836,6,135,order
 bukhari:4837,6,135,order
 bukhari:4838,6,135,order
@@ -4756,6 +4794,7 @@ bukhari:4876,6,143,order
 bukhari:4877,6,144,order
 bukhari:4878,6,145,order
 bukhari:4879,6,145,order
+bukhari:4880,6,145,order
 bukhari:4881,6,146,ocr
 bukhari:4882,6,147,order
 bukhari:4883,6,147,order
@@ -4833,6 +4872,7 @@ bukhari:4954,6,174,order
 bukhari:4955,6,174,order
 bukhari:4956,6,174,order
 bukhari:4957,6,174,order
+bukhari:4958,6,174,order
 bukhari:4959,6,175,order
 bukhari:4960,6,175,order
 bukhari:4961,6,175,order
@@ -4984,6 +5024,7 @@ bukhari:5107,7,11,order
 bukhari:5108,7,12,order
 bukhari:5109,7,12,order
 bukhari:5110,7,12,order
+bukhari:5111,7,12,order
 bukhari:5112,7,12,order
 bukhari:5113,7,12,order
 bukhari:5114,7,12,order
@@ -5086,6 +5127,7 @@ bukhari:5211,7,33,order
 bukhari:5212,7,33,order
 bukhari:5213,7,34,order
 bukhari:5214,7,34,order
+bukhari:5215,7,34,order
 bukhari:5216,7,34,order
 bukhari:5217,7,34,order
 bukhari:5218,7,34,order
@@ -5127,6 +5169,7 @@ bukhari:5253,7,41,order
 bukhari:5254,7,41,order
 bukhari:5255,7,41,order
 bukhari:5256,7,41,order
+bukhari:5257,7,42,order
 bukhari:5258,7,42,order
 bukhari:5259,7,42,order
 bukhari:5260,7,42,order
@@ -5160,6 +5203,7 @@ bukhari:5287,7,49,order
 bukhari:5288,7,49,order
 bukhari:5289,7,50,order
 bukhari:5290,7,50,order
+bukhari:5291,7,50,ocr
 bukhari:5292,7,50,order
 bukhari:5293,7,51,order
 bukhari:5294,7,51,order
@@ -5319,6 +5363,7 @@ bukhari:5451,7,81,order
 bukhari:5452,7,81,order
 bukhari:5453,7,81,order
 bukhari:5454,7,81,order
+bukhari:5455,7,81,order
 bukhari:5456,7,82,order
 bukhari:5457,7,82,order
 bukhari:5458,7,82,order
@@ -5335,6 +5380,7 @@ bukhari:5468,7,84,order
 bukhari:5469,7,84,order
 bukhari:5470,7,84,order
 bukhari:5471,7,84,order
+bukhari:5472,7,85,order
 bukhari:5473,7,85,order
 bukhari:5474,7,85,order
 bukhari:5475,7,85,order
@@ -5353,6 +5399,7 @@ bukhari:5487,7,88,order
 bukhari:5488,7,88,order
 bukhari:5489,7,88,order
 bukhari:5490,7,89,order
+bukhari:5491,7,89,order
 bukhari:5492,7,89,order
 bukhari:5493,7,90,ocr
 bukhari:5494,7,90,order
@@ -5447,6 +5494,7 @@ bukhari:5583,7,105,order
 bukhari:5584,7,105,order
 bukhari:5585,7,105,ocr
 bukhari:5586,7,105,order
+bukhari:5587,7,106,order
 bukhari:5588,7,106,order
 bukhari:5589,7,106,order
 bukhari:5590,7,106,order
@@ -5751,6 +5799,7 @@ bukhari:5894,7,160,order
 bukhari:5895,7,160,order
 bukhari:5896,7,160,ocr
 bukhari:5897,7,160,ocr
+bukhari:5898,7,160,ocr
 bukhari:5899,7,161,order
 bukhari:5900,7,161,order
 bukhari:5901,7,161,order
@@ -5806,6 +5855,7 @@ bukhari:5952,7,167,order
 bukhari:5953,7,167,order
 bukhari:5954,7,168,order
 bukhari:5955,7,168,order
+bukhari:5956,7,168,order
 bukhari:5957,7,168,order
 bukhari:5958,7,168,order
 bukhari:5959,7,168,order
@@ -5877,6 +5927,7 @@ bukhari:6024,8,12,order
 bukhari:6025,8,12,order
 bukhari:6026,8,12,order
 bukhari:6027,8,12,order
+bukhari:6028,8,12,order
 bukhari:6029,8,12,order
 bukhari:6030,8,12,order
 bukhari:6031,8,13,order
@@ -6442,6 +6493,7 @@ bukhari:6597,8,122,order
 bukhari:6598,8,123,order
 bukhari:6599,8,123,order
 bukhari:6600,8,123,order
+bukhari:6601,8,123,order
 bukhari:6602,8,123,order
 bukhari:6603,8,123,order
 bukhari:6604,8,123,order
@@ -6458,6 +6510,7 @@ bukhari:6614,8,126,order
 bukhari:6615,8,126,order
 bukhari:6616,8,126,order
 bukhari:6617,8,126,order
+bukhari:6618,8,126,order
 bukhari:6619,8,127,order
 bukhari:6620,8,127,order
 bukhari:6621,8,127,order
@@ -6996,6 +7049,7 @@ bukhari:7165,9,68,order
 bukhari:7166,9,68,order
 bukhari:7167,9,68,order
 bukhari:7168,9,69,order
+bukhari:7169,9,69,order
 bukhari:7170,9,69,order
 bukhari:7171,9,70,order
 bukhari:7172,9,70,ocr
@@ -7009,7 +7063,8 @@ bukhari:7180,9,71,order
 bukhari:7181,9,72,order
 bukhari:7182,9,72,order
 bukhari:7183,9,72,order
-bukhari:7184,9,73,order
+bukhari:7184,9,72,order
+bukhari:7185,9,73,order
 bukhari:7186,9,73,order
 bukhari:7187,9,73,order
 bukhari:7188,9,73,order
@@ -7023,6 +7078,7 @@ bukhari:7196,9,76,order
 bukhari:7197,9,76,order
 bukhari:7198,9,77,order
 bukhari:7199,9,77,order
+bukhari:7200,9,77,order
 bukhari:7201,9,77,ocr
 bukhari:7202,9,77,order
 bukhari:7203,9,77,order
@@ -7160,6 +7216,7 @@ bukhari:7338,9,105,order
 bukhari:7339,9,105,order
 bukhari:7340,9,105,order
 bukhari:7341,9,106,order
+bukhari:7342,9,106,order
 bukhari:7343,9,106,order
 bukhari:7344,9,106,order
 bukhari:7345,9,106,order
