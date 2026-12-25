@@ -17,6 +17,9 @@ counts each kind.
 The copy's text is not changed: hadith_copy.strip_copy() gives it back, and the tags are in the same
 order as in the OpenITI copy; else nothing is written. Written once: a copy that holds other tags
 stops it (--replace, with the user's yes).
+
+The isnad runs (where each hadith's isnad, matn and each narrator's name is: the OpenITI copy's
+isnad.csv) are carried to the copy's words the same way, into isnad.csv beside the copy.
 """
 from __future__ import annotations
 
@@ -29,11 +32,12 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common  # noqa: E402
 import hadith_copy as hc  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_copy_tags.py"
-VERSION = "0.1"
+VERSION = "0.2"
 SEVEN = tuple(ht.PRINTS)
 REPORT = ht.HADITH_DIR.parents[2] / "output" / "reports" / "hadith_copy_tags.md"
 
@@ -330,6 +334,68 @@ def place(copy: Copy, tags: list[tuple[int, str]], where: list[int], st: Counter
     return out
 
 
+# --------------------------------------------------------------------------
+# The isnad runs, carried to the copy's words (isnad.csv beside the copy)
+# --------------------------------------------------------------------------
+
+def carry_runs(old: list[str], new: list[str], runs: list[tuple]) -> tuple[list[tuple], int]:
+    """runs (first, last, part, chain, narrator) on the old words (1-based) put on the new words, by the
+    words that line up (difflib): each run's start goes before the new word for the first old word of
+    it that lines up, less the old words before that one, as a tag does (targets). The runs of a hadith
+    cover its words one after another, so they still do. Returns the runs and how many came out empty."""
+    a = [STRIP.sub("", w).translate(SAME) for w in old]
+    b = [STRIP.sub("", w).translate(SAME) for w in new]
+    m: list[int | None] = [None] * len(a)
+    for x, y, size in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+        for d in range(size):
+            m[x + d] = y + d
+
+    def gap(s: int) -> int:
+        """the new word (0-based) that the gap before old word s (0-based) stands before"""
+        p = next((i for i in range(s - 1, -1, -1) if m[i] is not None), None)
+        q = next((i for i in range(s, len(a)) if m[i] is not None), None)
+        lo = m[p] + 1 + (s - p - 1) if p is not None else s      # after the new words for the old ones before
+        hi = m[q] if q is not None else len(b)                     # the next new word that lines up
+        after = (q - s) if q is not None else len(a) - s
+        return max(0, min(lo, hi), hi - after)
+
+    out, empty = [], 0
+    for first, last, part, chain, nar in runs:
+        f, l_ = gap(first - 1) + 1, gap(last)
+        if f > l_:
+            empty += 1
+            continue
+        out.append((f, l_, part, chain, nar))
+    return out, empty
+
+
+def carry_isnad(coll: str, h01, root: Path = ht.HADITH_DIR, replace: bool = False) -> Counter:
+    """The OpenITI copy's isnad.csv carried to the words of the Shamela copy: isnad.csv beside the copy.
+    The words are both copies' hadith text split by h01.tokens, as hadith_db splits them."""
+    import hadith_copy_read as hr
+    st: Counter = Counter()
+    _, _, units = h01.parse_print(coll, ht.print_path(coll, root), Counter())
+    place = ht.place_of(coll, h01.keyed_by_number(coll))
+    old = {f"{coll}:{place(u)}": u.text for u in units}
+    _, _, cunits = hr.read(coll, hr.copy_files(coll, root))
+    new = {f"{coll}:{u.n}": u.text for u in cunits}
+    runs: dict[str, list[tuple]] = defaultdict(list)
+    for r in ht.read_csv(ht.links_dir(coll, root) / "isnad.csv", ht.LINKS["isnad.csv"]):
+        runs[r["key"]].append((int(r["first"]), int(r["last"]), r["part"], r["chain"], r["narrator"]))
+    rows = []
+    for key, rs in runs.items():
+        ow = [w.core_print for w in h01.tokens(old[key], coll, key, [], Counter())]
+        nw = [w.core_print for w in h01.tokens(new[key], coll, key, [], Counter())]
+        got, empty = carry_runs(ow, nw, rs)
+        st["isnad runs"] += len(rs)
+        st["isnad runs with no word in the copy (left out)"] += empty
+        st["hadith with isnad runs"] += 1
+        rows += [(key, *r) for r in got]
+    out = hc.print_dir(coll, root) / "isnad.csv"
+    st["isnad.csv: " + ht.write_once(out, ht.csv_text(ht.LINKS["isnad.csv"], rows), replace)] += 1
+    return st
+
+
 class TagError(SystemExit):
     """The tags could not be put in without changing the copy, or not in the OpenITI copy's order."""
 
@@ -372,6 +438,8 @@ def run(colls, root: Path = ht.HADITH_DIR, replace: bool = False, report: Path |
                 st["files written"] += 1
             else:
                 st["files the same"] += 1
+        if (ht.links_dir(coll, root) / "isnad.csv").exists():
+            st.update(carry_isnad(coll, common.load_script("h01_hadith_import.py"), root, replace))
         done[coll] = st
     if report is not None:
         write_report(done, report)

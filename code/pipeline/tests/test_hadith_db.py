@@ -7,6 +7,7 @@ it decided. These tests then break the files one way at a time.
 
 from __future__ import annotations
 
+import re
 import shutil
 import sqlite3
 import sys
@@ -18,6 +19,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import common  # noqa: E402
+import hadith_copy as hc  # noqa: E402
+import hadith_copy_tags as tg  # noqa: E402
 import hadith_db as hdb  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
@@ -54,6 +57,41 @@ class FromText(unittest.TestCase):
         got = hdb.rows(h01, self.text)
         for t in hdb.TABLES:   # (a table with a primary key reads back in its key's order)
             self.assertTrue(sorted(got[t], key=repr) == sorted(want[t], key=repr), t)
+
+    def test_a_shamela_copy_is_the_shown_text(self):
+        # a copy made from the sample's tagged OpenITI copy: its markup out, a fatha after each ba,
+        # one hadith's words left out; the isnad runs carried to it as hadith_copy_tags does
+        t = self.copy()
+        coll = self.colls[0]
+        body = ht.read(ht.print_path(coll, t)).split("#META#Header#End#", 1)[1]
+        lines, blank = ['<page n="1:1"/>'], None
+        for x in body.split("\n"):
+            if not ht.TAG_LINE.fullmatch(x):
+                x = re.sub(r"PageV\d+P\d+|\bms\d+\b|@QB@|@QE@", " ", x)
+                x = re.sub(r"^#+\s*\|*\s*|^~~", "", x).replace("\u0628", "\u0628\u064e")
+                if blank and not x.startswith("<"):
+                    x = ""
+            elif x.startswith("<hadith n=") and blank is None and len(lines) > 30:
+                blank = x
+            elif x == "</hadith>":
+                blank = blank and False
+            lines.append(x)
+        d = hc.print_dir(coll, t)
+        d.mkdir(parents=True)
+        (d / "vol-01.md").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+        tg.carry_isnad(coll, h01, t)
+        got = hdb.rows(h01, t)
+        old = hdb.rows(h01, self.text)
+        keys = lambda r: sorted(x[0] for x in r["hadith"] if x[1] == coll)
+        self.assertEqual(keys(got), keys(old))
+        words = [w for w in got["hadith_word"] if w[0].startswith(coll + ":")]
+        self.assertEqual({w[6] for w in words}, {"shamela4", "openiti"})
+        missing = {w[0] for w in words if w[6] == "openiti"}
+        self.assertEqual(len(missing), 1)
+        self.assertTrue(any("\u0628\u064e" in w[2] for w in words if w[6] == "shamela4"))
+        self.assertTrue(all(w[2] == w[3] for w in words))       # the copy's word is what is shown
+        coll_row = next(r for r in got["hadith_collection"] if r[0] == coll)
+        self.assertTrue(coll_row[-1].endswith("/shamela4"))
 
     def test_a_vowel_for_a_word_the_print_lacks_stops(self):
         t = self.copy()

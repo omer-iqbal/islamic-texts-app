@@ -86,6 +86,15 @@ class TagCopyTest(unittest.TestCase):
         self.assertTrue(all(x is not None for x in m))
 
 
+class CarryRunsTest(unittest.TestCase):
+    def test_runs_follow_the_words_and_still_cover_the_hadith(self):
+        old = [w(i) for i in range(6)]
+        new = [w(0), w(90), w(1) + FATHA, w(2), w(4), w(5), w(91)]   # one word only the copy has, w(3) gone
+        runs = [(1, 1, "isnad", "1", "0"), (2, 3, "isnad", "1", "1"), (4, 4, "isnad", "1", "0"), (5, 6, "matn", "1", "0")]
+        self.assertEqual(tg.carry_runs(old, new, runs),
+                         ([(1, 2, "isnad", "1", "0"), (3, 4, "isnad", "1", "1"), (5, 7, "matn", "1", "0")], 1))
+
+
 class RunTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

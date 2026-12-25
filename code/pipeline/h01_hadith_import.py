@@ -87,7 +87,7 @@ chk = common.load_script("hadith_sources_check.py")
 vc = common.load_script("hadith_vowel_check.py")
 
 SCRIPT = "h01_hadith_import.py"
-VERSION = "1.15"
+VERSION = "1.16"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_CSV = PROJECT_ROOT / "data" / "overrides" / "hadith_review.csv"
@@ -1325,7 +1325,7 @@ CREATE TABLE hadith_word (hadith_key TEXT NOT NULL, position INTEGER NOT NULL,
     text TEXT NOT NULL,             -- vowelled word as displayed (no punctuation)
     text_print TEXT NOT NULL,       -- print letters
     pre TEXT NOT NULL, post TEXT NOT NULL,   -- punctuation around the word
-    vowels_from TEXT NOT NULL CHECK (vowels_from IN ('sanadset', 'fawaz', 'none', 'review')),
+    vowels_from TEXT NOT NULL CHECK (vowels_from IN ('sanadset', 'fawaz', 'none', 'review', 'shamela4', 'openiti')),
     part TEXT CHECK (part IN ('isnad', 'matn')),   -- NULL: unknown
     chain INTEGER NOT NULL,         -- isnad number within the hadith (0: none)
     narrator INTEGER NOT NULL,      -- narrator mention number within the hadith (0: not a name)

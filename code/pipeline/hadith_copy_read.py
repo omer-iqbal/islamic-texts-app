@@ -1,0 +1,201 @@
+"""hadith_copy_read - a tagged Shamela 4 copy read as books, chapters and hadith (the user, 2026-12-25).
+
+The shown text of a collection built from a Shamela 4 copy (hadith_copy.py; tagged by
+hadith_copy_tags.py) is read here for hadith_db.py, as h01.parse_print reads an OpenITI copy:
+
+- each <hadith n="..">: its text (all its parts, part="2" going on), the number printed at its start
+  ("169 - ", in Muslim also the parenthesised Abd al-Baqi number), and the volume and page where its
+  first word is: the copy's page line, or the print's page turn (U+2997 N U+2998) before it;
+- each <chapter n="..">: its title (a number printed before it apart: "(61)" or "1 - "), its page, and as
+  its own text what stands outside every tag after it, before the next tag that opens;
+- each <book n=".."> (with chapter=".." also that chapter's title): its title, without the number
+  printed before it (books.csv has the book's number).
+
+What the app shows of the copy (cleaned up only when showing; the stored copy stays as it is):
+Shamela's markup (<span ...>, <a ...>, <hadeeth-N>) and the page turns are not shown, lines are joined,
+and several spaces are shown as one; where markup stood between two letters a space is shown.
+Text before the first tag (an editor's introduction only the copy has) is counted, not shown.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hadith_copy as hc  # noqa: E402
+import hadith_text as ht  # noqa: E402
+
+DIGITS = str.maketrans({chr(0x0660 + d): str(d) for d in range(10)})
+TOKEN = re.compile(r"(</?(?:hadith|chapter|book)(?:\s[^<>]*)?>)|\u2997([^\u2998]*)\u2998")
+ATTR = re.compile(r'(\w+)="([^"]*)"')
+MARKUP = re.compile(r"<[^<>]*>")
+NUMBER = re.compile(r"([0-9\u0660-\u0669]+)\s*-\s*")
+BRACKETED = re.compile(r"\(([0-9\u0660-\u0669]+)\)\s*-?\s*")
+
+
+class ReadError(SystemExit):
+    """The tags of a copy do not open and close in order: nothing read."""
+
+
+@dataclass
+class Unit:
+    n: str                          # the place in its key (collection:n)
+    seq: int
+    chapter_no: int
+    vol: int | None = None
+    page: int | None = None
+    num: str | None = None          # the number printed at its start (digits 0-9)
+    abd_al_baqi: int | None = None  # Muslim: the bracketed number printed after it
+    pieces: list[str] = field(default_factory=list)
+    text: str = ""
+
+
+@dataclass
+class Chapter:
+    chapter_no: int
+    number: str | None = None
+    title: str = ""
+    intro: list[str] = field(default_factory=list)
+    vol: int | None = None
+    page: int | None = None
+    pieces: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Book:
+    book_no: int
+    title: str = ""
+    pieces: list[str] = field(default_factory=list)
+
+
+def shown(raw: str) -> str:
+    """What the app shows of a stretch of the copy: no markup or page turns, lines joined, one space."""
+    s = re.sub("\u2997[^\u2998]*\u2998", " ", raw)
+    s = MARKUP.sub("\x00", s)
+    s = re.sub(r"(?<=[^\s\x00])\x00+(?=[^\s\x00])", " ", s).replace("\x00", "")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def page_of(token: str, vol: int | None) -> int | None:
+    digits = token.strip().translate(DIGITS)
+    return int(digits) if digits.isdigit() else None
+
+
+def read(coll: str, files: dict[str, str], st: Counter | None = None) -> tuple[list[Book], list[Chapter], list[Unit]]:
+    """The copy's books, chapters and hadith, in order. files: the tagged volume files (vol-VV.md)."""
+    st = st if st is not None else Counter()
+    books: list[Book] = []
+    chapters: list[Chapter] = []
+    units: list[Unit] = []
+    by_n: dict[str, Unit] = {}
+    vol = page = None
+    open_: list[tuple[str, object]] = []     # the elements open now, innermost last
+    chapter: Chapter | None = None           # the chapter the text outside every tag goes to
+    before_first: list[str] = []
+
+    def add(text: str) -> None:
+        if not text:
+            return
+        if not open_:
+            (chapter.intro if chapter is not None else before_first).append(text)
+            return
+        what = open_[-1][1]
+        if isinstance(what, (Unit, Chapter)) and what.page is None and text.strip():
+            what.vol, what.page = vol, page
+        what.pieces.append(text)
+
+    for name in sorted(files):
+        for line in files[name].split("\n"):
+            pm = hc.PAGE_LINE.fullmatch(line)
+            if pm:
+                vol = int(pm.group(1))
+                page = int(pm.group(2)) if pm.group(2) else None
+                continue
+            at = 0
+            for m in TOKEN.finditer(line):
+                add(line[at:m.start()])
+                at = m.end()
+                if m.group(2) is not None:            # a page turn
+                    p = page_of(m.group(2), vol)
+                    if p is not None:
+                        page = p
+                    else:
+                        st["page turns without a number (kept as they are)"] += 1
+                    add(m.group())
+                    continue
+                tag = m.group(1)
+                if tag.startswith("</"):
+                    kind = tag[2:-1]
+                    if not open_ or open_[-1][0] != kind:
+                        raise ReadError(f"hadith_copy_read: {coll}: {tag} closes nothing open ({name}).")
+                    open_.pop()
+                    continue
+                kind = tag[1:].split()[0].rstrip(">")
+                attrs = dict(ATTR.findall(tag))
+                if kind == "hadith":
+                    u = by_n.get(attrs["n"])
+                    if u is None:
+                        u = Unit(attrs["n"], len(units) + 1, chapter.chapter_no if chapter else 0)
+                        units.append(u)
+                        by_n[u.n] = u
+                    elif "part" not in attrs:
+                        raise ReadError(f"hadith_copy_read: {coll}: hadith {u.n} opens twice ({name}).")
+                    else:
+                        u.pieces.append("\n")
+                    open_.append(("hadith", u))
+                elif kind == "chapter":
+                    chapter = Chapter(int(attrs["n"]))
+                    chapters.append(chapter)
+                    open_.append(("chapter", chapter))
+                else:
+                    b = Book(int(attrs["n"]))
+                    books.append(b)
+                    if "chapter" in attrs:
+                        chapter = Chapter(int(attrs["chapter"]))
+                        chapters.append(chapter)
+                        b.pieces = chapter.pieces             # one title for both
+                        open_.append(("book", chapter))
+                    else:
+                        open_.append(("book", b))
+            add(line[at:] + "\n")
+    if open_:
+        raise ReadError(f"hadith_copy_read: {coll}: {len(open_)} tags are not closed.")
+    for b in books:
+        b.title = shown("".join(b.pieces))
+        m = BRACKETED.match(b.title) or NUMBER.match(b.title)
+        if m:                                          # its number is books.csv's
+            b.title = b.title[m.end():]
+    for c in chapters:
+        c.title = shown("".join(c.pieces))
+        m = BRACKETED.match(c.title) or NUMBER.match(c.title)
+        if m:
+            c.number, c.title = m.group(1).translate(DIGITS), c.title[m.end():]
+        c.intro = [x for x in (shown(i) for i in c.intro) if x]
+    for u in units:
+        u.text = shown("".join(u.pieces))
+        m = NUMBER.match(u.text)
+        if m:
+            u.num, u.text = m.group(1).translate(DIGITS), u.text[m.end():]
+            st["hadith with a printed number"] += 1
+        if coll == "muslim":
+            a = BRACKETED.match(u.text)
+            if a:
+                u.abd_al_baqi, u.text = int(a.group(1).translate(DIGITS)), u.text[a.end():]
+        if not u.text:
+            st["hadith with no text in the copy"] += 1
+    st["characters before the first tag (not shown)"] += len(shown("".join(before_first)))
+    return books, chapters, units
+
+
+def copy_files(coll: str, root: Path = ht.HADITH_DIR) -> dict[str, str] | None:
+    """The tagged volume files of the collection's Shamela copy, or None where it has none or no tags."""
+    if coll not in hc.COPIES:
+        return None
+    d = hc.print_dir(coll, root)
+    files = {p.name: ht.read(p) for p in sorted(d.glob("vol-*.md")) if not p.name.endswith("-editor.md")}
+    if not files or not any(hc.OUR_TAG.search(t) for t in files.values()):
+        return None
+    return files

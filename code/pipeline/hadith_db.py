@@ -8,6 +8,12 @@ files: it never reads data/raw and never matches or links. Reading the print's o
 OpenITI headings, the numbers printed at each hadith, its page markers) is h01's parse_print,
 the same reading h01 does; splitting the text into words is h01's tokens.
 
+A collection with a tagged Shamela 4 copy (<print>/shamela4/, the user's decision of 2026-12-25) is
+shown from that copy instead (hadith_copy_read.py): its words with their vowels, the numbers printed
+at each hadith, its pages and titles, and the isnad runs in shamela4/isnad.csv (hadith_copy_tags.py);
+the books, chapters, references and English stay the print folder's. A hadith the copy lacks (a row
+of dots in its place) is shown from the OpenITI copy, its words marked 'openiti'.
+
 Tables (in output/content/content.sqlite; app_bundle.py copies them to hadith.sqlite)
     hadith_collection, hadith_book, hadith_chapter, hadith, hadith_ref, hadith_word,
     hadith_narrator, hadith_translation, hadith_translation_text, hadith_translation_place: as
@@ -31,10 +37,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import hadith_copy as hc  # noqa: E402
+import hadith_copy_read as hr  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_db.py"
-VERSION = "1.0"
+VERSION = "1.1"
 TABLES = ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
           "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place"]
 
@@ -56,11 +64,34 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
         if not md.exists():
             continue
         d = ht.links_dir(coll, root)
-        books_p, chapters, units = h01.parse_print(coll, md, Counter())
-        place = ht.place_of(coll, h01.keyed_by_number(coll))
+        copy = hr.copy_files(coll, root)
         links = {name: ht.read_csv(d / name, cols) for name, cols in ht.LINKS.items()}
+        if copy is not None:
+            # the shown text is the Shamela copy's (the user, 2026-12-25): its words, numbers, pages, titles
+            # and the isnad runs carried to its words; vowels.csv is the OpenITI copy's
+            book_titles, chapters, units = hr.read(coll, copy)
+            keys = [f"{coll}:{u.n}" for u in units]
+            links["isnad.csv"] = ht.read_csv(hc.print_dir(coll, root) / "isnad.csv", ht.LINKS["isnad.csv"])
+            links["vowels.csv"] = []
+            book_titles = {b.book_no: b.title for b in book_titles if b.title}
+            print_source = hc.print_dir(coll, root).relative_to(root.parents[2]).as_posix()
+            # a hadith the copy lacks (a row of dots in its place) is shown from the OpenITI copy
+            missing = {k for u, k in zip(units, keys) if not u.text}
+            if missing:
+                _, _, old_units = h01.parse_print(coll, md, Counter())
+                place = ht.place_of(coll, h01.keyed_by_number(coll))
+                old = {f"{coll}:{place(u)}": u for u in old_units}
+                for u, k in zip(units, keys):
+                    if k in missing:
+                        u.text, u.num, u.abd_al_baqi = old[k].text, old[k].num, old[k].abd_al_baqi
+                        u.vol, u.page = u.vol or old[k].vol, u.page or old[k].page
+        else:
+            _, chapters, units = h01.parse_print(coll, md, Counter())
+            place = ht.place_of(coll, h01.keyed_by_number(coll))
+            keys = [f"{coll}:{place(u)}" for u in units]
+            book_titles, missing = {}, set()
+            print_source = f"data/raw/hadith/openiti/{cfg['print']}"
         hadith = {r["key"]: r for r in links["hadith.csv"]}
-        keys = [f"{coll}:{place(u)}" for u in units]
         if set(keys) != set(hadith) or len(keys) != len(hadith):
             raise DataError(f"hadith_db: {coll}: hadith.csv lists {len(hadith):,} hadith, the print {len(keys):,}.")
         chap_book = {int(r["chapter_no"]): int(r["book_no"]) for r in links["chapters.csv"]}
@@ -87,7 +118,7 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
                 raise DataError(f"hadith_db: {coll}: {name} names {k}, which the print does not have.")
 
         out["hadith_collection"].append((coll, cfg["name_en"], cfg["name_ar"], cfg["compiler"], cfg["death_ah"],
-                                         cfg["edition"], cfg["numbering"], f"data/raw/hadith/openiti/{cfg['print']}"))
+                                         cfg["edition"], cfg["numbering"], print_source))
         out["hadith_translation"].append((tid, coll, "en", translator, "Copyright of the translator/publisher",
                                           "private build only; written permission needed before public release",
                                           "https://github.com/fawazahmed0/hadith-api", f"Translation: {translator}"))
@@ -95,6 +126,9 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
         for u, key in zip(units, keys):
             words = h01.tokens(u.text, coll, key, [], Counter())
             for w in words:
+                if copy is not None:
+                    w.text, w.source = w.core_print, ("openiti" if key in missing else "shamela4")
+                    continue
                 w.text, w.source = vowels.get((key, w.pos), (w.core_print, "none"))
                 used.add((key, w.pos))
             for first, last, part, chain, nar in runs.get(key, []):
@@ -121,7 +155,8 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
         if missing:
             raise DataError(f"hadith_db: {coll}: vowels.csv names {len(missing):,} words the print does not have.")
         for r in links["books.csv"]:
-            out["hadith_book"].append((coll, int(r["book_no"]), _none(r["number"]), r["title"], _none(r["name_en"]),
+            out["hadith_book"].append((coll, int(r["book_no"]), _none(r["number"]),
+                                       book_titles.get(int(r["book_no"]), r["title"]), _none(r["name_en"]),
                                        int(r["section"]) if r["section"] else None))
         for c in chapters:
             out["hadith_chapter"].append((coll, c.chapter_no, chap_book[c.chapter_no], c.number, c.title,
@@ -137,6 +172,9 @@ def sources(h01, root: Path = ht.HADITH_DIR) -> list[Path]:
             tid = h01.TRANSLATIONS[coll][0]
             paths += [ht.print_path(coll, root)] + [ht.links_dir(coll, root) / n for n in ht.LINKS] + \
                 [ht.english_path(coll, tid, root), ht.english_path(coll, tid, root).parent / "placement.csv"]
+            if hr.copy_files(coll, root) is not None:
+                d = hc.print_dir(coll, root)
+                paths += sorted(d.glob("vol-*.md")) + [d / "isnad.csv"]
     return paths
 
 

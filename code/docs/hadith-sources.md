@@ -730,18 +730,31 @@ This replaces "The base should match the print" (2026-12-24) for every hadith co
    - Muslim: 1 hadith is not in the copy (24, a chain without a number); in the first books the copy
      prints both numbers, "73 - (46)", where the OpenITI copy prints one; 66 titles worded differently;
    - Nasa'i: 3 hadith numbered one apart (3722, 3723), 2 titles worded differently.
-3. The import (h01, hadith_text, hadith_db) reads the Shamela copy as the shown text, for the seven,
-   Musnad Ahmad and al-Darimi: its own vowels (vowels.csv is no longer used for them), each hadith's
-   page from the copy's page lines (exact on every page; issue 93), the isnad runs moved to the new
-   word positions. P3 agreed (2026-12-25): rebuild on the new text, no map of old to new positions
+3. Done for the seven (Musnad Ahmad and al-Darimi still to tag): `hadith_db.py` 1.1 reads the tagged
+   Shamela copy (`hadith_copy_read.py`) as the shown text: its words with its own vowels (vowels.csv is
+   not used for them), the number printed at each hadith (and Muslim's Abd al-Baqi number), each
+   hadith's volume and page from the copy's page lines and page turns, chapter and book titles; the
+   isnad runs carried to the copy's words (`hadith_copy_tags.py` 0.2 wrote `shamela4/isnad.csv`; runs
+   on words the copy lacks, mostly a blessing it writes as one sign, are left out: Bukhari 4,051 of
+   92,238, Muslim 850, Abu Dawud 225, Nasa'i 222, Tirmidhi 22, Ibn Majah 9, Malik 1). The 10 hadith
+   the copy lacks (Bukhari 9, Muslim 1) are shown from the OpenITI copy. Words now 2,216,010 (were
+   2,430,396: the copy writes the blessings as one sign, not a word); narrator mentions 201,259 (were
+   201,583). The hadith's page in the hadith table now follows the copy: the same as before for
+   Tirmidhi 99.6%, Abu Dawud 90, Malik 74, Nasa'i 64, Bukhari 62, Ibn Majah 33, Muslim 27%. The links to
+   the scans still use pages.csv: rewriting it from these pages (scan_hadith.py --replace) and
+   moving the gaps waits for the user's yes (issue 93). P3 agreed (2026-12-25): rebuild on the new text, no map of old to new positions
    needed. hadith_word must keep: text = one token, vowelled, Arabic letters and marks only (no
    Shamela markup, no inline hadith numbers); part = isnad, matn or other; narrator > 0 on the tokens
    of a narrator's name; positions unique integers within each key. P3 then reruns h02 and d22 (their
    position-keyed files in data/text are replaced with the user's yes), d13, lane_salmone_db and
    app_bundle. hc_place.py and hc_check.py (hadith commentaries) also read hadith_word: their owner
    is told.
-4. The collection's note in the app, on the collection's page and under each hadith's link to the
-   print, as the user approves it.
+4. Done, as drafted (the wording waits for the user's word): the collection's note in the app
+   (`hadith_note.dart`), on the collection's page and just before each hadith's link to the print:
+   "Digital text: Shamela's copy of this print. Its vowel marks and spelling differ from the print in
+   places", for Abu Dawud, Tirmidhi, Ibn Majah and al-Darimi with ", and so do some words of the
+   isnad". The vowels button shows only for a hadith whose words have the print's form beside the
+   sources' vowels (none now).
 5. The quality gate, the phone, and the issues (78-81, 93, 95) updated.
 
 ### Import (h01, decided 2026-12-11)

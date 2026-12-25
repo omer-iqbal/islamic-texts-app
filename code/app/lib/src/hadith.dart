@@ -7,6 +7,7 @@ import 'content.dart';
 import 'edits/own.dart';
 import 'hadith_chapter.dart';
 import 'hadith_index.dart';
+import 'hadith_note.dart';
 import 'lookup.dart';
 import 'pinch.dart';
 import 'settings.dart';
@@ -101,11 +102,18 @@ class _CollectionScreenState extends State<CollectionScreen> {
           ? Center(child: Text('Could not open the hadith database:\n$_error', textDirection: TextDirection.ltr))
           : books == null
           ? const Center(child: CircularProgressIndicator())
-          : BookIndex(
-              books: books,
-              chapters: (b) => widget.content.hadithChapters(widget.collection.id, b.bookNo),
-              onOpen: _open,
-              onOpenChapter: _openChapter,
+          : Column(
+              children: [
+                HadithTextNote(collection: widget.collection.id, padding: const EdgeInsets.fromLTRB(16, 8, 16, 4)),
+                Expanded(
+                  child: BookIndex(
+                    books: books,
+                    chapters: (b) => widget.content.hadithChapters(widget.collection.id, b.bookNo),
+                    onOpen: _open,
+                    onOpenChapter: _openChapter,
+                  ),
+                ),
+              ],
             ),
     );
   }
@@ -140,6 +148,7 @@ class _HadithScreenState extends State<HadithScreen> {
   late final PageController _controller = PageController(initialPage: widget.index);
   late int _current = widget.index;
   final Map<String, String> _numbers = {};
+  final Map<String, bool> _printed = {}; // hadith key -> some word has a form of the print apart from its text
   bool _vowels = false;
 
   @override
@@ -183,17 +192,20 @@ class _HadithScreenState extends State<HadithScreen> {
             ),
           ),
           actions: [
-            IconButton(
-              key: const ValueKey('hadith_vowels'),
-              tooltip: _vowels ? 'Show as printed' : 'Show vowels (not from the print)',
-              isSelected: _vowels,
-              onPressed: _toggleVowels,
-              icon: const Text('\u062D\u064E', style: vowelsIcon),
-              selectedIcon: Text(
-                '\u062D\u064E',
-                style: vowelsIcon.copyWith(color: Theme.of(context).colorScheme.primary),
+            // Only for a text with the print's own forms beside the sources' vowels: a text from Shamela's
+            // copy has its vowels in it (hadith_note.dart).
+            if (_printed[keys[_current]] ?? false)
+              IconButton(
+                key: const ValueKey('hadith_vowels'),
+                tooltip: _vowels ? 'Show as printed' : 'Show vowels (not from the print)',
+                isSelected: _vowels,
+                onPressed: _toggleVowels,
+                icon: const Text('\u062D\u064E', style: vowelsIcon),
+                selectedIcon: Text(
+                  '\u062D\u064E',
+                  style: vowelsIcon.copyWith(color: Theme.of(context).colorScheme.primary),
+                ),
               ),
-            ),
             textSizeAction(context),
             ...closeAction(context),
           ],
@@ -210,7 +222,13 @@ class _HadithScreenState extends State<HadithScreen> {
             hadithKey: keys[i],
             vowels: _vowels,
             onLoaded: (d) {
-              if (_numbers[d.key] != d.number && mounted) setState(() => _numbers[d.key] = d.number);
+              final printed = d.words.any((w) => w.printed != w.text);
+              if ((_numbers[d.key] != d.number || _printed[d.key] != printed) && mounted) {
+                setState(() {
+                  _numbers[d.key] = d.number;
+                  _printed[d.key] = printed;
+                });
+              }
             },
           ),
         ),
@@ -301,7 +319,7 @@ class _HadithBodyState extends State<_HadithBody> {
             ),
           ),
         if (d.chapterTitle.isNotEmpty) const Divider(height: 20),
-        if (widget.vowels)
+        if (widget.vowels && d.words.any((w) => w.printed != w.text))
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Text(
@@ -394,6 +412,7 @@ class _HadithBodyState extends State<_HadithBody> {
               ],
               if (d.english.isEmpty) Text('No English translation is matched to this hadith.', style: theme.bodySmall),
               if (d.english.isEmpty) const SizedBox(height: 18),
+              HadithTextNote(collection: d.collection, padding: const EdgeInsets.only(bottom: 4)),
               CommentarySection(
                 key: ValueKey('commentary_${d.key}'),
                 db: widget.content.commentary(),

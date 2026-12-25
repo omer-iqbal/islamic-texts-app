@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/hadith.dart';
+import 'package:mushaf_study/src/hadith_note.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -135,6 +136,22 @@ void main() {
     expect(find.text(naam, findRichText: true), findsOneWidget); // no vowels from any source: as printed
     expect(find.text('Vowels from Sanadset and sunnah.com, not from the print.'), findsOneWidget);
     expect((await SharedPreferences.getInstance()).getBool(hadithVowelsKey), isTrue);
+  });
+
+  testWidgets("a text from Shamela's copy: its vowels in it, no toggle, the collection's note", (tester) async {
+    await hadith.update('hadith_text', {'words': '$qalV\t\t:\tm\t\t\n$naam\t\t\tm\t\t'});
+    await pumpHadith(tester);
+    expect(find.text('$qalV:', findRichText: true), findsOneWidget);
+    expect(find.byKey(const ValueKey('hadith_vowels')), findsNothing);
+    expect(find.byKey(const ValueKey('vowels_note')), findsNothing);
+    expect(
+      find.text(
+        "Digital text: Shamela's copy of this print. Its vowel marks and spelling differ from the print in places.",
+      ),
+      findsOneWidget,
+    );
+    expect(hadithTextNote('abudawud'), endsWith('and so do some words of the isnad.'));
+    expect(hadithTextNote('another'), isNull);
   });
 
   testWidgets('the vowels stay on when the reader comes back', (tester) async {
