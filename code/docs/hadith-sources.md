@@ -196,7 +196,8 @@ printed edition, digitised with volume and page references:
   difference by eye (as with a printed mushaf), not as data: OCR of vowelled Arabic is not
   reliable enough.
 - **Other prints**: al-Maknaz (Jam'iyyat al-Maknaz al-Islami, al-Azhar-certified, fully vowelled)
-  and Dar al-Ta'sil are well regarded but copyrighted, with no open digital text.
+  and Dar al-Ta'sil are well regarded. Dar al-Ta'sil's Bukhari is in Shamela 4 (book 1167), and so
+  are other prints of each collection: see "Other prints in Shamela 4" (2026-12-25) below.
 
 Proposed roles, as with KFGQPC and Tanzil: OpenITI/Shamela print = base text and citation
 (volume, page, Abd al-Baqi number); Sanadset = second witness plus isnad/matn and narrator tags;
@@ -765,6 +766,27 @@ This replaces "The base should match the print" (2026-12-24) for every hadith co
    isnad". The vowels show by default; the vowels button hides them, a reading aid (the user,
    2026-12-25): the marks are taken off the words, chapter titles and introductions as shown.
 5. The quality gate, the phone, and the issues (78-81, 93, 95) updated.
+
+#### Other prints in Shamela 4: are ours the right ones? (survey, 2026-12-25)
+
+The user asked whether better-regarded prints are in Shamela, with a scan online. A web survey
+(specialists' views: Ali al-Imran's interview, saaid.org/leqa/17.htm; Abd Allah al-Tayyar's fatwa,
+draltayyar.com/fatwa/17356; the al-Risala Nasa'i editors' survey; Isma'il Qandil, midad.com
+article/226743; no peer-reviewed comparison found). Ids: Shamela 4 / shamela.ws, matched by title,
+editor and publisher. Scans marked "seen" were opened; others are archive.org titles only.
+
+| Collection | Ours | Better regarded, in Shamela 4 | Scan of it |
+|---|---|---|---|
+| Bukhari | al-Sultaniyya, Bulaq 1311 (Tawq al-Najat reprint), 1458 / 1681: the benchmark | none better. Dar al-Ta'sil 1433 (1167 / 1284) keeps the Sultaniyya's main text and turns its margin into footnotes naming the transmitters, chapter headings included; Ata'at al-Ilm (1228 / 1376: al-Yunini's copy, Dar al-Kamal 1437; Shamela's pages follow the Bayt al-Sunna print); al-Bugha (706 / 735) drops bare "bab" headings: avoid | Ta'sil: archive.org hadith-bukhari-pdf (seen) |
+| Muslim | Abd al-Baqi, Halabi 1374 (Dar Ihya' al-Turath), 1481 / 1727: good, taken from the Turkish print | the Turkish print, Dar al-Tiba'a al-Amira, Istanbul 1334, 8 vols (683 / 711): rated the best print (al-Tayyar); Shamela's copy carries Abd al-Baqi's numbers | archive.org shmslmtawq (Tawq al-Najat 1433 reprint, seen); Arabic Wikisource scans of the 1334 print |
+| Abu Dawud | Muhyi al-Din Abd al-Hamid, al-Maktaba al-Asriyya, 1480 / 1726: the usual numbering | al-Arna'ut, al-Risala 2009 (8151 / 117359), from manuscripts; the best-rated (Awwama, al-Da'as) are not in Shamela | titles only |
+| Tirmidhi | Shakir, Abd al-Baqi, Atwa Awad, Halabi 1395, 1279 / 1435 | Bashshar Awwad, Dar al-Gharb 1996 (2859 / 7895), cited most, but Shamela put back the ~30 hadith he moved to footnotes, so its copy is not the print there; al-Risala 2009 (1220 / 1363) | titles only |
+| Nasa'i | al-Matba'a al-Misriyya 1348, Abu Ghudda's numbering, 797 / 829: the standard | al-Risala 2018 (1197 / 1339), recent, no outside view | titles only |
+| Ibn Majah | Abd al-Baqi, Halabi, 1095 / 1198 | al-Arna'ut, al-Risala 2009 (8128 / 98138), from manuscripts; Isam Hadi, Dar al-Siddiq 1435 (1092 / 1194), 7 manuscripts incl. the Turkish one, 3 more hadith | titles only (Hadi: one scan, edition unconfirmed) |
+| Muwatta | Abd al-Baqi, Dar Ihya' al-Turath 1406, 1468 / 1699: called error-prone | al-A'zami, Zayed Foundation 2004 (6494 / 28107), from Ibn Bashkuwal's copy and six manuscripts; Bashshar's and the Rabat edition are not in Shamela | one scan, volumes unconfirmed |
+
+Open: a diff of Ta'sil's main text (1167) against ours (1458); whether the 1334 Muslim print has the
+"bab" headings Shamela's 683 shows; which printing each archive.org item is.
 
 ### Import (h01, decided 2026-12-11)
 
