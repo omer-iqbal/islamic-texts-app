@@ -51,6 +51,39 @@ and Perseus keeps the print's page breaks.
   bold (6 of the 7 words of a bold Quran line, with 2 false hits), so it can be reused on a scan that
   has bold. archive.org's OCR boxes are rough: many span two lines (issue 92).
 
+## Overview: the typed copies, their prints, standing and word marks (2026-12-25)
+
+Every dictionary below exists as a typed copy of a named print. Only four copies mark the words an
+entry explains, not just its roots: Lane and Salmone (Perseus), al-Nihaya (its hadith phrases)
+and lib.eshia.ir's al-Sihah. "The print" and "Standing" are general knowledge, not counted; the
+counts are this doc's (Shamela 4 unless named).
+
+| Dictionary | Typed copy: the print | The print | Standing | Words marked, beyond roots |
+|---|---|---|---|---|
+| **Lisan al-'Arab** (in the app) | Dar Sadir, Beirut, 3rd printing 1414, 15 vols | Common reading edition, reset from Bulaq, with misprints. Bulaq (1300-07, 20 vols) is the edition scholars cite | The most cited classical dictionary, in both traditions | None: roots only (OpenITI tags 9,155). No copy found marks the explained words |
+| **Lane** (in the app) | Perseus TEI of Williams and Norgate, London, 1863-93 | The only edition. Lane's own work ends with qaf; the rest is from his notes, thinner | The standard reference in Western scholarship | Yes: each passage's headword, the word explained (47,843 of 48,137 passages) |
+| **Salmone** (in the app) | Perseus TEI of the 1889 print | A learner's dictionary; the typing has misprinted root keys | Little cited | Yes: every passage's forms (68,805) |
+| **al-Mufradat** (in the app) | ed. Dawudi, Dar al-Qalam, 1st printing 1412 | The standard critical edition | The first book for a Quranic word in tafsir | Partly: 8,370 [surah/ayah] references after the Quran quotations |
+| **al-Nihaya** (in the app) | ed. al-Zawi & al-Tanahi, al-Maktaba al-'Ilmiyya, Beirut 1399/1979, 5 vols | The standard critical edition | The first book for a rare word in a hadith | Yes, for hadith: 20,311 phrases in «», the words explained |
+| **Taj al-'Arus** | Kuwait edition, 40 vols, 1385-1422/1965-2001 | The standard critical edition, by a team | The fullest authority; Lane's main source | Partly: al-Qamus's text inside it in ornate brackets (58,002 spans), not each word |
+| **al-Sihah** | ed. 'Attar, Dar al-'Ilm lil-Malayin, 4th printing 1407/1987, 6 vols (Shamela 4 and lib.eshia.ir) | The standard edition | The older authority later works build on | Yes in lib.eshia.ir's typing: 86,492 marks, about 95% as the user's red print. Shamela: roots only |
+| **al-Qamus al-Muhit** | Mu'assasat al-Risala, under al-'Irqsusi, 8th printing 1426/2005 | A good modern vowelled edition | For centuries the dictionary of the traditional world | Partly: each entry's first word (10,370), not the others |
+| **Maqayis al-Lugha** | ed. Harun, al-Babi al-Halabi, 2nd printing 1389-92, 6 vols | Excellent; the standard | Much used for a root's core meaning | None |
+| **Kitab al-'Ayn** | ed. al-Makhzumi & al-Samarra'i, Dar al-Hilal, 8 vols | The standard edition | Studied as the first dictionary; read through Lisan | None; even the roots need splitting |
+| **Tahdhib al-Lugha** | ed. Mur'ib, Dar Ihya' al-Turath, 2001 | A reprint; the Cairo edition (Harun et al., 1964-67, 15 vols) is the standard | Read through Lisan | None; the roots need splitting |
+| **al-Muhkam** | ed. Hindawi, Dar al-Kutub al-'Ilmiyya, 2000, 11 vols | Complete, but this publisher's editing is often criticised | Read through Lisan | None; the roots need splitting |
+| **al-Misbah al-Munir** | al-Maktaba al-'Ilmiyya, no editor or year, 2 vols | A plain reprint | The standard for fiqh students | None |
+| **Mukhtar al-Sihah** | ed. Yusuf al-Shaykh Muhammad, al-Maktaba al-'Asriyya, 5th printing 1420/1999 | A student edition, rearranged by first letter | The classic short dictionary for students | None |
+| **'Umdat al-Huffaz** | ed. 'Uyun al-Sud, Dar al-Kutub al-'Ilmiyya, 1996, 4 vols | A commercial edition | A fuller companion to al-Mufradat | Partly: its Quran quotations, marked (7,512) and referenced (5,028) |
+| **Asas al-Balagha** | ed. 'Uyun al-Sud, Dar al-Kutub al-'Ilmiyya, 1998, 2 vols | A commercial edition | For literal and figurative senses | None; unvowelled |
+
+- **Also typed in Shamela 4, not downloaded:** Jamhara, Mujmal, al-'Ubab, al-Takmila, al-Fa'iq, Abu
+  'Ubayd's Gharib al-Hadith, al-Gharibayn, Majma' Bihar al-Anwar, Basa'ir Dhawi al-Tamyiz (book ids
+  above). Their word marks are not yet looked at.
+- **Western dictionaries besides Lane and Salmone:** Hans Wehr and Badawi & Abdel Haleem's
+  Dictionary of Qur'anic Usage are recent, with no open typed copy found. Dozy, Kazimirski, Hava and
+  Penrice are old prints with scans; typed copies have not been searched for.
+
 ## Summary
 
 - **Lisan al-'Arab is downloaded:** Shamela 4's copy and all four OpenITI versions. The best copy
