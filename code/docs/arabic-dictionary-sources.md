@@ -15,6 +15,37 @@ All figures were counted on 2026-12-19 with count-only scripts (counts, keys, Bu
 source text was printed. The scripts are scratch tools, not pipeline code; what they measured is
 recorded here.
 
+## The user's principle: one print, other copies only to find the words (2026-12-25)
+
+omer-Iqbal, 2026-12-25: "Our digitization in the app must correspond to a printed copy. If it
+already does, we don't change that." Other copies and their markup (a colour scan, a typing that
+marks the words explained) are used only to identify where each word's explanation is, to mark
+the entry and to index and link to it, never to make another copy. They may differ from our print,
+word for word, as long as they identify the place. The entries must still rest on a print made by
+people, not on guesses (the user, the same day).
+
+**Checked the same day: every dictionary in the app is a typing of a named print, with its volumes
+and pages, so none changes.**
+
+| Dictionary | Print | Typing |
+|---|---|---|
+| Lisan al-'Arab | Dar Sadir, Beirut, 3rd printing 1414 AH, 15 vols | Shamela 4; 10 places (about 17 pages) from JK's typing of the same edition |
+| al-Mufradat | ed. Dawudi, Dar al-Qalam / al-Dar al-Shamiyya, 1st printing 1412 AH | Shamela 4 |
+| al-Nihaya | ed. al-Zawi & al-Tanahi, al-Maktaba al-'Ilmiyya, Beirut 1399/1979, 5 vols | Shamela 4 |
+| Lane | Williams and Norgate, London, 1863-1893 | Perseus |
+| Salmone | 1889 (Librairie du Liban reprint) | Perseus |
+
+None has yet been compared with scans of its print: Shamela's cards say the pages are the print's,
+and Perseus keeps the print's page breaks.
+
+**For the works to come** (issues 88-90, 92):
+- al-Sihah: the text would be Shamela 4's typing of 'Attar's 4th printing (Dar al-'Ilm
+  lil-Malayin, 1407/1987, 6 vols). lib.eshia.ir's typing of the same printing (book 86531) marks
+  the words explained (86,492 marks), so its marks can place the words. They differ from the user's
+  red print in about 1 word in 20, which this principle allows.
+- Lisan keeps Dar Sadir. A marked copy could place its words: the only one found is the Dar Ihya'
+  al-Turath scan with the words in bold (issue 92).
+
 ## Summary
 
 - **Lisan al-'Arab is downloaded:** Shamela 4's copy and all four OpenITI versions. The best copy
