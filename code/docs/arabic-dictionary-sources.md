@@ -84,6 +84,39 @@ counts are this doc's (Shamela 4 unless named).
   Dictionary of Qur'anic Usage are recent, with no open typed copy found. Dozy, Kazimirski, Hava and
   Penrice are old prints with scans; typed copies have not been searched for.
 
+## al-Sihah and Taj: the copies, and how far roots and derived words can be found (2026-12-25)
+
+The next two to import (the user, 2026-12-25). Counted on the downloaded Shamela 4 copies; the
+print-quality remarks are general knowledge, not checked against scans.
+
+| | al-Sihah | Taj al-'Arus |
+|---|---|---|
+| Text to use | Shamela 4 book 6061: ed. 'Attar, Dar al-'Ilm lil-Malayin, 4th printing 1407/1987, 6 vols | Shamela 4 book 2502: Kuwait edition, 40 vols, 1965-2001 |
+| Pages | The print's page numbers, 1-2,563 in 6 parts; each print page is in about two Shamela pages | 21,562 pages in 40 parts of about 520-550; OpenITI JK007140 has the same pages |
+| Vowels | 0.15 a letter: light | 0.57 a letter: well vowelled |
+| Editors' footnotes | On 4,152 of 5,081 pages, kept apart | On 1 page: the Kuwait print's footnotes are not in this typing |
+| Roots | 6,333 contents titles, each also in the text; Quran roots 97.3%, Quran words 98.15% | 12,719 contents titles, each also in the text; Quran roots 98.8%, Quran words 99.83% |
+| Derived words in this copy | Not marked | The print's own brackets around al-Qamus's text: 57,060 spans. The first word of 70% carries the entry's root letters (a rough test) |
+| Derived words elsewhere | lib.eshia.ir book 86531, the same printing and page numbers 1-2,563: 86,492 marks, about 95% as the user's red print. Not downloaded | None found. al-Zabidi's own additions ("mimma yustadrak 'alayh", 6,308 places) and his commentary are unmarked |
+
+**How likely it is to work.**
+- **Roots: high for both.** The contents titles already split them, and they are in the text.
+- **Derived words in al-Sihah: high.** The marks come from the same printing, with the same page
+  numbers, so each mark is looked for on its own page of our text.
+  - What it needs: lib.eshia.ir's 2,563 pages, downloaded (not done).
+  - What to expect: about 1 mark in 20 differs from the user's print. A few marks cover a whole verse
+    or hadith.
+- **Derived words in Taj: medium.**
+  - The al-Qamus brackets are the print's own mark, so they are a human's choice, not ours.
+  - But they mark al-Fayruzabadi's phrase, not the word explained. About 30% begin with some other
+    word (a definition running on, "and it is", a verb).
+  - Words that al-Zabidi adds himself are not marked at all.
+  - A word Taj explains could also be found through the al-Sihah marks, where Taj quotes al-Jawhari
+    word for word, as proposed for Lisan. Not measured.
+- **The typing.** Shamela's Taj is the widely shared old typing; it is said to have typing slips,
+  and it lacks the Kuwait editors' notes. Shamela's al-Sihah keeps 'Attar's notes. Neither is yet
+  compared with a scan (archive.org has both prints).
+
 ## Summary
 
 - **Lisan al-'Arab is downloaded:** Shamela 4's copy and all four OpenITI versions. The best copy
