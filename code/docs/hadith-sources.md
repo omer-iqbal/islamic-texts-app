@@ -749,7 +749,9 @@ This replaces "The base should match the print" (2026-12-24) for every hadith co
    starts two Nasa'i parts and four Tirmidhi parts with the page of the part before ("2:463" then
    "2:5"; in Tirmidhi the page is wrong, in Nasa'i the volume), and labels one Muslim page 1 between 9
    and 10. The 6 hadith on them take the OpenITI copy's page; muslim:1 is on p. 9; the 10 hadith the
-   copy lacks take the page where their tag stands. P3 agreed (2026-12-25): rebuild on the new text, no map of old to new positions
+   copy lacks take the page where their tag stands. Chapter titles the copies lack (shown empty:
+   Bukhari 64, Muslim 58, Nasa'i 3), and Shamela headings inside a hadith's text (mostly inside the
+   OpenITI hadith already): issue 98. P3 agreed (2026-12-25): rebuild on the new text, no map of old to new positions
    needed. hadith_word must keep: text = one token, vowelled, Arabic letters and marks only (no
    Shamela markup, no inline hadith numbers); part = isnad, matn or other; narrator > 0 on the tokens
    of a narrator's name; positions unique integers within each key. P3 then reruns h02 and d22 (their
