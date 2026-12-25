@@ -862,6 +862,12 @@ review sheet. Rules (your decisions):
   Abd al-Baqi 394-397). They keep no number; the star is removed and the app's index says
   "Unnumbered, after Baab N". 3 stand where a number is missing (Hajj 59, Virtue 36 and
   Fasting 40, the last of its book), as sunnah.com numbers them; they get that number.
+  **The print has none of them (scans read 2026-12-25, issue 98):** at 57 such places Abd
+  al-Baqi's print has only the `* * *` between two hadith, no heading and no footnote (53), or
+  the next printed chapter's heading a hadith away (4). They are Shamela 1727's, not the print's.
+  Shamela's copy of the print (1481) rightly lacks them. Per chapter:
+  `output/reports/hadith_empty_chapter_titles_check.csv` (also Bukhari's and Nasa'i's empty
+  titles: Bukhari's are main-text headings our tags missed, margin readings, or none).
 - Deterministic (v1.2): ties in the witness alignment are broken in a fixed order, so two runs
   give the same text; chapter titles cut at a stray `</span>` are joined back (43).
 
