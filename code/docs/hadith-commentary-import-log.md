@@ -628,9 +628,10 @@ one):
 - **Records:** 7,288 to 11,707: matn 4,401 (new), number_text 5,094 to 5,244, text 28 to 27, conflict 6 to 3,
   number, number_neighbours and weak 140 to 0, headings 2,001 to 2,013, volumes 19.
 - **Our hadith with a record:** 5,272 to 5,274 of 5,274.
-- **Opening on their own commentary:** 5,128. For 145 the book has no commentary under that number, so the record
-  is its text and what follows. One ("[2505]") stands in a heading's record of vol. 1.
-- **Records that also hold another hadith's "[n]":** 7 (441, 657, 1593, 2718, 3101, 3307, 4595).
+- **Opening on their own commentary** (recounted 2026-12-25, reading an "[n]" in mid-line too): 5,152. 121 have no
+  "[n]" (issue 84 in the tracker), and 3547's is in 3546's record. The first count, 5,128 and 145, read only
+  line starts. It also took a "[2505]" in the editors' introduction for a stray: 2505 is right.
+- **Records that also hold another hadith's "[n]":** 8 (issue 85 in the tracker).
 - **Conflicts:** the book's 749, 750 and 751 are our 751, 749 and 750: shown under both numbers.
 - **Chapters:** 1,901 linked, none to another chapter than before.
 - **The other seven works:** every count the same.
