@@ -12,7 +12,8 @@ A collection with a tagged Shamela 4 copy (<print>/shamela4/, the user's decisio
 shown from that copy instead (hadith_copy_read.py): its words with their vowels, the numbers printed
 at each hadith, its pages and titles, and the isnad runs in shamela4/isnad.csv (hadith_copy_tags.py);
 the books, chapters, references and English stay the print folder's. A hadith the copy lacks (a row
-of dots in its place) is shown from the OpenITI copy, its words marked 'openiti'.
+of dots in its place) is shown from the OpenITI copy, its words marked 'openiti'; a hadith or chapter
+with no page in the copy (a page line out of order) takes the OpenITI copy's.
 
 Tables (in output/content/content.sqlite; app_bundle.py copies them to hadith.sqlite)
     hadith_collection, hadith_book, hadith_chapter, hadith, hadith_ref, hadith_word,
@@ -42,7 +43,7 @@ import hadith_copy_read as hr  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_db.py"
-VERSION = "1.1"
+VERSION = "1.2"
 TABLES = ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
           "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place"]
 
@@ -75,16 +76,22 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
             links["vowels.csv"] = []
             book_titles = {b.book_no: b.title for b in book_titles if b.title}
             print_source = hc.print_dir(coll, root).relative_to(root.parents[2]).as_posix()
-            # a hadith the copy lacks (a row of dots in its place) is shown from the OpenITI copy
+            # a hadith the copy lacks (a row of dots in its place) is shown from the OpenITI copy; a hadith
+            # or chapter with no page in the copy (a page line out of order: hadith_copy_read) takes its page
             missing = {k for u, k in zip(units, keys) if not u.text}
-            if missing:
-                _, _, old_units = h01.parse_print(coll, md, Counter())
+            if missing or any(x.page is None for x in (*units, *chapters)):
+                _, old_chapters, old_units = h01.parse_print(coll, md, Counter())
                 place = ht.place_of(coll, h01.keyed_by_number(coll))
                 old = {f"{coll}:{place(u)}": u for u in old_units}
+                old_ch = {c.chapter_no: c for c in old_chapters}
                 for u, k in zip(units, keys):
                     if k in missing:
                         u.text, u.num, u.abd_al_baqi = old[k].text, old[k].num, old[k].abd_al_baqi
-                        u.vol, u.page = u.vol or old[k].vol, u.page or old[k].page
+                    if u.page is None:
+                        u.vol, u.page = old[k].vol, old[k].page
+                for c in chapters:
+                    if c.page is None and c.chapter_no in old_ch:
+                        c.vol, c.page = old_ch[c.chapter_no].vol, old_ch[c.chapter_no].page
         else:
             _, chapters, units = h01.parse_print(coll, md, Counter())
             place = ht.place_of(coll, h01.keyed_by_number(coll))

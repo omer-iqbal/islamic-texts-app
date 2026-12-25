@@ -32,6 +32,10 @@ String? hadithTextNote(String collection) {
   return _isnadWords.contains(collection) ? '$base, and so do some words of the isnad.' : '$base.';
 }
 
+/// [s] without its vowel marks (U+064B to U+065F and the superscript alif): the reader's hide-vowels aid
+/// (the user, 2026-12-25). The letters stay.
+String withoutVowels(String s) => s.replaceAll(RegExp('[\u064B-\u065F\u0670]'), '');
+
 /// The note as a small line, or nothing where the collection has none.
 class HadithTextNote extends StatelessWidget {
   const HadithTextNote({super.key, required this.collection, this.padding = EdgeInsets.zero});

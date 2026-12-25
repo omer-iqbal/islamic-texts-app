@@ -47,7 +47,7 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(u1.text, f"{QAL} {AN} {NAFI} {QAL}")
         # its first word is after the page turn: page 7; markup between two letters shows as a space
         self.assertEqual((u2.text, u2.num, u2.page), (f"{QAL} {AN}", "2", 7))
-        self.assertEqual((u3.text, u3.page), ("", None))
+        self.assertEqual((u3.text, u3.vol, u3.page), ("", 1, 8))        # no text: where its tag stands
         self.assertEqual(self.st["hadith with no text in the copy"], 1)
         self.assertEqual([u.chapter_no for u in self.units], [1, 2, 3])
 
@@ -58,6 +58,25 @@ class ReadTest(unittest.TestCase):
         self.assertEqual((c2.number, c2.title, c2.page), ("2", BAB, 6))
         self.assertEqual((c3.title, c3.intro), (BAB, [AN]))
         self.assertGreater(self.st["characters before the first tag (not shown)"], 0)
+
+    def test_page_lines_out_of_order_are_not_used(self):
+        self.assertEqual(hr.in_order([463, 463, 5, 5, 6]), [False, False, True, True, True])
+        self.assertEqual(hr.in_order([8, 9, 1, 10]), [True, True, False, True])
+        self.assertEqual(hr.in_order([]), [])
+        files = {
+            "vol-01.md": "\n".join(['<page n="1:8"/>', BAB, '<page n="1:9"/>', '<hadith n="1">', QAL, "</hadith>",
+                                    '<page n="1:1"/>', '<hadith n="2">', QAL, "</hadith>",       # a page 1 between 9 and 10
+                                    '<page n="1:10"/>', '<hadith n="3">', QAL, "</hadith>", ""]),
+            "vol-02.md": "\n".join(['<page n="2:10"/>', '<hadith n="4">', f"{QAL} \u2997{ind(4)}\u2998 {AN}",
+                                    "</hadith>", '<chapter n="2">', BAB, "</chapter>",          # the part before's page
+                                    '<page n="2:5"/>', '<hadith n="5">', QAL, "</hadith>", ""]),
+        }
+        st = Counter()
+        _, chapters, units = hr.read("tirmidhi", files, st)
+        self.assertEqual([(u.vol, u.page) for u in units], [(1, 9), (1, 9), (1, 10), (None, None), (2, 5)])
+        self.assertEqual((chapters[0].vol, chapters[0].page), (None, None))
+        self.assertEqual(st["page lines out of their volume's page order (not used)"], 2)
+        self.assertEqual(st["hadith and chapters with no page in the copy"], 2)
 
     def test_a_tag_closing_out_of_order_stops(self):
         with self.assertRaises(hr.ReadError):

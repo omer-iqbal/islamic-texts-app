@@ -141,28 +141,29 @@ class HadithScreen extends StatefulWidget {
   State<HadithScreen> createState() => _HadithScreenState();
 }
 
-/// The reader's choice to show the vowels (kept between runs). Off: a hadith shows as printed.
-const hadithVowelsKey = 'hadith_vowels';
+/// The reader's choice to hide the vowels (kept between runs), a reading aid (the user, 2026-12-25): a hadith
+/// shows with its vowels by default (a text from Shamela's copy has them in it); hidden, each word shows
+/// without its marks, or as the print's own form where the text has one beside the sources' vowels.
+const hadithHideVowelsKey = 'hadith_hide_vowels';
 
 class _HadithScreenState extends State<HadithScreen> {
   late final PageController _controller = PageController(initialPage: widget.index);
   late int _current = widget.index;
   final Map<String, String> _numbers = {};
-  final Map<String, bool> _printed = {}; // hadith key -> some word has a form of the print apart from its text
-  bool _vowels = false;
+  bool _vowels = true;
 
   @override
   void initState() {
     super.initState();
     SharedPreferences.getInstance().then((p) {
-      final on = p.getBool(hadithVowelsKey) ?? false;
+      final on = !(p.getBool(hadithHideVowelsKey) ?? false);
       if (mounted && on != _vowels) setState(() => _vowels = on);
     });
   }
 
   Future<void> _toggleVowels() async {
     setState(() => _vowels = !_vowels);
-    await (await SharedPreferences.getInstance()).setBool(hadithVowelsKey, _vowels);
+    await (await SharedPreferences.getInstance()).setBool(hadithHideVowelsKey, !_vowels);
   }
 
   @override
@@ -192,20 +193,17 @@ class _HadithScreenState extends State<HadithScreen> {
             ),
           ),
           actions: [
-            // Only for a text with the print's own forms beside the sources' vowels: a text from Shamela's
-            // copy has its vowels in it (hadith_note.dart).
-            if (_printed[keys[_current]] ?? false)
-              IconButton(
-                key: const ValueKey('hadith_vowels'),
-                tooltip: _vowels ? 'Show as printed' : 'Show vowels (not from the print)',
-                isSelected: _vowels,
-                onPressed: _toggleVowels,
-                icon: const Text('\u062D\u064E', style: vowelsIcon),
-                selectedIcon: Text(
-                  '\u062D\u064E',
-                  style: vowelsIcon.copyWith(color: Theme.of(context).colorScheme.primary),
-                ),
+            IconButton(
+              key: const ValueKey('hadith_vowels'),
+              tooltip: _vowels ? 'Hide vowels' : 'Show vowels',
+              isSelected: _vowels,
+              onPressed: _toggleVowels,
+              icon: const Text('\u062D\u064E', style: vowelsIcon),
+              selectedIcon: Text(
+                '\u062D\u064E',
+                style: vowelsIcon.copyWith(color: Theme.of(context).colorScheme.primary),
               ),
+            ),
             textSizeAction(context),
             ...closeAction(context),
           ],
@@ -222,13 +220,7 @@ class _HadithScreenState extends State<HadithScreen> {
             hadithKey: keys[i],
             vowels: _vowels,
             onLoaded: (d) {
-              final printed = d.words.any((w) => w.printed != w.text);
-              if ((_numbers[d.key] != d.number || _printed[d.key] != printed) && mounted) {
-                setState(() {
-                  _numbers[d.key] = d.number;
-                  _printed[d.key] = printed;
-                });
-              }
+              if (_numbers[d.key] != d.number && mounted) setState(() => _numbers[d.key] = d.number);
             },
           ),
         ),
@@ -244,11 +236,11 @@ class _HadithBody extends StatefulWidget {
     required this.name,
     required this.hadithKey,
     required this.onLoaded,
-    this.vowels = false,
+    this.vowels = true,
   });
   final Content content;
 
-  /// Show the vowels of the sources (Sanadset, sunnah.com) instead of the print's words.
+  /// Show the words with their vowels; off, without (the reader's hide-vowels aid).
   final bool vowels;
 
   /// The collection's name, for the reader's own translation: 'Bukhari'.
@@ -283,6 +275,9 @@ class _HadithBodyState extends State<_HadithBody> {
     });
   }
 
+  /// Arabic text as the reader has chosen: with its vowels, or without them.
+  String _shown(String s) => widget.vowels ? s : withoutVowels(s);
+
   void _openWord(HadithData d, int index) {
     Navigator.of(context)
         .push(SlideFromRight((_) => WordScreen(content: widget.content, wordKeys: d.wordKeys, index: index)));
@@ -308,14 +303,17 @@ class _HadithBodyState extends State<_HadithBody> {
       children: [
         if (d.chapterTitle.isNotEmpty)
           Text.rich(
-            hafsSpan(d.chapterTitle, TextStyle(fontSize: size.arabicSize * 0.75, height: 1.6, color: pal.accent)),
+            hafsSpan(
+              _shown(d.chapterTitle),
+              TextStyle(fontSize: size.arabicSize * 0.75, height: 1.6, color: pal.accent),
+            ),
             key: const ValueKey('chapter_title'),
           ),
         if (d.firstInChapter && d.chapterIntro.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text.rich(
-              hafsSpan(d.chapterIntro, TextStyle(fontSize: size.arabicSize * 0.7, height: 1.7, color: isnad)),
+              hafsSpan(_shown(d.chapterIntro), TextStyle(fontSize: size.arabicSize * 0.7, height: 1.7, color: isnad)),
             ),
           ),
         if (d.chapterTitle.isNotEmpty) const Divider(height: 20),
@@ -349,7 +347,7 @@ class _HadithBodyState extends State<_HadithBody> {
                           style: TextStyle(fontSize: size.arabicSize * 0.6),
                         ),
                       TextSpan(
-                        text: w.shown(vowels: widget.vowels),
+                        text: widget.vowels || w.printed != w.text ? w.shown(vowels: widget.vowels) : _shown(w.text),
                         style: const TextStyle(fontFamily: 'Hafs'),
                       ),
                       if (w.post.isNotEmpty)

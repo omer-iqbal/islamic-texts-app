@@ -742,7 +742,14 @@ This replaces "The base should match the print" (2026-12-24) for every hadith co
    201,583). The hadith's page in the hadith table now follows the copy: the same as before for
    Tirmidhi 99.6%, Abu Dawud 90, Malik 74, Nasa'i 64, Bukhari 62, Ibn Majah 33, Muslim 27%. The links to
    the scans still use pages.csv: rewriting it from these pages (scan_hadith.py --replace) and
-   moving the gaps waits for the user's yes (issue 93). P3 agreed (2026-12-25): rebuild on the new text, no map of old to new positions
+   moving the gaps waits for the user's yes (issue 93). Done with the user's yes (2026-12-25):
+   `scan_hadith.py` 0.3 `--replace` rewrote pages.csv for all seven from these pages, and scans.csv for
+   Muslim (gap -1, was -2) and Ibn Majah (-1 and -721, were 0 and -720); every hadith has a scan page.
+   A page line out of its volume's order in the copy is not used (`hadith_copy_read.py`): Shamela
+   starts two Nasa'i parts and four Tirmidhi parts with the page of the part before ("2:463" then
+   "2:5"; in Tirmidhi the page is wrong, in Nasa'i the volume), and labels one Muslim page 1 between 9
+   and 10. The 6 hadith on them take the OpenITI copy's page; muslim:1 is on p. 9; the 10 hadith the
+   copy lacks take the page where their tag stands. P3 agreed (2026-12-25): rebuild on the new text, no map of old to new positions
    needed. hadith_word must keep: text = one token, vowelled, Arabic letters and marks only (no
    Shamela markup, no inline hadith numbers); part = isnad, matn or other; narrator > 0 on the tokens
    of a narrator's name; positions unique integers within each key. P3 then reruns h02 and d22 (their
@@ -753,8 +760,8 @@ This replaces "The base should match the print" (2026-12-24) for every hadith co
    (`hadith_note.dart`), on the collection's page and just before each hadith's link to the print:
    "Digital text: Shamela's copy of this print. Its vowel marks and spelling differ from the print in
    places", for Abu Dawud, Tirmidhi, Ibn Majah and al-Darimi with ", and so do some words of the
-   isnad". The vowels button shows only for a hadith whose words have the print's form beside the
-   sources' vowels (none now).
+   isnad". The vowels show by default; the vowels button hides them, a reading aid (the user,
+   2026-12-25): the marks are taken off the words, chapter titles and introductions as shown.
 5. The quality gate, the phone, and the issues (78-81, 93, 95) updated.
 
 ### Import (h01, decided 2026-12-11)

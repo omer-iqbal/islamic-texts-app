@@ -37,7 +37,9 @@ Writes (once: a different file needs --replace and the user's yes, as scan_map.p
         the scan shows it. how: 'ocr' (the scan pins it) or 'order' (our page data kept: step 4)
     data/text/scans/hadith/<collection>/scans.csv   for a print that has none yet: scan_map.py's
         columns, one row per volume; pages_tested: the pages the cut puts a hadith on, pages_agreeing:
-        those where a hadith's opening words are on the scan
+        those where a hadith's opening words are on the scan. One written before is kept; where its
+        gaps differ from the ones found, no pages.csv is written, unless --replace (the user's yes)
+        rewrites both (0.3: our pages from Shamela's copies moved Muslim's and Ibn Majah's gaps by one)
     output/reports/scan-hadith.md, .json (counts and keys only)
 
 Usage (from the project root)
@@ -63,7 +65,7 @@ import scan_find as sf  # noqa: E402
 import scan_map as sm  # noqa: E402
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, utf8_console  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.3"
 # The item of each print (step 1's OCR test: our printing).
 CHOICES = {"malik": "16241406", "abudawud": "04-8461-2", "bukhari": "20201128_20201128_1851",
            "muslim": "20210123_202101", "tirmidhi": "SunanTirmithiHalabi", "ibnmajah": "SunanIbnMajaHalabi",
@@ -347,6 +349,28 @@ def existing_gaps(path: Path) -> dict[int, set[int]]:
         return out
 
 
+def scans_file(path: Path, rows: list[dict], dry: bool, replace: bool) -> tuple[str, bool]:
+    """(what became of scans.csv, whether pages.csv may follow it). A file written before is kept
+    when its gaps are the ones found; when they differ, pages.csv would not fit it, so neither is
+    written unless [replace] (the user's yes) rewrites it."""
+    if path.exists():
+        have = existing_gaps(path)
+        clash = [(s["vol"], s["gap"], sorted(have.get(s["vol"], set()))) for s in rows
+                 if s["gap"] not in have.get(s["vol"], set())]
+        if not clash:
+            return "kept (written before)", True
+        if not replace:
+            return f"kept; gaps differ, pages not written: {clash}", False
+        if dry:
+            return f"gaps differ, rewritten with --replace (not written: --dry): {clash}", True
+        return f"{sm.write_once(path, sm.to_csv(rows), True)}; gaps were {clash}", True
+    if not rows:
+        return "none written", True
+    if dry:
+        return "not written (--dry)", True
+    return sm.write_once(path, sm.to_csv(rows), replace), True
+
+
 def main(argv: list[str] | None = None) -> int:
     utf8_console()
     ap = argparse.ArgumentParser()
@@ -360,20 +384,9 @@ def main(argv: list[str] | None = None) -> int:
             continue
         r = decide(coll, ident)
         folder = sm.HADITH_SCANS / coll
-        scans = folder / "scans.csv"
-        r["scans_state"] = "none written"
-        if scans.exists():
-            have = existing_gaps(scans)
-            clash = [(s["vol"], s["gap"], sorted(have.get(s["vol"], set()))) for s in r["scans"]
-                     if s["gap"] not in have.get(s["vol"], set())]
-            r["scans_state"] = "kept (written before)"
-            if clash:
-                r["scans_state"] = f"kept; gaps differ, pages not written: {clash}"
-                r["pages"] = []
-        elif r["scans"] and args.dry:
-            r["scans_state"] = "not written (--dry)"
-        elif r["scans"]:
-            r["scans_state"] = sm.write_once(scans, sm.to_csv(r["scans"]), args.replace)
+        r["scans_state"], fits = scans_file(folder / "scans.csv", r["scans"], args.dry, args.replace)
+        if not fits:
+            r["pages"] = []
         r["pages_state"] = ("nothing to write" if not r["pages"] else "not written (--dry)" if args.dry
                             else sm.write_once(folder / "pages.csv", pages_csv(r["pages"]), args.replace))
         report.append({k: v for k, v in r.items() if k not in ("pages", "scans")}

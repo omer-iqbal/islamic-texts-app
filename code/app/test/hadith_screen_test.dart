@@ -1,5 +1,5 @@
-// The hadith screen (the user, 2026-12-23): the hadith as printed by default, the sources' vowels
-// on request and labelled as not from the print, the header with the print's own number only, and
+// The hadith screen (the user, 2026-12-23, 2026-12-25): the hadith with its vowels by default, hidden on
+// request (a reading aid); the sources' vowels labelled as not from the print; the header with the print's own number only, and
 // the English as its source has it, marked where less than half its Arabic is the same.
 import 'dart:io';
 
@@ -123,26 +123,28 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('as printed by default; the vowels on request, said not to be from the print', (tester) async {
+  testWidgets('a text with the print\'s own forms: the vowels shown, said not to be from the print; hidden on '
+      'request', (tester) async {
     await pumpHadith(tester);
-    expect(find.text('$qal:', findRichText: true), findsOneWidget);
-    expect(find.text('$qalV:', findRichText: true), findsNothing);
-    expect(find.text(naam, findRichText: true), findsOneWidget);
-    expect(find.byKey(const ValueKey('vowels_note')), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('hadith_vowels')));
-    await settle(tester);
     expect(find.text('$qalV:', findRichText: true), findsOneWidget);
     expect(find.text(naam, findRichText: true), findsOneWidget); // no vowels from any source: as printed
     expect(find.text('Vowels from Sanadset and sunnah.com, not from the print.'), findsOneWidget);
-    expect((await SharedPreferences.getInstance()).getBool(hadithVowelsKey), isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('hadith_vowels')));
+    await settle(tester);
+    expect(find.text('$qal:', findRichText: true), findsOneWidget);
+    expect(find.text('$qalV:', findRichText: true), findsNothing);
+    expect(find.byKey(const ValueKey('vowels_note')), findsNothing);
+    expect((await SharedPreferences.getInstance()).getBool(hadithHideVowelsKey), isTrue);
   });
 
-  testWidgets("a text from Shamela's copy: its vowels in it, no toggle, the collection's note", (tester) async {
+  testWidgets("a text from Shamela's copy: its vowels in it, the collection's note; the vowels hidden on request", (
+    tester,
+  ) async {
     await hadith.update('hadith_text', {'words': '$qalV\t\t:\tm\t\t\n$naam\t\t\tm\t\t'});
+    await hadith.insert('hadith_chapter', {'collection': 'muslim', 'chapter_no': 1, 'title_ar': qalV, 'intro_ar': ''});
     await pumpHadith(tester);
     expect(find.text('$qalV:', findRichText: true), findsOneWidget);
-    expect(find.byKey(const ValueKey('hadith_vowels')), findsNothing);
     expect(find.byKey(const ValueKey('vowels_note')), findsNothing);
     expect(
       find.text(
@@ -152,13 +154,19 @@ void main() {
     );
     expect(hadithTextNote('abudawud'), endsWith('and so do some words of the isnad.'));
     expect(hadithTextNote('another'), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('hadith_vowels')));
+    await settle(tester);
+    expect(find.text('$qal:', findRichText: true), findsOneWidget); // the marks taken off, the letters kept
+    expect(find.text(qal, findRichText: true), findsOneWidget); // the chapter title too
+    expect(find.text('$qalV:', findRichText: true), findsNothing);
   });
 
-  testWidgets('the vowels stay on when the reader comes back', (tester) async {
-    SharedPreferences.setMockInitialValues({hadithVowelsKey: true});
+  testWidgets('the vowels stay hidden when the reader comes back', (tester) async {
+    SharedPreferences.setMockInitialValues({hadithHideVowelsKey: true});
     await pumpHadith(tester);
-    expect(find.text('$qalV:', findRichText: true), findsOneWidget);
-    expect(find.byKey(const ValueKey('vowels_note')), findsOneWidget);
+    expect(find.text('$qal:', findRichText: true), findsOneWidget);
+    expect(find.byKey(const ValueKey('vowels_note')), findsNothing);
   });
 
   testWidgets("the header has the print's number only; the English is marked where it may not match", (tester) async {
@@ -215,13 +223,13 @@ void main() {
     expect(find.text('1:8'), findsOneWidget);
   });
 
-  testWidgets('the vowels button shows when it is on', (tester) async {
+  testWidgets('the vowels button shows when the vowels are on', (tester) async {
     await pumpHadith(tester);
     Color? colour() => tester.widget<Text>(find.text('\u062D\u064E')).style?.color;
-    expect(colour(), isNull);
-    await tester.tap(find.byKey(const ValueKey('hadith_vowels')));
-    await settle(tester);
     final context = tester.element(find.byKey(const ValueKey('hadith_vowels')));
     expect(colour(), Theme.of(context).colorScheme.primary);
+    await tester.tap(find.byKey(const ValueKey('hadith_vowels')));
+    await settle(tester);
+    expect(colour(), isNull);
   });
 }

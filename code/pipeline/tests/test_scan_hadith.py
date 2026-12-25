@@ -9,6 +9,7 @@ Run from the project root:
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -93,6 +94,49 @@ class Gap(unittest.TestCase):
         g, fits = sh.volume_gap(leaves, ours, [(o, o + 1) for o in ours], 1)
         self.assertEqual(g, 2)
         self.assertEqual(fits[2][0], 4)
+
+
+class ScansFile(unittest.TestCase):
+    """scans.csv written before: kept when its gaps fit; when they differ, rewritten only with --replace."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.path = Path(self.dir.name) / "scans.csv"
+        self.rows = [{"vol": 1, "first_page": 3, "last_page": 9, "item": "x", "file": "", "gap": -1,
+                      "evidence_first": 3, "evidence_last": 9, "pages_tested": 7, "pages_agreeing": 5,
+                      "how": "ocr", "chosen_by": "omer-Iqbal", "chosen_on": "2026-12-23"}]
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def write(self, gap):
+        self.path.write_text(sh.sm.to_csv([self.rows[0] | {"gap": gap}]), encoding="utf-8", newline="\n")
+
+    def test_none_yet_is_written(self):
+        self.assertEqual(sh.scans_file(self.path, self.rows, False, False), ("new", True))
+        self.assertIn(",-1,", self.path.read_text(encoding="utf-8"))
+
+    def test_same_gaps_kept(self):
+        self.write(-1)
+        before = self.path.read_text(encoding="utf-8")
+        self.assertEqual(sh.scans_file(self.path, self.rows, False, True), ("kept (written before)", True))
+        self.assertEqual(self.path.read_text(encoding="utf-8"), before)
+
+    def test_other_gaps_stop_the_pages_without_replace(self):
+        self.write(-2)
+        state, fits = sh.scans_file(self.path, self.rows, False, False)
+        self.assertFalse(fits)
+        self.assertIn("gaps differ", state)
+        self.assertIn(",-2,", self.path.read_text(encoding="utf-8"))
+
+    def test_other_gaps_rewritten_with_replace_not_when_dry(self):
+        self.write(-2)
+        self.assertTrue(sh.scans_file(self.path, self.rows, True, True)[1])
+        self.assertIn(",-2,", self.path.read_text(encoding="utf-8"))
+        state, fits = sh.scans_file(self.path, self.rows, False, True)
+        self.assertTrue(fits)
+        self.assertTrue(state.startswith("replaced"))
+        self.assertIn(",-1,", self.path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
