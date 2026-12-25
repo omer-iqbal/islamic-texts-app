@@ -147,7 +147,7 @@ user; its `ayah` column repeats the surah's number, `ayah_key` is right):
   15 stops if a row fits no place.
 - Compounds are written either way (ours apart, QUL's often together, or the reverse) and are left as they are.
 
-The 289 spaces that were close calls: `output/reports/15_urdu_spaces.csv`. Likely misprints, stored as printed: issue 71. The phone check: issue 69.
+The 289 spaces that were close calls: `output/reports/15_urdu_spaces.csv`. Likely misprints, stored as printed: issue 71. The phone check: issue 77, passed.
 
 ## In the app
 
@@ -162,6 +162,11 @@ The 289 spaces that were close calls: `output/reports/15_urdu_spaces.csv`. Likel
   view and in study plans read ruku by ruku. A tap opens the note in a sheet.
 
 ## Phone check
+
+Passed again on 2026-12-25 at `a45c7c4` (issue 77), for Wahiduddin Khan's texts and the Verified
+marks: the list has 17, a choice saved with the old English copy shows the printed edition, and
+2:1, 2:36, 2:43, 2:282, 10:1 and 30:54 read as they should. Marking and undoing were checked by the
+tests only: a mark makes the phone remember the edition's printed copy, even after it is undone.
 
 Passed on 2026-12-15 on the Galaxy A16. `check.ps1 -Phone` was run by the Salmone
 session at `c5dd204`, which includes the corpus editions (`b6defcd`). Then, by eye, at 56:1:
