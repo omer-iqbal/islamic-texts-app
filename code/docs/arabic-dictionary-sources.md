@@ -43,8 +43,13 @@ and Perseus keeps the print's page breaks.
   lil-Malayin, 1407/1987, 6 vols). lib.eshia.ir's typing of the same printing (book 86531) marks
   the words explained (86,492 marks), so its marks can place the words. They differ from the user's
   red print in about 1 word in 20, which this principle allows.
-- Lisan keeps Dar Sadir. A marked copy could place its words: the only one found is the Dar Ihya'
-  al-Turath scan with the words in bold (issue 92).
+- Lisan keeps Dar Sadir. No copy found marks its explained words. The Dar Ihya' al-Turath scan
+  (archive.org lis01804, 18 vols, 7,672 page images) was thought to set them in bold. A test on 5
+  pages (2026-12-25) found bold only in Quran quotations: the explained words are as black as the
+  rest. The scan is black and white, about 935 pixels wide (roughly 150 dpi), so a red print's colour
+  would not survive in it. A stroke-thickness measure on archive.org's OCR word boxes does find real
+  bold (6 of the 7 words of a bold Quran line, with 2 false hits), so it can be reused on a scan that
+  has bold. archive.org's OCR boxes are rough: many span two lines (issue 92).
 
 ## Summary
 
