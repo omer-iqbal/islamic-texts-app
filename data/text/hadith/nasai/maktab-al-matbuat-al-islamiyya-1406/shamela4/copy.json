@@ -1,0 +1,35 @@
+{
+ "collection": "nasai",
+ "print": "nasai:maktab-al-matbuat-al-islamiyya-1406",
+ "copy": "shamela4-797",
+ "dataset": "AuthenticIlm/Shamela4_Full_DB",
+ "revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+ "folder": "06__كتب-السنة/797__سنن-النسائي-ط-المصرية",
+ "pages": {
+  "source": "data/raw/hadith/shamela4/797/pages.jsonl",
+  "sha256": "6017af9216a5108738425316d8c945591e9789c9a49ed89ca001bf36e3a7ce2f"
+ },
+ "toc": {
+  "source": "data/raw/hadith/shamela4/797/toc.jsonl",
+  "sha256": "1978d3eb985aa89376f2c208be10da8d2e3f7a86952bf2c7c3d078a6fa649131"
+ },
+ "parts named in words (volume: the copy's part)": {
+  "0": "المقدمة"
+ },
+ "added": [
+  "<page n=\"V:P\"/> before each record of the copy (its volume and page)",
+  "the editor's notes in vol-VV-editor.md, as <note> blocks",
+  "Shamela's line break (CR) written as LF",
+  "toc.csv: Shamela's table of contents as structure (the titles are the text's own tags)"
+ ],
+ "counts": {
+  "records": 8314,
+  "volumes": 9,
+  "records without a page": 0,
+  "editor notes": 183,
+  "pages with footnotes": 183,
+  "letters in the text": 1253228,
+  "toc entries": 2602,
+  "toc entries with no title tag in the text (title from the toc)": 20
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "collection": "bukhari",
+ "print": "bukhari:tawq-al-najat-1422",
+ "copy": "shamela4-1458",
+ "dataset": "AuthenticIlm/Shamela4_Full_DB",
+ "revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+ "folder": "06__كتب-السنة/1458__صحيح-البخاري-ط-السلطانية",
+ "pages": {
+  "source": "data/raw/hadith/shamela4/1458/pages.jsonl",
+  "sha256": "aa489ffc523cfa93b2113ccbb00af81573e8f4da65fd7716f25161ea704e4074"
+ },
+ "toc": {
+  "source": "data/raw/hadith/shamela4/1458/toc.jsonl",
+  "sha256": "7bf1073f5a2c925024bf98463fcd13379a938ece34597cf2a32a8a1ecc927600"
+ },
+ "parts named in words (volume: the copy's part)": {
+  "0": "المقدمة"
+ },
+ "added": [
+  "<page n=\"V:P\"/> before each record of the copy (its volume and page)",
+  "the editor's notes in vol-VV-editor.md, as <note> blocks",
+  "Shamela's line break (CR) written as LF",
+  "toc.csv: Shamela's table of contents as structure (the titles are the text's own tags)"
+ ],
+ "counts": {
+  "records": 11208,
+  "volumes": 10,
+  "records without a page": 0,
+  "editor notes": 63,
+  "pages with footnotes": 63,
+  "letters in the text": 2077926,
+  "toc entries": 4146,
+  "toc entries with no title tag in the text (title from the toc)": 853
+ }
+}

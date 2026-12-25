@@ -1,0 +1,32 @@
+{
+ "collection": "muslim",
+ "print": "muslim:dar-al-ihya-al-turath-al-arabi",
+ "copy": "shamela4-1481",
+ "dataset": "AuthenticIlm/Shamela4_Full_DB",
+ "revision": "07554bee488a12955dd5231d08487ae7ce767d1e",
+ "folder": "06__كتب-السنة/1481__صحيح-مسلم-ت-عبد-الباقي",
+ "pages": {
+  "source": "data/raw/hadith/shamela4/1481/pages.jsonl",
+  "sha256": "65caa5177b361e76029b8a896135e31a3d5f4c15393a7dee916988a9c1efd804"
+ },
+ "toc": {
+  "source": "data/raw/hadith/shamela4/1481/toc.jsonl",
+  "sha256": "ede97fff60288f13333d0769df32eb2882c13252e78c394f7195d9eb6428938a"
+ },
+ "added": [
+  "<page n=\"V:P\"/> before each record of the copy (its volume and page)",
+  "the editor's notes in vol-VV-editor.md, as <note> blocks",
+  "Shamela's line break (CR) written as LF",
+  "toc.csv: Shamela's table of contents as structure (the titles are the text's own tags)"
+ ],
+ "counts": {
+  "records": 7495,
+  "volumes": 4,
+  "records without a page": 0,
+  "editor notes": 3031,
+  "pages with footnotes": 3031,
+  "letters in the text": 1776447,
+  "toc entries": 1392,
+  "toc entries with no title tag in the text (title from the toc)": 2
+ }
+}

@@ -62,7 +62,38 @@ class Copy(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_copy(self, replace=False):
-        return hc.run(list(hc.COPIES), self.raw, self.root, replace=replace, report=None)
+        return hc.run(["musnad-ahmad", "sunan-darimi"], self.raw, self.root, replace=replace, report=None)
+
+    def test_one_of_the_seven_beside_its_openiti_copy(self):
+        # one record per hadith, pages repeated, footnotes per record, and a part named in words (volume 0)
+        intro = "\u0627\u0644\u0645\u0642\u062f\u0645\u0629"
+        recs = [rec(1, intro, 1, QAL), rec(2, "1", 3, f"1 - {AN}", f"(1) {NAFI}"),
+                rec(3, "1", 3, f"2 - {QAL}", f"(1) {AN}"), rec(4, "1", 4, f"3 - {NAFI}")]
+        p = hc.source("bukhari", self.raw)
+        p.parent.mkdir(parents=True)
+        p.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recs), encoding="utf-8")
+        p.with_name("toc.jsonl").write_text("", encoding="utf-8")
+        man = {"shamela4_revision": "rev", "shamela4": {"1458": {"folder": "x", "files": {
+            n: {"sha256": hashlib.sha256(p.with_name(n).read_bytes()).hexdigest()} for n in ("pages.jsonl", "toc.jsonl")}}}}
+        (self.raw / "hadith" / hc.SEVEN_MANIFEST).write_text(json.dumps(man), encoding="utf-8")
+        old = self.root / "bukhari" / ht.PRINTS["bukhari"] / "bukhari.md"
+        old.parent.mkdir(parents=True)
+        old.write_bytes(b"openiti")
+        hc.run(["bukhari"], self.raw, self.root, report=None)
+        d = hc.print_dir("bukhari", self.root)
+        self.assertEqual(d, old.parent / "shamela4")
+        self.assertEqual(old.read_bytes(), b"openiti")       # the OpenITI copy is not touched
+        self.assertEqual(ht.read(d / "vol-00.md"), f'<page n="0:1"/>\n{QAL}\n')
+        self.assertEqual(ht.read(d / "vol-01.md"), f'<page n="1:3"/>\n1 - {AN}\n<page n="1:3"/>\n2 - {QAL}\n'
+                                                   f'<page n="1:4"/>\n3 - {NAFI}\n')
+        self.assertEqual(ht.read(d / "vol-01-editor.md"),
+                         f'<note page="1:3">\n(1) {NAFI}\n</note>\n<note page="1:3-2">\n(1) {AN}\n</note>\n')
+        meta = json.loads(ht.read(d / "copy.json"))
+        self.assertEqual(meta["parts named in words (volume: the copy's part)"], {"0": intro})
+
+    def test_two_parts_named_in_words_stop(self):
+        with self.assertRaises(hc.CopyError):
+            hc.volumes("bukhari", [rec(1, "a", 1, QAL), rec(2, "b", 1, QAL)])
 
     def test_ahmad_pages_in_order_footnotes_apart(self):
         self.run_copy()

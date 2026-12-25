@@ -7,6 +7,11 @@ The user's decisions (omer-Iqbal, 2026-12-23; code/docs/hadith-sources.md):
     sunan-al-darimi:dar-al-mughni-1421, keys sunan-darimi:N;
   - the base of each is Shamela 4's copy (books 6193 and 5869), "if we can keep the editor notes
     separate": the editor's notes go in files of their own.
+And (omer-Iqbal, 2026-12-25): the seven (Bukhari, Muslim, the four Sunan, Malik) are shown from Shamela 4's copy
+of the print we have, written beside the OpenITI copy, which stays as it is: data/text/hadith/<collection>/
+<print>/shamela4/. Their copies have one record per hadith, with the page it starts on, the print's page turns
+inside it (U+2997 N U+2998) and the editors' footnotes; Bukhari and al-Nasa'i have a part named in words (the
+introduction), written as volume 0, its name in copy.json.
 
 What a Shamela 4 record holds (pages.jsonl): part (the volume), page_num (the print's page), body (lines
 separated by CR; Shamela's own markup, kept: <span data-type="title" ...> titles, and in al-Darimi the print's
@@ -54,14 +59,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import RAW_DIR, REPORTS_DIR  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.3"
 MANIFEST = RAW_DIR / "hadith" / "manifest-musnad-ahmad-sunan-darimi.json"
-# collection -> where its print goes and which copy it comes from (the user, 2026-12-23)
+SEVEN_MANIFEST = "manifest-seven-shamela4.json"
+# collection -> where its print goes and which copy it comes from (the user, 2026-12-23). The seven
+# (the user, 2026-12-25): Shamela 4's copy of the print we have, beside the OpenITI copy, which stays as
+# it is: in the print's folder, under shamela4/ ("sub").
 COPIES = {
     "musnad-ahmad": {"folder": "musnad-ahmad-ibn-hanbal", "print": "al-risala-1421", "shamela4": "6193",
                      "notes": "footnotes"},
     "sunan-darimi": {"folder": "sunan-al-darimi", "print": "dar-al-mughni-1421", "shamela4": "5869",
                      "notes": "lines"},
+    **{coll: {"folder": coll, "print": ht.PRINTS[coll], "shamela4": sid, "notes": "footnotes", "sub": "shamela4",
+              "manifest": SEVEN_MANIFEST}
+       for coll, sid in (("bukhari", "1458"), ("muslim", "1481"), ("abudawud", "1480"), ("tirmidhi", "1279"),
+                         ("nasai", "797"), ("ibnmajah", "1095"), ("malik", "1468"))},
 }
 TALIQ = "\u062a\u0639\u0644\u064a\u0642 \u0627\u0644\u0645\u062d\u0642\u0642"    # ta'liq al-muhaqqiq
 NOTE_LINE = re.compile(r'<span data-type="title">\[' + TALIQ + r"\]</span>")
@@ -80,7 +92,8 @@ class CopyError(SystemExit):
 
 def print_dir(coll: str, root: Path = ht.HADITH_DIR) -> Path:
     c = COPIES[coll]
-    return root / c["folder"] / c["print"]
+    d = root / c["folder"] / c["print"]
+    return d / c["sub"] if c.get("sub") else d
 
 
 def source(coll: str, raw: Path = RAW_DIR) -> Path:
@@ -99,8 +112,20 @@ def read_records(path: Path) -> list[dict]:
     return recs
 
 
-def marker(r: dict) -> str:
-    return f'<page n="{int(r["part"])}"/>' if r["page_num"] is None else f'<page n="{int(r["part"])}:{r["page_num"]}"/>'
+def volumes(coll: str, recs: list[dict]) -> dict[str, int]:
+    """Each part of the copy -> its volume: a numbered part is its number; one part named in words (Bukhari's
+    and al-Nasa'i's introduction, al-muqaddima) is volume 0, its name kept in copy.json."""
+    out = {p: int(p) for p in {r["part"] for r in recs} if str(p).isdigit()}
+    named = sorted({r["part"] for r in recs} - set(out))
+    if len(named) > 1 or (named and 0 in out.values()):
+        raise CopyError(f"hadith_copy: {coll}: {len(named)} parts named in words; nothing written.")
+    out.update({p: 0 for p in named})
+    return out
+
+
+def marker(r: dict, vols: dict[str, int] | None = None) -> str:
+    v = vols[r["part"]] if vols is not None else int(r["part"])
+    return f'<page n="{v}"/>' if r["page_num"] is None else f'<page n="{v}:{r["page_num"]}"/>'
 
 
 def lf(s: str | None) -> str:
@@ -114,10 +139,11 @@ def files(coll: str, recs: list[dict]) -> dict[str, str]:
     notes: dict[str, list[str]] = {}
     k = 0
     seen: Counter = Counter()
+    vols = volumes(coll, recs)
     for r in recs:
-        v = f"vol-{int(r['part']):02d}"
+        v = f"vol-{vols[r['part']]:02d}"
         body = lf(r["body"])
-        page = marker(r)[9:-3]
+        page = marker(r, vols)[9:-3]
         seen[page] += 1
         if how == "lines":
             lines = body.split("\n")
@@ -133,7 +159,7 @@ def files(coll: str, recs: list[dict]) -> dict[str, str]:
             # a page the copy gives twice: its second footnotes are <note page="V:P-2">
             key = page if seen[page] == 1 else f"{page}-{seen[page]}"
             notes.setdefault(v, []).append(f'<note page="{key}">\n{lf(r["footnotes"])}\n</note>\n')
-        text.setdefault(v, []).append(f"{marker(r)}\n{body}\n")
+        text.setdefault(v, []).append(f"{marker(r, vols)}\n{body}\n")
     out = {f"{v}.md": "".join(t) for v, t in text.items()}
     out.update({f"{v}-editor.md": "".join(t) for v, t in notes.items()})
     return out
@@ -187,7 +213,8 @@ def read_back(coll: str, contents: dict[str, str]) -> list[dict]:
 def prove(coll: str, recs: list[dict], contents: dict[str, str]) -> None:
     """Stop unless the files give back every record exactly (volume, page, body, footnotes)."""
     back = read_back(coll, contents)
-    want = [{"part": str(int(r["part"])), "page_num": r["page_num"], "body": r["body"],
+    vols = volumes(coll, recs)
+    want = [{"part": str(vols[r["part"]]), "page_num": r["page_num"], "body": r["body"],
              "footnotes": r["footnotes"] or None} for r in recs]
     if back != want:
         bad = next((i for i, (a, b) in enumerate(zip(back, want)) if a != b), min(len(back), len(want)))
@@ -203,7 +230,8 @@ def toc_rows(coll: str, recs: list[dict], toc: list[dict]) -> list[list]:
     text's title tag id=toc-N), parent (its parent's id; empty at the top), page (V:P of the record it is on),
     and title, only for an entry the text has no title tag for, as the toc gives it."""
     by_tid = {t["title_id"]: t for t in toc}
-    page_of = {r["page_id"]: marker(r)[9:-3] for r in recs}
+    vols = volumes(coll, recs)
+    page_of = {r["page_id"]: marker(r, vols)[9:-3] for r in recs}
     order = {r["page_id"]: i for i, r in enumerate(recs)}
     tagged: dict[int, str] = {}
     for r in recs:
@@ -226,7 +254,7 @@ def toc_rows(coll: str, recs: list[dict], toc: list[dict]) -> list[list]:
 def pinned(coll: str, raw: Path = RAW_DIR) -> dict:
     """The download as the manifest pinned it: stop if the file is not that one."""
     sid = COPIES[coll]["shamela4"]
-    m = json.loads((raw / "hadith" / MANIFEST.name).read_text(encoding="utf-8"))
+    m = json.loads((raw / "hadith" / COPIES[coll].get("manifest", MANIFEST.name)).read_text(encoding="utf-8"))
     out = {"copy": f"shamela4-{sid}", "dataset": "AuthenticIlm/Shamela4_Full_DB", "revision": m["shamela4_revision"],
            "folder": m["shamela4"][sid]["folder"]}
     for name in ("pages.jsonl", "toc.jsonl"):
@@ -260,8 +288,10 @@ def run(colls: list[str], raw: Path = RAW_DIR, root: Path = ht.HADITH_DIR, repla
         toc = [json.loads(x) for x in source(coll, raw).with_name("toc.jsonl").read_text(encoding="utf-8").splitlines()
                if x.strip()]
         rows = toc_rows(coll, recs, toc)
+        named = {str(v): p for p, v in volumes(coll, recs).items() if not str(p).isdigit()}
         meta = {"collection": coll, "print": f"{COPIES[coll]['folder']}:{COPIES[coll]['print']}",
-                **pinned(coll, raw), "added": [
+                **pinned(coll, raw), **({"parts named in words (volume: the copy's part)": named} if named else {}),
+                "added": [
                     '<page n="V:P"/> before each record of the copy (its volume and page)',
                     "the editor's notes in vol-VV-editor.md, as <note> blocks"
                     + (', and <note n="K"/> where each stood' if COPIES[coll]["notes"] == "lines" else ""),

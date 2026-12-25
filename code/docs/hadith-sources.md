@@ -710,6 +710,25 @@ This replaces "The base should match the print" (2026-12-24) for every hadith co
 - **The goal:** over time, every hadith collection available online that can be backed by a print in
   this way.
 
+**The work (P2, from 2026-12-25):**
+
+1. Done: `hadith_copy.py` 0.3 writes the seven's Shamela 4 copies, as they are, to
+   `data/text/hadith/<collection>/<print>/shamela4/` (vol-VV.md, vol-VV-editor.md with the editors'
+   footnotes, toc.csv, copy.json), proved character for character against the pinned download
+   (`manifest-seven-shamela4.json`). One record per hadith, with the page it starts on: Bukhari
+   11,208, Muslim 7,495, Abu Dawud 7,207, Tirmidhi 6,463, Nasa'i 8,314, Ibn Majah 5,910, Malik 2,643.
+   Bukhari's and Nasa'i's introduction (a part named in words) is volume 0.
+2. The hadith tags: each hadith's key, chapter and book placed in the Shamela copy at the word where
+   the tagged OpenITI copy puts it (the two align on 95-100% of words), so the keys, the English, the
+   references and the books stay as they are.
+3. The import (h01, hadith_text, hadith_db) reads the Shamela copy as the shown text, for the seven,
+   Musnad Ahmad and al-Darimi: its own vowels (vowels.csv is no longer used for them), each hadith's
+   page from the copy's page lines (exact on every page; issue 93), the isnad runs moved to the new
+   word positions. P3 (hadith words and Lane links) agrees first.
+4. The collection's note in the app, on the collection's page and under each hadith's link to the
+   print, as the user approves it.
+5. The quality gate, the phone, and the issues (78-81, 93, 95) updated.
+
 ### Import (h01, decided 2026-12-11)
 
 `python code/pipeline/h01_hadith_import.py` builds the hadith tables in content.sqlite and the
