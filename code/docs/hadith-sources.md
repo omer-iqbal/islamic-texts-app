@@ -691,6 +691,25 @@ the samples' prints have a full stop and "thana" or "haddathana": our texts have
 Abu Dawud's print shortens to "thana" as well, without the "qala". Likely misprints of the prints
 found on the way are listed for the user in issue 96; the next steps of issues 78-81 are in their rows.
 
+#### Decision: Shamela's copies, backed by the print (omer-Iqbal, 2026-12-25)
+
+This replaces "The base should match the print" (2026-12-24) for every hadith collection.
+
+- **The shown text is Shamela 4's copy** of each print: the seven, Musnad Ahmad and al-Darimi. It is
+  stored as it is, beside the OpenITI copy, which stays unchanged in `data/text/hadith/`, so that the
+  app could show both later (not needed now).
+- **A short note for each collection** tells the reader that the digital text differs from the print
+  in its vowels and spelling. Where the typing writes out the print's abbreviations in the chains
+  ("thana" as "haddathana") or adds words there ("qala"), the note also says that some words of the
+  isnad differ from the print: so far Abu Dawud, Tirmidhi, Ibn Majah and al-Darimi (found on the
+  sampled pages; another print may show it on a larger sample).
+- **The principle for every import from now on:** a digital copy is imported when its print is
+  scanned online and the copy follows that print's pages, so that every page can be opened on the
+  scan, even if it differs from the print in vowels, spelling and some isnad words. A spot check of
+  about 10 scan pages says which, and the collection's note says so.
+- **The goal:** over time, every hadith collection available online that can be backed by a print in
+  this way.
+
 ### Import (h01, decided 2026-12-11)
 
 `python code/pipeline/h01_hadith_import.py` builds the hadith tables in content.sqlite and the
