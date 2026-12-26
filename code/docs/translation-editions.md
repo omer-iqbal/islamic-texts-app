@@ -1,8 +1,9 @@
 # Translation editions and their notes (2026-12-15)
 
-The app has 23 translation editions: 6 from Tanzil (script 08), 15 from the
-user's corpus, https://github.com/omer-iqbal/islamitexts-corpus (script 13), and
-since 2026-12-24 2 from the publisher's PDFs of two prints (script 15, below).
+The app has 24 translation editions: 6 from Tanzil (script 08), 15 from the
+user's corpus, https://github.com/omer-iqbal/islamitexts-corpus (script 13),
+since 2026-12-24 2 from the publisher's PDFs of two prints (script 15, below), and
+since 2026-12-26 Yusuf Ali's text of 1934 (script 16, below).
 Four of the 15 hold notes, 17,696 in all, in table `commentary`: Maududi's
 *Towards Understanding the Qur'an* 6,080, Yusuf Ali 1938 6,293, Asad 2003
 5,321 and Pickthall 1930 two.
@@ -11,8 +12,8 @@ Four of the 15 hold notes, 17,696 in all, in table `commentary`: Maududi's
 
 1. **One script per source.** 08 owns the editions whose `source` is
    `Tanzil.net`, 13 those from `islamitexts-corpus`, 15 those from
-   `cpsglobal-pdf`. Each rewrites only its own, in any order after 01 (on a new
-   database: 08, 13, 15). If the declaration of `edition` changes, run all three.
+   `cpsglobal-pdf`, 16 the one from `yusuf-ali-1934`. Each rewrites only its own, in any order after 01 (on a new
+   database: 08, 13, 15, 16). If the declaration of `edition` changes, run all four.
    Then 14, as always.
 2. **Ids** are `en.<file name>`, such as `en.yusuf-ali-commentary-1938`.
    Tanzil's ids are unchanged. A saved choice or study plan that names a
@@ -23,14 +24,13 @@ Four of the 15 hold notes, 17,696 in all, in table `commentary`: Maududi's
    reader** (the user, 2026-12-24: hide the duplicates, web copies and
    Tanzil's too, and keep the printed ones). `edition.duplicate_of` names the
    edition a copy repeats, and the app lists only editions without it: 17 of
-   23. To offer a copy, clear the column in `data/overrides/translations.csv`,
-   run 08, 13, 15, 14 and `app_bundle.py`, and take it out of `keptEditions`.
+   24. To offer a copy, clear the column in `data/overrides/translations.csv`,
+   run 08, 13, 15, 16, 14 and `app_bundle.py`, and take it out of `keptEditions`.
    `translation_compare.py` compares each copy with the kept edition:
 
    | Copy (not listed) | Listed instead | Ayahs with the same words | God/Allah | Other words |
    |---|---|---|---|---|
-   | `en.yusufali` (Tanzil) | `en.yusuf-ali-commentary-1938` | 3,974 of 6,236 | 2,949 places | 158 places, 0.19% |
-   | `en.yusuf-ali-web` | the same | 3,981 | 2,949 | 151, 0.19% |
+   | `en.yusufali` (Tanzil), `en.yusuf-ali-web`, `en.yusuf-ali-commentary-1938` | `en.yusuf-ali-ashraf-1934` | see "Yusuf Ali, 1934" below | | |
    | `en.pickthall` (Tanzil) | `en.pickthall-meaning-1930` | 6,233 | 0 | 2 |
    | `en.pickthall-web` | the same | 6,234 | 0 | 2 |
    | `en.m-asad-web` | `en.m-asad-message-2003` | 5,935 | 0 | 168, 0.18% |
@@ -41,10 +41,10 @@ Four of the 15 hold notes, 17,696 in all, in table `commentary`: Maududi's
    - the seven `-web` texts with no printed edition here (Arberry, Ayub Khan,
      Darwish and Qaribullah, Daryabadi, Khan and Hilali, Shakir, Sher Ali);
    - Maududi's two works: 18% of the words differ.
-4. **Tanzil's Yusuf Ali is the 1938 text with "God" written "Allah"**, but
-   for the 158 places above; 2:260 is worded anew. So the question "which edition is it?"
-   (`to_verify`) is settled, and both are recorded as public domain. **Open before a release:** the US copyright term of a work first
-   published in the 1930s abroad can run 95 years; check it for 1934/1938.
+4. **None of the three typed "1938" copies is the print's text** (found 2026-12-26; this doc said otherwise before).
+   They are one later revision: "Messenger" for the print's "Apostle", other words in places, and Tanzil's and the
+   web copy have "Allah" for "God". They are hidden behind the text of 1934. All are recorded as public domain. **Open
+   before a release:** the US copyright term of a work first published in the 1930s abroad can run 95 years.
 5. **Maududi's *The Meaning of the Qur'an* opens the notes of *Towards
    Understanding the Qur'an*.** Its file has 6,077 note markers and no notes.
    The numbers are the other work's: both have the same markers in 6,179 of
@@ -148,6 +148,28 @@ user; its `ayah` column repeats the surah's number, `ayah_key` is right):
 - Compounds are written either way (ours apart, QUL's often together, or the reverse) and are left as they are.
 
 The 289 spaces that were close calls: `output/reports/15_urdu_spaces.csv`. Likely misprints, stored as printed: issue 71. The phone check: issue 77, passed.
+
+## Yusuf Ali, 1934 (2026-12-26)
+
+The user asked for his own words ("God", not "Allah") and the print's lines, from a typed text and not from our copy
+changed. No typed text of the 1938 printing was found. `en.yusuf-ali-ashraf-1934` (`16_yusuf_ali_1934.py`) has:
+
+- **The verses** of 1934 as sacred-texts.com typed them, with the print's lines (37,738) and italics. "God" 3,047 times,
+  "Allah" never. Checked against the words a machine read from the scan of the 3rd edition, 1938: 97.0% of the runs of
+  three words are in it, and 89% of the lines are lines of it, letter for letter.
+- **The notes** (6,290) of al-quran.info, 8 of them from the corpus file. They are **not the notes of 1934**: later
+  editors revised them, and some end in "(R)" or "Eds.". So the edition's name says "notes as later revised". About 200 differ
+  from the scan by six words in a row or more. No typed copy of the first notes was found.
+- **Surah 26:** the print's verse 49 is two verses and its 73 is ayahs 72 and 73, so its numbers in between are one more
+  than the ayahs'. Each verse stands under the ayah it translates.
+- **125 slips of the typist** in 124 ayahs were corrected to the scan with the user's yes ("fcr" for "for"; many were the
+  print's ornate T read as W, or a note's number read as letters). `corrections.csv` lists the ayahs; the import keeps the typed form.
+  One of them moved a line: "Then the Apostle will say:" opens 25:30, not the end of 25:29.
+- The places where it differs from the other copies: `output/reports/16_differences.csv`. The print's pages:
+  `output/reports/16_pages.csv`.
+- **Not used yet:** al-quran.info's introductions to the surahs and the running commentary.
+
+The word matches of 2:2 and 2:3 were carried over from the old copy, which stays in `data/text/`, hidden.
 
 ## In the app
 
