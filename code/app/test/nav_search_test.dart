@@ -302,6 +302,25 @@ void main() {
       expect(tester.getSize(key('home')).height, before);
     });
 
+    testWidgets('every page has its title in the one size of the bars', (tester) async {
+      double size(String title) => tester
+          .widget<RichText>(
+            find.descendant(
+              of: find.descendant(of: find.byType(AppBar), matching: find.text(title)),
+              matching: find.byType(RichText),
+            ),
+          )
+          .text
+          .style!
+          .fontSize!;
+      await pump(tester);
+      expect(size('Library'), 16);
+      await tap(tester, 'home_quran');
+      expect(size('Quran'), 16);
+      await tap(tester, 'nav_settings');
+      expect(size('Settings'), 16);
+    });
+
     testWidgets('the search lists as one types; a tap goes there, and back returns to where it was opened', (
       tester,
     ) async {

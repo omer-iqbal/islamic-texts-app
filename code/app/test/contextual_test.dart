@@ -251,6 +251,7 @@ void main() {
     testWidgets('one ruku: each ayah with the default translation', (tester) async {
       await pumpView(tester);
       expect(title(tester), 'Ruku 2 · Second 1–5');
+      expect(tester.widget<Text>(find.byKey(const ValueKey('cx_title'))).style, isNull, reason: "the bars' own style");
       for (var a = 1; a <= 5; a++) {
         expect(find.byKey(ValueKey('cx_ayah_2:$a')), findsOneWidget);
         expect(find.text('$a. sahih 2:$a'), findsOneWidget);

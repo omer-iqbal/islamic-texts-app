@@ -40,6 +40,8 @@ The user's decisions of 2026-12-26, and how they are built.
 - Device, Light, Dark and Blue. Blue is a dark theme, its colours after the user's screenshot of another app.
 - In every theme the top bar and the bar at the foot have a colour of their own (`Palette.bar`), so that they stand
   apart from the text.
+- The titles in the top bars are size 16 on every page, a little bold, their letters level with the middle of the
+  bar's buttons (`barTitleStyle`; the user, 2026-12-26). Arabic titles keep their own font and size.
 
 ## The page cut at the keyboard's height (`keyboard_gap.dart`)
 

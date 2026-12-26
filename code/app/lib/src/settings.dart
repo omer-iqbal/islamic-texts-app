@@ -210,6 +210,19 @@ const arabicFallback = 'NotoNaskhArabic';
 /// system font only when no font in the list exists.
 const latinFamily = 'sans-serif';
 
+/// The title in every page's top bar: size 16 (the user, 2026-12-26). The line's extra height goes mostly above
+/// the letters, which puts their middle level with the middle of the bar's buttons: centred by the font's own
+/// line, they stood a little higher.
+const barTitleStyle = TextStyle(
+  fontFamily: latinFamily,
+  fontFamilyFallback: [arabicFallback],
+  fontSize: 16,
+  fontWeight: FontWeight.w500,
+  letterSpacing: 0.15,
+  height: 1.35,
+  leadingDistribution: TextLeadingDistribution.proportional,
+);
+
 ThemeData themeFor(Palette p, Brightness b) => ThemeData(
   brightness: b,
   fontFamily: latinFamily,
@@ -223,6 +236,7 @@ ThemeData themeFor(Palette p, Brightness b) => ThemeData(
     elevation: 0,
     scrolledUnderElevation: 0,
     surfaceTintColor: Colors.transparent,
+    titleTextStyle: barTitleStyle.copyWith(color: p.ink),
   ),
   extensions: [p],
 );

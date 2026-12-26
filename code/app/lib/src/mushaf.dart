@@ -167,7 +167,16 @@ class _MushafScreenState extends State<MushafScreen> {
                     child: Semantics(button: true, child: SurahName(surah.id, surah.nameAr, size: 26)),
                   ),
                 const Spacer(),
-                if (data != null) Text('$juzWord ${arabicDigits(data.juz)}', style: pageNumberStyle),
+                if (data != null)
+                  // Arabic, so not on the line of the bars' English titles (barTitleStyle).
+                  DefaultTextStyle.merge(
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w400,
+                      height: 1.27,
+                      leadingDistribution: TextLeadingDistribution.even,
+                    ),
+                    child: Text('$juzWord ${arabicDigits(data.juz)}', style: pageNumberStyle),
+                  ),
               ],
             );
           },

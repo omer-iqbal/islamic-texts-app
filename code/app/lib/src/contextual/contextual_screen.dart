@@ -212,7 +212,6 @@ class _ContextualScreenState extends State<ContextualScreen> {
                 key: const ValueKey('cx_title'),
                 textDirection: TextDirection.ltr,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium,
               );
               final open = widget.openSurah;
               if (open == null) return title;
