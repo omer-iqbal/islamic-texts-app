@@ -91,9 +91,13 @@ Future<Database> makeDb() async {
   b.insert('division', {'division_id': 'other', 'name': 'section', 'source': 'test', 'sort': 1});
   // a mushaf's juz: a division, but not a reading unit of the Contextual view
   b.insert('division', {'division_id': 'madinah_juz', 'name': 'juz', 'mushaf_id': 'madinah', 'source': 't', 'sort': 2});
+  b.insert('division', {'division_id': 'indopak_juz', 'name': 'juz', 'mushaf_id': 'indopak', 'source': 't', 'sort': 2});
   b.insert('division_unit_name', {'division_id': 'other', 'seq': 2, 'language': 'ur', 'name': 'not shown'});
   for (final (d, seq, s1, a1, s2, a2, t) in [
-    ('madinah_juz', 1, 1, 1, 2, 10, null),
+    ('madinah_juz', 1, 1, 1, 2, 7, null),
+    ('madinah_juz', 2, 2, 8, 2, 10, null),
+    ('indopak_juz', 1, 1, 1, 2, 5, null),
+    ('indopak_juz', 2, 2, 6, 2, 10, null),
     ('ruku', 1, 1, 1, 1, 7, null),
     ('ruku', 2, 2, 1, 2, 5, null),
     ('ruku', 3, 2, 6, 2, 10, null),
@@ -152,6 +156,19 @@ void main() {
       expect(parseUnitKey('ruku'), isNull);
       expect(unitTitle(ruku.unit(2)!, surahs), 'Ruku 2 · Second 1–5');
       expect(unitTitle(ds[1].unit(2)!, surahs), 'Section 2 · First 5 – Second 3');
+    });
+
+    test("a unit's place in the Quran and in its surah, and its juz in each mushaf", () async {
+      final ds = await source.divisions();
+      String place(int d, int seq) => unitPlace(ds[d].unit(seq)!, source.index);
+      expect(place(0, 1), 'Ruku 1/3 in Quran  ·  1/1 in surah');
+      expect(place(0, 2), 'Ruku 2/3 in Quran  ·  1/2 in surah');
+      expect(place(0, 3), 'Ruku 3/3 in Quran  ·  2/2 in surah');
+      expect(place(1, 2), 'Section 2/3 in Quran', reason: 'it runs into the next surah');
+      final madinah = await source.juzStarts(), indopak = await source.juzStarts(MushafEdition.indopak);
+      expect([for (final u in ds[0].units) unitJuz(u, madinah)], ['Juz 1', 'Juz 1', 'Juz 1–2']);
+      expect([for (final u in ds[0].units) unitJuz(u, indopak)], ['Juz 1', 'Juz 1', 'Juz 2']);
+      expect(unitJuz(ds[0].unit(1)!, const []), isNull);
     });
 
     test('ayahs with only the chosen translations, also across a surah end', () async {
@@ -252,6 +269,8 @@ void main() {
       await pumpView(tester);
       expect(title(tester), 'Ruku 2 · Second 1–5');
       expect(tester.widget<Text>(find.byKey(const ValueKey('cx_title'))).style, isNull, reason: "the bars' own style");
+      expect(tester.widget<Text>(find.byKey(const ValueKey('cx_juz'))).data, 'Juz 1');
+      expect(find.text('Ruku 2/3 in Quran  ·  1/2 in surah'), findsOneWidget);
       for (var a = 1; a <= 5; a++) {
         expect(find.byKey(ValueKey('cx_ayah_2:$a')), findsOneWidget);
         expect(find.text('$a. sahih 2:$a'), findsOneWidget);

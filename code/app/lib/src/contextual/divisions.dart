@@ -121,6 +121,9 @@ abstract class ContextSource {
   /// The first ayah on page [page] of [edition]'s mushaf, as an index.
   Future<int?> firstAyahOfPage(int page, [MushafEdition edition = MushafEdition.madinah]);
 
+  /// The first ayah of each juz of [edition]'s mushaf, as indices: each mushaf has its own.
+  Future<List<int>> juzStarts([MushafEdition edition = MushafEdition.madinah]);
+
   /// The source for [content], made once.
   static ContextSource of(Content content) => _sources[content] ??= SqlContextSource(content.db, content.surahs);
   static final _sources = Expando<ContextSource>();
@@ -168,6 +171,20 @@ class SqlContextSource implements ContextSource {
     return [
       for (final d in byId.values)
         if (d.units.isNotEmpty) d,
+    ];
+  }();
+
+  final _juzStarts = <MushafEdition, Future<List<int>>>{};
+
+  @override
+  Future<List<int>> juzStarts([MushafEdition edition = MushafEdition.madinah]) => _juzStarts[edition] ??= () async {
+    return [
+      for (final r in await db.rawQuery(
+        'SELECT u.first_surah_no s, u.first_ayah_no a FROM division d JOIN division_unit u USING (division_id) '
+        "WHERE d.mushaf_id = ? AND d.name = 'juz' ORDER BY u.seq",
+        [edition.name],
+      ))
+        index.of(r['s'] as int, r['a'] as int),
     ];
   }();
 

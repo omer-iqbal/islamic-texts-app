@@ -180,6 +180,8 @@ class _HadithScreenState extends State<HadithScreen> {
     final name = widget.collection.nameEn.replaceFirst('Sahih ', '');
     // ha with a fatha: in the theme's accent while the vowels are shown
     const vowelsIcon = TextStyle(fontFamily: 'Hafs', fontSize: 22);
+    // The letter hangs below its line's middle: raised to stand level with the other buttons (the user, 2026-12-26).
+    const vowelsRaised = EdgeInsets.only(bottom: 8);
     return PinchTextSize(
       child: Scaffold(
         appBar: AppBar(
@@ -199,10 +201,13 @@ class _HadithScreenState extends State<HadithScreen> {
               tooltip: _vowels ? 'Hide vowels' : 'Show vowels',
               isSelected: _vowels,
               onPressed: _toggleVowels,
-              icon: const Text('\u062D\u064E', style: vowelsIcon),
-              selectedIcon: Text(
-                '\u062D\u064E',
-                style: vowelsIcon.copyWith(color: Theme.of(context).colorScheme.primary),
+              icon: const Padding(
+                padding: vowelsRaised,
+                child: Text('\u062D\u064E', style: vowelsIcon),
+              ),
+              selectedIcon: Padding(
+                padding: vowelsRaised,
+                child: Text('\u062D\u064E', style: vowelsIcon.copyWith(color: Theme.of(context).colorScheme.primary)),
               ),
             ),
             textSizeAction(context),

@@ -293,6 +293,12 @@ void main() {
 
   testWidgets('the vowels button shows when the vowels are on', (tester) async {
     await pumpHadith(tester);
+    double middle(Finder f) => tester.getCenter(f).dy;
+    expect(
+      middle(find.byIcon(Icons.close)) - middle(find.text('\u062D\u064E')),
+      4,
+      reason: 'the letter hangs low in its line, so the line is raised',
+    );
     Color? colour() => tester.widget<Text>(find.text('\u062D\u064E')).style?.color;
     final context = tester.element(find.byKey(const ValueKey('hadith_vowels')));
     expect(colour(), Theme.of(context).colorScheme.primary);

@@ -371,7 +371,8 @@ void main() {
       await tester.runAsync(() => content.page(2));
       await tester.pumpWidget(await app(settings, MushafScreen(content: content, page: 2)));
       await tester.pump();
-      for (final label in [arabicDigits(2), '$juzWord ${arabicDigits(2)}']) {
+      // the page's number at its foot; its juz and its number again in the top bar
+      for (final label in [arabicDigits(2), '$juzWord ${arabicDigits(2)}', '$pageWord ${arabicDigits(2)}']) {
         final text = tester.widget<Text>(find.text(label));
         expect(text.style, pageNumberStyle, reason: label);
         expect(text.style!.fontFamily, isNull, reason: label);

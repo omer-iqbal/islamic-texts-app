@@ -43,6 +43,13 @@ The user's decisions of 2026-12-26, and how they are built.
 - The titles in the top bars are size 16 on every page, a little bold, their letters level with the middle of the
   bar's buttons (`barTitleStyle`; the user, 2026-12-26). Arabic titles keep their own font and size.
 
+## Where the reader is (the user, 2026-12-26)
+
+- **Mushaf page:** the top bar has the surah's name, the juz and the page number, the last two in Arabic digits.
+- **Ruku view:** the top bar has the ruku, its verses, and the juz of the reader's mushaf; "Juz 8–9" for a ruku that
+  runs into the next juz (17 in the Madinah mushaf, 16 in the IndoPak).
+- The first line of the ruku says its place: "Ruku 115/556 in Quran · 14/20 in surah" (`unitPlace`).
+
 ## The page cut at the keyboard's height (`keyboard_gap.dart`)
 
 After a note was corrected and saved, the page under it stayed cut where the keyboard had been (the user's Galaxy

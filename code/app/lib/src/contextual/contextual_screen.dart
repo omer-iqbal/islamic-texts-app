@@ -118,6 +118,27 @@ String unitTitle(DivisionUnit u, List<Surah> surahs) {
   return '${u.label} · ${a1 == a2 && s1 == s2 ? '$name $a1' : range}';
 }
 
+/// "Ruku 126/556 in Quran · 3/10 in surah": the unit's place in the Quran and in its surah. A unit that runs
+/// into another surah has only the first.
+String unitPlace(DivisionUnit u, AyahIndex index) {
+  final units = u.division.units;
+  final surah = index.at(u.first).$1;
+  final quran = '${u.division.unitName} ${u.seq}/${units.length} in Quran';
+  if (index.at(u.last).$1 != surah) return quran;
+  final inSurah = [
+    for (final o in units)
+      if (index.at(o.first).$1 == surah || index.at(o.last).$1 == surah) o.seq,
+  ];
+  return '$quran  ·  ${inSurah.indexOf(u.seq) + 1}/${inSurah.length} in surah';
+}
+
+/// "Juz 7", or "Juz 7–8" for a unit that runs into the next; null without a juz. [starts]: the first ayah of
+/// each juz (ContextSource.juzStarts).
+String? unitJuz(DivisionUnit u, List<int> starts) {
+  final from = starts.where((s) => s <= u.first).length, to = starts.where((s) => s <= u.last).length;
+  return from == 0 ? null : 'Juz ${from == to ? from : '$from–$to'}';
+}
+
 /// The Contextual reading view: one unit of a division (a ruku) at a time,
 /// each ayah with the translations chosen in Settings. Swipe, or the
 /// buttons at the end, for the next or previous unit (the next comes from
@@ -166,6 +187,19 @@ class _ContextualScreenState extends State<ContextualScreen> {
   late final ValueNotifier<DivisionUnit> _unit = ValueNotifier(widget.division.units[widget.unit - 1]);
   late int? _marked = widget.ayah;
   Map<String, TranslationInfo> _translations = {};
+  MushafEdition? _juzOf; // the mushaf that _juzStarts are of
+  List<int> _juzStarts = const [];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final edition = widget.edition ?? Settings.of(context).mushaf;
+    if (edition == _juzOf) return;
+    _juzOf = edition;
+    widget.source.juzStarts(edition).then((starts) {
+      if (mounted && _juzOf == edition) setState(() => _juzStarts = starts);
+    });
+  }
 
   @override
   void initState() {
@@ -214,12 +248,27 @@ class _ContextualScreenState extends State<ContextualScreen> {
                 overflow: TextOverflow.ellipsis,
               );
               final open = widget.openSurah;
-              if (open == null) return title;
               final surah = widget.source.index.at(u.first).$1;
-              return InkWell(
-                key: ValueKey('cx_title_surah_$surah'),
-                onTap: () => open(context, surah),
-                child: Semantics(button: true, child: title),
+              final juz = unitJuz(u, _juzStarts);
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: open == null
+                        ? title
+                        : InkWell(
+                            key: ValueKey('cx_title_surah_$surah'),
+                            onTap: () => open(context, surah),
+                            child: Semantics(button: true, child: title),
+                          ),
+                  ),
+                  // By the X, as on the mushaf page.
+                  if (juz != null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 12),
+                      child: Text(juz, key: const ValueKey('cx_juz'), textDirection: TextDirection.ltr),
+                    ),
+                ],
               );
             },
           ),
@@ -380,7 +429,8 @@ class _UnitPageState extends State<_UnitPage> {
           Directionality(
             textDirection: TextDirection.ltr,
             child: Text(
-              '${u.label} of ${units.length}${u.title == null ? '' : ' · ${u.title}'}',
+              '${unitPlace(u, index)}${u.title == null ? '' : '  ·  ${u.title}'}',
+              key: const ValueKey('cx_place'),
               style: theme.labelMedium?.copyWith(color: pal.accent),
             ),
           ),

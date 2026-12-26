@@ -166,16 +166,29 @@ class _MushafScreenState extends State<MushafScreen> {
                     onTap: () => openSurahIntro(context, content, surah.id, edition: _edition),
                     child: Semantics(button: true, child: SurahName(surah.id, surah.nameAr, size: 26)),
                   ),
-                const Spacer(),
+                const SizedBox(width: 12),
                 if (data != null)
-                  // Arabic, so not on the line of the bars' English titles (barTitleStyle).
-                  DefaultTextStyle.merge(
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w400,
-                      height: 1.27,
-                      leadingDistribution: TextLeadingDistribution.even,
+                  Expanded(
+                    // Shrunk to fit rather than cut, beside a long name or at a large text size.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      // Arabic, so not on the line of the bars' English titles (barTitleStyle).
+                      child: DefaultTextStyle.merge(
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w400,
+                          height: 1.27,
+                          leadingDistribution: TextLeadingDistribution.even,
+                        ),
+                        child: Row(
+                          children: [
+                            Text('$juzWord ${arabicDigits(data.juz)}', style: pageNumberStyle),
+                            const Text('  \u00B7  ', style: pageNumberStyle),
+                            Text('$pageWord ${arabicDigits(page)}', style: pageNumberStyle),
+                          ],
+                        ),
+                      ),
                     ),
-                    child: Text('$juzWord ${arabicDigits(data.juz)}', style: pageNumberStyle),
                   ),
               ],
             );
