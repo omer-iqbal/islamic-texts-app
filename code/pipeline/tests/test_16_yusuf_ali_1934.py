@@ -154,11 +154,11 @@ class Files(unittest.TestCase):
             root = Path(d)
             t14.write_csv(root / "books.csv", t14.BOOKS_FIELDS, [])
             (root / "quran").mkdir()
-            self.assertEqual(y16.write_new(root, m, y16.EDITION), "1 files")
+            self.assertEqual(y16.write_new(root, m, y16.EDITION, m.notes), "1 files")
             self.assertEqual((root / "quran" / y16.EDITION / "001.md").read_text(encoding="utf-8"),
                              "## 1:1\n\nOne[^7]\n\nTwo\n\n[^7]: A note\n\n    More\n")
-            self.assertEqual(y16.write_new(root, m, y16.EDITION), "nothing, it is there")
-            self.assertEqual(y16.write_new(root, m, y16.TYPED), "1 files")
+            self.assertEqual(y16.write_new(root, m, y16.EDITION, m.notes), "nothing, it is there")
+            self.assertEqual(y16.write_new(root, m, y16.TYPED, m.notes), "1 files")
             books, _ = t14.read_csv(root / "books.csv", t14.BOOKS_FIELDS)
             self.assertEqual([b["edition_id"] for b in books], [y16.TYPED, y16.EDITION])
 
@@ -186,6 +186,8 @@ class Run(unittest.TestCase):
             common.load_script("13_corpus_editions.py").quran_schema.ensure(
                 con, ["edition", "edition_name", "quran_translation_text", "quran_commentary"])
         con.close()
+        self.references = self.out / "refs.csv"
+        self.references.write_text("ayah,note,typed,print\n", encoding="utf-8")
         self.table = self.out / "t.csv"
         t14.write_csv(self.table, FIELDS, [dict(zip(FIELDS, r)) for r in [
             [y16.TYPED, "typed", "T 1934", "Au", "1934", "x", "recorded", "", "", y16.EDITION],
@@ -201,7 +203,7 @@ class Run(unittest.TestCase):
     def run16(self):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), unittest.mock.patch.object(common, "PROJECT_ROOT", self.out):
-            code = y16.run(self.out / "raw", self.db, self.out / "r", self.out / "text", self.table)
+            code = y16.run(self.out / "raw", self.db, self.out / "r", self.out / "text", self.table, references=self.references)
         return code, buf.getvalue()
 
     def test_both_editions(self):
@@ -215,6 +217,22 @@ class Run(unittest.TestCase):
                                  [("A first line\nOf <i>zeal</i>[^7] \u2014 and more,",)])
                 self.assertEqual(self.q(f"SELECT first_word_id, last_word_id, note_no, text FROM quran_commentary WHERE edition_id = '{i}'"),
                                  [(1, 2, "7", "A note")])
+
+    def test_references_in_roman_numerals_in_the_1938_edition_only(self):
+        site = self.out / "raw" / y16.NOTES / "001.json"
+        site.write_text(site.read_text(encoding="utf-8").replace("A note", "A note: 2:45, 2:4 and Matt. 5:17 (cf. 42:15-17)"), encoding="utf-8")
+        self.references.write_text("ayah,note,typed,print\n1:1,7,2:4,ii. 4\n1:1,7,42:15,xlii. 15\n", encoding="utf-8")
+        code, out = self.run16()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.q("SELECT edition_id, text FROM quran_commentary ORDER BY 1"),
+                         [(y16.TYPED, "A note: 2:45, 2:4 and Matt. 5:17 (cf. 42:15-17)"),
+                          (y16.EDITION, "A note: 2:45, ii. 4 and Matt. 5:17 (cf. xlii. 15-17)")])
+        self.references.write_text("ayah,note,typed,print\n1:1,7,3:4,iii. 4\n", encoding="utf-8")
+        code, out = self.run16()
+        self.assertEqual(code, 1)
+        self.assertIn("1 references are not in their notes, first 1:1 7 3:4", out)
+        self.references.write_text("ayah,note,typed,print\n1:1,7,2:4,iii. 4\n", encoding="utf-8")
+        self.assertRaises(ValueError, self.run16)  # another surah than the typed one
 
     def test_the_corpus_copy_of_the_name_must_go_first(self):
         con = sqlite3.connect(self.db)

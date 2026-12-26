@@ -125,6 +125,7 @@ The marked-up text below is the user's idea, worked out here for review.
 | h01 (`hm.quotes`) | Arabic: straight quotes to guillemets: no longer made (2026-12-23: the quotes show as printed) | 6,314 hadith |
 | 15 | Italics of the print kept as `<i>...</i>`, in Wahiduddin Khan's English translation (approved by omer-Iqbal 2026-12-25) | 56 stretches in 52 ayahs |
 | 15 | Spaces of Wahiduddin Khan's Urdu translation, which its PDF does not store and we had worked out wrongly: `translation_spaces.csv` (approved by omer-Iqbal 2026-12-25) | 122 places in 120 ayahs |
+| 16 | The surahs' numbers in the notes of Yusuf Ali's 1938 edition in Roman numerals, as the print has them ("ii. 255", typed "2:255"): `yusuf_ali_1938_references.csv` (asked for by omer-Iqbal 2026-12-27; `translation-editions.md`) | 2,445 references in 1,791 notes |
 
 Script 08 (Tanzil) changes nothing. The six repairs in row five are shown to the
 user one by one.

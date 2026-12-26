@@ -227,10 +227,33 @@ class Edits extends ChangeNotifier {
             [e.editionId, e.part, at[0], at[1]],
           )
         : const <Map<String, Object?>>[];
-    if (rows.isEmpty || rows.first['text'] != e.shown) return false;
+    if (rows.isEmpty) return false;
+    final now = rows.first['text'] as String;
+    final shown = e.shown;
+    if (now != shown && (shown == null || now == e.baseText || now != romanAsIn(now, shown))) return false;
     final notes = e.verified ? e.notes : null;
     if (notes != null && !listEquals(notes, await _notesOf(db, e.editionId, at[0]!, at[1]!, e.shown!))) return false;
     return true;
+  }
+
+  /// [text] with the references to surahs that [app] has in the print's Roman numerals ("ii. 255" for 2:255) written so.
+  /// An edit begun before the notes got them comes back with them (roman_refs.py): it has arrived all the same.
+  static String romanAsIn(String app, String text) =>
+      text.replaceAllMapped(RegExp(r'(?<![\d:])(\d{1,3}):(\d{1,3})(?![\d:])'), (m) {
+        final printed = '${roman(int.parse(m[1]!))}. ${m[2]}';
+        return RegExp('\\b${RegExp.escape(printed)}(?!\\d)').hasMatch(app) ? printed : m[0]!;
+      });
+
+  /// [n] in small Roman numerals.
+  static String roman(int n) {
+    const signs = {100: 'c', 90: 'xc', 50: 'l', 40: 'xl', 10: 'x', 9: 'ix', 5: 'v', 4: 'iv', 1: 'i'};
+    final out = StringBuffer();
+    for (final MapEntry(key: value, value: sign) in signs.entries) {
+      for (; n >= value; n -= value) {
+        out.write(sign);
+      }
+    }
+    return out.toString();
   }
 
   /// The notes that the markers of a translation's [text] open, as [db] has them.

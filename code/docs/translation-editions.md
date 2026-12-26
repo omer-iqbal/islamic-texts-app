@@ -168,6 +168,20 @@ The text has:
 - **The notes** (6,290) of al-quran.info, 8 of them from the corpus file. They are **not the notes of 1934**: later
   editors revised them, and some end in "(R)" or "Eds.". So the edition's name says "notes as later revised". About 200 differ
   from the scan by six words in a row or more. No typed copy of the first notes was found.
+- **References to surahs in the notes** (the user, 2026-12-27: change them once, before the notes are verified). The
+  revisers wrote "2:255" where the print of 1938 has "ii. 255". The scan was read by machine at each reference
+  (`data/overrides/yusuf_ali_1938_references.csv`, `roman_refs.py`):
+  - 2,445 that the scan has at the same words, with the same verse number, are in Roman numerals. The 1934 edition's
+    stay as typed.
+  - The others keep their digits, so digits mean "not confirmed in the print"
+    (`output/reports/16_references_left.csv`, from 2026-12-27): 621 are not seen at that place, mostly "(Cf. ...)" that
+    the revisers added; 51 to surah 5 have a verse number 1 to 3 higher in the print, which numbers that surah's verses
+    otherwise; in 308 the scan is unclear or the note was not found in it; 263 are to the Bible or another book.
+  - **Only the printed form is stored,** not both: digits follow from the Roman numeral, so a setting could show either.
+    Links to verses come later, as markup that keeps the printed words and holds the address (`reviewed-edits.md`, "The
+    markup"): the address also says which verse is meant where the print's number differs from ours.
+  - An edit begun on the phone before this gets the numerals when it is applied (`apply_edits.py`), and the app clears
+    it when it comes back with them (`overlay.dart`, `romanAsIn`).
 - **Surah 26:** the print's verse 49 is two verses and its 73 is ayahs 72 and 73, so its numbers in between are one more
   than the ayahs'. Each verse stands under the ayah it translates.
 - **125 slips of the typist** in 124 ayahs of the 1938 edition were corrected to the scan with the user's yes ("fcr" for

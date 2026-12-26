@@ -52,12 +52,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import roman_refs  # noqa: E402
 import t02_tafsir_db as t02  # noqa: E402
 
 t14 = common.load_script("14_text.py")
 
 SCRIPT = "apply_edits.py"
-VERSION = "1.4"
+VERSION = "1.5"
 # PRAGMA user_version of an edits.sqlite this script reads; 2 adds verifier, 3 the notes verified with a verse
 SCHEMA_VERSIONS = (1, 2, 3)
 EDIT_COLUMNS = {"id", "kind", "edition_id", "place", "part", "base_text", "text", "draft", "verified", "status",
@@ -182,6 +183,7 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
                 else t14.read_collection(x.read_bytes().decode("utf-8"))[0])
         return files[f]
 
+    refs = roman_refs.read()
     tafsir = t14.tafsir_editions(root)
     comments: dict[str, dict[str, str]] = {}         # tafsir edition -> its passages, read once
 
@@ -259,6 +261,10 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
             f, num = ("quran", e.edition_id, m[1]), int(m[2])
             key, passages = (e.edition_id, int(m[1]), num, e.part), text.passages
         current = passages.get(key)
+        # begun before the note's references to surahs got the print's Roman numerals (roman_refs.py): so does the edit
+        note = refs.get((e.place, e.part), {}) if e.edition_id == roman_refs.EDITION else {}
+        if note and current != e.base_text and current == roman_refs.restyle(e.base_text or "", note):
+            e.base_text, e.text = current, None if e.text is None else roman_refs.restyle(e.text, note)
         new = current
         if own and e.text == "":                 # removed: a note whose marker went, or the whole translation
             if current is not None and current != e.base_text:

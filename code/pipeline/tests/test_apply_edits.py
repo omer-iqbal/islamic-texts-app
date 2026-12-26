@@ -12,6 +12,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 PIPELINE = Path(__file__).resolve().parents[1]
@@ -196,6 +197,18 @@ class Apply(unittest.TestCase):
         self.assertIn("held: en.a 1:2: the text is no longer", out)
         self.assertIn("held: en.b 1:1: verified a text that is no longer", out)
         self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
+
+    def test_an_edit_begun_before_the_roman_numerals_gets_them_too(self):
+        listed = {("1:1", "1"): {"2:4": "ii. 4"}}
+        with unittest.mock.patch.object(ae.roman_refs, "EDITION", "en.a"), \
+                unittest.mock.patch.object(ae.roman_refs, "read", lambda: listed):
+            root = self.root / "quran" / "en.a" / "001.md"
+            root.write_bytes(root.read_bytes().replace(b"A note.", b"A note, ii. 4."))
+            path = self.edits([dict(kind="quran_note", edition_id="en.a", place="1:1", part="1",
+                                    base_text="A note, 2:4.\nMore.", text="A *note*, 2:4.\nMore.")])
+            code, out = self.run_on(path)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.text().passages[("en.a", 1, 1, "1")], "A *note*, ii. 4.\nMore.")
 
     def test_a_correction_ends_earlier_verifications(self):
         self.assertEqual(self.run_on(self.edits(

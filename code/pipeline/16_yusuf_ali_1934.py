@@ -32,6 +32,10 @@ Reads
     data/raw/al-quran.info/yusuf-ali/NNN.json               the site's own answer for each surah, 2026-12-26
     data/raw/corpus/Verses/yusuf-ali-commentary-1938        the notes' numbers
 
+    data/overrides/yusuf_ali_1938_references.csv            the references to surahs that the print of 1938 has in Roman
+                                                            numerals (roman_refs.py): written so in the 1938 edition's
+                                                            notes, the 1934 edition's stay as typed
+
 Writes, only its own two editions
     edition, edition_name, quran_translation_text, quran_commentary, edition.duplicate_of of its copies
     data/text/quran/<edition>/ and its row of books.csv, when it is new there (--init). Files that are there are not
@@ -68,9 +72,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import quran_schema  # noqa: E402
+import roman_refs  # noqa: E402
 
 SCRIPT = "16_yusuf_ali_1934.py"
-VERSION = "1.1"
+VERSION = "1.2"
 SOURCE = "yusuf-ali-1934"  # edition.source of the editions this script owns
 TYPED = "en.yusuf-ali-ashraf-1934"  # as typed
 EDITION = "en.yusuf-ali-commentary-1938"  # corrected to the print of 1938, and shown
@@ -435,7 +440,7 @@ def build(raw: Path, ayahs: dict[int, int], surahs: list[int] | None = None) -> 
 
 
 def run(raw: Path, db: Path, reports: Path, root: Path, table: Path = common.OVERRIDES_DIR / "translations.csv",
-        init: bool = False, trial: bool = False, surahs: list[int] | None = None) -> int:
+        init: bool = False, trial: bool = False, surahs: list[int] | None = None, references: Path = roman_refs.TABLE) -> int:
     print(f"{SCRIPT} v{VERSION}")
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     ayahs = dict(con.execute("SELECT surah_no, count(*) FROM ayah GROUP BY surah_no"))
@@ -448,6 +453,11 @@ def run(raw: Path, db: Path, reports: Path, root: Path, table: Path = common.OVE
         print(f"Missing input: {len(missing)} files, first {missing[0]}")
         return 1
     m, pages, counts, errors = build(raw, ayahs, surahs)
+    refs = roman_refs.read(references)
+    notes, unused = notes_of(m, refs)
+    if unused and not surahs:
+        errors.append(f"{references.name}: {len(unused)} references are not in their notes, first {unused[0]}")
+    counts["references to surahs in Roman numerals, in the 1938 edition"] = sum(map(len, refs.values())) - len(unused)
     write_reports(reports, m, pages, counts, errors)
     print(f"  {len(m.texts):,} ayahs, {counts['lines']:,} lines, {len(m.notes):,} notes; from the corpus file {len(m.from_old)}, "
           f"places not certain {len(m.unsure)}, notes that differ much {len(m.unlike)}")
@@ -478,19 +488,29 @@ def run(raw: Path, db: Path, reports: Path, root: Path, table: Path = common.OVE
                 con.execute("INSERT INTO edition_name VALUES (?,?,?,?)", (i, "en", r["name"], r["author"]))
                 con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", [(i, *k, t) for k, t in sorted(m.texts.items())])
                 con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?)",
-                                [(i, seq, *span[k], no, t) for seq, (k, no, t) in enumerate(m.notes, 1)])
+                                [(i, seq, *span[k], no, t) for seq, (k, no, t) in enumerate(notes[i], 1)])
             con.executemany("UPDATE edition SET duplicate_of = ? WHERE edition_id = ?", [(EDITION, i) for i in copies])
-            common.record_provenance(con, ["edition.yusuf-ali-1934"], [*files, table], common.PROJECT_ROOT, SCRIPT, VERSION)
+            common.record_provenance(con, ["edition.yusuf-ali-1934"], [*files, table, references], common.PROJECT_ROOT, SCRIPT, VERSION)
     finally:
         con.close()
     if init:
         for i in EDITIONS:
-            print(f"  written to {root.name}/quran/{i}: {write_new(root, m, i)}")
+            print(f"  written to {root.name}/quran/{i}: {write_new(root, m, i, notes[i])}")
     print(f"Report: {reports / '16_yusuf_ali_1934.md'}")
     return 0
 
 
-def write_new(root: Path, m: Made, edition: str) -> str:
+def notes_of(m: Made, refs: roman_refs.Refs) -> tuple[dict[str, list[tuple[Key, str, str]]], list[str]]:
+    """Each edition's notes: 1934 as typed, 1938 with its references as printed; and the listed ones not found."""
+    printed, left = [], {(at, no, typed) for (at, no), note in refs.items() for typed in note}
+    for k, no, t in m.notes:
+        at = f"{k[0]}:{k[1]}"
+        left -= {(at, no, x[0]) for x in roman_refs.REFERENCE.finditer(t)}
+        printed.append((k, no, roman_refs.restyle(t, refs.get((at, no), {}))))
+    return {TYPED: m.notes, EDITION: printed}, [" ".join(x) for x in sorted(left)]
+
+
+def write_new(root: Path, m: Made, edition: str, notes: list[tuple[Key, str, str]]) -> str:
     """data/text/quran/<edition>/ and its row of books.csv, if the edition is new there."""
     text14 = common.load_script("14_text.py")
     books, errors = text14.read_csv(root / "books.csv", text14.BOOKS_FIELDS)
@@ -501,7 +521,7 @@ def write_new(root: Path, m: Made, edition: str) -> str:
         return "nothing, it is there"
     by: dict[int, list] = {}
     for (s, a), t in sorted(m.texts.items()):
-        by.setdefault(s, []).append(text14.Ayah(s, a, t, [(no, x) for k, no, x in m.notes if k == (s, a)]))
+        by.setdefault(s, []).append(text14.Ayah(s, a, t, [(no, x) for k, no, x in notes if k == (s, a)]))
     folder.mkdir(parents=True)
     for s, ayahs in by.items():
         (folder / f"{s:03d}.md").write_bytes(text14.write_surah(ayahs).encode("utf-8"))

@@ -135,6 +135,22 @@ void main() {
       expect(e.state(tr, 'en.a1', 1, 2).verified!.print, 'P');
     });
 
+    test('an edit begun before the note got the print\'s Roman numerals has arrived with them', () async {
+      Future<bool> waits(String base, String text, String app) async {
+        await store.save(noteKind, 'en.a1', '1:2', part: '1', base: base, text: text);
+        await db.update('quran_commentary', {'text': app}, where: "text LIKE 'note of 1:2%'");
+        final e = await Edits.open(db, store);
+        final out = e.note('en.a1', 1, 2, '1', app) != app || (await store.waiting()).isNotEmpty;
+        await store.db.delete('edit');
+        return out;
+      }
+
+      const old = 'note of 1:2, cf. 42:15 and 4:1', now = 'note of 1:2, cf. xlii. 15 and 4:1';
+      expect(await waits(old, '$old!', '$now!'), isFalse);
+      expect(await waits(old, '$old!', now), isTrue, reason: 'the build has the numerals, not the edit');
+      expect(await waits(now, 'note of 1:2, cf. xlii. 15 and iv. 1', now), isTrue, reason: 'the reader\'s own numeral');
+    });
+
     test('a verification has arrived only when the build has the same notes', () async {
       final e = await Edits.open(db, store);
       await e.verify([verse('en.a1', '1:2', 'three[^1]'), verse('en.a1', '2:1', 'four[^1]')]);
