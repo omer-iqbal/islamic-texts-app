@@ -153,6 +153,15 @@ class Run(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("en.sahih: duplicate_of en.notes is a copy itself", out)
 
+    def test_a_copy_of_an_edition_that_a_later_script_writes(self):
+        self.rows([["en.notes", "corpus", "N", "Au", "", "x", "recorded", "", "", "en.typed"],
+                   ["en.plain", "corpus", "P", "Au", "", "y", "private_only", "", "en.notes", ""],
+                   ["en.typed", "typed", "T", "Au", "", "z", "recorded", "", "", ""]])
+        code, out = self.run13()
+        self.assertEqual(code, 0, out)
+        self.assertIn("Copies not marked yet, their edition is not written: en.notes", out)
+        self.assertEqual(self.q("SELECT duplicate_of FROM edition WHERE edition_id = 'en.notes'"), [(None,)])
+
     def test_file_without_a_row_fails_and_writes_nothing(self):
         self.rows([["en.notes", "corpus", "N", "Au", "", "x", "recorded", "", "", ""]])
         code, out = self.run13()

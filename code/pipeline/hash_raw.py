@@ -55,6 +55,9 @@ is recorded below so a build can prove which inputs it used
 | `tanzil/en.wahiduddin.xml` | Wahiduddin Khan | https://tanzil.net/trans/ | Non-commercial use only |
 | `tanzil/ur.jalandhry.xml` | Jalandhry (Urdu) | https://tanzil.net/trans/ | Non-commercial use only |
 | `tanzil/ur.maududi.xml` | Maududi (Urdu) | https://tanzil.net/trans/ | Non-commercial use only |
+| `sacred-texts/yusuf-ali-1934/*.htm` | Yusuf Ali's translation of 1934, typed, with the print's lines and pages; no notes. One page per surah | https://www.sacred-texts.com/isl/yaq/, the Internet Archive's copies of February 2010 | Public domain (the 1934 text) |
+| `al-quran.info/yusuf-ali/*.json` | Yusuf Ali's translation with his notes, as later revised, typed. The site's answer for each surah | https://al-quran.info | Not stated |
+| `archive.org/yusuf-ali-1938/yusuf-ali-1938_djvu.txt` | The words a machine read from a scan of the 3rd edition, 1938: only to check the text against | https://archive.org/details/TheHolyQuranAbdullahYusufAli1938 | Not stated |
 | `tarteel/qpc-hafs-word-by-word.db` | KFGQPC Hafs text, word by word (SQLite) | QUL, https://qul.tarteel.ai/resources/quran-script | Per QUL resource; KFGQPC permission before public release |
 | `tarteel/qpc-v1-15-lines.db` | Madani 15-line page layout, KFGQPC V1 (SQLite) | QUL, https://qul.tarteel.ai/resources/mushaf-layout | Per QUL resource |
 

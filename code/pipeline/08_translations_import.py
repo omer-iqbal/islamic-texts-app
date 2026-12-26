@@ -138,7 +138,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
         if copy_of and copy_of not in listed:
             errors.append(f"{tid}: duplicate_of {copy_of} has no row in {license_file.name}")
         elif copy_of and copy_of not in others and copy_of not in licenses:
-            later.append(tid)       # script 13 writes that edition, and then marks this copy
+            later.append(tid)       # a later script writes that edition, and then marks this copy
             copy_of = None
         translations.append((
             tid, "translation", lang, "rtl" if lang in RTL_LANGUAGES else "ltr", SOURCE,
@@ -182,7 +182,7 @@ def run(raw: Path, db: Path, reports: Path, partial: bool,
     for tid, c in stats.items():
         print(f"  {tid:15} {c['ayahs']:5d} ayahs  {c['characters']:9,d} characters")
     if later:
-        print(f"  Copies not marked yet, their edition is script 13's: {', '.join(later)}. Run 13.")
+        print(f"  Copies not marked yet, their edition is not written: {', '.join(later)}. Run 13, 15 and 16.")
     print(f"Report: {reports / '08_translations.md'}")
     return 0
 

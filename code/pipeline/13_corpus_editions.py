@@ -9,7 +9,7 @@ folder Verses) as editions of kind 'translation', beside the Tanzil ones of scri
                             the paragraphs of a long note are separated by a newline
 Only the editions of this source, and their notes, are deleted and rewritten. A Tanzil edition that
 translations.csv calls a copy of one of these is marked so (edition.duplicate_of): script 08 can't
-name an edition that is not written yet.
+name an edition that is not written yet. In the same way script 16 marks the copies of its edition.
 
 File format
     |surah|ayah|            a key line ('|2|1|v|' in part of the 1930 Pickthall)
@@ -55,7 +55,7 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 
 SCRIPT = "13_corpus_editions.py"
-VERSION = "1.3"
+VERSION = "1.4"
 SOURCE = "islamitexts-corpus"  # edition.source of every edition this script owns
 CORPUS_DIR = Path("corpus") / "Verses"
 COMMIT = "2e65f4912c21fbb7e6dc6e4ff499d3c60a3e4146"
@@ -241,6 +241,7 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
         check(eid, e, keys)
         errors += [f"{eid}: {x}" for x in e.errors]
     same: dict[str, tuple[str, int, int]] = {}
+    later: list[str] = []
     for eid, r in rows.items():
         if eid not in editions:
             continue
@@ -249,7 +250,9 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
             errors.append(f"{eid}: notes_edition_id {notes} is not an edition of the corpus")
         elif editions[eid].counts["markers"]:
             editions[eid].missing_notes = unresolved(editions[eid], editions[notes or eid])
-        if dup and dup not in editions and dup not in others:
+        if dup and dup not in editions and dup not in others and tables.get(dup, {}).get("source") not in (None, "tanzil", "corpus"):
+            later.append(eid)       # a script that runs after this one writes that edition, and then marks this copy
+        elif dup and dup not in editions and dup not in others:
             errors.append(f"{eid}: duplicate_of {dup} is not an edition (run 08 first)")
         elif dup:
             same[eid] = (dup, *same_words(editions[eid].texts,
@@ -272,7 +275,7 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
         edition_rows.append((eid, "translation", "en", "ltr", SOURCE, int(r["year"]) if r["year"] else None,
                              r["license"], r["license_status"], r["note"], URL + files[eid].name, "2023-01-06",
                              f"{r['name']}, by {r['author']}; text from the islamitexts corpus",
-                             r["notes_edition_id"] or None, r["duplicate_of"] or None))
+                             r["notes_edition_id"] or None, None if eid in later else r["duplicate_of"] or None))
         name_rows.append((eid, "en", r["name"], r["author"]))
         text_rows.extend((eid, s, a, t) for (s, a), t in e.texts.items())
         note_rows.extend((eid, seq, *span[k], no, t) for seq, (k, no, t) in enumerate(e.notes, 1))
@@ -300,6 +303,8 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
         print(f"  {eid:40} {e.counts['ayahs']:5,d} ayahs  {e.counts['notes']:5,d} notes  "
               f"{e.counts['markers']:5,d} markers, {len(e.missing_notes)} without a note")
     print(f"  total: {len(edition_rows)} editions, {len(text_rows):,} texts, {len(note_rows):,} notes")
+    if later:
+        print(f"  Copies not marked yet, their edition is not written: {', '.join(later)}. Run 15 and 16.")
     if recreated:
         print(f"  Re-created (new declaration): {', '.join(recreated)}. Run 08 again to refill the Tanzil editions.")
     print(f"Report: {reports / '13_corpus_editions.md'}")

@@ -12,11 +12,12 @@ class TranslationInfo {
 }
 
 /// Translations the app once offered and now hides, each with the printed edition of the same text
-/// that took its place (the user, 2026-12-24). Settings and study plans saved before then name them.
+/// that took its place (the user, 2026-12-24 and 2026-12-26). Settings and study plans saved before then name them.
 const keptEditions = {
   'en.pickthall': 'en.pickthall-meaning-1930',
   'en.wahiduddin': 'en.wahiduddin-khan-goodword-2016',
-  'en.yusufali': 'en.yusuf-ali-commentary-1938',
+  'en.yusuf-ali-commentary-1938': 'en.yusuf-ali-ashraf-1934',
+  'en.yusufali': 'en.yusuf-ali-ashraf-1934',
 };
 
 /// A saved choice of translations, in its order, with the kept edition for a hidden one, each once.

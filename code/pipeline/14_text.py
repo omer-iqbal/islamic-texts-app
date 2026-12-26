@@ -2,7 +2,7 @@
 
 data/text/ is tracked by Git and is the only place the text changes. The database's
 quran_translation_text and quran_commentary rows of these editions are copied from it, character for
-character. Scripts 08 and 13 still write their import first, so that this script can
+character. Scripts 08, 13, 15 and 16 still write their import first, so that this script can
 compare: a passage may differ from the import only if data/text/corrections.csv lists it
 (the user's own correction, to match the print).
 
@@ -55,12 +55,12 @@ Word matching (code/docs/word-matching.md): an ayah's translation may carry <w n
 <w n="5"/>, <grammar>...</grammar>, <hadhf>...</hadhf> and <added>...</added> tags (word_tags.py). They are checked
 (each n a word of that ayah), the text without them is what is compared with the import, and
 the table word_match lists every tagged stretch. Notes carry no tags.
-Italics: <i>...</i> comes from the import (15) and is compared with it. A seal covers the words, not the italics.
+Italics: <i>...</i> comes from the import (15, 16) and is compared with it. A seal covers the words, not the italics.
 
 Changes the text? Never. --init writes the files from the import, unchanged. A normal run
 copies the files into the database and proves it by reading the rows back.
 
-Usage (from the project root, after 08 and 13)
+Usage (from the project root, after 08, 13, 15 and 16)
     python code/pipeline/14_text.py            check, then copy data/text/ into the database
     python code/pipeline/14_text.py --init     first run only: write data/text/ from the import
 
@@ -86,7 +86,7 @@ import common  # noqa: E402
 import word_tags  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.10"
+VERSION = "1.11"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format", "notes_of"]
@@ -112,9 +112,9 @@ STATUS_TABLE = """CREATE TABLE text_status (
     status     TEXT NOT NULL CHECK (status IN ('draft', 'needs_look', 'complete')),
     date       TEXT NOT NULL,
     PRIMARY KEY (edition_id, at, note_no)) WITHOUT ROWID"""
-# The tables of the import this script compares with: (provenance table_name) written by 08, 13 and 15.
+# The tables of the import this script compares with: (provenance table_name) written by 08, 13, 15 and 16.
 IMPORT_PROVENANCE = ["edition.translation", "quran_translation_text", "edition.corpus", "quran_commentary.note",
-                     "edition.print"]
+                     "edition.print", "edition.yusuf-ali-1934"]
 
 VERIFICATION_TABLE = """CREATE TABLE verification (
     edition_id TEXT NOT NULL,
@@ -531,7 +531,7 @@ def read_import(con: sqlite3.Connection, editions: list[str] | None = None) -> d
 
 
 def snapshot(con: sqlite3.Connection) -> dict[Key, str]:
-    """The import, kept in text_import: taken again whenever 08, 13 or 15 has run since the last time."""
+    """The import, kept in text_import: taken again whenever 08, 13, 15 or 16 has run since the last time."""
     con.execute("CREATE TABLE IF NOT EXISTS text_import (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, "
                 "note_no TEXT, ord INTEGER, text TEXT, PRIMARY KEY (edition_id, surah_no, ayah_no, note_no)) WITHOUT ROWID")
     con.execute("CREATE TABLE IF NOT EXISTS text_import_state (table_name TEXT, built_at TEXT)")

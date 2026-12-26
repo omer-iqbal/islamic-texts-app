@@ -201,7 +201,7 @@ void main() {
 
     test('a choice saved before copies were hidden shows the kept editions, each once', () {
       settings.verseTranslations = ['en.yusufali', 'en.sahih', 'en.yusuf-ali-commentary-1938', 'en.pickthall'];
-      expect(settings.verseTranslations, ['en.yusuf-ali-commentary-1938', 'en.sahih', 'en.pickthall-meaning-1930']);
+      expect(settings.verseTranslations, ['en.yusuf-ali-ashraf-1934', 'en.sahih', 'en.pickthall-meaning-1930']);
       settings.contextTranslations = ['en.pickthall', 'en.wahiduddin'];
       expect(settings.contextTranslations, ['en.pickthall-meaning-1930', 'en.wahiduddin-khan-goodword-2016']);
       settings.verseTranslations = [];
@@ -278,7 +278,7 @@ void main() {
     });
     tearDownAll(() => real.close());
 
-    test('17 translations to choose from: 3 from Tanzil, 12 of the corpus, 2 from prints (6 are copies)', () async {
+    test('17 translations to choose from: 3 Tanzil, 11 corpus, 2 from prints, 1 typed (7 are copies)', () async {
       final ts = await loadTranslations(real);
       expect(ts.length, 17);
       expect({for (final t in ts) t.language + t.translator}.length, 17, reason: 'every name is different');
@@ -292,7 +292,7 @@ void main() {
           'en.maududi-meaning-quran',
           'en.maududi-towards-understanding-quran',
           'en.pickthall-meaning-1930',
-          'en.yusuf-ali-commentary-1938',
+          'en.yusuf-ali-ashraf-1934',
         ],
       );
       expect(ts.map((t) => t.id), containsAll(Settings.verseTranslationsDefault));
@@ -308,15 +308,16 @@ void main() {
     test('a hidden translation that was once offered opens the edition kept in its place', () async {
       final copies = {
         for (final r in await real.rawQuery(
-          "SELECT edition_id, duplicate_of FROM edition WHERE duplicate_of IS NOT NULL AND source = 'Tanzil.net'",
+          "SELECT edition_id, duplicate_of FROM edition WHERE duplicate_of IS NOT NULL AND (source = 'Tanzil.net' "
+          "OR edition_id = 'en.yusuf-ali-commentary-1938')",
         ))
           r['edition_id']: r['duplicate_of'],
       };
       expect(keptEditions, copies);
-      expect([for (final t in await loadTranslations(real)) t.id], containsAll(keptEditions.values));
+      expect([for (final t in await loadTranslations(real)) t.id], containsAll(keptEditions.values.toSet()));
     });
 
-    test('every marker opens a note, but the 38 the sources lack', () async {
+    test('every marker opens a note, but the 5 the sources lack', () async {
       final missing = <String, int>{};
       for (final t in await loadTranslations(real)) {
         if (!t.hasNotes) continue;
@@ -332,8 +333,8 @@ void main() {
           }
         }
       }
-      // The report of script 13 lists them: in these surahs, 10 of Yusuf Ali's 33 and 2 of Maududi's 5.
-      expect(missing, {'en.maududi-meaning-quran': 2, 'en.yusuf-ali-commentary-1938': 10});
+      // The report of script 13 lists them: in these surahs, 2 of Maududi's 5.
+      expect(missing, {'en.maududi-meaning-quran': 2});
     });
   });
 }
