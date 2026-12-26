@@ -767,6 +767,39 @@ This replaces "The base should match the print" (2026-12-24) for every hadith co
    2026-12-25): the marks are taken off the words, chapter titles and introductions as shown.
 5. The quality gate, the phone, and the issues (78-81, 93, 95) updated.
 
+#### The note on the digital text (issue 95; omer-Iqbal, 2026-12-26)
+
+Read this before changing the note. **The wording** (`hadith_note.dart`), on each collection's page and
+before each hadith's link to the print:
+
+- every collection shown from Shamela's copy (the seven; Musnad Ahmad and al-Darimi when they are in):
+  "Digital text: Shamela's copy of this print. Its vowel marks and spelling differ from the print in
+  places."
+- Abu Dawud, Tirmidhi, Ibn Majah (and al-Darimi): the same, ending "..., and so do some words of the
+  isnad."
+- Tirmidhi also: "A grading may also differ from the print."
+
+The user's decision (2026-12-26): keep the drafted wording for now, add the grading line for Tirmidhi.
+"A few words" (for all seven) was offered and not taken; it may come back if more differences are found.
+
+**What the copies were found to differ in**, Shamela's copy against the print on about 10 scan pages
+per print ("The seven against Shamela 4 and their scans" above): a sample, not every difference.
+
+| Collection | Vowels | Spelling | Isnad words | Other words |
+|---|---|---|---|---|
+| Bukhari (Sultaniyya) | the print vowels some words; Shamela never against them, adds marks to about half the bare words | names without the long alif in the print (Ibrahim, Ishaq, Uthman ...), with it in Shamela | none found | none found; the print's variant-reading signs are not in the copy |
+| Muslim (Abd al-Baqi) | print full; 90% the same where Shamela vowels; some words bare in Shamela | small upright alif missing, shadda on Allah | none found | 3 words ("inna", "'asani", "bi-l-sabt"); numbers where the print has "(...)" (hidden by the issue 104 setting) |
+| Abu Dawud (Muhyi al-Din) | print about 13% of words; Shamela all | | the print's "thana" written out "haddathana" (7 in 5 samples); one "qala" not in the print | none found |
+| Tirmidhi (al-Halabi; vol 2 Shakir) | 88% with no visible difference; modernised marks | Ishaq, al-Harith with the alif | "qala:" between a chain's links in every sample; 1205 "haddathana" for the print's "anba'ana" | a grading "hasan sahih" for the print's "gharib" (p. 5:693); one "tabaraka wa ta'ala" not in the print |
+| Nasa'i (Egyptian, 1348) | 154 of 184 words the same; small signs | Ishaq always with the alif in Shamela, without in the print | none found | one blessing missing (hadith 691) |
+| Ibn Majah (Abd al-Baqi) | 92% the same; 2 case endings differ | the print's "ibn" with an alif at a line start | "qala: haddathana" for the print's ". thana" and similar (15 of 15); one place reads differently (p. 390) | none found |
+| Malik (Abd al-Baqi) | 86% the same, modernised | al-Musayyab / al-Musayyib (2), "'an" / "'ani" (1) | none found | "Hashim" for the print's "Hisham" (p. 727, perhaps the print's misprint: issue 96); Shamela adds verse references |
+| al-Darimi (Dar al-Mughni; not in the app yet) | the print bare in most chains; Shamela all | | "haddathana" for "thana" | 17 word differences on 23 pilot pages (names, words added or missing, a verse cut short); the footnotes and cross-references left out |
+| Musnad Ahmad (al-Risala; not in the app yet) | the print light; Shamela every word | quotes and the solid circle typed differently | none found on the pages read | none found on the pages read (only the number pages were checked) |
+
+So the note understates Muslim, Nasa'i and Malik (a few words outside the isnad), and Tirmidhi beyond
+its grading line (one phrase).
+
 #### Bukhari: headings, margin headings and the hadith printed on their own (issues 98, 99; 2026-12-26)
 
 The user's yes (2026-12-26): "Re-tag the 26 headings, show margin ones as notes and fix issue 99".
