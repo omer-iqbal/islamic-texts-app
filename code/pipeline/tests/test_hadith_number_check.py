@@ -123,6 +123,38 @@ class CopyNote(unittest.TestCase):
         self.assertEqual(nc.copy_note("muslim:1556", None, "2:600"), "Shamela's copy, in a form the app does not read")
         self.assertEqual(nc.copy_note("muslim:3966", None, "3:1500"), "Shamela's copy gives no number here")
 
+    def test_notes_from_the_scans_read_to_settle_them(self):
+        # the print's own slip, kept beside the right number; the print's number said in "by", not twice
+        self.assertEqual(nc.copy_note("muslim:3614", 1689, "3:1311"), "Shamela's copy and the print (p. 3:1311)")
+        self.assertEqual(nc.copy_note("muslim:1085", 562, "1:394"), "Shamela's copy")
+        self.assertEqual(nc.copy_note("muslim:575", 247, "1:231"), "Shamela's copy")
+
+
+class Read(unittest.TestCase):
+    def test_each_reading_is_complete(self):
+        for key, (page, printed, number, by) in nc.READ.items():
+            self.assertRegex(key, r"^muslim:\d+$")
+            self.assertRegex(page, r"^[1-4]:\d+$")
+            self.assertTrue(printed == "(...)" or printed.isdigit(), key)
+            self.assertTrue(0 < number <= nc.MAX_NUMBER, key)
+            self.assertIn(f"p. {page}", by, key)
+
+    def test_a_gap_names_its_neighbours(self):
+        self.assertIn("between 1172 and 1174", nc.READ["muslim:2296"][3])
+        self.assertEqual({nc.READ[f"muslim:{k}"][2] for k in range(2039, 2044)}, {1065})
+
+
+class MayWrite(unittest.TestCase):
+    def test_written_once(self):
+        self.assertTrue(nc.may_write(None, "a\nb\n", False))
+        self.assertTrue(nc.may_write("a\nb\n", "a\nb\n", False))
+        self.assertFalse(nc.may_write("a\nb\n", "a\nb\nc\n", False))
+
+    def test_add_keeps_every_row(self):
+        self.assertTrue(nc.may_write("h\na\nc\n", "h\na\nb\nc\n", True))
+        self.assertFalse(nc.may_write("h\na\nc\n", "h\na\nb\n", True))     # c dropped
+        self.assertFalse(nc.may_write("h\na\n", "h\nA\nb\n", True))         # a changed
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -852,9 +852,27 @@ work in the future." Done by `hadith_copy_read.py` (further chains), `hadith_num
 - **The print itself** (scans read for issue 97): it has 4575 for 2575 (p. 4:1993) and 722 for 822
   (p. 1:563), so there our number differs from the print and the app says so; it has 1427 (p. 2:1042)
   and 2620 (p. 4:2023), where Shamela's copy slipped (1437, 2602).
-- **Stored**: `data/text/hadith/muslim/dar-al-ihya-al-turath-al-arabi/numbers.csv` (55 rows: key,
+- **The scans settle the doubtful and check hadith** (the user's yes, 2026-12-26; 31 pages of
+  archive.org item `20210123_202101`, 38.4 MB, read by eye; verdict **scan**, `READ` in the script).
+  Of the 36, plus 2039, 2040 and 2043 (the same group as 2041), 16 are corrected and 23 confirm
+  Shamela's copy:
+  - **Shamela's copy slipped** (the print has the number, or "(...)" after it): 575 (274), 1085
+    (563), 1086 (564), 2268 (1161), 4209 (1993), 4462 (2078), 6059 (2831).
+  - **The print leaves a number out**: it has "(...)" for the first hadith of a number it never
+    prints, and sunnah.com gives that number: 1815 (937), 2039 to 2043 (1065, the print's 149 to
+    153), 2296 (1173), 2764 (1367). al-Minhaj follows the print and quotes them under the number
+    before, so its text could not decide them.
+  - **A misprint in the print**: 3614 has "(1689)" (p. 3:1311) between 1682 and 1684; 1689 is at
+    its own place too (muslim:3625). Corrected to 1683, as sunnah.com has; the app says the print
+    has 1689.
+  - **A second number inside a hadith**: the print sometimes starts the next number in the middle of
+    an entry, "(1993) qala ..." (4208, 4484, 5328, 5338, 5853, 6058). Our key keeps the entry's
+    first number, and the next number goes on the hadith after it; sunnah.com counts these one off.
+  - The cross-references 4245 (977), 4580 and 4581 (2121) and 4693 (287) are as printed.
+- **Stored**: `data/text/hadith/muslim/dar-al-ihya-al-turath-al-arabi/numbers.csv` (71 rows: key,
   scheme, in_copy, number, by, copy_note, decided_on), written once by `hadith_number_check.py
-  --write`, which refuses to overwrite a different file. `hadith_db.py` checks that each in_copy is
+  --write`, which refuses to overwrite a different file; `--write --add` adds rows only if every row
+  already there stays as it is (55 rows on 2026-12-26, then 16 from the scans). `hadith_db.py` checks that each in_copy is
   what the reader read (or "none", or the raw form it cannot read), then gives the hadith the right
   number as its `abd_al_baqi` ref, note "corrected: <how>", and keeps the copy's as an
   `abd_al_baqi_copy` ref, its note saying where (and the print, where read).
@@ -863,7 +881,8 @@ work in the future." Done by `hadith_copy_read.py` (further chains), `hadith_num
   print (p. 4:1993): 4575." `hadithKeysByNumber` finds a hadith by either number (4575 finds the
   hadith now numbered 2575), every chain of it, in reading order; Arabic-Indic digits read as digits.
   No search screen uses it yet.
-- **Left**: the doubtful and check hadith need their scan pages (most are not downloaded). Abd
+- **Left**: 55 numbers only Shamela's copy has stay as they are (54 doubtful, 1 check): the OpenITI
+  copy has none there, and sunnah.com differs, often by a cross-reference. Abd
   al-Baqi's cross-references (2907 = 154, 2067 = 989, 4245 = 977, 4460 = 2078, 6270 = 169) are right
   as printed and stay. The "m - (N)" and "(N/M)" starts of the further chains are still shown as the
   copy has them.
