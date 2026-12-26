@@ -174,10 +174,12 @@ The text has:
   "for"; many were the print's ornate T read as W, or a note's number read as letters). `corrections.csv` lists the ayahs;
   the import and the 1934 edition keep the typed form.
   One of them moved a line: "Then the Apostle will say:" opens 25:30, not the end of 25:29.
-- **38 more slips wait for the user's yes:** `output/reports/16_slips_to_correct.csv`. They come from comparing the
-  text with https://quranyusufali.com, which the user named for a cross-check: another copy with "God" and never "Allah",
-  American spellings, no print lines and slips of its own. 5,801 of 6,236 ayahs have the same words there. The scan agrees
-  with the site on 33 of the 38; five are plain typing slips that only the site shows.
+- **37 more slips** of the 1938 edition were corrected with the user's yes (2026-12-26), each as the scan of 1938 has it.
+  They come from comparing the text with https://quranyusufali.com, which the user named for a cross-check: another copy
+  with "God" and never "Allah", American spellings, no print lines and slips of its own. 5,801 of 6,236 ayahs had the same
+  words there. At 39:3 the site has "other than God", but the scan reads "others than God" as our text does: left.
+- **The search for slips ended there** (the user, 2026-12-26). About 87 other differences from the site could not be found in the
+  scan by a script, and the site has no notes and no lines. What is left is found by verifying against the print, in the app.
 - The places where it differs from the other copies: `output/reports/16_differences.csv`. The print's pages:
   `output/reports/16_pages.csv`.
 - **Not used yet:** al-quran.info's introductions to the surahs and the running commentary.
