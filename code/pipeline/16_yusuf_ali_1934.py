@@ -1,8 +1,13 @@
-"""16 - Yusuf Ali's translation of 1934, with his notes (code/docs/translation-editions.md).
+"""16 - Yusuf Ali's translation of 1934, with his notes, as two editions (code/docs/translation-editions.md).
 
-The edition en.yusuf-ali-ashraf-1934 (the user, 2026-12-26): "The Holy Qur-an: Text, Translation and Commentary",
-Shaikh Muhammad Ashraf, Lahore, 1934. It takes the place of the copy en.yusuf-ali-commentary-1938, whose words
-were revised later (Messenger for Apostle) and whose quote marks are damaged. Two copies make it, each used as it is:
+"The Holy Qur-an: Text, Translation and Commentary", Shaikh Muhammad Ashraf, Lahore. The user, 2026-12-26:
+
+    en.yusuf-ali-ashraf-1934        the typing of the 1934 print, kept as it is: no print of 1934 is at hand to correct it
+    en.yusuf-ali-commentary-1938    starts as the same text, and is corrected in data/text/ to the print of 1938: the one
+                                    the app shows. It takes the place of the corpus's copy of this name, whose words were
+                                    revised later (Messenger for Apostle) and whose quote marks are damaged
+
+Two copies make the text, each used as it is:
 
     the verses      sacred-texts.com, typed from a reproduction of the 1934 print: its words and its lines, but no notes
     the notes       al-quran.info, typed: the notes, and where in a verse each stands. They are not the notes of 1934 but
@@ -27,10 +32,10 @@ Reads
     data/raw/al-quran.info/yusuf-ali/NNN.json               the site's own answer for each surah, 2026-12-26
     data/raw/corpus/Verses/yusuf-ali-commentary-1938        the notes' numbers
 
-Writes, only its own edition
+Writes, only its own two editions
     edition, edition_name, quran_translation_text, quran_commentary, edition.duplicate_of of its copies
-    data/text/quran/en.yusuf-ali-ashraf-1934/ and its row of books.csv, when it is new there (--init). Files that are
-    there are not touched: 14_text.py compares them with this import
+    data/text/quran/<edition>/ and its row of books.csv, when it is new there (--init). Files that are there are not
+    touched: 14_text.py compares them with this import
 
 Slips of the typist are not corrected here: the user's corrections are in data/text/ (corrections.csv).
 
@@ -65,9 +70,11 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 
 SCRIPT = "16_yusuf_ali_1934.py"
-VERSION = "1.0"
-SOURCE = "yusuf-ali-1934"  # edition.source of the one edition this script owns
-EDITION = "en.yusuf-ali-ashraf-1934"
+VERSION = "1.1"
+SOURCE = "yusuf-ali-1934"  # edition.source of the editions this script owns
+TYPED = "en.yusuf-ali-ashraf-1934"  # as typed
+EDITION = "en.yusuf-ali-commentary-1938"  # corrected to the print of 1938, and shown
+EDITIONS = [TYPED, EDITION]
 VERSES = Path("sacred-texts") / "yusuf-ali-1934"
 NOTES = Path("al-quran.info") / "yusuf-ali"
 NUMBERS = Path("corpus") / "Verses" / "yusuf-ali-commentary-1938"
@@ -434,7 +441,7 @@ def run(raw: Path, db: Path, reports: Path, root: Path, table: Path = common.OVE
     ayahs = dict(con.execute("SELECT surah_no, count(*) FROM ayah GROUP BY surah_no"))
     span = {(s, a): (lo, hi) for s, a, lo, hi in con.execute(
         "SELECT surah_no, ayah_no, min(word_id), max(word_id) FROM word GROUP BY surah_no, ayah_no")}
-    others = {i for i, in con.execute("SELECT edition_id FROM edition WHERE source <> ?", (SOURCE,))}
+    others = dict(con.execute("SELECT edition_id, source FROM edition WHERE source <> ?", (SOURCE,)))
     con.close()
     files = [raw / NUMBERS, *[raw / f for s in surahs or sorted(ayahs) for f in (VERSES / f"yaq{s:03d}.htm", NOTES / f"{s:03d}.json")]]
     if missing := [p.name for p in files if not p.exists()]:
@@ -446,8 +453,9 @@ def run(raw: Path, db: Path, reports: Path, root: Path, table: Path = common.OVE
           f"places not certain {len(m.unsure)}, notes that differ much {len(m.unlike)}")
     rows = common.load_script("08_translations_import.py").load_licenses(table)
     if not trial:
-        errors += [f"{table.name}: no row {EDITION}"] * (EDITION not in rows)
-        copies = [i for i, r in rows.items() if r["duplicate_of"] == EDITION]
+        errors += [f"{table.name}: no row {i}" for i in EDITIONS if i not in rows]
+        errors += [f"{i}: the database has it from {others[i]} (run 13 first)" for i in EDITIONS if i in others]
+        copies = [i for i, r in rows.items() if r["duplicate_of"] == EDITION and i not in EDITIONS]
         errors += [f"{i}: marked as a copy, but it is not in the database (run 08 and 13 first)" for i in copies if i not in others]
     for x in errors[:40]:
         print(f"  FAIL {x}")
@@ -455,38 +463,41 @@ def run(raw: Path, db: Path, reports: Path, root: Path, table: Path = common.OVE
         print("Nothing written but the reports.")
         return int(bool(errors))
 
-    r = rows[EDITION]
     con = common.connect(db)
     try:
         quran_schema.ensure(con, ["edition", "edition_name", "quran_translation_text", "quran_commentary"])
         con.execute("BEGIN")
         with con:
             quran_schema.delete_editions(con, SOURCE)
-            con.execute(quran_schema.INSERT_EDITION, (
-                EDITION, "translation", "en", "ltr", SOURCE, int(r["year"]), r["license"], r["license_status"], r["note"], URL,
-                DOWNLOADED, f"{r['name']}, by {r['author']}. Verses from sacred-texts.com, notes from al-quran.info", None, None))
+            for i in EDITIONS:
+                r = rows[i]
+                con.execute(quran_schema.INSERT_EDITION, (
+                    i, "translation", "en", "ltr", SOURCE, int(r["year"]), r["license"], r["license_status"], r["note"], URL,
+                    DOWNLOADED, f"{r['name']}, by {r['author']}. Verses from sacred-texts.com, notes from al-quran.info", None,
+                    r["duplicate_of"] or None))
+                con.execute("INSERT INTO edition_name VALUES (?,?,?,?)", (i, "en", r["name"], r["author"]))
+                con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", [(i, *k, t) for k, t in sorted(m.texts.items())])
+                con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?)",
+                                [(i, seq, *span[k], no, t) for seq, (k, no, t) in enumerate(m.notes, 1)])
             con.executemany("UPDATE edition SET duplicate_of = ? WHERE edition_id = ?", [(EDITION, i) for i in copies])
-            con.execute("INSERT INTO edition_name VALUES (?,?,?,?)", (EDITION, "en", r["name"], r["author"]))
-            con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", [(EDITION, *k, t) for k, t in sorted(m.texts.items())])
-            con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?)",
-                            [(EDITION, seq, *span[k], no, t) for seq, (k, no, t) in enumerate(m.notes, 1)])
             common.record_provenance(con, ["edition.yusuf-ali-1934"], [*files, table], common.PROJECT_ROOT, SCRIPT, VERSION)
     finally:
         con.close()
     if init:
-        print(f"  written to {root.name}/quran/: {write_new(root, m)}")
+        for i in EDITIONS:
+            print(f"  written to {root.name}/quran/{i}: {write_new(root, m, i)}")
     print(f"Report: {reports / '16_yusuf_ali_1934.md'}")
     return 0
 
 
-def write_new(root: Path, m: Made) -> str:
+def write_new(root: Path, m: Made, edition: str) -> str:
     """data/text/quran/<edition>/ and its row of books.csv, if the edition is new there."""
     text14 = common.load_script("14_text.py")
     books, errors = text14.read_csv(root / "books.csv", text14.BOOKS_FIELDS)
     if errors:
         raise ValueError("; ".join(errors))
-    folder = root / "quran" / EDITION
-    if folder.exists() or EDITION in {b["edition_id"] for b in books}:
+    folder = root / "quran" / edition
+    if folder.exists() or edition in {b["edition_id"] for b in books}:
         return "nothing, it is there"
     by: dict[int, list] = {}
     for (s, a), t in sorted(m.texts.items()):
@@ -494,7 +505,7 @@ def write_new(root: Path, m: Made) -> str:
     folder.mkdir(parents=True)
     for s, ayahs in by.items():
         (folder / f"{s:03d}.md").write_bytes(text14.write_surah(ayahs).encode("utf-8"))
-    books.append({"edition_id": EDITION, "format": "plain", "notes_of": ""})
+    books.append({"edition_id": edition, "format": "plain", "notes_of": ""})
     text14.write_csv(root / "books.csv", text14.BOOKS_FIELDS, sorted(books, key=lambda b: b["edition_id"]))
     return f"{len(by)} files"
 

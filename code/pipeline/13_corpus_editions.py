@@ -1,7 +1,9 @@
 """13 - Corpus editions: Quran translations and their notes (code/docs/translation-editions.md).
 
-Imports the 15 files of the user's corpus repository (omer-iqbal/islamitexts-corpus,
-folder Verses) as editions of kind 'translation', beside the Tanzil ones of script 08:
+Imports the files of the user's corpus repository (omer-iqbal/islamitexts-corpus,
+folder Verses) as editions of kind 'translation', beside the Tanzil ones of script 08. A file whose
+row in translations.csv has another source is left out: a later script writes that edition from a
+better copy (yusuf-ali-commentary-1938, from script 16). The rest:
     edition, edition_name   one row per file, described in data/overrides/translations.csv
     quran_translation_text  one row per ayah; a note's marker stays in the text as [^N]
     quran_commentary        one row per note: note_no as printed ('45', '25a',
@@ -27,7 +29,7 @@ Changes to the text, all counted in the report (nothing else is changed)
     a note label typed into the text ('(48- A)' ... '48-A Text') becomes a marker and a note.
 
 Checks (any failure: exit code 1, nothing written)
-    the files are those of translations.csv; every file has the ayahs of the ayah table, once
+    the files used are those of translations.csv; every file has the ayahs of the ayah table, once
     each, in order, none empty (but KNOWN_EMPTY); no note is empty or numbered twice in its
     ayah; no HTML is left; notes_edition_id and duplicate_of name editions that exist, and a
     copy's edition is not a copy itself.
@@ -55,7 +57,7 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 
 SCRIPT = "13_corpus_editions.py"
-VERSION = "1.4"
+VERSION = "1.5"
 SOURCE = "islamitexts-corpus"  # edition.source of every edition this script owns
 CORPUS_DIR = Path("corpus") / "Verses"
 COMMIT = "2e65f4912c21fbb7e6dc6e4ff499d3c60a3e4146"
@@ -221,6 +223,8 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
         return 1
     tables = common.load_script("08_translations_import.py").load_licenses(table)
     rows = {i: r for i, r in tables.items() if r["source"] == "corpus"}
+    left_out = [i for i in files if tables.get(i, {}).get("source") not in (None, "corpus")]
+    files = {i: p for i, p in files.items() if i not in left_out}
 
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     keys = {(s, a) for s, a in con.execute("SELECT surah_no, ayah_no FROM ayah")}
@@ -289,6 +293,10 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
             quran_schema.delete_editions(con, SOURCE)
             con.executemany(quran_schema.INSERT_EDITION, edition_rows)
             con.executemany("UPDATE edition SET duplicate_of = ? WHERE edition_id = ?", [(d, i) for i, d in copies.items()])
+            # copies of an edition that was here, and that a later script writes now
+            gone = "duplicate_of IS NOT NULL AND duplicate_of NOT IN (SELECT edition_id FROM edition)"
+            later += [i for i, in con.execute(f"SELECT edition_id FROM edition WHERE {gone} ORDER BY 1")]
+            con.execute(f"UPDATE edition SET duplicate_of = NULL WHERE {gone}")
             con.executemany("INSERT INTO edition_name VALUES (?,?,?,?)", name_rows)
             con.executemany("INSERT INTO quran_translation_text VALUES (?,?,?,?)", text_rows)
             con.executemany("INSERT INTO quran_commentary VALUES (?,?,?,?,?,?)", note_rows)
@@ -298,11 +306,13 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
     finally:
         con.close()
 
-    write_report(reports, editions, rows, same, files)
+    write_report(reports, editions, rows, same, files, left_out)
     for eid, e in editions.items():
         print(f"  {eid:40} {e.counts['ayahs']:5,d} ayahs  {e.counts['notes']:5,d} notes  "
               f"{e.counts['markers']:5,d} markers, {len(e.missing_notes)} without a note")
     print(f"  total: {len(edition_rows)} editions, {len(text_rows):,} texts, {len(note_rows):,} notes")
+    if left_out:
+        print(f"  Files not used, a later script writes their edition: {', '.join(left_out)}")
     if later:
         print(f"  Copies not marked yet, their edition is not written: {', '.join(later)}. Run 15 and 16.")
     if recreated:
@@ -312,7 +322,7 @@ def run(raw: Path, db: Path, reports: Path, table: Path = common.OVERRIDES_DIR /
 
 
 def write_report(reports: Path, editions: dict[str, Edition], rows: dict[str, dict[str, str]],
-                 same: dict[str, tuple[str, int, int]], files: dict[str, Path]) -> None:
+                 same: dict[str, tuple[str, int, int]], files: dict[str, Path], left_out: list[str]) -> None:
     reports.mkdir(parents=True, exist_ok=True)
     first = ["ayahs", "characters", "notes", "note characters", "markers"]
     measures = first + sorted({k for e in editions.values() for k, n in e.counts.items() if n} - set(first))
@@ -325,6 +335,7 @@ def write_report(reports: Path, editions: dict[str, Edition], rows: dict[str, di
         *[f"| {i} | {rows[i]['license_status']} | {rows[i]['notes_edition_id']} | {rows[i]['duplicate_of']} | "
           + (f"{same[i][1]:,} of {same[i][2]:,} ayahs |" if i in same else "|") for i in editions],
         *[f"| {i} (script 08) | | | {d} | {n:,} of {both:,} ayahs |" for i, (d, n, both) in same.items() if i not in editions], "",
+        f"Files not used, their edition is written by a later script: {', '.join(left_out) or 'none'}.", "",
         "## Counts", "", "Measures that are 0 for an edition are left blank.", "",
     ]
     for i, e in editions.items():

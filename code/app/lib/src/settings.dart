@@ -76,7 +76,7 @@ class Settings extends ChangeNotifier {
     'en.pickthall-meaning-1930',
     'en.sahih',
     'en.wahiduddin-khan-goodword-2016',
-    'en.yusuf-ali-ashraf-1934',
+    'en.yusuf-ali-commentary-1938',
     'ur.jalandhry',
     'ur.maududi',
   ];

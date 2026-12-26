@@ -1,6 +1,6 @@
 id,source,name,author,year,license,license_status,note,notes_edition_id,duplicate_of
 en.pickthall,tanzil,Tanzil text,,1930,Public domain,recorded,Plan section 7,,en.pickthall-meaning-1930
-en.yusufali,tanzil,Tanzil text,,,Public domain (the 1938 text),recorded,"A later revision of the text, with God written Allah (see code/docs/translation-editions.md). US term of a 1938 work: check before any public release",,en.yusuf-ali-ashraf-1934
+en.yusufali,tanzil,Tanzil text,,,Public domain (the 1938 text),recorded,"A later revision of the text, with God written Allah (see code/docs/translation-editions.md). US term of a 1938 work: check before any public release",,en.yusuf-ali-commentary-1938
 en.sahih,tanzil,,,,Non-commercial use only,recorded,Plan section 7,,
 en.wahiduddin,tanzil,Tanzil text,,,Non-commercial use only,recorded,Plan section 7,,en.wahiduddin-khan-goodword-2016
 ur.jalandhry,tanzil,,,,Non-commercial use only,recorded,Plan section 7,,
@@ -18,8 +18,8 @@ en.pickthall-meaning-1930,corpus,"The Meaning of the Glorious Koran, 1930",Moham
 en.pickthall-web,corpus,The Meaning of the Glorious Koran (web copy),Mohammed Marmaduke William Pickthall,1930,Public domain,recorded,Plan section 7,,en.pickthall-meaning-1930
 en.shakir-web,corpus,The Holy Qur'an,M. H. Shakir,,Copyright of the publisher,private_only,Private build only; no permission recorded,,
 en.sher-ali-web,corpus,The Holy Qur'an,Maulawi Sher Ali,,Copyright of the publisher,private_only,Private build only; no permission recorded,,
-en.yusuf-ali-ashraf-1934,typed,"Text, Translation and Commentary, 1934 (notes as later revised)",Abdullah Yusuf Ali,1934,Public domain (the 1934 text),recorded,US term of a 1934 work: check before any public release,,
-en.yusuf-ali-commentary-1938,corpus,"Text, Translation and Commentary, 1938",Abdullah Yusuf Ali,1938,Public domain (the 1938 text),recorded,Not the print's words: revised later (Messenger for Apostle); see code/docs/translation-editions.md. US term of a 1938 work: check before any public release,,en.yusuf-ali-ashraf-1934
-en.yusuf-ali-web,corpus,The Holy Qur'an (web copy),Abdullah Yusuf Ali,,Public domain (the 1938 text),recorded,US term of a 1938 work: check before any public release,,en.yusuf-ali-ashraf-1934
+en.yusuf-ali-ashraf-1934,typed,"Text, Translation and Commentary, 1934 (as typed; notes as later revised)",Abdullah Yusuf Ali,1934,Public domain (the 1934 text),recorded,US term of a 1934 work: check before any public release,,en.yusuf-ali-commentary-1938
+en.yusuf-ali-commentary-1938,typed,"Text, Translation and Commentary, 1938",Abdullah Yusuf Ali,1938,Public domain (the 1938 text),recorded,"The typed text of 1934, corrected to the print of 1938; its notes are of a later revision until they are corrected (see code/docs/translation-editions.md). US term of a 1938 work: check before any public release",,
+en.yusuf-ali-web,corpus,The Holy Qur'an (web copy),Abdullah Yusuf Ali,,Public domain (the 1938 text),recorded,US term of a 1938 work: check before any public release,,en.yusuf-ali-commentary-1938
 en.wahiduddin-khan-goodword-2016,print,"The Quran, 2016",Maulana Wahiduddin Khan,2016,Copyright of the publisher,private_only,Private build only; no permission recorded,,
 ur.wahiduddin-khan-goodword-2023,print,"Tazkirul Quran, 2023",Maulana Wahiduddin Khan,2023,Copyright of the publisher,private_only,Private build only; no permission recorded,,

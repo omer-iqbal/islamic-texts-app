@@ -162,6 +162,29 @@ class Run(unittest.TestCase):
         self.assertIn("Copies not marked yet, their edition is not written: en.notes", out)
         self.assertEqual(self.q("SELECT duplicate_of FROM edition WHERE edition_id = 'en.notes'"), [(None,)])
 
+    def test_a_file_whose_edition_a_later_script_writes_is_left_out(self):
+        self.rows([["en.notes", "typed", "N", "Au", "1938", "x", "recorded", "", "", ""],
+                   ["en.plain", "corpus", "P", "Au", "", "y", "private_only", "", "", "en.notes"]])
+        self.write("plain", "", "")
+        code, out = self.run13()
+        self.assertEqual(code, 0, out)
+        self.assertIn("Files not used, a later script writes their edition: en.notes", out)
+        self.assertEqual(self.q("SELECT edition_id FROM edition WHERE source <> 'Tanzil.net'"), [("en.plain",)])
+        self.assertIn("written by a later script: en.notes.", (self.out / "r" / "13_corpus_editions.md").read_text(encoding="utf-8"))
+
+    def test_an_edition_that_goes_to_a_later_script_leaves_no_copy_pointing_at_it(self):
+        # it was the corpus's, and script 08 marked a Tanzil copy of it
+        tanzil = ["en.sahih", "tanzil", "", "", "", "z", "recorded", "", "", "en.notes"]
+        plain = ["en.plain", "corpus", "P", "Au", "", "y", "private_only", "", "", ""]
+        self.rows([tanzil, ["en.notes", "corpus", "N", "Au", "1938", "x", "recorded", "", "", ""], plain])
+        self.write("plain", "", "")
+        self.assertEqual(self.run13()[0], 0)
+        self.rows([tanzil, ["en.notes", "typed", "N", "Au", "1938", "x", "recorded", "", "", ""], plain])
+        code, out = self.run13()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.q("SELECT duplicate_of FROM edition WHERE edition_id = 'en.sahih'"), [(None,)])
+        self.assertIn("Copies not marked yet, their edition is not written: en.sahih", out)
+
     def test_file_without_a_row_fails_and_writes_nothing(self):
         self.rows([["en.notes", "corpus", "N", "Au", "", "x", "recorded", "", "", ""]])
         code, out = self.run13()

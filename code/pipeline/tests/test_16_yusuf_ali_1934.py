@@ -7,10 +7,14 @@ Run from the project root:
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
+import sqlite3
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from collections import Counter
 from pathlib import Path
 
@@ -22,6 +26,7 @@ import common  # noqa: E402
 t14 = common.load_script("14_text.py")
 y16 = common.load_script("16_yusuf_ali_1934.py")
 
+FIELDS = ["id", "source", "name", "author", "year", "license", "license_status", "note", "notes_edition_id", "duplicate_of"]
 PAGE = """<html><body><p>The book, tr. by someone</p><h3 align="center">S&#363;ra II.</h3>
 <p><a name="page_7"><font size="1" color="green">p. 7</font></A></p>
 <p><i>In the name of the test,<br> Most made up.</i></p><h5 align="center">SECTION 1.</h5>
@@ -149,10 +154,77 @@ class Files(unittest.TestCase):
             root = Path(d)
             t14.write_csv(root / "books.csv", t14.BOOKS_FIELDS, [])
             (root / "quran").mkdir()
-            self.assertEqual(y16.write_new(root, m), "1 files")
+            self.assertEqual(y16.write_new(root, m, y16.EDITION), "1 files")
             self.assertEqual((root / "quran" / y16.EDITION / "001.md").read_text(encoding="utf-8"),
                              "## 1:1\n\nOne[^7]\n\nTwo\n\n[^7]: A note\n\n    More\n")
-            self.assertEqual(y16.write_new(root, m), "nothing, it is there")
+            self.assertEqual(y16.write_new(root, m, y16.EDITION), "nothing, it is there")
+            self.assertEqual(y16.write_new(root, m, y16.TYPED), "1 files")
+            books, _ = t14.read_csv(root / "books.csv", t14.BOOKS_FIELDS)
+            self.assertEqual([b["edition_id"] for b in books], [y16.TYPED, y16.EDITION])
+
+
+class Run(unittest.TestCase):
+    """One surah of two verses: the two editions start as the same text, and the typed one is hidden as a copy."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.out = Path(self.tmp.name)
+        for path, text in [(y16.VERSES / "yaq001.htm", PAGE), (y16.NUMBERS, "|1|1|\nA first line Of zeal[^7] and more,\n\n"
+                            "[^7] A note\n\n|1|2|\nThe second verse begins\n"),
+                           (y16.NOTES / "001.json", answer(row("A first line Of zeal<sup>1</sup> and more,", "A note"),
+                                                           row("The second verse begins And ends on a new page.")))]:
+            (self.out / "raw" / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.out / "raw" / path).write_text(text, encoding="utf-8")
+        self.db = self.out / "content.sqlite"
+        con = common.connect(self.db)
+        with con:
+            con.execute("CREATE TABLE ayah (surah_no INT, ayah_no INT, PRIMARY KEY (surah_no, ayah_no))")
+            con.execute("CREATE TABLE word (word_id INTEGER PRIMARY KEY, surah_no INT, ayah_no INT)")
+            con.executemany("INSERT INTO ayah VALUES (1, ?)", [(1,), (2,)])
+            con.executemany("INSERT INTO word VALUES (?, 1, ?)", [(1, 1), (2, 1), (3, 2)])
+            common.load_script("13_corpus_editions.py").quran_schema.ensure(
+                con, ["edition", "edition_name", "quran_translation_text", "quran_commentary"])
+        con.close()
+        self.table = self.out / "t.csv"
+        t14.write_csv(self.table, FIELDS, [dict(zip(FIELDS, r)) for r in [
+            [y16.TYPED, "typed", "T 1934", "Au", "1934", "x", "recorded", "", "", y16.EDITION],
+            [y16.EDITION, "typed", "T 1938", "Au", "1938", "x", "recorded", "", "", ""]]])
+
+    def q(self, sql):
+        con = sqlite3.connect(self.db)
+        try:
+            return con.execute(sql).fetchall()
+        finally:
+            con.close()
+
+    def run16(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), unittest.mock.patch.object(common, "PROJECT_ROOT", self.out):
+            code = y16.run(self.out / "raw", self.db, self.out / "r", self.out / "text", self.table)
+        return code, buf.getvalue()
+
+    def test_both_editions(self):
+        for _ in range(2):  # a second run replaces them
+            code, out = self.run16()
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.q("SELECT edition_id, year, duplicate_of FROM edition ORDER BY 1"),
+                             [(y16.TYPED, 1934, y16.EDITION), (y16.EDITION, 1938, None)])
+            for i in y16.EDITIONS:
+                self.assertEqual(self.q(f"SELECT text FROM quran_translation_text WHERE edition_id = '{i}' AND ayah_no = 1"),
+                                 [("A first line\nOf <i>zeal</i>[^7] \u2014 and more,",)])
+                self.assertEqual(self.q(f"SELECT first_word_id, last_word_id, note_no, text FROM quran_commentary WHERE edition_id = '{i}'"),
+                                 [(1, 2, "7", "A note")])
+
+    def test_the_corpus_copy_of_the_name_must_go_first(self):
+        con = sqlite3.connect(self.db)
+        con.execute(y16.quran_schema.INSERT_EDITION, (y16.EDITION, "translation", "en", "ltr", "islamitexts-corpus", 1938, "x",
+                                                      "recorded", "", "u", "2023-01-06", "N", None, None))
+        con.commit()
+        con.close()
+        code, out = self.run16()
+        self.assertEqual(code, 1)
+        self.assertIn("the database has it from islamitexts-corpus (run 13 first)", out)
 
 
 if __name__ == "__main__":

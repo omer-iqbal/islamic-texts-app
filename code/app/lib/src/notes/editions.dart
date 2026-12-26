@@ -16,8 +16,7 @@ class TranslationInfo {
 const keptEditions = {
   'en.pickthall': 'en.pickthall-meaning-1930',
   'en.wahiduddin': 'en.wahiduddin-khan-goodword-2016',
-  'en.yusuf-ali-commentary-1938': 'en.yusuf-ali-ashraf-1934',
-  'en.yusufali': 'en.yusuf-ali-ashraf-1934',
+  'en.yusufali': 'en.yusuf-ali-commentary-1938',
 };
 
 /// A saved choice of translations, in its order, with the kept edition for a hidden one, each once.

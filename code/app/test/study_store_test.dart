@@ -248,7 +248,7 @@ void main() {
       expect(PlanSettings.fromJson('{}'), const PlanSettings(), reason: 'old plans read with the defaults');
       expect(PlanSettings.fromJson('{"translations": ["ur.maududi", "en.yusufali"]}').translations, [
         'ur.maududi',
-        'en.yusuf-ali-ashraf-1934',
+        'en.yusuf-ali-commentary-1938',
       ], reason: 'a hidden copy reads as the edition kept in its place');
     });
   });

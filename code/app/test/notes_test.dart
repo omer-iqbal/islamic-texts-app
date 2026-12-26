@@ -286,7 +286,7 @@ void main() {
 
     test('a choice saved before copies were hidden shows the kept editions, each once', () {
       settings.verseTranslations = ['en.yusufali', 'en.sahih', 'en.yusuf-ali-commentary-1938', 'en.pickthall'];
-      expect(settings.verseTranslations, ['en.yusuf-ali-ashraf-1934', 'en.sahih', 'en.pickthall-meaning-1930']);
+      expect(settings.verseTranslations, ['en.yusuf-ali-commentary-1938', 'en.sahih', 'en.pickthall-meaning-1930']);
       settings.contextTranslations = ['en.pickthall', 'en.wahiduddin'];
       expect(settings.contextTranslations, ['en.pickthall-meaning-1930', 'en.wahiduddin-khan-goodword-2016']);
       settings.verseTranslations = [];
@@ -377,7 +377,7 @@ void main() {
           'en.maududi-meaning-quran',
           'en.maududi-towards-understanding-quran',
           'en.pickthall-meaning-1930',
-          'en.yusuf-ali-ashraf-1934',
+          'en.yusuf-ali-commentary-1938',
         ],
       );
       expect(ts.map((t) => t.id), containsAll(Settings.verseTranslationsDefault));
@@ -393,13 +393,12 @@ void main() {
     test('a hidden translation that was once offered opens the edition kept in its place', () async {
       final copies = {
         for (final r in await real.rawQuery(
-          "SELECT edition_id, duplicate_of FROM edition WHERE duplicate_of IS NOT NULL AND (source = 'Tanzil.net' "
-          "OR edition_id = 'en.yusuf-ali-commentary-1938')",
+          "SELECT edition_id, duplicate_of FROM edition WHERE duplicate_of IS NOT NULL AND source = 'Tanzil.net'",
         ))
           r['edition_id']: r['duplicate_of'],
       };
       expect(keptEditions, copies);
-      expect([for (final t in await loadTranslations(real)) t.id], containsAll(keptEditions.values.toSet()));
+      expect([for (final t in await loadTranslations(real)) t.id], containsAll(keptEditions.values));
     });
 
     test('every marker opens a note, but the 5 the sources lack', () async {
