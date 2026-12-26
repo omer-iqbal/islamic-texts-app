@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/arabic.dart';
+import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/lane_html.dart';
 import 'package:mushaf_study/src/search.dart';
+import 'package:mushaf_study/src/surah_list.dart';
 
 void main() {
   group('search', () {
@@ -21,6 +23,20 @@ void main() {
     test('surah number and name', () {
       expect((Query.parse('36') as SurahQuery).surah, 36);
       expect(Query.parse('Yasin'), isA<NameQuery>());
+    });
+    test('a surah is found by the common spellings of its name', () {
+      for (final (typed, name) in [
+        ('baqarah', 'Al-Baqara'),
+        ('al-fatihah', 'Al-Faatiha'),
+        ('yasin', 'Yaseen'),
+        ('al imran', 'Aal-i-Imraan'),
+        ("an'am", "Al-An'aam"),
+        ('nisa', 'An-Nisaa'),
+        ('muhammad', 'Muhammad'),
+      ]) {
+        final surahs = [Surah(1, 1, true, 1, '', name, ''), const Surah(2, 1, true, 1, '', 'Qaaf', '')];
+        expect([for (final s in surahsFor(surahs, NameQuery(typed))) s.id], [1], reason: typed);
+      }
     });
     test('matching forms', () {
       expect(latinMatch('Al-Baqarah'), 'baqarah');

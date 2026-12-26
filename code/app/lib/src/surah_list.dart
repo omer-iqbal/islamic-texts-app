@@ -13,9 +13,9 @@ import 'surah_art.dart';
 List<Surah> surahsFor(List<Surah> surahs, Query q) => switch (q) {
   NameQuery(:final text) when text.isEmpty => surahs,
   NameQuery(:final text) => surahs.where((s) {
-    final a = arabicMatch(text), l = latinMatch(text);
+    final a = arabicMatch(text), l = latinLoose(text);
     return (a.isNotEmpty && arabicMatch(s.nameAr).contains(a)) ||
-        (l.isNotEmpty && (latinMatch(s.nameLatin).contains(l) || latinMatch(s.nameEn).contains(l)));
+        (l.isNotEmpty && (latinLoose(s.nameLatin).contains(l) || latinLoose(s.nameEn).contains(l)));
   }).toList(),
   SurahQuery(:final surah) => surahs.where((s) => s.id == surah).toList(),
   _ => surahs,
@@ -67,18 +67,7 @@ class _SurahListScreenState extends State<SurahListScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: const Text('Quran'),
-        actions: [
-          IconButton(
-            key: const ValueKey('settings'),
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Settings',
-            onPressed: () async {
-              await Navigator.of(context).push(SlideFromRight((_) => SettingsScreen(content: content)));
-              if (mounted) setState(() {}); // the reading view may have changed
-            },
-          ),
-          ...closeAction(context),
-        ],
+        actions: closeAction(context),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(

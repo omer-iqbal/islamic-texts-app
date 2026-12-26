@@ -26,9 +26,9 @@ class Settings extends ChangeNotifier {
 
   static Settings of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SettingsScope>()!.notifier!;
 
-  ThemeMode get themeMode => ThemeMode.values.asNameMap()[_prefs.getString('theme')] ?? ThemeMode.system;
-  set themeMode(ThemeMode m) {
-    _prefs.setString('theme', m.name);
+  ThemeChoice get theme => ThemeChoice.values.asNameMap()[_prefs.getString('theme')] ?? ThemeChoice.system;
+  set theme(ThemeChoice t) {
+    _prefs.setString('theme', t.name);
     notifyListeners();
   }
 
@@ -134,24 +134,58 @@ class Settings extends ChangeNotifier {
 
 enum ReadingView { page, contextual }
 
+/// The app's themes: as the device is (light or dark), or one of them always. Blue is a dark theme.
+enum ThemeChoice {
+  system('Device', ThemeMode.system),
+  light('Light', ThemeMode.light),
+  dark('Dark', ThemeMode.dark),
+  blue('Blue', ThemeMode.dark);
+
+  const ThemeChoice(this.label, this.mode);
+  final String label;
+  final ThemeMode mode;
+
+  /// The colours of the dark side of this choice.
+  Palette get darkPalette => this == blue ? Palette.blue : Palette.dark;
+}
+
 class SettingsScope extends InheritedNotifier<Settings> {
   const SettingsScope({super.key, required Settings settings, required super.child}) : super(notifier: settings);
 }
 
-/// Paper, ink and accent colours for the light and dark themes.
+/// Paper, ink and accent colours of each theme, and the colour of its bars (the top bar and the one at the
+/// foot of every page), which sets them apart from the text (the user, 2026-12-26).
 @immutable
 class Palette extends ThemeExtension<Palette> {
-  const Palette({required this.paper, required this.ink, required this.accent});
-  final Color paper, ink, accent;
+  const Palette({required this.paper, required this.ink, required this.accent, required this.bar});
+  final Color paper, ink, accent, bar;
 
-  static const light = Palette(paper: Color(0xFFFFFBF0), ink: Color(0xFF1C1B17), accent: Color(0xFF2E6B4F));
-  static const dark = Palette(paper: Color(0xFF17160F), ink: Color(0xFFE8E2D2), accent: Color(0xFF8CC7A4));
+  static const light = Palette(
+    paper: Color(0xFFFFFBF0),
+    ink: Color(0xFF1C1B17),
+    accent: Color(0xFF2E6B4F),
+    bar: Color(0xFFEFE6CF),
+  );
+  static const dark = Palette(
+    paper: Color(0xFF17160F),
+    ink: Color(0xFFE8E2D2),
+    accent: Color(0xFF8CC7A4),
+    bar: Color(0xFF2B2920),
+  );
+
+  /// Navy paper, blue bars and a teal accent, after the user's example (2026-12-26).
+  static const blue = Palette(
+    paper: Color(0xFF0A243B),
+    ink: Color(0xFFF1F5F9),
+    accent: Color(0xFF76C8C6),
+    bar: Color(0xFF0F3C63),
+  );
 
   static Palette of(BuildContext context) => Theme.of(context).extension<Palette>()!;
 
   @override
-  Palette copyWith({Color? paper, Color? ink, Color? accent}) =>
-      Palette(paper: paper ?? this.paper, ink: ink ?? this.ink, accent: accent ?? this.accent);
+  Palette copyWith({Color? paper, Color? ink, Color? accent, Color? bar}) =>
+      Palette(paper: paper ?? this.paper, ink: ink ?? this.ink, accent: accent ?? this.accent, bar: bar ?? this.bar);
 
   @override
   Palette lerp(Palette? other, double t) => other == null
@@ -160,6 +194,7 @@ class Palette extends ThemeExtension<Palette> {
           paper: Color.lerp(paper, other.paper, t)!,
           ink: Color.lerp(ink, other.ink, t)!,
           accent: Color.lerp(accent, other.accent, t)!,
+          bar: Color.lerp(bar, other.bar, t)!,
         );
 }
 
@@ -179,11 +214,37 @@ ThemeData themeFor(Palette p, Brightness b) => ThemeData(
   brightness: b,
   fontFamily: latinFamily,
   fontFamilyFallback: const [arabicFallback],
-  colorScheme: ColorScheme.fromSeed(seedColor: p.accent, brightness: b, surface: p.paper),
+  colorScheme: _scheme(p, b),
   scaffoldBackgroundColor: p.paper,
-  appBarTheme: AppBarTheme(backgroundColor: p.paper, foregroundColor: p.ink, elevation: 0),
+  // The same colour whether or not text is scrolled under the bar.
+  appBarTheme: AppBarTheme(
+    backgroundColor: p.bar,
+    foregroundColor: p.ink,
+    elevation: 0,
+    scrolledUnderElevation: 0,
+    surfaceTintColor: Colors.transparent,
+  ),
   extensions: [p],
 );
+
+/// The sheets, menus and dialogs of the blue theme are blues between its paper and its bars: those made from
+/// the accent alone are greys.
+ColorScheme _scheme(Palette p, Brightness b) {
+  final scheme = ColorScheme.fromSeed(seedColor: p.accent, brightness: b, surface: p.paper);
+  if (p != Palette.blue) return scheme;
+  Color between(double t) => Color.lerp(p.paper, p.bar, t)!;
+  return scheme.copyWith(
+    onSurface: p.ink,
+    secondaryContainer: const Color(0xFF1C5A86), // what is chosen: a lighter blue than the bars
+    onSecondaryContainer: p.ink,
+    outlineVariant: const Color(0xFF2B5475),
+    surfaceContainerLowest: p.paper,
+    surfaceContainerLow: between(0.5),
+    surfaceContainer: between(0.7),
+    surfaceContainerHigh: between(0.85),
+    surfaceContainerHighest: p.bar,
+  );
+}
 
 /// Sample texts for the size previews: the basmala and its translation.
 const _arabicSample =
@@ -315,15 +376,12 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 Text('Theme', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 8),
-                SegmentedButton<ThemeMode>(
+                SegmentedButton<ThemeChoice>(
                   key: const ValueKey('theme'),
-                  segments: const [
-                    ButtonSegment(value: ThemeMode.system, label: Text('Device'), icon: Icon(Icons.brightness_auto)),
-                    ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode)),
-                    ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode)),
-                  ],
-                  selected: {s.themeMode},
-                  onSelectionChanged: (v) => s.themeMode = v.first,
+                  showSelectedIcon: false, // four names fill the width of a phone
+                  segments: [for (final t in ThemeChoice.values) ButtonSegment(value: t, label: Text(t.label))],
+                  selected: {s.theme},
+                  onSelectionChanged: (v) => s.theme = v.first,
                 ),
                 const SizedBox(height: 8),
                 SwitchListTile(

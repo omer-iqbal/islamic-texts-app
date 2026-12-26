@@ -1,5 +1,12 @@
 import 'arabic.dart';
 
+/// [latinMatch] with the common ways to spell an Arabic name made one: "Baqarah" and "Baqara", "Fatihah" and
+/// "Faatiha", "Yasin" and "Yaseen".
+String latinLoose(String s) {
+  final t = latinMatch(s).replaceAll('ee', 'i').replaceAll('oo', 'u').replaceAllMapped(RegExp(r'(.)\1+'), (m) => m[1]!);
+  return t.length > 3 && t.endsWith('h') ? t.substring(0, t.length - 1) : t;
+}
+
 /// What the surah list's search box asks for (plan section 2):
 /// `2:255` or `\u0662:\u0662\u0665\u0665` a verse, `p 50` / `\u0635 \u0665\u0660` a page, a bare number a
 /// surah, anything else a name.

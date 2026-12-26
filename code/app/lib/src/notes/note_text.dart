@@ -124,29 +124,35 @@ class _TranslationTextState extends State<TranslationText> {
       add(at, to, style);
     }
 
-    // Plain text from [from] to [to], cut where a matched stretch starts or ends.
-    void plain(int from, int to) {
+    void open(String number) =>
+        w.onNote != null ? w.onNote!(number) : showNote(context, w.db, w.editionId, w.surah, w.ayah, number);
+
+    // Plain text from [from] to [to], cut where a matched stretch starts or ends. With [note], a tap on it
+    // opens that note.
+    void plain(int from, int to, {String? note}) {
+      final noteTap = note == null || from >= to ? null : (TapGestureRecognizer()..onTap = () => open(note));
+      if (noteTap != null) _taps.add(noteTap);
       var at = from;
       for (final s in matched) {
         if (s.end <= at || s.start >= to) continue;
-        if (s.start > at) put(at, s.start);
+        if (s.start > at) put(at, s.start, null, noteTap);
         final end = s.end < to ? s.end : to;
         final colour = w.colourOf?.call(s.first!);
         final lit = s.positions.any(w.lit.contains);
         final onWord = w.onWord;
-        final tap = onWord == null ? null : (TapGestureRecognizer()..onTap = () => onWord(s));
-        if (tap != null) _taps.add(tap);
+        final wordTap = onWord == null || noteTap != null ? null : (TapGestureRecognizer()..onTap = () => onWord(s));
+        if (wordTap != null) _taps.add(wordTap);
         put(
           s.start > at ? s.start : at,
           end,
           colour == null && !lit
               ? null
               : TextStyle(color: colour, backgroundColor: lit ? litBand(colour ?? pal.accent, pal.paper) : null),
-          tap,
+          noteTap ?? wordTap,
         );
         at = end;
       }
-      put(at, to);
+      put(at, to, null, noteTap);
     }
 
     // A line may end before any box in a text. So that a number stays on the line of its word (issue 87), the
@@ -160,9 +166,9 @@ class _TranslationTextState extends State<TranslationText> {
       at = word;
       while (i < markers.length && (spans.isEmpty || markers[i].start == at)) {
         plain(at, markers[i].start);
-        spans.add(_marker(context, markers[i][1]!));
+        spans.add(_marker(context, markers[i][1]!, open));
         final end = _closing.matchAsPrefix(text, markers[i].end)!.end;
-        plain(markers[i].end, end);
+        plain(markers[i].end, end, note: markers[i][1]);
         at = end;
         i++;
       }
@@ -184,6 +190,11 @@ class _TranslationTextState extends State<TranslationText> {
       // A line with nothing but the box would be spaced otherwise than the text's: a space of no width makes it one.
       final starts = word == 0 ? w.prefix.isEmpty : text[word - 1] == '\n';
       if (starts && (at == text.length || text[at] == '\n')) spans.add(const TextSpan(text: '\u200B'));
+      // The number is narrow: the space after it opens the note too.
+      if (at < text.length && text[at] == ' ') {
+        plain(at, at + 1, note: markers[i - 1][1]);
+        at++;
+      }
     }
     plain(at, text.length);
     return Text.rich(
@@ -194,14 +205,14 @@ class _TranslationTextState extends State<TranslationText> {
     );
   }
 
-  /// The number, raised, in a box as tall as the line so that it is easy to
-  /// tap without making the line taller.
-  InlineSpan _marker(BuildContext context, String number) {
+  /// The number, raised, in a box as tall as the line so that it is easy to tap without making the line
+  /// taller, and no wider than the number, so that the punctuation after it follows closely, as printed
+  /// (issue 106). A tap on that punctuation, or on the space after it, opens the note as well.
+  InlineSpan _marker(BuildContext context, String number, void Function(String number) open) {
     final w = widget;
     final size = w.style.fontSize!;
     return WidgetSpan(
       alignment: PlaceholderAlignment.middle,
-      // The number follows its word closely, as printed; the extra room to tap is after it.
       child: Directionality(
         textDirection: w.rtl ? TextDirection.rtl : TextDirection.ltr,
         child: Semantics(
@@ -211,12 +222,10 @@ class _TranslationTextState extends State<TranslationText> {
           child: GestureDetector(
             key: ValueKey('note_${w.editionId}_${w.surah}:${w.ayah}_$number'),
             behavior: HitTestBehavior.opaque,
-            onTap: () =>
-                w.onNote != null ? w.onNote!(number) : showNote(context, w.db, w.editionId, w.surah, w.ayah, number),
+            onTap: () => open(number),
             child: Container(
               height: size * 1.4,
-              constraints: BoxConstraints(minWidth: size),
-              padding: EdgeInsetsDirectional.only(start: size * 0.05, end: size * 0.2),
+              padding: EdgeInsets.symmetric(horizontal: size * 0.05),
               child: Align(
                 alignment: AlignmentDirectional.topStart,
                 widthFactor: 1, // as wide as the number, not as the line

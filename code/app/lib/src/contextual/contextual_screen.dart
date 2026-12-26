@@ -64,7 +64,6 @@ Future<void> openContextual(
         openVerse: verseOpener(content, edition),
         openSurah: (context, s) => openSurahIntro(context, content, s, edition: edition),
         onUnit: (u) => saveLastUnit(content, u),
-        settings: () => Navigator.of(context).push(SlideFromRight((_) => SettingsScreen(content: content))),
       ),
     ),
   );
@@ -135,7 +134,6 @@ class ContextualScreen extends StatefulWidget {
     this.ayah,
     this.bar,
     this.onUnit,
-    this.settings,
     this.translations,
     this.edition,
     this.openSurah,
@@ -151,9 +149,6 @@ class ContextualScreen extends StatefulWidget {
   /// Opens a surah's page (surah_intro.dart): a tap on the title (the unit's first surah) or on the
   /// name over a surah's first ayah. Null: neither is a button.
   final void Function(BuildContext context, int surah)? openSurah;
-
-  /// Opens the Settings page (the gear at the top).
-  final VoidCallback? settings;
 
   /// Translation ids to show instead of the app's Settings ([] = Arabic only).
   final List<String>? translations;
@@ -229,16 +224,7 @@ class _ContextualScreenState extends State<ContextualScreen> {
               );
             },
           ),
-          actions: [
-            if (widget.settings != null)
-              IconButton(
-                key: const ValueKey('cx_settings'),
-                icon: const Icon(Icons.settings_outlined),
-                tooltip: 'Settings',
-                onPressed: widget.settings,
-              ),
-            ...closeAction(context),
-          ],
+          actions: closeAction(context),
         ),
         bottomNavigationBar: widget.bar == null
             ? null

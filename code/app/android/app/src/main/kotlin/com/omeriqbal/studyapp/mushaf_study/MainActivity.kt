@@ -3,16 +3,19 @@ package com.omeriqbal.studyapp.mushaf_study
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.view.View
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
-// Two channels. "mushaf_study/files": pickFile opens the system file picker (any file, e.g. a
+// Three channels. "mushaf_study/files": pickFile opens the system file picker (any file, e.g. a
 // study backup in Downloads), copies the chosen file into the app's cache and returns that
 // copy's path, or null if nothing was picked. After a reinstall the app may read a file in
 // Downloads only this way. "mushaf_study/open": openUrl opens a scan of a print on archive.org in
 // the browser (print_scan.dart); any other address is refused. Returns whether it opened.
+// "mushaf_study/window": refreshInsets has Flutter lay the page out for the insets Android has now
+// (keyboard_gap.dart).
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
 
@@ -30,6 +33,16 @@ class MainActivity : FlutterActivity() {
                     type = "*/*"
                 }
                 startActivityForResult(intent, PICK_FILE)
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mushaf_study/window").setMethodCallHandler { call, result ->
+            if (call.method != "refreshInsets") {
+                result.notImplemented()
+            } else {
+                // Straight to the view: Flutter's own listener drops them while it takes the keyboard to be moving.
+                val view = findViewById<View>(FLUTTER_VIEW_ID)
+                view?.rootWindowInsets?.let { view.onApplyWindowInsets(it) }
+                result.success(null)
             }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mushaf_study/open").setMethodCallHandler { call, result ->

@@ -163,11 +163,46 @@ void main() {
       settings.verseTranslations = ['en.a1', 'en.b'];
       await pumpVerse(tester, 2, 1);
       final box = tester.getSize(marker('en.a1', '2:1', '1'));
-      expect(box.width, inInclusiveRange(16, 30));
+      // The test font's digit is as wide as its size, 11.2; what widens the tap is after the number (below).
+      expect(box.width, inInclusiveRange(11, 14));
       // The last ancestor is the whole translation; inside it, the word and its number are a text of their own.
       final text = find.ancestor(of: marker('en.a1', '2:1', '1'), matching: find.byType(RichText)).last;
       final noted = tester.getSize(text);
       expect(noted.height, tester.getSize(find.text('bee 2:1')).height);
+    });
+
+    testWidgets('the punctuation follows the number closely, and it or the space after opens the note too', (
+      tester,
+    ) async {
+      final opened = <String>[];
+      const style = TextStyle(fontSize: 20, height: 1.5);
+      await tester.pumpWidget(
+        await base.app(
+          settings,
+          Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: TranslationText(
+                'ab[^19]. cd[^2] ef',
+                db: db,
+                editionId: 'x',
+                surah: 1,
+                ayah: 1,
+                onNote: opened.add,
+                style: style,
+              ),
+            ),
+          ),
+        ),
+      );
+      final full = _wordBox(tester, '.'), number = tester.getRect(find.text('19'));
+      expect(full.left - number.right, inInclusiveRange(0, style.fontSize! * 0.1), reason: 'issue 106');
+      await tester.tapAt(full.center);
+      final second = tester.getRect(marker('x', '1:1', '2'));
+      await tester.tapAt(second.center);
+      await tester.tapAt(Offset(second.right + 8, second.center.dy)); // the space before "ef"
+      await tester.tapAt(_wordBox(tester, 'ef').center);
+      expect(opened, ['19', '2', '2'], reason: 'the words are no buttons');
     });
 
     testWidgets('a number stays on the line of its word, with the marks after it, at any width', (tester) async {

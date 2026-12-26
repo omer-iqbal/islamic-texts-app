@@ -183,15 +183,15 @@ void main() {
         if ((c.key as ValueKey?)?.value case final String k when k.startsWith(prefix)) k,
     ];
 
-    testWidgets('home: the study, the Quran, then a tile for each category, none of its books', (tester) async {
+    testWidgets('home: the Quran, a tile for each category, none of its books, then the study', (tester) async {
       await pump(tester, HomeScreen(content: content));
       expect(tiles(tester, 'home_'), [
-        'home_study',
         'home_quran',
         'home_category_tafasir',
         'home_category_hadith',
         'home_category_shuruh',
         'home_category_rijal',
+        'home_study',
       ]);
       for (final name in ['Tafasir', 'Hadith', 'Shuruh al-Hadith', "'Ilm al-Rijal"]) {
         expect(find.text(name), findsOneWidget);

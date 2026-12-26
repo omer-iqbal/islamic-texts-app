@@ -10,14 +10,15 @@ void main() {
 
     test('defaults, then values are kept', () async {
       final s = await Settings.load();
-      expect(s.themeMode, ThemeMode.system);
+      expect(s.theme, ThemeChoice.system);
       expect(s.arabicSize, Settings.arabicDefault);
       expect(s.englishScale, 1.0);
-      s.themeMode = ThemeMode.dark;
+      s.theme = ThemeChoice.blue;
       s.arabicSize = 40;
       s.englishSize = 20;
       final again = await Settings.load();
-      expect(again.themeMode, ThemeMode.dark);
+      expect(again.theme, ThemeChoice.blue);
+      expect((again.theme.mode, again.theme.darkPalette), (ThemeMode.dark, Palette.blue));
       expect(again.arabicSize, 40);
       expect(again.englishScale, 20 / Settings.englishDefault);
     });

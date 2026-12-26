@@ -34,8 +34,8 @@ offered instead of the page view (the mushaf). Built 2026-12-13.
 - **Translations:** zero, one or several, ticked in Settings →
   Translations. They show in the order of that list, each with its
   translator's name when more than one is ticked. The default is Saheeh
-  International. Urdu uses `UrduText` (session C's Nastaliq font). The
-  gear at the top of the view opens Settings (the user's choice).
+  International. Urdu uses `UrduText` (session C's Nastaliq font). Settings
+  opens from the bar at the foot of every page (`app-navigation.md`).
 - **Checking the text** (the user, 2026-12-26; `verify_unit.dart`): each translation has the Verse screen's
   three-dot menu (edit, match words, verified), with its "Verified" and "Words 3/7" marks.
   - "Verify this ruku", after the last ayah, marks all its verses in one go. It asks which of the translations shown

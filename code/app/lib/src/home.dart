@@ -7,9 +7,9 @@ import 'settings.dart';
 import 'study/entry.dart';
 import 'surah_list.dart';
 
-/// The first screen: today's study, then the Quran, then the categories of the other books (library/),
-/// named in Arabic and by the same scholarly term in Latin letters. The Quran opens the surah list; a
-/// category, the list of its books.
+/// The first screen: the Quran, then the categories of the other books (library/), named in Arabic and by
+/// the same scholarly term in Latin letters, then the study plans (the user, 2026-12-26). The Quran opens
+/// the surah list; a category, the list of its books.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.content});
   final Content content;
@@ -48,22 +48,11 @@ class HomeScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Library', textDirection: TextDirection.ltr),
-        actions: [
-          IconButton(
-            key: const ValueKey('settings'),
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Settings',
-            onPressed: () => Navigator.of(context).push(SlideFromRight((_) => SettingsScreen(content: content))),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Library', textDirection: TextDirection.ltr)),
       body: ListView(
         key: const ValueKey('home'),
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
-          studyHome(content),
           tile(
             'home_quran',
             _quranAr,
@@ -78,6 +67,7 @@ class HomeScreen extends StatelessWidget {
                 c.en,
                 () => Navigator.of(context).push(SlideFromRight((_) => CategoryScreen(content: content, category: c))),
               ),
+          studyHome(content),
         ],
       ),
     );
