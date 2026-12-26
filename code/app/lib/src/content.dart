@@ -129,6 +129,20 @@ String hadithDisplayNumber(String collection, List<(String, String)> refs) {
   return collection == 'muslim' && inBook.isNotEmpty ? 'in book $inBook' : inBook;
 }
 
+/// What the header's number was corrected from (issue 97), from [refs] (scheme, value, note): the right
+/// number, how it was found, and the number the copy has there (kept, so that a reference by either
+/// finds the hadith: [hadithKeysByNumber]); empty where it was not corrected.
+String hadithNumberNote(String collection, List<(String, String, String?)> refs) {
+  const mark = 'corrected: ';
+  final scheme = hadithNumberScheme(collection);
+  final right = refs.where((r) => r.$1 == scheme && (r.$3 ?? '').startsWith(mark)).firstOrNull;
+  final copy = refs.where((r) => r.$1 == '${scheme}_copy').firstOrNull;
+  if (right == null || copy == null) return '';
+  final where = copy.$3 ?? 'The copy';
+  final had = copy.$2 == 'none' ? '$where.' : '$where: ${copy.$2}.';
+  return 'Number corrected to ${right.$2}: ${right.$3!.substring(mark.length)}. $had';
+}
+
 /// A print's text as the app shows it: the Quran markers the digitisation added (Shamela's
 /// @QB@ and @QE@, not printed in the book) hidden. The stored text keeps them.
 String hidePrintMarks(String text) =>
@@ -216,8 +230,12 @@ class HadithData {
     required this.refs,
     required this.english,
     this.chapterMargin = '',
+    this.numberNote = '',
   });
   final String key, collection, number, chapterTitle, chapterIntro;
+
+  /// Where [number] was corrected, what the copy has there ([hadithNumberNote]; issue 97).
+  final String numberNote;
 
   /// A heading the print gives only in its notes, not its text (the OpenITI copy's words; issue 98).
   final String chapterMargin;
@@ -301,6 +319,7 @@ class Content {
   Future<Database?>? _commentary;
   final Map<String, List<HadithWord>> _hadithWords = {};
   bool? _hadithPlaced; // the hadith database has hadith_translation_place (an older one has not)
+  bool? _hadithRefNotes; // its hadith_ref has the note column (a test's may not)
   Map<String, String>? _labels;
   late final List<HadithCollection> collections;
 
@@ -848,12 +867,16 @@ class Content {
       'WHERE h.key = ?',
       [key],
     )).first;
-    final refs = [
-      for (final r in await h.rawQuery('SELECT scheme, value FROM hadith_ref WHERE hadith_key = ? ORDER BY rowid', [
-        key,
-      ]))
-        (r['scheme'] as String, r['value'] as String),
+    final notes = _hadithRefNotes ??= (await h.rawQuery('PRAGMA table_info(hadith_ref)'))
+        .any((c) => c['name'] == 'note');
+    final withNotes = [
+      for (final r in await h.rawQuery(
+        'SELECT scheme, value${notes ? ', note' : ''} FROM hadith_ref WHERE hadith_key = ? ORDER BY rowid',
+        [key],
+      ))
+        (r['scheme'] as String, r['value'] as String, notes ? r['note'] as String? : null),
     ];
+    final refs = [for (final r in withNotes) (r.$1, r.$2)];
     final collection = x['collection'] as String;
     final number = hadithDisplayNumber(collection, refs);
     final placed = _hadithPlaced ??= (await h.rawQuery(
@@ -867,6 +890,7 @@ class Content {
       key: key,
       collection: collection,
       number: number,
+      numberNote: hadithNumberNote(collection, withNotes),
       chapterTitle: hidePrintMarks((x['title_ar'] as String?) ?? ''),
       chapterIntro: hidePrintMarks((x['intro_ar'] as String?) ?? ''),
       chapterMargin: hidePrintMarks((x['margin_ar'] as String?) ?? ''),

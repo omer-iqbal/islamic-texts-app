@@ -14,6 +14,12 @@ hadith_copy_tags.py) is read here for hadith_db.py, as h01.parse_print reads an 
   page before goes on, and at a file's start the volume and page are unknown (None: hadith_db.py takes
   the OpenITI copy's); split="..": a hadith the copy prints on its own that the OpenITI copy joins to
   the hadith before (split="2296") or to a chapter's text (split="text"): hadith_copy_tags.py;
+- Muslim (issue 97): where the print sets a further chain of the hadith above with "(...)" and no
+  number of its own, Shamela's copy repeats the number before it and marks it with mim, giving the
+  Abd al-Baqi number of the hadith the chain goes on: "67 - M - (2913)", "87 M - (1428)", "17 - M 2 -
+  (2170)" (M: U+0645; 2: the second such chain). Two numbers, of one hadith that is two of his:
+  "(2914/ 2913)". Their numbers are read (continues: the in-book number is the copy's repeat, the
+  Abd al-Baqi number the one it goes on), and their text is left as it is: isnad.csv counts its words.
 - each <chapter n="..">: its title (a number printed before it apart: "(61)" or "1 - "), its page, and as
   its own text what stands outside every tag after it, before the next tag that opens;
 - each <book n=".."> (with chapter=".." also that chapter's title): its title, without the number
@@ -46,6 +52,10 @@ NUMBERED_WITH = ("bukhari",)
 MORE = re.compile(r"([0-9\u0660-\u0669]+)(?:\s*(?:\([^()\s]{1,2}\)\s*)?-\s*|\s+(?=\S))")
 FIRST_OF_TWO = re.compile(r"([0-9\u0660-\u0669]+)\s+(?=[0-9\u0660-\u0669]+\s*-)")
 BRACKETED = re.compile(r"\(([0-9\u0660-\u0669]+)\)\s*-?\s*")
+# Muslim: a further chain, "(...)" in the print: "M - (2913)", "M 2 - (2170)", "M- (2240)", also "(2914/ 2913)"
+MIM = re.compile(r"\u0645\s*(?:[0-9\u0660-\u0669]+\s*)?-\s*\(([0-9\u0660-\u0669]+)(?:\s*/\s*([0-9\u0660-\u0669]+))?\)")
+NUMBER_MIM = re.compile(r"([0-9\u0660-\u0669]+)\s+(?=\u0645\s*-)")      # "87 M - (1428)"
+SLASHED = re.compile(r"\(([0-9\u0660-\u0669]+)\s*/\s*([0-9\u0660-\u0669]+)\)")
 
 
 class ReadError(SystemExit):
@@ -61,6 +71,8 @@ class Unit:
     page: int | None = None
     num: str | None = None          # the number printed at its start (digits 0-9)
     abd_al_baqi: int | None = None  # Muslim: the bracketed number printed after it
+    abd_al_baqi_also: list[int] = field(default_factory=list)   # Muslim: the second of "(2914/ 2913)"
+    continues: bool = False         # Muslim: "(...)" in the print, the copy's mim line (num is its repeat)
     also: list[str] = field(default_factory=list)   # Bukhari: the other numbers printed with it
     split_from: str | None = None   # split="..": printed on its own, joined in the OpenITI copy
     pieces: list[str] = field(default_factory=list)
@@ -255,10 +267,31 @@ def read(coll: str, files: dict[str, str], st: Counter | None = None) -> tuple[l
             a = BRACKETED.match(u.text)
             if a:
                 u.abd_al_baqi, u.text = int(a.group(1).translate(DIGITS)), u.text[a.end():]
+            else:
+                read_further_chain(u, st)
         if not u.text:
             st["hadith with no text in the copy"] += 1
     st["characters before the first tag (not shown)"] += len(shown("".join(before_first)))
     return books, chapters, units
+
+
+def read_further_chain(u: Unit, st: Counter) -> None:
+    """Muslim: the numbers of a mim line or of two numbers in one bracket (see the module's note). The
+    text stays as it is."""
+    head = u.text
+    b = NUMBER_MIM.match(head) if u.num is None else None
+    if b:
+        head = head[b.end():]
+    m = MIM.match(head) or SLASHED.match(head)
+    if not m:
+        return
+    if b:
+        u.num = b.group(1).translate(DIGITS)
+        st["hadith with a printed number"] += 1
+    u.continues = m.re is MIM
+    nums = [int(x.translate(DIGITS)) for x in m.groups() if x]
+    u.abd_al_baqi, u.abd_al_baqi_also = nums[0], nums[1:]
+    st["muslim: further chains, mim (the print's (...))" if u.continues else "muslim: two numbers in one bracket"] += 1
 
 
 def copy_files(coll: str, root: Path = ht.HADITH_DIR) -> dict[str, str] | None:

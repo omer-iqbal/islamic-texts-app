@@ -185,6 +185,51 @@ def word(*codes: int) -> str:
 A, B, C, D, E, F, G, H, I, J, K = (word(0x628 + i, 0x644, 0x645 + i % 3) for i in range(11))
 
 
+class Numbers(unittest.TestCase):
+    """numbers.csv (issue 97): the right number in the copy's place, the copy's kept under <scheme>_copy."""
+
+    def fix(self, key, in_copy, number, scheme="abd_al_baqi"):
+        return {(key, scheme): {"key": key, "scheme": scheme, "in_copy": in_copy, "number": number,
+                                "by": "al-Minhaj's text", "copy_note": "Shamela's copy", "decided_on": "2026-12-26"}}
+
+    def test_the_right_number_and_the_copys(self):
+        mine = [("print_number", "53", "as printed"), ("abd_al_baqi", "4575", "as printed"),
+                ("print_vol_page", "4:1993", "where the hadith starts")]
+        got = hdb.corrected("muslim:5496", mine, self.fix("muslim:5496", "4575", "2575"))
+        self.assertEqual(got, [("print_number", "53", "as printed"),
+                               ("abd_al_baqi", "2575", "corrected: al-Minhaj's text"),
+                               ("print_vol_page", "4:1993", "where the hadith starts"),
+                               ("abd_al_baqi_copy", "4575", "Shamela's copy")])
+
+    def test_other_hadith_are_untouched(self):
+        mine = [("abd_al_baqi", "12", "as printed")]
+        self.assertEqual(hdb.corrected("muslim:7", mine, self.fix("muslim:5496", "4575", "2575")), mine)
+
+    def test_a_number_the_copy_shows_but_is_not_read(self):
+        got = hdb.corrected("muslim:1556", [("print_number", "225", "as printed")],
+                            self.fix("muslim:1556", "(7889", "788"))
+        self.assertEqual(got[1:], [("abd_al_baqi", "788", "corrected: al-Minhaj's text"),
+                                   ("abd_al_baqi_copy", "(7889", "Shamela's copy")])
+
+    def test_the_copy_must_have_what_the_list_says(self):
+        with self.assertRaises(hdb.DataError):
+            hdb.corrected("muslim:5496", [("abd_al_baqi", "4576", "as printed")], self.fix("muslim:5496", "4575", "2575"))
+        with self.assertRaises(hdb.DataError):     # a number is read where the list says none is
+            hdb.corrected("muslim:1556", [("abd_al_baqi", "788", "as printed")], self.fix("muslim:1556", "(7889", "788"))
+
+    def test_the_list_reads(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / hdb.NUMBERS
+            self.assertEqual(hdb.read_numbers(p), {})
+            p.write_text(",".join(hdb.NUMBER_COLUMNS) + "\nmuslim:5496,abd_al_baqi,4575,2575,al-Minhaj,Shamela's copy,"
+                         "2026-12-26\n", encoding="utf-8")
+            self.assertEqual(hdb.read_numbers(p)[("muslim:5496", "abd_al_baqi")]["number"], "2575")
+            p.write_text(",".join(hdb.NUMBER_COLUMNS) + "\nmuslim:5496,abd_al_baqi,4575,,al-Minhaj,,2026-12-26\n",
+                         encoding="utf-8")
+            with self.assertRaises(hdb.DataError):
+                hdb.read_numbers(p)
+
+
 class EnglishPlacement(unittest.TestCase):
     """h01.place_english: every English record goes to the hadith where its Arabic is found."""
 

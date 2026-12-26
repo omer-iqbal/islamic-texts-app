@@ -809,6 +809,65 @@ it back), only our tag lines moved.
   where its OpenITI title matches toc-381. Fath al-Bari's records of the 57 new numbers are not linked
   to them yet (hc_link.py, the commentaries' session), and P3's Lane links wait for the hadith work.
 
+#### Muslim: Abd al-Baqi's numbers checked against al-Minhaj (issue 97; 2026-12-26)
+
+The user's yes (2026-12-26): "match the hadith text with the text in the commentary if it exists and
+then fix the number. We can leave the print number in an additional field somewhere for search to
+work in the future." Done by `hadith_copy_read.py` (further chains), `hadith_number_check.py` (new),
+`hadith_db.py` 1.4 and the app. The text is unchanged.
+
+- **How Shamela's copy writes further chains.** Where the print has "(...)" for a further chain of the
+  hadith before it, Shamela's copy fills in a number: "67 - m - (2913)" (the in-book number before it
+  repeated, a mim, and the Abd al-Baqi number of the hadith it goes on). Forms: "N - m - (M)" 354,
+  "N m - (M)" 94, "N - m K - (M)" 57, "N - m- (M)" 33, "N - m-K - (M)" 16. Where the print numbers a
+  further chain "71 - (...)", the copy types "71 - (2915)" with no mark, so it cannot be told from a
+  printed number. Two numbers in one bracket, "(2914/ 2913)": 5 lines. Scan leaf n2234 (p. 4:2235)
+  shows both kinds.
+- **Read now, the text untouched** (isnad word positions count from it): the reader takes the
+  in-book number and the Abd al-Baqi number(s) from these lines. Muslim hadith with no Abd al-Baqi
+  number: 573 before, 24 now; `abd_al_baqi` refs 5,782 to 6,336; Muslim's `print_number` refs
+  6,236 to 6,330. The notes say what they are: "the hadith this chain goes on (Shamela's copy; the
+  print has (...))" on 540 refs, and "Shamela's copy repeats the number before it; the print has
+  (...) and no number" on 539.
+- **The OpenITI copy is not a second witness**: it is an older export of the same Shamela book
+  (Shamela0001727). sunnah.com and al-Minhaj are independent.
+- **The check** (`hadith_number_check.py`; report `output/reports/hadith-number-check.md` and `.csv`):
+  the disputed hadith are those where Shamela's copy, the OpenITI copy and sunnah.com do not all give
+  the same number. For each number in question, al-Minhaj's record of it (shamela4-1473: 2,260
+  numbers at a paragraph start, 2,105 of them in order) "lands" on the hadith if 10% of the hadith's
+  word triples are in it, or two of its quoted phrases are placed on that hadith, or one phrase and
+  5%. The order: the nearest numbers both copies agree on before and after it, each following on from
+  a neighbour within 5 (so a cross-reference such as 2907 = 154 is passed over), at most 3 apart.
+  Verdicts: **minhaj** (its text lands on one number, and the order allows it), **order** (one
+  number fits the order, and both the OpenITI copy and sunnah.com have it), **gap** (both fit; the
+  copy has the other nowhere else), **group** (a chain of the hadith next to it, decided), **copy**
+  (Shamela's copy is right), **doubtful**. Only hadith whose two copies disagree are corrected: where
+  they agree, al-Minhaj's commentary may be quoting a parallel version, so the verdict is **check**.
+- **Result** (2026-12-26): 55 corrections. Copies disagree ("changed", 54 hadith): 19 by al-Minhaj's
+  text, 28 by the order, 2 by the gap; Shamela's copy right at 1 (576, 274); doubtful 4 (4209: 1992
+  or 1993; 4580 and 4581: 2121, which sunnah.com has, or 2161, which the order gives; 6059: 2830 or
+  2831). Shamela's copy has no number it can read ("lost", 6): al-Minhaj 4, order 2. Both copies
+  agree but sunnah.com differs: copy 19, check 4, doubtful 28. Numbers only Shamela's copy has: 61,
+  left as they are (6 copy, 1 check, 54 doubtful).
+- **The print itself** (scans read for issue 97): it has 4575 for 2575 (p. 4:1993) and 722 for 822
+  (p. 1:563), so there our number differs from the print and the app says so; it has 1427 (p. 2:1042)
+  and 2620 (p. 4:2023), where Shamela's copy slipped (1437, 2602).
+- **Stored**: `data/text/hadith/muslim/dar-al-ihya-al-turath-al-arabi/numbers.csv` (55 rows: key,
+  scheme, in_copy, number, by, copy_note, decided_on), written once by `hadith_number_check.py
+  --write`, which refuses to overwrite a different file. `hadith_db.py` checks that each in_copy is
+  what the reader read (or "none", or the raw form it cannot read), then gives the hadith the right
+  number as its `abd_al_baqi` ref, note "corrected: <how>", and keeps the copy's as an
+  `abd_al_baqi_copy` ref, its note saying where (and the print, where read).
+- **The app** shows the right number in the header, and under the text "Number corrected to 2575: the
+  numbers before and after it; the OpenITI copy and sunnah.com have 2575. Shamela's copy and the
+  print (p. 4:1993): 4575." `hadithKeysByNumber` finds a hadith by either number (4575 finds the
+  hadith now numbered 2575), every chain of it, in reading order; Arabic-Indic digits read as digits.
+  No search screen uses it yet.
+- **Left**: the doubtful and check hadith need their scan pages (most are not downloaded). Abd
+  al-Baqi's cross-references (2907 = 154, 2067 = 989, 4245 = 977, 4460 = 2078, 6270 = 169) are right
+  as printed and stay. The "m - (N)" and "(N/M)" starts of the further chains are still shown as the
+  copy has them.
+
 #### Other prints in Shamela 4: are ours the right ones? (survey, 2026-12-25)
 
 The user asked whether better-regarded prints are in Shamela, with a scan online. A web survey

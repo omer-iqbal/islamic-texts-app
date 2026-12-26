@@ -256,6 +256,39 @@ void main() {
     expect(find.text('Printed with'), findsOneWidget);
   });
 
+  // issue 97: the right number in the header, and what the copy has there
+  testWidgets('a corrected number says how it was found and what the copy has', (tester) async {
+    await hadith.execute('ALTER TABLE hadith_ref ADD COLUMN note TEXT');
+    for (final (scheme, value, note) in [
+      ('abd_al_baqi', '2575', 'corrected: the numbers before and after it'),
+      ('abd_al_baqi_copy', '4575', "Shamela's copy and the print (p. 4:1993)"),
+    ]) {
+      await hadith.insert('hadith_ref', {'hadith_key': 'muslim:1', 'scheme': scheme, 'value': value, 'note': note});
+    }
+    await pumpHadith(tester);
+    expect(find.text('Muslim 2575  \u00B7  1 / 1'), findsOneWidget);
+    expect(
+      find.text(
+        "Number corrected to 2575: the numbers before and after it. Shamela's copy and the print (p. 4:1993): 4575.",
+      ),
+      findsOneWidget,
+    );
+    expect(find.text("'Abd al-Baqi in Shamela's copy"), findsOneWidget);
+  });
+
+  testWidgets('a number as printed has no note', (tester) async {
+    await hadith.execute('ALTER TABLE hadith_ref ADD COLUMN note TEXT');
+    await hadith.insert('hadith_ref', {
+      'hadith_key': 'muslim:1',
+      'scheme': 'abd_al_baqi',
+      'value': '2576',
+      'note': 'as printed',
+    });
+    await pumpHadith(tester);
+    expect(find.text('Muslim 2576  \u00B7  1 / 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('hadith_number_note')), findsNothing);
+  });
+
   testWidgets('the vowels button shows when the vowels are on', (tester) async {
     await pumpHadith(tester);
     Color? colour() => tester.widget<Text>(find.text('\u062D\u064E')).style?.color;

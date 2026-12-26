@@ -25,6 +25,15 @@ margins.csv in the print folder (chapter, scan_leaf, vs_openiti, note; issue 98)
 heading the print gives only in its notes, not its text (read on the scans); hadith_chapter.margin_ar
 holds the OpenITI copy's title of each (parse_print's), shown as a note.
 
+Muslim's further chains (the print's "(...)", the copy's mim lines: hadith_copy_read) have their in-book
+number noted REPEATED and their Abd al-Baqi number CONTINUES; "(2914/ 2913)" gives two abd_al_baqi rows.
+
+numbers.csv in the print folder (NUMBER_COLUMNS; issue 97): the numbers that are corrected. The copy's
+number at that hadith must be in_copy (digits: the number read; anything else: how the copy shows a number
+that is not read, and none may be read), else the script stops. The hadith gets the right number under
+the scheme, noted "corrected: <by>", and the copy's under <scheme>_copy, noted copy_note. The app shows
+the right number and says what the copy has; both find the hadith.
+
 Tables (in output/content/content.sqlite; app_bundle.py copies them to hadith.sqlite)
     hadith_collection, hadith_book, hadith_chapter, hadith, hadith_ref, hadith_word,
     hadith_narrator, hadith_translation, hadith_translation_text, hadith_translation_place: as
@@ -53,12 +62,16 @@ import hadith_copy_read as hr  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_db.py"
-VERSION = "1.3"
+VERSION = "1.4"
 TABLES = ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
           "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place"]
 MARGINS = "margins.csv"
 MARGIN_COLUMNS = ["chapter", "scan_leaf", "vs_openiti", "note"]
 PRINTED_WITH = "printed with the number before it"
+REPEATED = "Shamela's copy repeats the number before it; the print has (...) and no number"
+CONTINUES = "the hadith this chain goes on (Shamela's copy; the print has (...))"
+NUMBERS = "numbers.csv"
+NUMBER_COLUMNS = ["key", "scheme", "in_copy", "number", "by", "copy_note", "decided_on"]
 
 
 class DataError(SystemExit):
@@ -67,6 +80,39 @@ class DataError(SystemExit):
 
 def _none(v: str) -> str | None:
     return v if v != "" else None
+
+
+def read_numbers(path: Path) -> dict[tuple[str, str], dict]:
+    """numbers.csv: (key, scheme) -> its row; nothing when there is no such file."""
+    if not path.exists():
+        return {}
+    out = {}
+    for r in ht.read_csv(path, NUMBER_COLUMNS):
+        if not r["number"].isdigit() or not r["by"] or (r["key"], r["scheme"]) in out:
+            raise DataError(f"hadith_db: {path.name}: {r['key']} {r['scheme']}: a number and how it was found, once.")
+        out[(r["key"], r["scheme"])] = r
+    return out
+
+
+def corrected(key: str, mine: list[tuple], fixes: dict[tuple[str, str], dict]) -> list[tuple]:
+    """mine (scheme, value, note) with numbers.csv's corrections of this hadith: the right number in the
+    place of the copy's, the copy's under <scheme>_copy. Stops where the copy has not got in_copy."""
+    out = list(mine)
+    for (k, scheme), r in fixes.items():
+        if k != key:
+            continue
+        have = [i for i, x in enumerate(out) if x[0] == scheme]
+        read = out[have[0]][1] if have else ""
+        if (r["in_copy"].isdigit() and read != r["in_copy"]) or (not r["in_copy"].isdigit() and read):
+            raise DataError(f"hadith_db: {NUMBERS}: {key} {scheme}: the copy has {read or 'none read'}, "
+                            f"not {r['in_copy']}.")
+        right = (scheme, r["number"], f"corrected: {r['by']}")
+        if have:
+            out[have[0]] = right
+        else:
+            out.append(right)
+        out.append((f"{scheme}_copy", r["in_copy"], r["copy_note"] or None))
+    return out
 
 
 def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
@@ -142,6 +188,9 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
         refs: dict[str, list[tuple]] = defaultdict(list)
         for r in links["refs.csv"]:
             refs[r["key"]].append((r["scheme"], r["value"], _none(r["note"])))
+        fixes = read_numbers(ht.links_dir(coll, root) / NUMBERS)
+        if {k for k, _ in fixes} - set(hadith):
+            raise DataError(f"hadith_db: {coll}: {NUMBERS} names a hadith the print does not have.")
         tid, translator = h01.TRANSLATIONS[coll]
         english = {r["n"]: r["text"] for r in ht.read_english(ht.read(ht.english_path(coll, tid, root)))}
         placed: dict[str, list[tuple[int, str, float | None]]] = defaultdict(list)
@@ -180,10 +229,13 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
             out["hadith_word"] += [(key, w.pos, w.text, w.core_print, w.pre, w.post, w.source, w.part, w.chain,
                                     w.narrator) for w in words]
             out["hadith_narrator"] += h01.mentions(key, words)
-            mine = [("print_number", u.num, "as printed")] if u.num else []
+            further = getattr(u, "continues", False)
+            mine = [("print_number", u.num, REPEATED if further else "as printed")] if u.num else []
             mine += [("print_number", x, PRINTED_WITH) for x in getattr(u, "also", [])]
             if u.abd_al_baqi is not None:
-                mine.append(("abd_al_baqi", str(u.abd_al_baqi), "as printed"))
+                mine += [("abd_al_baqi", str(x), CONTINUES if further else "as printed")
+                         for x in [u.abd_al_baqi, *getattr(u, "abd_al_baqi_also", [])]]
+            mine = corrected(key, mine, fixes)
             if u.vol:
                 mine.append(("print_vol_page", f"{u.vol}:{u.page}", "where the hadith starts"))
             if key in with_other and not u.text:
@@ -213,8 +265,9 @@ def sources(h01, root: Path = ht.HADITH_DIR) -> list[Path]:
             tid = h01.TRANSLATIONS[coll][0]
             paths += [ht.print_path(coll, root)] + [ht.links_dir(coll, root) / n for n in ht.LINKS] + \
                 [ht.english_path(coll, tid, root), ht.english_path(coll, tid, root).parent / "placement.csv"]
-            if (ht.links_dir(coll, root) / MARGINS).exists():
-                paths.append(ht.links_dir(coll, root) / MARGINS)
+            for name in (MARGINS, NUMBERS):
+                if (ht.links_dir(coll, root) / name).exists():
+                    paths.append(ht.links_dir(coll, root) / name)
             if hr.copy_files(coll, root) is not None:
                 d = hc.print_dir(coll, root)
                 paths += sorted(d.glob("vol-*.md")) + [d / "isnad.csv"]

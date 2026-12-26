@@ -26,6 +26,33 @@ void main() {
     );
   });
 
+  // issue 97: a reference may come by the right number or by the one the copy (and the print) has
+  test('a hadith is found by its number or by its copy\'s, every chain of it, in reading order', () async {
+    sqfliteFfiInit();
+    final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+    addTearDown(db.close);
+    await db.execute('CREATE TABLE hadith (key TEXT, collection TEXT, seq INT)');
+    await db.execute('CREATE TABLE hadith_ref (hadith_key TEXT, scheme TEXT, value TEXT)');
+    for (final (key, seq) in [('muslim:7', 7), ('muslim:5', 5), ('muslim:6', 6), ('bukhari:5', 5)]) {
+      await db.insert('hadith', {'key': key, 'collection': key.split(':')[0], 'seq': seq});
+    }
+    for (final (key, scheme, value) in [
+      ('muslim:5', 'abd_al_baqi', '2575'),
+      ('muslim:5', 'abd_al_baqi_copy', '4575'),
+      ('muslim:7', 'abd_al_baqi', '2575'), // a further chain of the same hadith
+      ('muslim:6', 'abd_al_baqi', '4575'),
+      ('muslim:6', 'abd_al_baqi_fawaz', '2575'), // sunnah.com's: not a print's
+      ('bukhari:5', 'print_number', '2575'),
+    ]) {
+      await db.insert('hadith_ref', {'hadith_key': key, 'scheme': scheme, 'value': value});
+    }
+    expect(await hadithKeysByNumber(db, 'muslim', '2575'), ['muslim:5', 'muslim:7']);
+    expect(await hadithKeysByNumber(db, 'muslim', '4575'), ['muslim:5', 'muslim:6']);
+    expect(await hadithKeysByNumber(db, 'muslim', ' \u0662\u0665\u0667\u0665 '), ['muslim:5', 'muslim:7']);
+    expect(await hadithKeysByNumber(db, 'bukhari', '2575'), ['bukhari:5']);
+    expect(await hadithKeysByNumber(db, 'muslim', '9'), isEmpty);
+  });
+
   test('a hadith with two numbers counts once, so the chapters after it open at their own hadith', () async {
     sqfliteFfiInit();
     final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);

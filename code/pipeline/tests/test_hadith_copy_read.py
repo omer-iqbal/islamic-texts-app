@@ -51,6 +51,34 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(self.st["hadith with no text in the copy"], 1)
         self.assertEqual([u.chapter_no for u in self.units], [1, 2, 3])
 
+    def test_muslim_further_chains_and_two_numbers(self):
+        """The print's "(...)": the copy's mim line repeats the number before it and gives the hadith it goes
+        on; "(2914/ 2913)": two numbers. Their numbers are read, their text left as it is (isnad.csv)."""
+        mim = "\u0645"
+        lines = [f"{ind(67)} - {mim} - ({ind(2913)}) {QAL}", f"{ind(87)} {mim} - ({ind(1428)}) {QAL}",
+                 f"{ind(17)} - {mim} {ind(2)} - ({ind(2170)}) {QAL}", f"{ind(151)} - {mim}- ({ind(2242)}) {QAL}",
+                 f"{ind(69)} - ({ind(2914)}/ {ind(2913)}) {QAL}", f"{ind(69)} - {mim} - ({ind(2914)}/ {ind(2913)}) {QAL}",
+                 f"{ind(70)} - ({ind(2915)}) {QAL}"]
+        body = ['<page n="1:5"/>'] + [x for i, t in enumerate(lines, 1) for x in (f'<hadith n="{i}">', t, "</hadith>")]
+        st = Counter()
+        _, _, units = hr.read("muslim", {"vol-01.md": "\n".join(body + [""])}, st)
+        got = [(u.num, u.abd_al_baqi, u.abd_al_baqi_also, u.continues) for u in units]
+        self.assertEqual(got, [("67", 2913, [], True), ("87", 1428, [], True), ("17", 2170, [], True),
+                               ("151", 2242, [], True), ("69", 2914, [2913], False), ("69", 2914, [2913], True),
+                               ("70", 2915, [], False)])
+        self.assertEqual(units[0].text, f"{mim} - ({ind(2913)}) {QAL}")      # left as it is
+        self.assertEqual(units[1].text, f"{ind(87)} {mim} - ({ind(1428)}) {QAL}")
+        self.assertEqual(units[6].text, QAL)                                   # the usual bracket: not shown
+        self.assertEqual(st["muslim: further chains, mim (the print's (...))"], 5)
+        self.assertEqual(st["muslim: two numbers in one bracket"], 1)
+
+    def test_not_a_further_chain(self):
+        st = Counter()
+        _, _, units = hr.read("muslim", {"vol-01.md": "\n".join(
+            ['<page n="1:5"/>', '<hadith n="1">', f"{ind(94)} - {QAL} {AN}", "</hadith>",
+             '<hadith n="2">', f"{ind(5)} \u0645{QAL}", "</hadith>", ""])}, st)
+        self.assertEqual([(u.num, u.abd_al_baqi, u.continues) for u in units], [("94", None, False), (None, None, False)])
+
     def test_titles_numbers_and_own_text(self):
         self.assertEqual([(b.book_no, b.title) for b in self.books], [(1, KITAB)])
         c1, c2, c3 = self.chapters

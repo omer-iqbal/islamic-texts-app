@@ -258,6 +258,7 @@ class _HadithBodyState extends State<_HadithBody> {
   static const _schemeNames = {
     'print_number': 'Number in the print',
     'abd_al_baqi': "'Abd al-Baqi",
+    'abd_al_baqi_copy': "'Abd al-Baqi in Shamela's copy",
     'print_vol_page': 'Print volume:page',
     'printed_with': 'Printed with',
     'sunnah_com': 'sunnah.com',
@@ -384,6 +385,17 @@ class _HadithBodyState extends State<_HadithBody> {
             key: const ValueKey('hadith_no_text'),
             textDirection: TextDirection.ltr,
             style: theme.bodyMedium?.copyWith(color: pal.accent),
+          ),
+        // the header's number corrected: how, and what the copy has there (issue 97)
+        if (d.numberNote.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              d.numberNote,
+              key: const ValueKey('hadith_number_note'),
+              textDirection: TextDirection.ltr,
+              style: theme.bodySmall?.copyWith(color: pal.accent),
+            ),
           ),
         const Divider(height: 32),
         Directionality(

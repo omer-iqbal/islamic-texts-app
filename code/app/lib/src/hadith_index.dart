@@ -102,7 +102,28 @@ class HadithChapter {
   }
 }
 
+/// The hadith a reference by [number] names, in reading order (issue 97): the number the app gives them
+/// ([hadithNumberScheme]) or, where that was corrected, the number their copy has there (Muslim 4575 finds
+/// the hadith now numbered 2575, as Shamela's copy and the print have it). A number names every chain of
+/// its hadith. Arabic-Indic digits are read as digits.
+Future<List<String>> hadithKeysByNumber(DatabaseExecutor h, String collection, String number) async {
+  final scheme = hadithNumberScheme(collection);
+  final n = number.trim().replaceAllMapped(RegExp('[\u0660-\u0669]'), (m) => '${m[0]!.codeUnitAt(0) - 0x660}');
+  return [
+    for (final r in await h.rawQuery(
+      'SELECT DISTINCT x.key, x.seq FROM hadith_ref r JOIN hadith x ON x.key = r.hadith_key '
+      'WHERE x.collection = ? AND r.scheme IN (?, ?) AND r.value = ? ORDER BY x.seq',
+      [collection, scheme, '${scheme}_copy', n],
+    ))
+      r['key'] as String,
+  ];
+}
+
 extension HadithIndex on Content {
+  /// The hadith a reference by [number] names ([hadithKeysByNumber]).
+  Future<List<String>> hadithByNumber(String collection, String number) async =>
+      hadithKeysByNumber((await hadith())!, collection, number);
+
   /// The chapters (baab) of one book, in the order of the print (see [HadithChapter.query]).
   Future<List<HadithChapter>> hadithChapters(String collection, int bookNo) async =>
       HadithChapter.query((await hadith())!, hadithNumberScheme(collection), collection, bookNo);
