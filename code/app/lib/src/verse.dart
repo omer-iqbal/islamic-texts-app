@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
-import 'arabic.dart';
 import 'content.dart';
 import 'edits/label.dart';
 import 'edits/overlay.dart';
@@ -320,11 +319,7 @@ class _VerseBodyState extends State<_VerseBody> {
           load: (id) => loadOwnQuran(widget.content.db, id, d.surah, d.ayah),
         ),
         const SizedBox(height: 8),
-        Text(
-          'Page ${d.page} · ${arabicDigits(d.page)}',
-          textDirection: TextDirection.ltr,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        Text('Page ${d.page}', textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }

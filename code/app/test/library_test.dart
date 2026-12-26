@@ -196,6 +196,9 @@ void main() {
       for (final name in ['Tafasir', 'Hadith', 'Shuruh al-Hadith', "'Ilm al-Rijal"]) {
         expect(find.text(name), findsOneWidget);
       }
+      for (final t in tester.widgetList<Text>(find.byType(Text))) {
+        expect(t.data ?? '', isNot(matches(RegExp('[\u0600-\u06FF]'))), reason: 'the interface is English');
+      }
     });
 
     testWidgets('home: a category this build has no books of is not shown', (tester) async {

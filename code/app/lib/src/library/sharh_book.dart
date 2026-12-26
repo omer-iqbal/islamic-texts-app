@@ -299,7 +299,9 @@ class _SharhPartScreenState extends State<SharhPartScreen> {
         automaticallyImplyLeading: false,
         title: b == null
             ? const Text(frontMatter, textDirection: TextDirection.ltr)
-            : Text.rich(libraryArabic(b.titleAr, const TextStyle(fontSize: 22))),
+            : b.titleEn != null
+            ? Text(b.titleEn!, textDirection: TextDirection.ltr)
+            : Text.rich(libraryArabic(b.titleAr, const TextStyle(fontSize: 22))), // the text's own heading
         actions: closeAction(context),
       ),
       body: rows == null

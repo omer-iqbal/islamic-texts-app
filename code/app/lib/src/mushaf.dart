@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
-import 'arabic.dart';
 import 'content.dart';
 import 'mushaf_choice/edition.dart';
 import 'perf.dart';
@@ -17,8 +16,7 @@ import 'zoom.dart';
 
 const int linesPerPage = 15; // both mushafs (code/docs/indopak-mushaf.md)
 
-/// Page and para numbers: plain digits in the default font. The Hafs font draws Arabic digits inside a
-/// small ornamented circle, too small to read on a phone (the user asked for plain numbers, 2026-12-14).
+/// The page's number at its foot, in the interface's digits: English for now (the user, 2026-12-27).
 const pageNumberStyle = TextStyle(fontSize: 17, letterSpacing: 0);
 
 /// Loads the V1 page fonts (p1..p604) on demand. Page N is drawn with font
@@ -157,39 +155,33 @@ class _MushafScreenState extends State<MushafScreen> {
           builder: (context, page, _) {
             final data = content.cachedPage(page, _edition);
             final surah = data == null ? null : content.surahs[data.surah - 1];
+            if (data == null || surah == null) return const SizedBox.shrink();
             return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 // The surah's name opens its page (surah_intro.dart).
-                if (surah != null)
-                  InkWell(
+                Flexible(
+                  child: InkWell(
                     key: ValueKey('surah_title_${surah.id}'),
                     onTap: () => openSurahIntro(context, content, surah.id, edition: _edition),
-                    child: Semantics(button: true, child: SurahName(surah.id, surah.nameAr, size: 26)),
-                  ),
-                const SizedBox(width: 12),
-                if (data != null)
-                  Expanded(
-                    // Shrunk to fit rather than cut, beside a long name or at a large text size.
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerEnd,
-                      // Arabic, so not on the line of the bars' English titles (barTitleStyle).
-                      child: DefaultTextStyle.merge(
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w400,
-                          height: 1.27,
-                          leadingDistribution: TextLeadingDistribution.even,
-                        ),
-                        child: Row(
-                          children: [
-                            Text('$juzWord ${arabicDigits(data.juz)}', style: pageNumberStyle),
-                            const Text('  \u00B7  ', style: pageNumberStyle),
-                            Text('$pageWord ${arabicDigits(page)}', style: pageNumberStyle),
-                          ],
-                        ),
-                      ),
+                    child: Semantics(
+                      button: true,
+                      child: Text(surah.nameLatin, textDirection: TextDirection.ltr, overflow: TextOverflow.ellipsis),
                     ),
                   ),
+                ),
+                const SizedBox(width: 12),
+                // Shrunk to fit rather than cut, beside a long name or at a large text size.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Juz ${data.juz} \u00B7 Page $page',
+                      key: const ValueKey('mushaf_place'),
+                      textDirection: TextDirection.ltr,
+                    ),
+                  ),
+                ),
               ],
             );
           },
@@ -367,7 +359,7 @@ class _MushafPageViewState extends State<MushafPageView> {
           ),
           Padding(
             padding: const EdgeInsets.only(bottom: 6, top: 2),
-            child: Text(arabicDigits(widget.page), style: pageNumberStyle),
+            child: Text('${widget.page}', style: pageNumberStyle),
           ),
         ],
       ),

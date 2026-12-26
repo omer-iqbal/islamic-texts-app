@@ -18,8 +18,8 @@ import 'sharh_book.dart';
 import 'tafsir_book.dart';
 import 'titles.dart';
 
-/// A category of books, by its Arabic term and the same term in Latin letters (both kept here for the
-/// Arabic interface to come).
+/// A category of books, by its Arabic term and the same term in Latin letters. Only the second is shown: the
+/// first is kept for the Arabic interface to come.
 enum BookCategory {
   tafasir('\u0627\u0644\u062A\u0641\u0627\u0633\u064A\u0631', 'Tafasir'),
   hadith('\u0627\u0644\u062D\u062F\u064A\u062B', 'Hadith'),

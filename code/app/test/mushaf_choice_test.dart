@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mushaf_study/src/arabic.dart';
 import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/mushaf.dart';
 import 'package:mushaf_study/src/mushaf_choice/chooser.dart';
@@ -366,17 +365,18 @@ void main() {
       expect((basmala.data, basmala.style!.fontFamily), ('i1:1:1', 'IndoPak'));
     });
 
-    testWidgets('page and para numbers are plain digits, not the Hafs font\'s small circles', (tester) async {
+    testWidgets("the page's own words are English: the surah, juz and page in the bar, the number at the foot", (
+      tester,
+    ) async {
       settings.mushaf = MushafEdition.indopak;
       await tester.runAsync(() => content.page(2));
       await tester.pumpWidget(await app(settings, MushafScreen(content: content, page: 2)));
       await tester.pump();
-      // the page's number at its foot; its juz and its number again in the top bar
-      for (final label in [arabicDigits(2), '$juzWord ${arabicDigits(2)}', '$pageWord ${arabicDigits(2)}']) {
-        final text = tester.widget<Text>(find.text(label));
-        expect(text.style, pageNumberStyle, reason: label);
-        expect(text.style!.fontFamily, isNull, reason: label);
-      }
+      expect(tester.widget<Text>(find.byKey(const ValueKey('mushaf_place'))).data, 'Juz 2 \u00B7 Page 2');
+      expect(tester.widget<Text>(find.text('2')).style, pageNumberStyle);
+      final bar = tester.widgetList<Text>(find.descendant(of: find.byType(AppBar), matching: find.byType(Text)));
+      expect([for (final t in bar) t.data], hasLength(2));
+      expect([for (final t in bar) t.data!].join(), isNot(matches(RegExp('[\u0600-\u06FF]'))));
     });
 
     test('a verse in each mushaf\'s script, with its page in that mushaf', () async {

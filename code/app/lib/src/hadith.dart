@@ -96,7 +96,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(widget.collection.nameAr, style: const TextStyle(fontFamily: 'Hafs', fontSize: 24)),
+        title: Text(widget.collection.nameEn, textDirection: TextDirection.ltr),
         actions: closeAction(context),
       ),
       body: _error != null

@@ -25,13 +25,7 @@ class SurahName extends StatelessWidget {
       surahLigature(n),
       textDirection: TextDirection.ltr, // the ligature's letters; the glyph itself is Arabic
       maxLines: 1,
-      style: TextStyle(
-        fontFamily: 'SurahName',
-        fontSize: size,
-        height: 1.25,
-        leadingDistribution: TextLeadingDistribution.even,
-        color: color ?? Palette.of(context).ink,
-      ),
+      style: TextStyle(fontFamily: 'SurahName', fontSize: size, height: 1.25, color: color ?? Palette.of(context).ink),
     ),
   );
 }

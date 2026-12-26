@@ -7,22 +7,18 @@ import 'settings.dart';
 import 'study/entry.dart';
 import 'surah_list.dart';
 
-/// The first screen: the Quran, then the categories of the other books (library/), named in Arabic and by
-/// the same scholarly term in Latin letters, then the study plans (the user, 2026-12-26). The Quran opens
+/// The first screen: the Quran, then the categories of the other books (library/), then the study plans (the user, 2026-12-26). The Quran opens
 /// the surah list; a category, the list of its books.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.content});
   final Content content;
 
-  static const _quranAr = 'القرآن الكريم';
-
   @override
   Widget build(BuildContext context) {
     final pal = Palette.of(context);
     final theme = Theme.of(context).textTheme;
-    final size = Settings.of(context).arabicScale;
 
-    Widget tile(String key, String ar, String en, VoidCallback onTap) => Card(
+    Widget tile(String key, String name, VoidCallback onTap) => Card(
       key: ValueKey(key),
       elevation: 0,
       color: pal.accent.withValues(alpha: 0.06),
@@ -31,18 +27,8 @@ class HomeScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  ar,
-                  style: TextStyle(fontFamily: 'Hafs', fontSize: 30 * size, height: 1.5, color: pal.ink),
-                ),
-              ),
-              Text(en, textDirection: TextDirection.ltr, style: theme.bodySmall),
-            ],
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+          child: Text(name, textDirection: TextDirection.ltr, textAlign: TextAlign.left, style: theme.titleMedium),
         ),
       ),
     );
@@ -55,7 +41,6 @@ class HomeScreen extends StatelessWidget {
         children: [
           tile(
             'home_quran',
-            _quranAr,
             'Quran',
             () => Navigator.of(context).push(SlideFromRight((_) => SurahListScreen(content: content))),
           ),
@@ -63,7 +48,6 @@ class HomeScreen extends StatelessWidget {
             if (c.inBuild(content))
               tile(
                 'home_category_${c.name}',
-                c.ar,
                 c.en,
                 () => Navigator.of(context).push(SlideFromRight((_) => CategoryScreen(content: content, category: c))),
               ),
