@@ -8,6 +8,7 @@ import 'contextual/divisions.dart';
 import 'dictionary_order.dart';
 import 'edits/overlay.dart';
 import 'edits/verifier.dart';
+import 'hadith_shown.dart';
 import 'mushaf_choice/chooser.dart';
 import 'mushaf_choice/edition.dart';
 import 'notes/editions.dart';
@@ -108,6 +109,14 @@ class Settings extends ChangeNotifier {
   bool get colourWords => _prefs.getBool('colour_words') ?? false;
   set colourWords(bool on) {
     _prefs.setBool('colour_words', on);
+    notifyListeners();
+  }
+
+  /// On the hadith screen, hide the numbers and marks the copy or the print puts in the text (issue 104):
+  /// on by default (the user, 2026-12-26).
+  bool get hidePrintMarks => _prefs.getBool('hide_print_marks') ?? true;
+  set hidePrintMarks(bool on) {
+    _prefs.setBool('hide_print_marks', on);
     notifyListeners();
   }
 
@@ -292,6 +301,7 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             const SettingsSection(title: 'Dictionaries', children: [DictionaryOrderControl()]),
+            const SettingsSection(title: 'Hadith', children: [HadithMarksControl()]),
             if (Edits.current.canEdit)
               SettingsSection(
                 title: 'Verifying',

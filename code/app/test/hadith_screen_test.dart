@@ -298,4 +298,22 @@ void main() {
     await settle(tester);
     expect(colour(), isNull);
   });
+
+  testWidgets("the copy's further-chain mark is hidden by default, shown when the reader turns it on (issue 104)", (
+    tester,
+  ) async {
+    // made-up: "m - (2416)" before the first word, and a hadith number inside the text
+    await hadith.update('hadith_text', {
+      'words': '\u0645\t\t - (\u0662\u0664\u0661\u0666)\t\t\t\n$qalV\t\t. (1333) -\tm\t\t\n$naam\t\t\tm\t\t',
+    });
+    await pumpHadith(tester);
+    expect(find.byKey(const ValueKey('hw_muslim:1#1')), findsNothing);
+    expect(find.text('$qalV.', findRichText: true), findsOneWidget);
+    expect(find.byKey(const ValueKey('hw_muslim:1#3')), findsOneWidget); // the positions unchanged
+
+    settings.hidePrintMarks = false;
+    await settle(tester);
+    expect(find.byKey(const ValueKey('hw_muslim:1#1')), findsOneWidget);
+    expect(find.text('$qalV. (1333) -', findRichText: true), findsOneWidget);
+  });
 }

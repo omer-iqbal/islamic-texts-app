@@ -8,6 +8,7 @@ import 'edits/own.dart';
 import 'hadith_chapter.dart';
 import 'hadith_index.dart';
 import 'hadith_note.dart';
+import 'hadith_shown.dart';
 import 'lookup.dart';
 import 'pinch.dart';
 import 'settings.dart';
@@ -346,34 +347,40 @@ class _HadithBodyState extends State<_HadithBody> {
           spacing: 7,
           runSpacing: 4,
           children: [
-            for (final (i, w) in d.words.indexed)
-              InkWell(
-                key: ValueKey('hw_${d.key}#${w.position}'),
-                borderRadius: BorderRadius.circular(6),
-                onTap: () => _openWord(d, i),
-                // Punctuation in the default font: Hafs has no Arabic comma (it draws a dotted circle).
-                child: Text.rich(
-                  TextSpan(
-                    style: TextStyle(fontSize: size.arabicSize * 0.85, height: 1.8, color: w.isIsnad ? isnad : pal.ink),
-                    children: [
-                      if (w.pre.isNotEmpty)
-                        TextSpan(
-                          text: w.pre,
-                          style: TextStyle(fontSize: size.arabicSize * 0.6),
-                        ),
-                      TextSpan(
-                        text: widget.vowels || w.printed != w.text ? w.shown(vowels: widget.vowels) : _shown(w.text),
-                        style: const TextStyle(fontFamily: 'Hafs'),
+            // the copy's marks and numbers hidden when the reader chose so (issue 104); positions unchanged
+            for (final (i, w) in (size.hidePrintMarks ? withoutPrintMarks(d.words) : d.words).indexed)
+              if (w != null)
+                InkWell(
+                  key: ValueKey('hw_${d.key}#${w.position}'),
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: () => _openWord(d, i),
+                  // Punctuation in the default font: Hafs has no Arabic comma (it draws a dotted circle).
+                  child: Text.rich(
+                    TextSpan(
+                      style: TextStyle(
+                        fontSize: size.arabicSize * 0.85,
+                        height: 1.8,
+                        color: w.isIsnad ? isnad : pal.ink,
                       ),
-                      if (w.post.isNotEmpty)
+                      children: [
+                        if (w.pre.isNotEmpty)
+                          TextSpan(
+                            text: w.pre,
+                            style: TextStyle(fontSize: size.arabicSize * 0.6),
+                          ),
                         TextSpan(
-                          text: w.post,
-                          style: TextStyle(fontSize: size.arabicSize * 0.6),
+                          text: widget.vowels || w.printed != w.text ? w.shown(vowels: widget.vowels) : _shown(w.text),
+                          style: const TextStyle(fontFamily: 'Hafs'),
                         ),
-                    ],
+                        if (w.post.isNotEmpty)
+                          TextSpan(
+                            text: w.post,
+                            style: TextStyle(fontSize: size.arabicSize * 0.6),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
           ],
         ),
         // a number the print gives with another hadith's, with no text of its own (Bukhari 1544, 6907)

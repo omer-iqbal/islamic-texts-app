@@ -887,6 +887,23 @@ work in the future." Done by `hadith_copy_read.py` (further chains), `hadith_num
   as printed and stay. The "m - (N)" and "(N/M)" starts of the further chains are still shown as the
   copy has them.
 
+#### The setting that hides the copy's marks (issue 104; 2026-12-26)
+
+The user (2026-12-26): "add a setting in the app to hide extraneous metadata from the print. Turn it on
+by default." Settings > Hadith > "Hide numbers and marks in the text" (`hidePrintMarks`, on unless the
+reader turns it off; `hadith_shown.dart`). Only the hadith screen's text changes: the stored words, their
+positions (which the isnad runs and word links count from) and the Word screen stay as they are.
+
+- **Hidden:** the lone mim of a further chain with its numbers, "N - m - (M)" (Muslim 605 words; also
+  Bukhari's "(m)" 58 and Nasa'i 2); hadith numbers inside the text, "(1333) -", "(2914/ 2913)", "202 -",
+  Malik's "[428]", and the number just before a hidden mim; the copy's footnote marks "(\u00ACN)",
+  whose notes the app does not show (Nasa'i, Bukhari); Tirmidhi's "[[mukarrar 3722]]". Counted on the
+  bundle: 666 words hidden and numbers taken out of the punctuation at 1,407 places, in 1,855 hadith (Muslim 1,532, Nasa'i
+  187, Bukhari 107, Tirmidhi 13, Abu Dawud 8, Malik 6, Ibn Majah 2).
+- **Kept:** Quran verse references, "[al-Baqara: 219]" and Muslim's "[2 /al-Baqara/ 184]": they say
+  which verse is quoted. About 45 numbers in forms the rules do not take ("(7889", "4_ (2279)") still
+  show.
+
 #### Other prints in Shamela 4: are ours the right ones? (survey, 2026-12-25)
 
 The user asked whether better-regarded prints are in Shamela, with a scan online. A web survey
