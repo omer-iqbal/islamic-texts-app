@@ -222,9 +222,8 @@ class _OwnSectionState extends State<OwnSection> {
           ),
         ),
         if (Edits.current.canEdit)
-          SizedBox(
-            height: 20,
-            width: 28,
+          SizedBox.fromSize(
+            size: MenuDots.size,
             child: PopupMenuButton<String>(
               key: ValueKey('own_menu_${e.id}'),
               padding: EdgeInsets.zero,

@@ -106,7 +106,7 @@ Markup in the ayah's own translation record (the file line and `quran_translatio
   moves the light, the same one again turns it off. It works with the colours off too (the band is
   the accent colour), so the matching can be seen without telling colours apart. A tap on an
   Arabic word still opens its Word screen.
-- **Matching:** a translation's menu on the Verse screen > "Match words". The text cannot change there.
+- **Matching:** a translation's menu on the Verse screen or in the ruku view > "Match words". The text cannot change there.
   Tap an Arabic word (a long press adds more), then its words in the translation; "Grammar rule",
   "Understood (hadhf)" and "Not translated" do the same for the other tags ("Added in English" was
   removed 2026-12-23: an older `<added>` stretch shows struck through, to be given a reason). Neighbouring words matched

@@ -1,11 +1,13 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show MatrixUtils, RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/contextual/contextual_screen.dart';
 import 'package:mushaf_study/src/contextual/divisions.dart';
 import 'package:mushaf_study/src/notes/editions.dart';
+import 'package:mushaf_study/src/notes/note_text.dart' show TranslationText;
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/verse.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -66,6 +68,17 @@ Future<Database> makeDb() async {
   }
   await b.commit(noResult: true);
   return db;
+}
+
+/// Where [word] is drawn: its box in the paragraph that has it.
+Rect _wordBox(WidgetTester tester, String word) {
+  for (final p in tester.renderObjectList<RenderParagraph>(find.byType(RichText))) {
+    final at = p.text.toPlainText().indexOf(word);
+    if (at < 0) continue;
+    final box = p.getBoxesForSelection(TextSelection(baseOffset: at, extentOffset: at + word.length)).first.toRect();
+    return MatrixUtils.transformRect(p.getTransformTo(null), box);
+  }
+  throw StateError('no $word');
 }
 
 void main() {
@@ -151,8 +164,80 @@ void main() {
       await pumpVerse(tester, 2, 1);
       final box = tester.getSize(marker('en.a1', '2:1', '1'));
       expect(box.width, inInclusiveRange(16, 30));
-      final noted = tester.getSize(find.ancestor(of: marker('en.a1', '2:1', '1'), matching: find.byType(RichText)));
+      // The last ancestor is the whole translation; inside it, the word and its number are a text of their own.
+      final text = find.ancestor(of: marker('en.a1', '2:1', '1'), matching: find.byType(RichText)).last;
+      final noted = tester.getSize(text);
       expect(noted.height, tester.getSize(find.text('bee 2:1')).height);
+    });
+
+    testWidgets('a number stays on the line of its word, with the marks after it, at any width', (tester) async {
+      const words = 'ab cd[^1] ef, gh[^12]. ij kl; mn[^3][^4]\u201D op qr st [^5] uv';
+      Future<void> draw(double width, {String text = words, bool rtl = false}) => tester.pumpWidget(
+        SettingsScope(
+          settings: settings,
+          child: MaterialApp(
+            theme: themeFor(Palette.light, Brightness.light),
+            home: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: TranslationText(
+                  text,
+                  db: db,
+                  editionId: 'x',
+                  surah: 1,
+                  ayah: 1,
+                  rtl: rtl,
+                  style: const TextStyle(fontSize: 16, height: 1.5),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      // The number's box and its word are one piece of the line: nothing can part them.
+      double line(String n) => tester.getCenter(marker('x', '1:1', n)).dy;
+      for (final rtl in [false, true]) {
+        for (var width = 120.0; width < 420; width += 7) {
+          await draw(width, rtl: rtl);
+          for (final (n, word) in [('1', 'cd'), ('12', 'gh'), ('3', 'mn'), ('4', 'mn'), ('5', 'st')]) {
+            final at = _wordBox(tester, word);
+            expect(line(n), inInclusiveRange(at.top - 2, at.bottom + 2), reason: 'note $n, $width wide');
+          }
+        }
+      }
+    });
+
+    testWidgets('a line of one word with a number is as tall as any other', (tester) async {
+      Future<double> height(String text) async {
+        await tester.pumpWidget(
+          await base.app(
+            settings,
+            Scaffold(
+              body: Align(
+                child: TranslationText(
+                  text,
+                  db: db,
+                  editionId: 'x',
+                  surah: 1,
+                  ayah: 1,
+                  style: const TextStyle(fontSize: 16, height: 1.5),
+                ),
+              ),
+            ),
+          ),
+        );
+        return tester.getSize(find.byType(RichText).first).height;
+      }
+
+      for (final (noted, plain) in [
+        ('ab[^1]', 'ab'),
+        ('ab\ncd[^1]', 'ab\ncd'),
+        ('ab\ncd,[^1]\nef', 'ab\ncd,\nef'),
+        ('ab[^1]\ncd ef[^2] gh', 'ab\ncd ef gh'),
+      ]) {
+        expect(await height(noted), await height(plain), reason: noted);
+      }
     });
 
     testWidgets('the reader chooses the translations from the app bar; the choice is kept', (tester) async {

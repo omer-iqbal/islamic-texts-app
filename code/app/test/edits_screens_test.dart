@@ -263,10 +263,11 @@ void main() {
       expect(find.byType(EditorScreen), findsNothing);
       expect((await store.waiting()).single.text, 'three corrected[^1]');
       expect(find.text('Edited'), findsOneWidget);
-      expect(find.textContaining('three corrected'), findsOneWidget);
+      // The word before a number is in the number's box, so that no line parts them (issue 87).
+      expect(find.textContaining('corrected'), findsOneWidget);
       expect(find.byKey(const ValueKey('note_en.a1_1:2_1')), findsOneWidget, reason: 'the marker stays');
       await menu(tester, '${tr}_en.a1_1:2_', 'Undo my correction');
-      expect(find.textContaining('three corrected'), findsNothing);
+      expect(find.textContaining('corrected'), findsNothing);
       expect(find.textContaining('three'), findsOneWidget);
       expect(await store.waiting(), isEmpty);
     });

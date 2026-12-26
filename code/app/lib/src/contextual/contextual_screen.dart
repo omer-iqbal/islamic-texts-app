@@ -3,6 +3,8 @@ import 'package:sqflite/sqflite.dart';
 
 import '../app.dart';
 import '../content.dart';
+import '../edits/label.dart';
+import '../edits/overlay.dart';
 import '../mushaf_choice/edition.dart';
 import '../notes/note_text.dart';
 import '../perf.dart';
@@ -14,6 +16,7 @@ import '../urdu.dart';
 import '../verse.dart';
 import 'divisions.dart';
 import 'unit_band.dart';
+import 'verify_unit.dart';
 
 /// Builds a bar under the Contextual view for the unit on screen (a study
 /// plan's rating bar), as [MushafScreen]'s bar does for the page.
@@ -119,7 +122,9 @@ String unitTitle(DivisionUnit u, List<Surah> surahs) {
 /// The Contextual reading view: one unit of a division (a ruku) at a time,
 /// each ayah with the translations chosen in Settings. Swipe, or the
 /// buttons at the end, for the next or previous unit (the next comes from
-/// the left, as mushaf pages do). Tap an ayah for the verse view.
+/// the left, as mushaf pages do). Tap an ayah for the verse view. Each
+/// translation has the menu it has there (edit, match words, verified), and
+/// the unit's end verifies all of it in one go (verify_unit.dart).
 class ContextualScreen extends StatefulWidget {
   const ContextualScreen({
     super.key,
@@ -249,17 +254,21 @@ class _ContextualScreenState extends State<ContextualScreen> {
             _unit.value = units[i];
             widget.onUnit?.call(units[i]);
           },
-          itemBuilder: (context, i) => _UnitPage(
+          // The page's margin, and the space beside the text of an ayah.
+          itemBuilder: (context, i) => EdgeTaps(
             key: ValueKey('cx_unit_${units[i].key}'),
-            source: widget.source,
-            unit: units[i],
-            marked: _marked,
-            translations: _translations,
-            ids: widget.translations,
-            edition: widget.edition ?? Settings.of(context).mushaf,
-            onTap: _openVerse,
-            onGo: _go,
-            onSurah: widget.openSurah == null ? null : (s) => widget.openSurah!(context, s),
+            margin: 22,
+            child: _UnitPage(
+              source: widget.source,
+              unit: units[i],
+              marked: _marked,
+              translations: _translations,
+              ids: widget.translations,
+              edition: widget.edition ?? Settings.of(context).mushaf,
+              onTap: _openVerse,
+              onGo: _go,
+              onSurah: widget.openSurah == null ? null : (s) => widget.openSurah!(context, s),
+            ),
           ),
         ),
       ),
@@ -271,7 +280,6 @@ class _ContextualScreenState extends State<ContextualScreen> {
 /// buttons to the previous and next unit.
 class _UnitPage extends StatefulWidget {
   const _UnitPage({
-    super.key,
     required this.source,
     required this.unit,
     required this.marked,
@@ -303,6 +311,24 @@ class _UnitPageState extends State<_UnitPage> {
   MushafEdition? _loadedEdition;
   final Map<int, GlobalKey> _keys = {};
   int? _scrolledTo;
+  final Edits _edits = Edits.current;
+
+  @override
+  void initState() {
+    super.initState();
+    _edits.addListener(_reload);
+  }
+
+  @override
+  void dispose() {
+    _edits.removeListener(_reload);
+    super.dispose();
+  }
+
+  /// Loads the unit again when the reader saves an edit, here or on a screen opened from here.
+  void _reload() {
+    if (_loadedFor case final ids?) _load(ids);
+  }
 
   Future<void> _load(List<String> ids) async {
     _loadedFor = ids;
@@ -359,6 +385,7 @@ class _UnitPageState extends State<_UnitPage> {
     final index = widget.source.index;
     final units = u.division.units;
     final theme = Theme.of(context).textTheme;
+    final verses = {for (final a in ayahs) a: _passages(a, ids, widget.translations)};
     return SingleChildScrollView(
       key: const ValueKey('cx_scroll'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -403,11 +430,21 @@ class _UnitPageState extends State<_UnitPage> {
               ayah: a,
               ids: ids,
               translations: widget.translations,
+              passages: verses[a]!,
               db: widget.source.db,
               marked: widget.marked == index.of(a.surah, a.ayah),
               onTap: () => widget.onTap(a),
             ),
           ],
+          VerifyUnit(
+            name: u.division.unitName.toLowerCase(),
+            title: unitTitle(u, surahs),
+            translations: [
+              for (final id in ids)
+                if ([for (final a in ayahs) ?verses[a]![id]] case final all when all.isNotEmpty)
+                  (widget.translations[id]?.translator ?? id, all),
+            ],
+          ),
           const SizedBox(height: 16),
           // In RTL the next unit is on the left, where swiping brings it from.
           Row(
@@ -435,6 +472,24 @@ class _UnitPageState extends State<_UnitPage> {
   }
 }
 
+/// The translations [ids] of [ayah] as passages, for their menus: by translation id.
+Map<String, Passage> _passages(ContextAyah ayah, List<String> ids, Map<String, TranslationInfo> translations) => {
+  for (final id in ids)
+    if (ayah.translations[id] case final text?)
+      id: Passage(
+        kind: translationKind,
+        editionId: id,
+        surah: ayah.surah,
+        ayah: ayah.ayah,
+        text: text,
+        title: '${ayah.key} · ${translations[id]?.translator ?? id}',
+        rtl: translations[id]?.rtl ?? false,
+        urdu: translations[id]?.language == 'ur',
+        arabic: [for (final (i, w) in ayah.words.indexed) (i + 1, w)],
+        arabicFont: ayah.edition == MushafEdition.indopak ? 'IndoPak' : 'Hafs',
+      ),
+};
+
 /// One ayah: the Arabic with its end mark, then each chosen translation.
 class _AyahTile extends StatelessWidget {
   const _AyahTile({
@@ -442,6 +497,7 @@ class _AyahTile extends StatelessWidget {
     required this.ayah,
     required this.ids,
     required this.translations,
+    required this.passages,
     required this.db,
     required this.marked,
     required this.onTap,
@@ -449,6 +505,7 @@ class _AyahTile extends StatelessWidget {
   final ContextAyah ayah;
   final List<String> ids;
   final Map<String, TranslationInfo> translations;
+  final Map<String, Passage> passages;
   final DatabaseExecutor db;
   final bool marked;
   final VoidCallback onTap;
@@ -494,6 +551,7 @@ class _AyahTile extends StatelessWidget {
                 shown,
                 translations,
                 number: ayah.ayah,
+                passages: passages,
                 keyOf: (id) => 'cx_tr_${id}_${ayah.key}',
               ),
             ],
@@ -517,8 +575,8 @@ TextStyle _arabicStyle(MushafEdition edition, Settings s, Palette pal) => editio
     : TextStyle(fontFamily: 'Hafs', fontSize: s.arabicSize, height: 1.8, color: pal.ink);
 
 /// The translations [shown] (id, text) under [ayah], each with its
-/// translator's name when there are several; English ones start with
-/// [number] when given.
+/// translator's name when there are several, and with the menu of its passage
+/// when given; English ones start with [number] when given.
 List<Widget> _translationTexts(
   BuildContext context,
   DatabaseExecutor db,
@@ -526,21 +584,32 @@ List<Widget> _translationTexts(
   List<(String, String)> shown,
   Map<String, TranslationInfo> translations, {
   int? number,
+  Map<String, Passage>? passages,
   required String Function(String id) keyOf,
   TextAlign? align,
 }) {
   final pal = Palette.of(context);
   final s = Settings.of(context);
+  Widget name(String id) => Text(
+    translations[id]?.translator ?? id,
+    textDirection: TextDirection.ltr,
+    textAlign: align,
+    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: pal.accent),
+  );
   return [
     for (final (id, text) in shown) ...[
       const SizedBox(height: 6),
-      if (shown.length > 1)
-        Text(
-          translations[id]?.translator ?? id,
-          textDirection: TextDirection.ltr,
-          textAlign: align,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: pal.accent),
-        ),
+      if (passages?[id] case final passage?)
+        PassageHeader(
+          passage: passage,
+          others: [
+            for (final p in passages!.values)
+              if (p != passage) p,
+          ],
+          label: shown.length > 1 ? name(id) : const SizedBox.shrink(),
+        )
+      else if (shown.length > 1)
+        name(id),
       if (translations[id]?.language == 'ur')
         UrduText(text, key: ValueKey(keyOf(id)))
       else

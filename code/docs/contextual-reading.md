@@ -36,6 +36,12 @@ offered instead of the page view (the mushaf). Built 2026-12-13.
   translator's name when more than one is ticked. The default is Saheeh
   International. Urdu uses `UrduText` (session C's Nastaliq font). The
   gear at the top of the view opens Settings (the user's choice).
+- **Checking the text** (the user, 2026-12-26; `verify_unit.dart`): each translation has the Verse screen's
+  three-dot menu (edit, match words, verified), with its "Verified" and "Words 3/7" marks.
+  - "Verify this ruku", after the last ayah, marks all its verses in one go. It asks which of the translations shown
+    were checked (the only one is ticked already), and once for the printed copy. The message can undo it.
+  - Verses already verified are left as they are. A verse is verified with its notes. The basmala above a surah is
+    not part of the ruku.
 - **Tap an ayah:** the verse view opens there, with a band above the verse:
   - the band shows the unit and its range ("Ruku 35 · 2:254–257"), the
     ayah's place ("Ayah 2 of 4") and a tick for each ayah of the unit;

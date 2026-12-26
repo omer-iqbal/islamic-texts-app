@@ -64,6 +64,12 @@ const litAlpha = 0.22;
 /// stretches of the band meet (at a space) they do not overlap darker.
 Color litBand(Color colour, Color paper) => Color.alphaBlend(colour.withValues(alpha: litAlpha), paper);
 
+/// The end of a text that a note's number must stay with: its last word, with a space typed after it.
+final _lastWord = RegExp(r'[^\s\u2014-]*[^\S\n]*$');
+
+/// The punctuation that closes a word or a sentence, which may stand after a note's number.
+final _closing = RegExp(r"""[.,;:!?)\]'"\u2019\u201D\u00BB\u060C\u061B\u061F\u06D4]*""");
+
 class _TranslationTextState extends State<TranslationText> {
   /// The tap handlers of the matched stretches, made again at each build.
   final _taps = <TapGestureRecognizer>[];
@@ -99,7 +105,7 @@ class _TranslationTextState extends State<TranslationText> {
     if (markers.isEmpty && matched.isEmpty && tagged.italics.isEmpty) {
       return Text('${w.prefix}$text', textDirection: direction, textAlign: w.align, style: w.style);
     }
-    final spans = <InlineSpan>[if (w.prefix.isNotEmpty) TextSpan(text: w.prefix)];
+    var spans = <InlineSpan>[if (w.prefix.isNotEmpty) TextSpan(text: w.prefix)];
     final pal = Palette.of(context);
     // The text from [from] to [to] in one style, cut where italics start or end.
     void put(int from, int to, [TextStyle? style, GestureRecognizer? onTap]) {
@@ -143,11 +149,41 @@ class _TranslationTextState extends State<TranslationText> {
       put(at, to);
     }
 
+    // A line may end before any box in a text. So that a number stays on the line of its word (issue 87), the
+    // word, its numbers and the punctuation after them are one box.
     var at = 0;
-    for (final m in markers) {
-      plain(at, m.start);
-      spans.add(_marker(context, m[1]!));
-      at = m.end;
+    for (var i = 0; i < markers.length;) {
+      final word = at + _lastWord.firstMatch(text.substring(at, markers[i].start))!.start;
+      plain(at, word);
+      final line = spans;
+      spans = [];
+      at = word;
+      while (i < markers.length && (spans.isEmpty || markers[i].start == at)) {
+        plain(at, markers[i].start);
+        spans.add(_marker(context, markers[i][1]!));
+        final end = _closing.matchAsPrefix(text, markers[i].end)!.end;
+        plain(markers[i].end, end);
+        at = end;
+        i++;
+      }
+      line.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          // The text around it scales the box, so not its own text again.
+          child: MediaQuery.withNoTextScaling(
+            child: Text.rich(
+              TextSpan(children: spans),
+              textDirection: direction,
+              style: w.style,
+            ),
+          ),
+        ),
+      );
+      spans = line;
+      // A line with nothing but the box would be spaced otherwise than the text's: a space of no width makes it one.
+      final starts = word == 0 ? w.prefix.isEmpty : text[word - 1] == '\n';
+      if (starts && (at == text.length || text[at] == '\n')) spans.add(const TextSpan(text: '\u200B'));
     }
     plain(at, text.length);
     return Text.rich(
@@ -223,11 +259,14 @@ Future<void> showNote(
       initialChildSize: 0.5,
       maxChildSize: 0.92,
       builder: (context, scroll) => PinchTextSize(
-        child: _NoteSheet(
-          number: number,
-          note: note,
-          verse: (editionId: editionId, surah: surah, ayah: ayah),
-          scroll: scroll,
+        child: EdgeTaps(
+          margin: 20,
+          child: _NoteSheet(
+            number: number,
+            note: note,
+            verse: (editionId: editionId, surah: surah, ayah: ayah),
+            scroll: scroll,
+          ),
         ),
       ),
     ),

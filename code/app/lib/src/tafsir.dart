@@ -493,7 +493,9 @@ class _TafsirScreenState extends State<TafsirScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => EdgeTaps(child: _page(context));
+
+  Widget _page(BuildContext context) {
     final pal = Palette.of(context);
     final size = Settings.of(context);
     final e = widget.edition, p = _p;

@@ -78,6 +78,8 @@ Downloads + adb route and the three states.
 - **It stays in the translation's menu.** "Verified, all translations here" in the same menu marks
   every translation shown on the Verse screen that is not verified yet. It asks once for the printed
   copy of each. If a question is cancelled, nothing is recorded.
+- **The ruku view has the same menus,** and "Verify this ruku" at the end of a ruku marks all its verses
+  in one go (the user, 2026-12-26; see `contextual-reading.md`).
 - **A comment of a Quran commentary can be marked verified:** at the end of the comment, or from its
   menu. It cannot be corrected in the app yet (issue 18). This works for every commentary, not only
   Wahiduddin Khan's. The edition's own print is suggested, except for QUL's texts, whose print is

@@ -219,6 +219,25 @@ void main() {
     expect(find.descendant(of: sheet, matching: find.text('Edited')), findsOneWidget);
   });
 
+  testWidgets('a tap on the three dots themselves, or beside them at the page\'s edge, opens the menu', (tester) async {
+    await openEdits(tester);
+    settings.verseTranslations = ['en.b'];
+    await pump(tester, VerseScreen(content: content, surah: 1, ayah: 1));
+    final dots = tester.getCenter(find.byIcon(Icons.more_vert));
+    final edge = tester.getTopRight(find.byKey(const ValueKey('vt_en.b'))).dx;
+    expect(dots.dx, closeTo(edge, 1), reason: 'the dots stand at the right edge of the text');
+    for (final d in const [Offset.zero, Offset(-20, 0), Offset(12, 0), Offset(4, 12)]) {
+      await tester.tapAt(dots + d);
+      await settle(tester);
+      expect(find.text('Edit the text'), findsOneWidget, reason: 'a tap $d from the dots');
+      await tester.tapAt(const Offset(20, 1700)); // closes the menu
+      await settle(tester);
+    }
+    await tester.tapAt(dots + const Offset(-60, 0));
+    await settle(tester);
+    expect(find.text('Edit the text'), findsNothing, reason: 'the name beside them is not a button');
+  });
+
   testWidgets('one menu item verifies every translation on the screen, asking each printed copy once', (tester) async {
     await openEdits(tester);
     settings.verseTranslations = ['en.a1', 'en.a2', 'en.b'];

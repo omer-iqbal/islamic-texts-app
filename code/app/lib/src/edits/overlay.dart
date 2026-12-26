@@ -434,10 +434,23 @@ class Edits extends ChangeNotifier {
 
   /// Takes the reader's waiting verification back; a correction they made stays.
   Future<void> unverify(String kind, String editionId, String place) async {
-    final s = _store, e = waitingAt(kind, editionId, place);
-    if (s == null || e == null) return;
-    await s.save(kind, editionId, place, base: e.baseText, text: e.text);
+    if (!await _unverify(kind, editionId, place)) return;
     await _changed();
+  }
+
+  /// [unverify] for each of [passages], just verified together.
+  Future<void> unverifyAll(List<VerifiedPassage> passages) async {
+    for (final p in passages) {
+      await _unverify(p.kind, p.editionId, p.place);
+    }
+    await _changed();
+  }
+
+  Future<bool> _unverify(String kind, String editionId, String place) async {
+    final s = _store, e = waitingAt(kind, editionId, place);
+    if (s == null || e == null) return false;
+    await s.save(kind, editionId, place, base: e.baseText, text: e.text);
+    return true;
   }
 
   /// A note's text is now [text] (corrected, or a correction taken back): the waiting verifications that

@@ -2,6 +2,8 @@
 /// of an ayah, which is verified together with its notes; one of those notes; or a tafsir's passage.
 library;
 
+export 'edge_taps.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -9,6 +11,7 @@ import '../notes/editions.dart' show noteMarker;
 import '../settings.dart';
 import '../words/match_screen.dart';
 import '../words/word_tags.dart';
+import 'edge_taps.dart';
 import 'editor.dart';
 import 'overlay.dart';
 import 'verifier.dart';
@@ -231,9 +234,8 @@ class PassageMenu extends StatelessWidget {
     // A commentary is verified, not corrected here; a note is corrected, and verified with its verse.
     final canCorrect = p.kind != tafsirKind, canVerify = p.verse == null;
     bool open(Passage x) => edits.stateAt(x.kind, x.editionId, x.place).verified == null;
-    return SizedBox(
-      height: 20,
-      width: 28,
+    return SizedBox.fromSize(
+      size: MenuDots.size,
       child: PopupMenuButton<String>(
         key: ValueKey('passage_menu_${p.kind}_${p.editionId}_${p.place}_${p.part}'),
         padding: EdgeInsets.zero,
@@ -293,15 +295,18 @@ class PassageMenu extends StatelessWidget {
   }
 }
 
-/// A passage menu's three dots, in a 28 x 20 box at the end of the header line.
+/// A passage menu's three dots, at the end of the header line's first 20 points. The part that reacts to a tap
+/// is larger ([size]), and [EdgeTaps] adds the page's margin beside it.
 class MenuDots extends StatelessWidget {
   const MenuDots({super.key});
+
+  static const size = Size(44, 28);
 
   // The glyph's dots are 9 points inside its right side: moved out so they meet the text's edge.
   @override
   Widget build(BuildContext context) => Transform.translate(
-    offset: const Offset(9, 0),
-    child: const Align(alignment: Alignment.centerRight, child: Icon(Icons.more_vert, size: 18)),
+    offset: const Offset(9, 1),
+    child: const Align(alignment: Alignment.topRight, child: Icon(Icons.more_vert, size: 18)),
   );
 }
 
@@ -344,31 +349,38 @@ class VerifyAtEnd extends StatelessWidget {
 
 /// Records that each passage, as shown, matches its printed copy. The copy is asked for once per
 /// edition, then remembered; if the reader leaves a question unanswered, nothing is recorded.
-Future<void> verifyPassages(BuildContext context, List<Passage> passages) async {
+/// With [undo], the message offers to take the marks back.
+Future<void> verifyPassages(BuildContext context, List<Passage> passages, {bool undo = false}) async {
   final edits = Edits.current;
   if (!await ensureVerifier(context)) return;
   final checked = <VerifiedPassage>[];
+  final prints = <String, String>{};
   for (final p in passages) {
-    var print = await edits.printFor(p.editionId);
+    var print = prints[p.editionId] ?? await edits.printFor(p.editionId);
     if (print.isEmpty) {
       if (!context.mounted) return;
       print = await askPrint(context, p.print, of: p.title) ?? '';
       if (print.isEmpty) return;
     }
+    prints[p.editionId] = print;
     checked.add((kind: p.kind, editionId: p.editionId, place: p.place, text: p.text, print: print));
   }
   if (checked.isEmpty) return;
   await edits.verify(checked);
   if (!context.mounted) return;
   final by = 'by ${edits.verifier?.name ?? ''}';
+  final places = {for (final p in passages) p.place}.length;
+  final said = checked.length == 1
+      ? 'Verified${passages.single.covers} $by against ${checked.single.print}'
+      : places == 1
+      ? '${checked.length} translations verified $by'
+      : prints.length == 1
+      ? '$places verses verified $by against ${prints.values.single}'
+      : '$places verses of ${prints.length} translations verified $by';
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text(
-        checked.length == 1
-            ? 'Verified${passages.single.covers} $by against ${checked.single.print}'
-            : '${checked.length} translations verified $by',
-        textDirection: TextDirection.ltr,
-      ),
+      content: Text(said, textDirection: TextDirection.ltr),
+      action: undo ? SnackBarAction(label: 'Undo', onPressed: () => edits.unverifyAll(checked)) : null,
     ),
   );
 }

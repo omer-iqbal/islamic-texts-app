@@ -98,7 +98,7 @@ class _VerseScreenState extends State<VerseScreen> {
         body: Column(
           children: [
             if (widget.band != null) widget.band!(context, surah, ayah),
-            Expanded(child: _pages()),
+            Expanded(child: EdgeTaps(child: _pages())),
           ],
         ),
       ),
@@ -285,7 +285,6 @@ class _VerseBodyState extends State<_VerseBody> {
               style: Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent),
             ),
           ),
-          const SizedBox(height: 4),
           TranslationText(
             t.text,
             key: ValueKey('vt_${t.id}'),
