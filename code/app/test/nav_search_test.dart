@@ -345,6 +345,22 @@ void main() {
       await settle(tester);
       expect(tester.widget<MushafScreen>(find.byType(MushafScreen)).ayah, '1:1');
     });
+
+    testWidgets('a tap at the top of the first result opens it: it is clear of the cursor over it', (tester) async {
+      await pump(tester);
+      await tap(tester, 'nav_search');
+      await tester.enterText(key('jump_search'), '2');
+      await settle(tester);
+      // On the phone the field keeps a cursor's handle under the cursor, where a tap opens its own menu.
+      await tester.tap(key('jump_search'));
+      await settle(tester);
+      final field = tester.state<EditableTextState>(find.byType(EditableText)).renderEditable;
+      final caret = field.localToGlobal(field.getLocalRectForCaret(const TextPosition(offset: 1)).bottomCenter);
+      final first = tester.getTopLeft(key('jump_surah_2')).dy;
+      await tester.tapAt(Offset(caret.dx, first + 2));
+      await settle(tester);
+      expect(key('jump_search'), findsNothing);
+    });
   });
 
   test('every theme sets its bars apart from its paper, and its text can be read on both', () {

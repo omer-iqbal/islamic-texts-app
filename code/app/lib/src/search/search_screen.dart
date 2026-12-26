@@ -119,6 +119,8 @@ class _SearchScreenState extends State<SearchScreen> {
             ? (_done ? const Center(child: Text('Nothing found', key: ValueKey('jump_none'))) : const SizedBox.expand())
             : ListView.separated(
                 key: const ValueKey('jump_results'),
+                // Clear of the cursor's handle: the field keeps some room for it below itself.
+                padding: const EdgeInsets.only(top: 16),
                 itemCount: _places.length,
                 separatorBuilder: (context, _) =>
                     Divider(height: 1, color: Palette.of(context).ink.withValues(alpha: 0.08)),
