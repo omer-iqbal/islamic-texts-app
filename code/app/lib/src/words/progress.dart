@@ -11,6 +11,7 @@ import '../content.dart';
 import '../edits/overlay.dart';
 import '../lookup.dart';
 import '../notes/editions.dart';
+import '../page_bar.dart';
 import '../settings.dart';
 import '../tafsir.dart';
 import '../verse.dart';
@@ -313,11 +314,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final pal = Palette.of(context);
     final translations = _translations;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('Progress', textDirection: TextDirection.ltr),
-        actions: closeAction(context),
-      ),
+      appBar: PageBar(title: const Text('Progress', textDirection: TextDirection.ltr)),
       body: Directionality(
         textDirection: TextDirection.ltr,
         child: translations == null

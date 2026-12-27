@@ -9,6 +9,7 @@ import 'lookup.dart';
 import 'mushaf_choice/edition.dart';
 import 'notes/note_text.dart';
 import 'notes/translation_choice.dart';
+import 'page_bar.dart';
 import 'perf.dart';
 import 'pinch.dart';
 import 'settings.dart';
@@ -89,10 +90,9 @@ class _VerseScreenState extends State<VerseScreen> {
     final s = widget.content.surahs[surah - 1];
     return PinchTextSize(
       child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
+        appBar: PageBar(
           title: Text('${s.nameLatin} $surah:$ayah', textDirection: TextDirection.ltr),
-          actions: [verseTranslationsAction(context, widget.content), textSizeAction(context), ...closeAction(context)],
+          actions: [verseTranslationsAction(context, widget.content), textSizeAction(context)],
         ),
         body: Column(
           children: [
@@ -218,6 +218,7 @@ class _VerseBodyState extends State<_VerseBody> {
           surah: d.surah,
           ayah: d.ayah,
           text: t.text,
+          page: t.page,
           title: '${d.surah}:${d.ayah} · ${t.translator}',
           rtl: t.rtl,
           urdu: t.language == 'ur',

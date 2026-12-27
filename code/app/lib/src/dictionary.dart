@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'app.dart';
 import 'content.dart';
 import 'lane_html.dart';
 import 'lisan.dart';
 import 'lookup.dart';
 import 'open_at.dart';
+import 'page_bar.dart';
 import 'pinch.dart';
 import 'salmone.dart';
 import 'settings.dart';
@@ -80,16 +80,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       initialIndex: widget.tab.index,
       child: PinchTextSize(
         child: Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            title: Row(
-              children: [
-                const Text('Dictionary', textDirection: TextDirection.ltr),
-                const Spacer(),
-                Text(widget.rootAr, style: const TextStyle(fontFamily: 'Hafs', fontSize: 22)),
-              ],
-            ),
-            actions: closeAction(context),
+          appBar: PageBar(
+            title: const Text('Dictionary', textDirection: TextDirection.ltr),
+            side: Text(widget.rootAr, style: const TextStyle(fontFamily: 'Hafs', fontSize: 22)),
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(kTextTabBarHeight),
               child: ltr(

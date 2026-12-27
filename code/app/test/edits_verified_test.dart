@@ -148,6 +148,8 @@ void main() {
       const old = 'note of 1:2, cf. 42:15 and 4:1', now = 'note of 1:2, cf. xlii. 15 and 4:1';
       expect(await waits(old, '$old!', '$now!'), isFalse);
       expect(await waits(old, '$old!', now), isTrue, reason: 'the build has the numerals, not the edit');
+      const five = 'note of 1:2, 5:82, 5:3-5', print = 'note of 1:2, [v. 85](quran:5:82), [v. 4-5](quran:5:3-5)';
+      expect(await waits(five, '$five!', '$print!'), isFalse, reason: 'the print numbers the verse otherwise');
       expect(await waits(now, 'note of 1:2, cf. xlii. 15 and iv. 1', now), isTrue, reason: 'the reader\'s own numeral');
     });
 

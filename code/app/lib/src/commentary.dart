@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'lookup.dart';
+import 'page_bar.dart';
 import 'pinch.dart';
 import 'print_scan.dart';
 import 'settings.dart';
@@ -421,7 +422,7 @@ class _CommentaryScreenState extends State<CommentaryScreen> {
     String name(CommentaryRecord x) => x.printNumber == null ? x.pages : 'No. ${x.printNumber}';
     return PinchTextSize(
       child: Scaffold(
-        appBar: AppBar(title: Text(r.title, textDirection: TextDirection.ltr)),
+        appBar: PageBar(title: Text(r.title, textDirection: TextDirection.ltr)),
         body: LookupArea(
           onWord: widget.onWord,
           child: CustomScrollView(

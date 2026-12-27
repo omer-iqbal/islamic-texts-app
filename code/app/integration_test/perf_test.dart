@@ -122,7 +122,7 @@ Future<void> openSurah(WidgetTester tester, int surah, String firstWordKey) asyn
 }
 
 Future<void> closeTop(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('close')).last);
+  await tester.tap(find.byKey(const ValueKey('back')).last);
   await settle(tester);
 }
 

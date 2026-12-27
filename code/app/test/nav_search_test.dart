@@ -238,7 +238,7 @@ void main() {
       await tap(tester, 'nav_settings');
       await tap(tester, 'nav_settings');
       expect(key('settings_list'), findsOneWidget);
-      await tap(tester, 'close');
+      await tap(tester, 'back');
       expect(key('surah_list'), findsOneWidget, reason: 'one Settings page was open, not two');
       await tap(tester, 'nav_settings');
       await tap(tester, 'nav_home');
@@ -295,7 +295,7 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       expect(asked, isEmpty, reason: 'the keyboard is in use');
 
-      await tap(tester, 'close'); // the page changes, the keyboard goes, its room is still kept
+      await tap(tester, 'back'); // the page changes, the keyboard goes, its room is still kept
       await tester.pump(const Duration(seconds: 5));
       await settle(tester);
       expect(asked, ['refreshInsets', 'refreshInsets'], reason: 'until the room is free');
@@ -334,7 +334,7 @@ void main() {
       expect(key('jump_hadith_bukhari:2'), findsOneWidget);
       await tap(tester, 'jump_hadith_bukhari:2');
       expect(tester.widget<HadithScreen>(find.byType(HadithScreen)).index, 1);
-      await tap(tester, 'close');
+      await tap(tester, 'back');
       expect(key('surah_list'), findsOneWidget);
 
       await tap(tester, 'nav_search');

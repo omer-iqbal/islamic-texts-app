@@ -10,6 +10,7 @@ import 'hadith_index.dart';
 import 'hadith_note.dart';
 import 'hadith_shown.dart';
 import 'lookup.dart';
+import 'page_bar.dart';
 import 'pinch.dart';
 import 'settings.dart';
 import 'word.dart';
@@ -94,11 +95,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Widget build(BuildContext context) {
     final books = _books;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(widget.collection.nameEn, textDirection: TextDirection.ltr),
-        actions: closeAction(context),
-      ),
+      appBar: PageBar(title: Text(widget.collection.nameEn, textDirection: TextDirection.ltr)),
       body: _error != null
           ? Center(child: Text('Could not open the hadith database:\n$_error', textDirection: TextDirection.ltr))
           : books == null
@@ -184,8 +181,7 @@ class _HadithScreenState extends State<HadithScreen> {
     const vowelsRaised = EdgeInsets.only(bottom: 8);
     return PinchTextSize(
       child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
+        appBar: PageBar(
           // Shrunk to fit on one line rather than cut: a long number and place ("al-Bukhari 1543 · 31 / 255")
           // beside the three buttons is wider than a phone.
           title: FittedBox(
@@ -211,7 +207,6 @@ class _HadithScreenState extends State<HadithScreen> {
               ),
             ),
             textSizeAction(context),
-            ...closeAction(context),
           ],
         ),
         body: PageView.builder(

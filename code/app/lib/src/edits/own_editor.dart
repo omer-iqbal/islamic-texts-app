@@ -6,6 +6,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../page_bar.dart';
 import '../pinch.dart';
 import '../settings.dart';
 import '../urdu.dart';
@@ -158,7 +159,7 @@ class _OwnEditorScreenState extends State<OwnEditorScreen> {
         textDirection: TextDirection.ltr,
         child: PinchTextSize(
           child: Scaffold(
-            appBar: AppBar(title: Text(widget.title, overflow: TextOverflow.ellipsis)),
+            appBar: PageBar(title: Text(widget.title, overflow: TextOverflow.ellipsis)),
             body: ListView(
               key: const ValueKey('own_editor'),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),

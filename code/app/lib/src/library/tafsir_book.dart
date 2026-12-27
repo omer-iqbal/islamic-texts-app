@@ -10,6 +10,7 @@ import 'package:sqflite/sqflite.dart';
 import '../app.dart';
 import '../content.dart';
 import '../lookup.dart';
+import '../page_bar.dart';
 import '../search.dart';
 import '../settings.dart';
 import '../surah_art.dart';
@@ -135,10 +136,8 @@ class _TafsirBookScreenState extends State<TafsirBookScreen> {
         ),
     ];
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+      appBar: PageBar(
         title: Text(e.author, textDirection: TextDirection.ltr),
-        actions: closeAction(context),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(

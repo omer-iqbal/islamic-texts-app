@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../edits/label.dart';
 import '../edits/overlay.dart';
 import '../notes/note_text.dart';
+import '../page_bar.dart';
 import '../settings.dart';
 import '../urdu.dart';
 import 'word_tags.dart';
@@ -433,7 +434,7 @@ class _MatchScreenState extends State<MatchScreen> {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: PageBar(
           title: Text(
             _several ? '${_first.surah}:${_first.ayah} · Match words' : '${_first.title} · Match words',
             overflow: TextOverflow.ellipsis,

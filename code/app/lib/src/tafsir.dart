@@ -15,6 +15,7 @@ import 'package:sqflite/sqflite.dart';
 import 'edits/label.dart';
 import 'edits/overlay.dart';
 import 'lookup.dart';
+import 'page_bar.dart';
 import 'pinch.dart';
 import 'print_scan.dart';
 import 'qul_text.dart';
@@ -516,7 +517,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
     );
     return PinchTextSize(
       child: Scaffold(
-        appBar: AppBar(title: Text(e.author, textDirection: TextDirection.ltr)),
+        appBar: PageBar(title: Text(e.author, textDirection: TextDirection.ltr)),
         body: LookupArea(
           onWord: widget.onWord,
           child: CustomScrollView(

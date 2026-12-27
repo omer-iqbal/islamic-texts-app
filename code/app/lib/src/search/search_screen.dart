@@ -6,9 +6,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../app.dart';
 import '../content.dart';
 import '../hadith.dart';
+import '../page_bar.dart';
 import '../settings.dart';
 import 'places.dart';
 
@@ -84,8 +84,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final empty = _text.text.trim().isEmpty;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+      appBar: PageBar(
         title: Directionality(
           textDirection: TextDirection.ltr,
           child: TextField(
@@ -109,7 +108,6 @@ class _SearchScreenState extends State<SearchScreen> {
             },
           ),
         ),
-        actions: closeAction(context),
       ),
       body: Directionality(
         textDirection: TextDirection.ltr,

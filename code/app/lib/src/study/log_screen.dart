@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app.dart';
+import '../page_bar.dart';
 import '../settings.dart';
 import 'plan_day.dart';
 import 'plan_settings.dart';
@@ -108,8 +108,7 @@ class _LogPlanScreenState extends State<LogPlanScreen> {
     builder: (context, snap) {
       final s = snap.data;
       return Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
+        appBar: PageBar(
           title: Text(s?.plan.name ?? '', textDirection: TextDirection.ltr),
           actions: [
             if (s != null)
@@ -123,7 +122,6 @@ class _LogPlanScreenState extends State<LogPlanScreen> {
                   ),
                 ],
               ),
-            ...closeAction(context),
           ],
         ),
         body: s == null ? const SizedBox.shrink() : Directionality(textDirection: TextDirection.ltr, child: _body(s)),
@@ -402,11 +400,7 @@ class _NewLogPlanScreenState extends State<NewLogPlanScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      automaticallyImplyLeading: false,
-      title: const Text('New reading log', textDirection: TextDirection.ltr),
-      actions: closeAction(context),
-    ),
+    appBar: PageBar(title: const Text('New reading log', textDirection: TextDirection.ltr)),
     body: Directionality(
       textDirection: TextDirection.ltr,
       child: ListView(

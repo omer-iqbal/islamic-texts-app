@@ -4,6 +4,7 @@ import '../edits/overlay.dart';
 import '../content.dart';
 import '../mushaf_choice/edition.dart';
 import '../notes/editions.dart';
+import '../notes/print_pages.dart';
 import '../verse.dart';
 
 export '../notes/editions.dart' show TranslationInfo;
@@ -87,6 +88,7 @@ class ContextAyah {
     this.words,
     this.end,
     this.translations, {
+    this.pages = const {},
     this.edition = MushafEdition.madinah,
   });
   final MushafEdition edition;
@@ -94,6 +96,9 @@ class ContextAyah {
   final List<String> words;
   final String end;
   final Map<String, String> translations;
+
+  /// By translation: the page of its print on which the ayah starts, where that is known.
+  final Map<String, int> pages;
   String get key => '$surah:$ayah';
 }
 
@@ -246,6 +251,7 @@ class SqlContextSource implements ContextSource {
         (texts['$s:$a'] ??= {})[e] = Edits.current.translation(e, s, a, r['text'] as String);
       }
     }
+    final pages = translationIds.isEmpty ? const <(String, int, int), int>{} : await printPages(db, where, args);
     return [
       for (var i = first; i <= last; i++)
         if (index.at(i) case (final s, final a))
@@ -255,6 +261,7 @@ class SqlContextSource implements ContextSource {
             words['$s:$a'] ?? const [],
             ends['$s:$a'] ?? '',
             texts['$s:$a'] ?? const {},
+            pages: {for (final id in translationIds) id: ?pages[(id, s, a)]},
             edition: edition,
           ),
     ];

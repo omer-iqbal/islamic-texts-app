@@ -14,6 +14,7 @@ import '../app.dart';
 import '../commentary.dart';
 import '../content.dart';
 import '../lookup.dart';
+import '../page_bar.dart';
 import '../settings.dart';
 import '../shamela_text.dart';
 import 'titles.dart';
@@ -156,11 +157,7 @@ class _SharhBookScreenState extends State<SharhBookScreen> {
   Widget build(BuildContext context) {
     final e = widget.edition;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(e.author.split(' (').first, textDirection: TextDirection.ltr),
-        actions: closeAction(context),
-      ),
+      appBar: PageBar(title: Text(e.author.split(' (').first, textDirection: TextDirection.ltr)),
       body: FutureBuilder<List<SharhPart>>(
         future: _parts,
         builder: (context, snap) {
@@ -295,14 +292,12 @@ class _SharhPartScreenState extends State<SharhPartScreen> {
     final rows = _rows;
     final b = widget.part.book;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+      appBar: PageBar(
         title: b == null
             ? const Text(frontMatter, textDirection: TextDirection.ltr)
             : b.titleEn != null
             ? Text(b.titleEn!, textDirection: TextDirection.ltr)
             : Text.rich(libraryArabic(b.titleAr, const TextStyle(fontSize: 22))), // the text's own heading
-        actions: closeAction(context),
       ),
       body: rows == null
           ? const Center(child: CircularProgressIndicator())

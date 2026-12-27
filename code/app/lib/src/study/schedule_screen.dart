@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app.dart';
+import '../page_bar.dart';
 import '../settings.dart';
 import 'intervals.dart';
 import 'plan_day.dart';
@@ -75,11 +75,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       builder: (context, snap) {
         final s = snap.data;
         return Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            title: Text(s == null ? '' : '${s.plan.name}: day by day', textDirection: TextDirection.ltr),
-            actions: closeAction(context),
-          ),
+          appBar: PageBar(title: Text(s == null ? '' : '${s.plan.name}: day by day', textDirection: TextDirection.ltr)),
           body: s == null
               ? const SizedBox.shrink()
               : Directionality(textDirection: TextDirection.ltr, child: _body(context, s)),

@@ -144,6 +144,7 @@ class Passage {
     this.verse,
     this._place,
     this.print = '',
+    this.page,
   });
   final String kind, editionId, text, title, part;
   final int surah, ayah;
@@ -157,6 +158,9 @@ class Passage {
 
   /// The edition's own print, when the source names it: suggested as the printed copy.
   final String print;
+
+  /// Of a translation: the page of its print on which it starts, checked with the verse.
+  final int? page;
 
   /// Whether verifying it covers notes: a translation with note markers.
   bool get withNotes => kind == translationKind && noteMarker.hasMatch(text);
@@ -205,6 +209,16 @@ class PassageHeader extends StatelessWidget {
                 children: [
                   Flexible(child: label),
                   const SizedBox(width: 6),
+                  if (p.page case final page?)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Text(
+                        'p. $page',
+                        key: ValueKey('print_page_${p.editionId}_${p.place}'),
+                        textDirection: TextDirection.ltr,
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ),
                   PassageBadge(state, covers: p.covers),
                   WordsBadge(p, waiting: mine),
                 ],

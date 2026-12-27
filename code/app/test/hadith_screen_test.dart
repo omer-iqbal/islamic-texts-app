@@ -295,7 +295,7 @@ void main() {
     await pumpHadith(tester);
     double middle(Finder f) => tester.getCenter(f).dy;
     expect(
-      middle(find.byIcon(Icons.close)) - middle(find.text('\u062D\u064E')),
+      middle(find.byIcon(Icons.arrow_back)) - middle(find.text('\u062D\u064E')),
       4,
       reason: 'the letter hangs low in its line, so the line is raised',
     );

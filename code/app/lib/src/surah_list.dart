@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'app.dart';
 import 'arabic.dart';
 import 'content.dart';
 import 'contextual/quran_open.dart';
+import 'page_bar.dart';
 import 'search.dart';
 import 'settings.dart';
 import 'surah_art.dart';
@@ -64,10 +64,8 @@ class _SurahListScreenState extends State<SurahListScreen> {
     final last = continueReading(context, content);
     final accent = Palette.of(context).accent;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+      appBar: PageBar(
         title: const Text('Quran'),
-        actions: closeAction(context),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(

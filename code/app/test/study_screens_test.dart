@@ -137,7 +137,7 @@ void main() {
     expect(find.text('First 1–5'), findsOneWidget);
     expect(find.textContaining('0 of 20 days read'), findsOneWidget);
     // Back on the list, the plan shows today's reading.
-    await tapAndSettle(tester, find.byKey(const ValueKey('close')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('back')));
     expect(find.textContaining('Today: First 1–5'), findsOneWidget);
   });
 
@@ -226,7 +226,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.descendant(of: day3, matching: find.byIcon(Icons.check)), findsOneWidget);
     expect(find.descendant(of: day3, matching: find.text('Day 1')), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('close')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('back')));
     expect(find.byKey(const ValueKey('today_1:1')), findsOneWidget);
     expect(find.textContaining('1 day ahead'), findsNothing, reason: "today's own share is still unread");
   });
@@ -324,7 +324,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('unlog_page:2_2026-12-12')));
     expect(find.text('1 of 20 pages read · 2 readings logged'), findsOneWidget);
     // On the plans list, the log shows its last reading.
-    await tapAndSettle(tester, find.byKey(const ValueKey('close')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('back')));
     expect(find.textContaining('Reading log · 2 readings, last p. 3 on 2026-12-12'), findsOneWidget);
   });
 

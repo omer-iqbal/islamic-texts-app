@@ -8,6 +8,7 @@ import '../pinch.dart';
 import '../settings.dart';
 import '../words/word_tags.dart';
 import 'editions.dart';
+import 'references.dart';
 
 export 'editions.dart' show noteMarker;
 
@@ -339,30 +340,12 @@ class _NoteSheet extends StatelessWidget {
             for (final p in text.split('\n'))
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Text.rich(TextSpan(children: _emphasis(p)), style: style),
+                child: Text.rich(TextSpan(children: noteSpans(context, p)), style: style),
               ),
+          if (n != null && verseReference.hasMatch(text))
+            Text(referenceNote, key: const ValueKey('reference_note'), style: theme.bodySmall),
         ],
       ),
     );
   }
-}
-
-final _starred = RegExp(r'\*(\S[^*]*)\*');
-
-/// A paragraph with its *emphasised* words in italics.
-List<InlineSpan> _emphasis(String text) {
-  final spans = <InlineSpan>[];
-  var at = 0;
-  for (final m in _starred.allMatches(text)) {
-    spans
-      ..add(TextSpan(text: text.substring(at, m.start)))
-      ..add(
-        TextSpan(
-          text: m[1],
-          style: const TextStyle(fontStyle: FontStyle.italic),
-        ),
-      );
-    at = m.end;
-  }
-  return spans..add(TextSpan(text: text.substring(at)));
 }

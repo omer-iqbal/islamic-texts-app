@@ -142,13 +142,3 @@ class SlideFromRight<T> extends PageRouteBuilder<T> {
         ),
       );
 }
-
-/// The X that closes a layer, at the top left (the end side in RTL).
-List<Widget> closeAction(BuildContext context) => [
-  IconButton(
-    key: const ValueKey('close'),
-    icon: const Icon(Icons.close),
-    tooltip: 'Close',
-    onPressed: () => Navigator.of(context).pop(),
-  ),
-];

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
-import 'app.dart';
 import 'content.dart';
 import 'hadith.dart';
+import 'page_bar.dart';
 import 'pinch.dart';
 import 'settings.dart';
 
@@ -55,10 +55,9 @@ class _HadithChapterScreenState extends State<HadithChapterScreen> {
   Widget build(BuildContext context) {
     return PinchTextSize(
       child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
+        appBar: PageBar(
           title: Text(widget.title, textDirection: TextDirection.ltr),
-          actions: [textSizeAction(context), ...closeAction(context)],
+          actions: [textSizeAction(context)],
         ),
         body: FutureBuilder<HadithChapterText?>(
           future: _text,

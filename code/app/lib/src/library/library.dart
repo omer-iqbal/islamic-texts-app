@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../content.dart';
 import '../hadith.dart';
+import '../page_bar.dart';
 import '../rijal/rijal.dart';
 import '../rijal/rijal_screens.dart';
 import '../settings.dart';
@@ -118,11 +119,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      automaticallyImplyLeading: false,
-      title: Text(widget.category.en, textDirection: TextDirection.ltr),
-      actions: closeAction(context),
-    ),
+    appBar: PageBar(title: Text(widget.category.en, textDirection: TextDirection.ltr)),
     body: FutureBuilder<List<LibraryBook>>(
       future: _books,
       builder: (context, snap) {

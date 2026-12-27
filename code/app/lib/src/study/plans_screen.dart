@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../page_bar.dart';
 import '../settings.dart';
 import 'log_screen.dart';
 import 'new_plan_screen.dart';
@@ -167,8 +168,7 @@ class _PlansScreenState extends State<PlansScreen> {
     final pal = Palette.of(context);
     final theme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+      appBar: PageBar(
         title: const Text('Study plans', textDirection: TextDirection.ltr),
         actions: [
           IconButton(
@@ -184,7 +184,6 @@ class _PlansScreenState extends State<PlansScreen> {
               icon: const Icon(Icons.settings_backup_restore),
               onPressed: _restore,
             ),
-          ...closeAction(context),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

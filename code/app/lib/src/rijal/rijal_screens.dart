@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../hadith.dart' show hafs, hafsSpan;
 import '../lisan.dart' show forHafs;
+import '../page_bar.dart';
 import '../pinch.dart';
 import '../settings.dart';
 import '../shamela_text.dart';
@@ -116,7 +117,7 @@ class _RijalBookScreenState extends State<RijalBookScreen> {
       ed.editor.isEmpty ? ed.author : '${ed.author}, ed. ${ed.editor}',
     ].join(' \u00B7 ');
     return Scaffold(
-      appBar: AppBar(title: Text(widget.edition.title, textDirection: TextDirection.ltr)),
+      appBar: PageBar(title: Text(widget.edition.title, textDirection: TextDirection.ltr)),
       body: Column(
         children: [
           Padding(
@@ -331,7 +332,7 @@ class _RijalEntryScreenState extends State<RijalEntryScreen> {
     final note = rijalNote(e.note, place: e.place, number: e.number);
     return PinchTextSize(
       child: Scaffold(
-        appBar: AppBar(
+        appBar: PageBar(
           title: Text(switch (e.kind) {
             _ when numbered.isNotEmpty => numbered,
             'ref' => 'Cross-reference',

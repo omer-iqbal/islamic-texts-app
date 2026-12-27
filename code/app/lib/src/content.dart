@@ -14,6 +14,7 @@ import 'package:sqflite/sqflite.dart';
 import 'lookup.dart';
 import 'mushaf_choice/edition.dart';
 import 'notes/editions.dart';
+import 'notes/print_pages.dart';
 import 'perf.dart';
 
 class Surah {
@@ -63,9 +64,12 @@ class VerseWord {
 }
 
 class VerseTranslation {
-  const VerseTranslation(this.id, this.translator, this.language, this.rtl, this.text);
+  const VerseTranslation(this.id, this.translator, this.language, this.rtl, this.text, {this.page});
   final String id, translator, language, text;
   final bool rtl;
+
+  /// The page of the edition's print on which it starts, where that is known.
+  final int? page;
 }
 
 class VerseData {
@@ -546,9 +550,11 @@ class Content {
           r['text'] as String,
         ),
     };
+    final pages = await printPages(db, 'surah_no = ? AND ayah_no = ?', [surah, ayah]);
     final translations = [
       for (final t in infos)
-        if (texts[t.id] case final text?) VerseTranslation(t.id, t.translator, t.language, t.rtl, text),
+        if (texts[t.id] case final text?)
+          VerseTranslation(t.id, t.translator, t.language, t.rtl, text, page: pages[(t.id, surah, ayah)]),
     ];
     return VerseData(surah, ayah, await pageOfAyah(surah, ayah, e), words, translations, edition: e);
   }

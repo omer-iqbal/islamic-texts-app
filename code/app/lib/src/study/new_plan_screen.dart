@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app.dart';
+import '../page_bar.dart';
 import '../settings.dart';
 import 'intervals.dart';
 import 'plan_day.dart';
@@ -132,11 +132,7 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
     final days = _days;
     final problem = _problem;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('New Quran plan', textDirection: TextDirection.ltr),
-        actions: closeAction(context),
-      ),
+      appBar: PageBar(title: const Text('New Quran plan', textDirection: TextDirection.ltr)),
       body: Directionality(
         textDirection: TextDirection.ltr,
         child: ListView(

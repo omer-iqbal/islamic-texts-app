@@ -7,6 +7,7 @@ import '../edits/label.dart';
 import '../edits/overlay.dart';
 import '../mushaf_choice/edition.dart';
 import '../notes/note_text.dart';
+import '../page_bar.dart';
 import '../perf.dart';
 import '../pinch.dart';
 import '../settings.dart';
@@ -235,9 +236,7 @@ class _ContextualScreenState extends State<ContextualScreen> {
     final units = widget.division.units;
     return PinchTextSize(
       child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          titleSpacing: 16,
+        appBar: PageBar(
           title: ValueListenableBuilder<DivisionUnit>(
             valueListenable: _unit,
             builder: (context, u, _) {
@@ -248,31 +247,23 @@ class _ContextualScreenState extends State<ContextualScreen> {
                 overflow: TextOverflow.ellipsis,
               );
               final open = widget.openSurah;
+              if (open == null) return title;
               final surah = widget.source.index.at(u.first).$1;
-              final juz = unitJuz(u, _juzStarts);
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: open == null
-                        ? title
-                        : InkWell(
-                            key: ValueKey('cx_title_surah_$surah'),
-                            onTap: () => open(context, surah),
-                            child: Semantics(button: true, child: title),
-                          ),
-                  ),
-                  // By the X, as on the mushaf page.
-                  if (juz != null)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 12),
-                      child: Text(juz, key: const ValueKey('cx_juz'), textDirection: TextDirection.ltr),
-                    ),
-                ],
+              return InkWell(
+                key: ValueKey('cx_title_surah_$surah'),
+                onTap: () => open(context, surah),
+                child: Semantics(button: true, child: title),
               );
             },
           ),
-          actions: closeAction(context),
+          side: ValueListenableBuilder<DivisionUnit>(
+            valueListenable: _unit,
+            builder: (context, u, _) {
+              final juz = unitJuz(u, _juzStarts);
+              if (juz == null) return const SizedBox.shrink();
+              return Text(juz, key: const ValueKey('cx_juz'), textDirection: TextDirection.ltr);
+            },
+          ),
         ),
         bottomNavigationBar: widget.bar == null
             ? null
@@ -517,6 +508,7 @@ Map<String, Passage> _passages(ContextAyah ayah, List<String> ids, Map<String, T
         surah: ayah.surah,
         ayah: ayah.ayah,
         text: text,
+        page: ayah.pages[id],
         title: '${ayah.key} · ${translations[id]?.translator ?? id}',
         rtl: translations[id]?.rtl ?? false,
         urdu: translations[id]?.language == 'ur',

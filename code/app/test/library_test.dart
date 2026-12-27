@@ -212,18 +212,18 @@ void main() {
       await tap(tester, 'home_category_tafasir');
       expect(tiles(tester, 'book_'), ['book_b', 'book_a'], reason: 'by the death of their authors');
       expect(find.text('Author A, d. 900 AH'), findsOneWidget);
-      await tap(tester, 'close');
+      await tap(tester, 'back');
 
       await tap(tester, 'home_category_hadith');
       expect(find.text('Sahih al-Bukhari'), findsOneWidget);
       await tap(tester, 'home_bukhari');
       expect(find.text('KITAB 1'), findsOneWidget);
-      await tap(tester, 'close');
-      await tap(tester, 'close');
+      await tap(tester, 'back');
+      await tap(tester, 'back');
 
       await tap(tester, 'home_category_shuruh');
       expect(find.text('Work F'), findsOneWidget);
-      await tap(tester, 'close');
+      await tap(tester, 'back');
 
       await tap(tester, 'home_category_rijal');
       expect(find.text('Author X, ed. Editor X'), findsOneWidget);
@@ -311,7 +311,7 @@ void main() {
       expect(find.textContaining('None', findRichText: true), findsNothing);
       await tester.pageBack();
       await settle(tester);
-      await tap(tester, 'close');
+      await tap(tester, 'back');
 
       await tap(tester, 'sharh_book_1');
       expect(find.text('No. 1 \u00B7 vol. 1, p. 9'), findsOneWidget);

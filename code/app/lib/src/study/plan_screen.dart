@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../page_bar.dart';
 import '../settings.dart';
 import 'intervals.dart';
 import 'plan_day.dart';
@@ -169,8 +170,7 @@ class _PlanScreenState extends State<PlanScreen> {
       builder: (context, snap) {
         final s = snap.data;
         return Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
+          appBar: PageBar(
             title: Text(s?.plan.name ?? '', textDirection: TextDirection.ltr),
             actions: [
               if (s != null)
@@ -203,7 +203,6 @@ class _PlanScreenState extends State<PlanScreen> {
                     ),
                   ],
                 ),
-              ...closeAction(context),
             ],
           ),
           body: s == null

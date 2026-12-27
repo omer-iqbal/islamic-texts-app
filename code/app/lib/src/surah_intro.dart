@@ -12,6 +12,7 @@ import 'app.dart';
 import 'content.dart';
 import 'lookup.dart';
 import 'mushaf_choice/edition.dart';
+import 'page_bar.dart';
 import 'pinch.dart';
 import 'settings.dart';
 import 'shamela_text.dart';
@@ -112,10 +113,7 @@ class _SurahIntroScreenState extends State<SurahIntroScreen> {
     ];
     return PinchTextSize(
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(s.nameLatin, textDirection: TextDirection.ltr),
-          actions: closeAction(context),
-        ),
+        appBar: PageBar(title: Text(s.nameLatin, textDirection: TextDirection.ltr)),
         // Left to right like the English in it; the Arabic sets its own direction.
         body: Directionality(
           textDirection: TextDirection.ltr,

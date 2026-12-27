@@ -5,6 +5,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../page_bar.dart';
 import '../settings.dart';
 import '../urdu.dart';
 import 'label.dart';
@@ -157,7 +158,7 @@ class _EditorScreenState extends State<EditorScreen> {
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: Scaffold(
-          appBar: AppBar(title: Text(p.title, overflow: TextOverflow.ellipsis)),
+          appBar: PageBar(title: Text(p.title, overflow: TextOverflow.ellipsis)),
           body: pieces == null
               ? const SizedBox.expand()
               : ListView(

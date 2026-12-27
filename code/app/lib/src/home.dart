@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'content.dart';
 import 'library/library.dart';
+import 'page_bar.dart';
 import 'settings.dart';
 import 'study/entry.dart';
 import 'surah_list.dart';
@@ -34,7 +35,7 @@ class HomeScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Library', textDirection: TextDirection.ltr)),
+      appBar: const PageBar(title: Text('Library', textDirection: TextDirection.ltr), back: false),
       body: ListView(
         key: const ValueKey('home'),
         padding: const EdgeInsets.symmetric(vertical: 8),

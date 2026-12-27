@@ -1,11 +1,11 @@
 /// Long passages are cut into pieces for editing only (design: code/docs/reviewed-edits.md,
 /// "Editor"): at paragraph ends, then at sentence ends, then at a space. The pieces joined
-/// are the text, character for character, and no cut falls inside a note marker.
+/// are the text, character for character, and no cut falls inside a note marker or a reference.
 library;
 
 /// Sentence ends: . ? ! and the Urdu full stop, then a space or a newline.
 final RegExp _sentenceEnd = RegExp('[.?!۔]\\s');
-final RegExp _marker = RegExp(r'\[\^[^\]\s]+\]');
+final RegExp _marker = RegExp(r'\[\^[^\]\s]+\]|\[[^\[\]\n]+\]\(quran:[\d:-]+\)');
 
 /// [text] cut into pieces of at most [max] characters where it can be.
 /// A paragraph's newline stays at the end of its piece.

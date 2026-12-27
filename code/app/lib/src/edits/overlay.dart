@@ -236,12 +236,18 @@ class Edits extends ChangeNotifier {
     return true;
   }
 
-  /// [text] with the references to surahs that [app] has in the print's Roman numerals ("ii. 255" for 2:255) written so.
-  /// An edit begun before the notes got them comes back with them (roman_refs.py): it has arrived all the same.
+  /// [text] with the references that [app] has as the print writes them ("ii. 255" for 2:255, "[v. 85](quran:5:82)"
+  /// for 5:82) written so. An edit begun before the notes got them comes back with them (roman_refs.py): it has
+  /// arrived all the same.
   static String romanAsIn(String app, String text) =>
-      text.replaceAllMapped(RegExp(r'(?<![\d:])(\d{1,3}):(\d{1,3})(?![\d:])'), (m) {
+      text.replaceAllMapped(RegExp(r'(?<![\d:])(\d{1,3}):(\d{1,3})(?![\d:])(-\d{1,3}(?![\d:]))?'), (m) {
+        final start = '${m[1]}:${m[2]}', end = m[3] ?? '';
+        for (final (address, rest) in [('$start$end', ''), (start, end)]) {
+          final other = RegExp('\\[[ivxlc]+\\. [\\d-]+\\]\\(quran:${RegExp.escape(address)}\\)').firstMatch(app);
+          if (other != null) return '${other[0]}$rest';
+        }
         final printed = '${roman(int.parse(m[1]!))}. ${m[2]}';
-        return RegExp('\\b${RegExp.escape(printed)}(?!\\d)').hasMatch(app) ? printed : m[0]!;
+        return RegExp('\\b${RegExp.escape(printed)}(?!\\d)').hasMatch(app) ? '$printed$end' : m[0]!;
       });
 
   /// [n] in small Roman numerals.

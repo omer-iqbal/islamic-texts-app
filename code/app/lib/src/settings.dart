@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'app.dart';
 import 'content.dart';
 import 'contextual/contextual_settings.dart';
 import 'contextual/divisions.dart';
@@ -13,6 +12,7 @@ import 'mushaf_choice/chooser.dart';
 import 'mushaf_choice/edition.dart';
 import 'notes/editions.dart';
 import 'notes/translation_choice.dart';
+import 'page_bar.dart';
 import 'words/progress.dart';
 
 /// The reader's settings (plan section 9.1): theme and two text sizes,
@@ -347,11 +347,7 @@ class SettingsScreen extends StatelessWidget {
     final s = Settings.of(context);
     final source = content == null ? null : ContextSource.of(content!);
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('Settings', textDirection: TextDirection.ltr),
-        actions: closeAction(context),
-      ),
+      appBar: PageBar(title: const Text('Settings', textDirection: TextDirection.ltr)),
       body: Directionality(
         textDirection: TextDirection.ltr,
         child: ListView(

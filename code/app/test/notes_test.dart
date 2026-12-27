@@ -151,6 +151,34 @@ void main() {
       expect(find.text('its second paragraph'), findsOneWidget);
     });
 
+    testWidgets('a reference that the print numbers otherwise shows the verse in the app beside it', (tester) async {
+      await db.update('quran_commentary', {
+        'text': '*Cf.* [v. 85](quran:5:82) and [v. 4-5](quran:5:3-5), *see* ii. 4',
+      }, where: "note_no = '1' AND seq = 1");
+      settings.verseTranslations = ['en.a1'];
+      await pumpVerse(tester, 1, 1);
+      await tester.tap(marker('en.a1', '1:1', '1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cf. v. 85 [5:82] and v. 4-5 [5:3\u20135], see ii. 4'), findsOneWidget);
+      expect(find.byKey(const ValueKey('reference_note')), findsOneWidget);
+    });
+
+    testWidgets("the page of the print stands beside the translator's name, where it is known", (tester) async {
+      await db.execute(
+        'CREATE TABLE quran_translation_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, page INTEGER)',
+      );
+      await db.insert('quran_translation_page', {'edition_id': 'en.a1', 'surah_no': 1, 'ayah_no': 1, 'page': 14});
+      await db.insert('quran_translation_page', {'edition_id': 'en.b', 'surah_no': 2, 'ayah_no': 1, 'page': 17});
+      settings.verseTranslations = ['en.a1', 'en.b'];
+      await pumpVerse(tester, 1, 1);
+      expect(find.text('p. 14'), findsOneWidget);
+      expect(find.byKey(const ValueKey('print_page_en.a1_1:1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('print_page_en.b_1:1')), findsNothing);
+      // The ruku view reads them as well.
+      final ayah = await tester.runAsync(() => SqlContextSource(db, base.surahs).basmala(['en.a1', 'en.b']));
+      expect(ayah!.pages, {'en.a1': 14});
+    });
+
     testWidgets('a marker whose note the source lacks says so', (tester) async {
       settings.verseTranslations = ['en.a1'];
       await pumpVerse(tester, 1, 1);

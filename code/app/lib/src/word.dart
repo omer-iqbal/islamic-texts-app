@@ -5,6 +5,7 @@ import 'content.dart';
 import 'dictionary.dart';
 import 'lane_html.dart';
 import 'lookup.dart';
+import 'page_bar.dart';
 import 'perf.dart';
 import 'lisan.dart';
 import 'pinch.dart';
@@ -45,8 +46,7 @@ class _WordScreenState extends State<WordScreen> {
     final keys = widget.wordKeys;
     return PinchTextSize(
       child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
+        appBar: PageBar(
           title: Text(
             // a hadith word's key (bukhari:1#48) means little to a reader: the hadith is one
             // screen back, so the title gives the word's place in it
@@ -62,7 +62,6 @@ class _WordScreenState extends State<WordScreen> {
             if (!isLookupWord(keys[_current]))
               UnfamiliarButton(key: ValueKey('unfamiliar_${keys[_current]}'), wordKey: keys[_current]),
             textSizeAction(context),
-            ...closeAction(context),
           ],
         ),
         body: PageView.builder(
