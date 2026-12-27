@@ -1041,8 +1041,8 @@ About 115 scan pages were read for these (archive.org, the user's yes, `data/raw
   al-Nasir, Dar Tawq al-Najat), files P01-P09 = vols 1-9; the Sultaniyya page in a frame, with Abd
   al-Baqi's numbers in the margin (each over its Tuhfat al-Ashraf number) and the editor's "tarafuhu"
   notes at the foot. Leaf = printed page + -1, 3, 8, 3, 8, 3, 7, 3, 3 for vols 1-9 (steady across the
-  samples). 61 leaves in `data/raw/hadith/scans/sa71mir_gmail_P03/` (the places' pages, 4 neighbours, and
-  52 leaves fetched first on a wrong offset). Read 2026-12-28:
+  samples). 110 leaves in `data/raw/hadith/scans/sa71mir_gmail_P03/`: the places' 56 pages, 4 next to
+  them, a test leaf and the rest fetched first on a wrong offset; with the page-number files. Read 2026-12-28:
   - **41 "N/m" in the print**, in red in the margin (number, slash, mim) with a Tuhfa number of its own:
     99, 393, 511, 774, 1397, 1443, 1482, 1533, 1605, 1716, 1774, 2122, 2432, 2523, 2559, 2952, 3356, 3471,
     3519, 3609, 3963, 4230, 4403, 4817, 4931, 4952, 5257, 5463, 5592, 5705, 5925, 6006, 6261, 6278, 6773,
