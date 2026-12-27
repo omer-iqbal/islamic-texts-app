@@ -1015,6 +1015,13 @@ About 115 scan pages were read for these (archive.org, the user's yes, `data/raw
   al-Nasa'i 512m, 5564-2); no other word changed. Not fixed by it: Tirmidhi 815m and 1114m, whose whole
   first chain Sanadset left unmarked, and al-Nasa'i 125m, 318, 434m and Tirmidhi 3956, whose first chain
   it marked matn (it took them as the words of the hadith they were joined to).
+- **A split hadith's English:** the English record of a hadith split off went on showing under the hadith
+  it was split from: Tirmidhi "815.2", "1114.2", "1185.2" and "3956" (under 3955); al-Nasa'i "318" (under
+  319), "434.2" and "5564.2". Their Arabic shares (h01.arabic_share) against the split hadith's own words
+  are 0.95-1.0, against the hadith they sat under 0.16-0.61. `place_split_english` now runs for every
+  collection, not only Bukhari, and takes "N.2" as the record of the hadith split off N with a mark ("Nm",
+  "N-2"); the records left behind are numbered again from 1. 945m, 1322m, 125m and 512m have no English
+  record (neither have 945, 1322, 125 and 512 a second one).
 - **Tirmidhi's vol 3 pages (issue 94; "Printed number, no note").** Shamela's copy has no page 365: its
   page lines go 364, 366, and from there every page is one above the print, to the volume's end. The
   scan repeats p. 365 (leaves 1479 and 1480), so its gap grows by one at the same place.

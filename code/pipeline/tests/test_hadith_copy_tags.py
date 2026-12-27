@@ -225,6 +225,29 @@ class ReboundTest(unittest.TestCase):
             self.assertEqual(ht.read(pl), "key,seq,n,same\nbukhari:2,1,2,1.0\nbukhari:3,1,3,1.0\n")
             self.assertEqual(st["English records moved to the hadith split off with their number"], 1)
 
+    def test_the_second_english_record_of_n_goes_with_nm(self):
+        import common
+        h01 = common.load_script("h01_hadith_import.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            d = hc.print_dir("tirmidhi", root)
+            d.mkdir(parents=True)
+            (d / "vol-01.md").write_bytes("\n".join([
+                '<page n="1:1"/>', '<hadith n="2">', f"{ind(2)} - {ws(0, 5)}", "</hadith>",
+                '<hadith n="2m" split="2">', ws(5, 9), "</hadith>",
+                '<hadith n="4">', f"{ind(4)} - {ws(9, 12)}", "</hadith>", ""]).encode("utf-8"))
+            tid = h01.TRANSLATIONS["tirmidhi"][0]
+            pl = ht.english_path("tirmidhi", tid, root).parent / "placement.csv"
+            pl.parent.mkdir(parents=True)
+            # the record "2.2" went with 2 (seq 1) and 2's own record after it; "4.2" has no hadith split off
+            pl.write_text("key,seq,n,same\ntirmidhi:2,1,2.2,0.4\ntirmidhi:2,2,2,1.0\ntirmidhi:4,1,4,1.0\n"
+                          "tirmidhi:4,2,4.2,0.9\n", encoding="utf-8")
+            st = tg.place_split_english("tirmidhi", h01, root, replace=True,
+                                        arabic={"2": ws(0, 5), "2.2": ws(5, 9), "4": ws(9, 12)})
+            self.assertEqual(ht.read(pl), "key,seq,n,same\ntirmidhi:2m,1,2.2,1.0\ntirmidhi:2,1,2,1.0\n"
+                             "tirmidhi:4,1,4,1.0\ntirmidhi:4,2,4.2,0.9\n")
+            self.assertEqual(st["English records moved to the hadith split off with their number"], 1)
+
 
 class RunTest(unittest.TestCase):
     def setUp(self):

@@ -547,8 +547,11 @@ def place_split_english(coll: str, h01, root: Path = ht.HADITH_DIR, replace: boo
                         arabic: dict[str, str] | None = None) -> Counter:
     """A hadith split off in the copy (split="..") gets the English record of its number, as h01 places
     Bukhari's (the record stays with the hadith whose number is printed): placement.csv's row for that
-    record names it, seq 1, its share the same (h01.arabic_share) against its own words. arabic: the
-    records' Arabic by number (default: fawazahmed0's, in data/raw, as h01 reads it)."""
+    record names it, seq 1, its share the same (h01.arabic_share) against its own words. The record of
+    its number is the one numbered as it (Bukhari's 3, Tirmidhi's 3956) or, for one split off N with a
+    mark (815m, 5564-2: issue 78), the record "N.2", N's second. The records left with the hadith it was
+    split off keep their order, numbered from 1. arabic: the records' Arabic by number (default:
+    fawazahmed0's, in data/raw, as h01 reads it)."""
     import json
     import hadith_copy_read as hr
     st: Counter = Counter()
@@ -562,17 +565,37 @@ def place_split_english(coll: str, h01, root: Path = ht.HADITH_DIR, replace: boo
         raw = json.loads((common.RAW_DIR / "hadith" / "fawazahmed0" / f"ara-{coll}.json").read_text(encoding="utf-8"))
         arabic = {h01.chk.num_key(h["hadithnumber"]): h["text"] for h in raw["hadiths"] if h["text"].strip()}
     rows = ht.read_csv(path, ht.PLACEMENT)
+    left = set()
     for r in rows:
-        u = split.get(r["n"])
+        u = split_record(r["n"], split)
         if u is None:
             continue
+        if r["key"] != f"{coll}:{u.n}":
+            left.add(r["key"])
         letters = [x for x in (h01.chk.letters(w) for w in h01.chk.tokens(u.text)) if x]
         same = h01.arabic_share(arabic[r["n"]], letters)[0] if r["n"] in arabic else None
         r.update(key=f"{coll}:{u.n}", seq="1", same="" if same is None else str(round(same, 2)))
         st["English records moved to the hadith split off with their number"] += 1
+    for key in left:
+        for i, r in enumerate(sorted((r for r in rows if r["key"] == key), key=lambda r: int(r["seq"])), 1):
+            r["seq"] = str(i)
     text = ht.csv_text(ht.PLACEMENT, [(r["key"], r["seq"], r["n"], r["same"]) for r in rows])
     st["placement.csv: " + ht.write_once(path, text, replace)] += 1
     return st
+
+
+def split_record(n: str, split: dict):
+    """The hadith split off (by number) that the English record numbered n belongs to, or None: the one
+    numbered n, or for "N.2" the one split off N with a mark ("Nm", "N-2")."""
+    if n in split:
+        return split[n]
+    base, dot, rest = n.partition(".")
+    if dot and rest == "2":
+        for mark in ("m", "-2"):
+            u = split.get(base + mark)
+            if u is not None and u.split_from == base:
+                return u
+    return None
 
 
 class TagError(SystemExit):
@@ -1075,8 +1098,7 @@ def run(colls, root: Path = ht.HADITH_DIR, replace: bool = False, report: Path |
                 st["files the same"] += 1
         if (ht.links_dir(coll, root) / "isnad.csv").exists():
             st.update(carry_isnad(coll, common.load_script("h01_hadith_import.py"), root, replace))
-        if coll in REBOUND:
-            st.update(place_split_english(coll, common.load_script("h01_hadith_import.py"), root, replace))
+        st.update(place_split_english(coll, common.load_script("h01_hadith_import.py"), root, replace))
         done[coll] = st
     if report is not None:
         write_report(done, report, slips)
