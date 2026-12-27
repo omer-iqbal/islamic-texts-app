@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -215,6 +216,7 @@ void main() {
     late List<DivisionUnit> seen;
     late List<(int, int)> verses;
     int? verseReturns;
+    Future<int?>? verseWaits; // the verse view stays open until this ends
 
     Future<Division> pumpView(
       WidgetTester tester, {
@@ -247,7 +249,7 @@ void main() {
               onUnit: seen.add,
               openVerse: (context, s, a, d) async {
                 verses.add((s, a));
-                return verseReturns;
+                return verseWaits ?? verseReturns;
               },
             ),
           ),
@@ -263,6 +265,11 @@ void main() {
       await tester.tap(find.byKey(ValueKey(key)));
     }
 
+    Color? colourOf(WidgetTester tester, String ayah) => tester
+        .widget<Material>(
+          find.ancestor(of: find.byKey(ValueKey('cx_ayah_$ayah')), matching: find.byType(Material)).first,
+        )
+        .color;
     String title(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('cx_title'))).data!;
 
     testWidgets('one ruku: each ayah with the default translation', (tester) async {
@@ -407,11 +414,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(verses, [(2, 3)]);
       expect(title(tester), 'Ruku 3 · Second 6–10');
-      final marked = tester.widget<Material>(
-        find.ancestor(of: find.byKey(const ValueKey('cx_ayah_2:7')), matching: find.byType(Material)).first,
-      );
-      expect(marked.color, isNot(Colors.transparent));
+      expect(colourOf(tester, '2:7'), Colors.transparent, reason: 'the colour is only of a verse being opened');
+      await tapKey(tester, 'cx_prev');
+      await tester.pumpAndSettle();
+      expect(colourOf(tester, '2:3'), Colors.transparent);
       verseReturns = null;
+    });
+
+    testWidgets('the tapped ayah has a colour until the reader is back, also when the verse view names none', (
+      tester,
+    ) async {
+      final back = Completer<int?>();
+      verseWaits = back.future;
+      await pumpView(tester);
+      await tester.tap(find.byKey(const ValueKey('cx_ayah_2:3')));
+      await tester.pumpAndSettle();
+      expect(colourOf(tester, '2:3'), isNot(Colors.transparent));
+      back.complete(null);
+      await tester.pumpAndSettle();
+      expect(colourOf(tester, '2:3'), Colors.transparent);
+      verseWaits = null;
     });
 
     testWidgets('openContextual-style bar is built for the unit on screen', (tester) async {

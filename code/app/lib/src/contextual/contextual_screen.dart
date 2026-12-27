@@ -186,7 +186,8 @@ class ContextualScreen extends StatefulWidget {
 class _ContextualScreenState extends State<ContextualScreen> {
   late final PageController _controller = PageController(initialPage: widget.unit - 1);
   late final ValueNotifier<DivisionUnit> _unit = ValueNotifier(widget.division.units[widget.unit - 1]);
-  late int? _marked = widget.ayah;
+  late int? _marked = widget.ayah; // the ayah in colour: the one asked for, or the one just tapped
+  late int? _shown = widget.ayah; // the ayah to bring into view
   Map<String, TranslationInfo> _translations = {};
   MushafEdition? _juzOf; // the mushaf that _juzStarts are of
   List<int> _juzStarts = const [];
@@ -222,11 +223,15 @@ class _ContextualScreenState extends State<ContextualScreen> {
       _controller.animateToPage(seq - 1, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
 
   Future<void> _openVerse(ContextAyah a) async {
-    setState(() => _marked = widget.source.index.of(a.surah, a.ayah));
+    setState(() => _marked = _shown = widget.source.index.of(a.surah, a.ayah));
     final last = await widget.openVerse(context, a.surah, a.ayah, widget.division);
-    if (!mounted || last == null) return;
-    // Back at the ayah the reader got to, in its own unit.
-    setState(() => _marked = last);
+    if (!mounted) return;
+    // Back at the ayah the reader got to, in its own unit, without its colour.
+    setState(() {
+      _marked = null;
+      _shown = last ?? _shown;
+    });
+    if (last == null) return;
     final seq = widget.division.unitAt(last).seq;
     if (seq != _unit.value.seq) _controller.jumpToPage(seq - 1);
   }
@@ -287,6 +292,7 @@ class _ContextualScreenState extends State<ContextualScreen> {
               source: widget.source,
               unit: units[i],
               marked: _marked,
+              shown: _shown,
               translations: _translations,
               ids: widget.translations,
               edition: widget.edition ?? Settings.of(context).mushaf,
@@ -308,6 +314,7 @@ class _UnitPage extends StatefulWidget {
     required this.source,
     required this.unit,
     required this.marked,
+    required this.shown,
     required this.translations,
     required this.ids,
     required this.edition,
@@ -317,7 +324,7 @@ class _UnitPage extends StatefulWidget {
   });
   final ContextSource source;
   final DivisionUnit unit;
-  final int? marked;
+  final int? marked, shown;
   final Map<String, TranslationInfo> translations;
   final List<String>? ids; // the caller's translations, else Settings'
   final MushafEdition edition;
@@ -386,9 +393,9 @@ class _UnitPageState extends State<_UnitPage> {
     if (old.edition != widget.edition) _load(_loadedFor ?? const []);
   }
 
-  /// Brings the marked ayah into view once it is laid out.
-  void _scrollToMarked() {
-    final m = widget.marked;
+  /// Brings the ayah asked for, or read last, into view once it is laid out.
+  void _scrollToShown() {
+    final m = widget.shown;
     if (m == null || m == _scrolledTo || m < widget.unit.first || m > widget.unit.last) return;
     _scrolledTo = m;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -401,7 +408,7 @@ class _UnitPageState extends State<_UnitPage> {
   Widget build(BuildContext context) {
     final ayahs = _ayahs;
     if (ayahs == null) return const SizedBox.expand();
-    _scrollToMarked();
+    _scrollToShown();
     final pal = Palette.of(context);
     final settings = Settings.of(context);
     final ids = widget.ids ?? settings.contextTranslations;

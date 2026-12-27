@@ -50,8 +50,9 @@ offered instead of the page view (the mushaf). Built 2026-12-13.
     started");
   - the last ayah of a ruku says "Last ayah · next: Ruku 36", and the
     first ayah of a new ruku is highlighted: "Ruku 36 begins".
-  - Closing the verse view returns to the ruku of the last ayah seen, with
-    that ayah marked and scrolled into view.
+  - Closing the verse view returns to the ruku of the last ayah seen,
+    scrolled into view. The tapped ayah's colour is gone then, as in the page
+    view (the user, 2026-12-27).
 
 ## Divisions are data
 

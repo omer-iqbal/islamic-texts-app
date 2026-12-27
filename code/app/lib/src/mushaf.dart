@@ -144,6 +144,7 @@ class _MushafScreenState extends State<MushafScreen> {
     await Navigator.of(context).push(
       SlideFromRight((_) => VerseScreen(content: content, surah: w.surah, ayah: w.ayah, edition: _edition, tapped: sw)),
     );
+    if (mounted) _selected.value = null; // the colour shows what was tapped, not where the reader was
   }
 
   @override
@@ -500,16 +501,20 @@ class _PageBody extends StatelessWidget {
           ),
         );
       default:
-        final highlight = pal.accent.withValues(alpha: 0.16);
+        final highlight = TextStyle(backgroundColor: pal.accent.withValues(alpha: 0.16));
         final spans = <InlineSpan>[];
+        PageWord? before;
         for (final w in line.words) {
-          if (spans.isNotEmpty) spans.add(const TextSpan(text: ' '));
+          // The space inside a coloured ayah is coloured too.
+          final inside = w.ayahKey == selected && before?.ayahKey == selected;
+          if (before != null) spans.add(TextSpan(text: ' ', style: inside ? highlight : null));
+          before = w;
           spans.add(
             WordSpan(
               wordKey: w.key,
               text: w.glyph,
               recognizer: taps[w.key],
-              style: w.ayahKey == selected ? TextStyle(backgroundColor: highlight) : null,
+              style: w.ayahKey == selected ? highlight : null,
             ),
           );
         }

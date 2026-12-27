@@ -135,9 +135,9 @@ Future<Database> makeDb() async {
   return db;
 }
 
-Future<Widget> app(Settings settings, Widget child) async => MaterialApp(
-  theme: themeFor(Palette.light, Brightness.light),
-  home: SettingsScope(settings: settings, child: child),
+Future<Widget> app(Settings settings, Widget child) async => SettingsScope(
+  settings: settings,
+  child: MaterialApp(theme: themeFor(Palette.light, Brightness.light), home: child),
 );
 
 void main() {
@@ -381,6 +381,43 @@ void main() {
         expect([for (final t in bar) t.data!].join(), isNot(matches(RegExp('[\u0600-\u06FF]'))));
       },
     );
+
+    testWidgets('a tapped ayah is coloured with the spaces between its words, until the reader is back', (
+      tester,
+    ) async {
+      settings.mushaf = MushafEdition.indopak;
+      await tester.runAsync(() => content.page(2));
+      await tester.pumpWidget(await app(settings, MushafScreen(content: content, page: 2)));
+      await tester.pump();
+      List<(String, bool)> spans() {
+        final rich = tester.widget<RichText>(
+          find.descendant(
+            of: find.byKey(const ValueKey('line_2_3'), skipOffstage: false),
+            matching: find.byType(RichText, skipOffstage: false),
+          ),
+        );
+        final out = <(String, bool)>[];
+        rich.text.visitChildren((s) {
+          final t = s as TextSpan;
+          if (t.text != null) out.add((t.text!, t.style?.backgroundColor != null));
+          return true;
+        });
+        return out;
+      }
+
+      expect([for (final (_, coloured) in spans()) coloured], everyElement(isFalse));
+      final page = tester.widget<MushafPageView>(find.byKey(const ValueKey('page_2')));
+      page.onTap((await content.page(2)).lines[2].words.first);
+      await tester.pump();
+      expect(spans(), [('i2:1:1', true), (' ', true), ('i2:1:2', true), (' ', true), ('i2:1:3', true)]);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(VerseScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect([for (final (_, coloured) in spans()) coloured], everyElement(isFalse));
+    });
 
     test('a verse in each mushaf\'s script, with its page in that mushaf', () async {
       settings.mushaf = MushafEdition.madinah;
