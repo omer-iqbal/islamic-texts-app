@@ -19,7 +19,8 @@ const int linesPerPage = 15; // both mushafs (code/docs/indopak-mushaf.md)
 
 /// Around a page's lines. At the top, room for the first line's vowels under the bar, which has the page's number:
 /// none stands under the page (the user, 2026-12-27).
-const pageMargin = EdgeInsets.fromLTRB(10, 14, 10, 8);
+// The highest vowels rise 13 points above their line (measured on every ninth page of both mushafs).
+const pageMargin = EdgeInsets.fromLTRB(10, 24, 10, 8);
 
 /// Loads the V1 page fonts (p1..p604) on demand. Page N is drawn with font
 /// family 'pN'; every word's glyph code belongs to its page's font. The
