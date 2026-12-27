@@ -1029,6 +1029,34 @@ About 115 scan pages were read for these (archive.org, the user's yes, `data/raw
   al-Nasa'i 512m, 5564-2; 15 of Bukhari's split keys). Sanadset has a second record for 945, 1322, 512,
   5564 (0.98-1.0 against the split hadith, 0.12-0.61 against the source); 1185's only record is 1185m's
   (0.94 against 0.18). 30 rows moved; the other refs stay.
+- **Tirmidhi 3716 is in neither copy (issue 118; read on the scan, leaf 3193, p. 5:635, 2026-12-28).**
+  The print has bab 21, then 3716 (Sufyan ibn Waki' and a second chain, from al-Bara' ibn 'Azib: "anta
+  minni wa ana minka"), then 3717 (Qutayba, from Abu Sa'id al-Khudri), then a further report it does not
+  number (Wasil ibn Abd al-A'la, from Umm Salama). Shamela's and the OpenITI copy go from the heading to
+  3717 and number the further report "3717" again, so tirmidhi:3717 (kept merged) is right and there is
+  no tirmidhi:3716. Abu Khaliyl's English 3716 sits under 3719 (share 0.49); fawazahmed0 has its Arabic.
+  How to show it is the user's decision.
+- **Bukhari's 56 "(m)" read on a scan of Tawq al-Najat itself (issue 117; the user's yes, 2026-12-28).**
+  Scan: archive.org `sa71mir_gmail_P03` ("Sahih al-Bukhari, al-Tab'a al-Sultaniyya", ed. Muhammad Zuhayr
+  al-Nasir, Dar Tawq al-Najat), files P01-P09 = vols 1-9; the Sultaniyya page in a frame, with Abd
+  al-Baqi's numbers in the margin (each over its Tuhfat al-Ashraf number) and the editor's "tarafuhu"
+  notes at the foot. Leaf = printed page + -1, 3, 8, 3, 8, 3, 7, 3, 3 for vols 1-9 (steady across the
+  samples). 61 leaves in `data/raw/hadith/scans/sa71mir_gmail_P03/` (the places' pages, 4 neighbours, and
+  52 leaves fetched first on a wrong offset). Read 2026-12-28:
+  - **41 "N/m" in the print**, in red in the margin (number, slash, mim) with a Tuhfa number of its own:
+    99, 393, 511, 774, 1397, 1443, 1482, 1533, 1605, 1716, 1774, 2122, 2432, 2523, 2559, 2952, 3356, 3471,
+    3519, 3609, 3963, 4230, 4403, 4817, 4931, 4952, 5257, 5463, 5592, 5705, 5925, 6006, 6261, 6278, 6773,
+    6792, 6908, 7042, 7078, 7083, 7352. At 5592 and 7083 the print sets it one or two lines below where
+    the copy starts its "(m)" (the copy starts at a ta'liq the print leaves to the report after it).
+  - **11 with no number in the print** (the copy's "(m)" is its own): 3562, 3657, 3756, 3885, 4408, 5032,
+    5864, 6267, 6412, 6896, 7425. At 6896 the print's 6896 is a report five lines lower.
+  - **4 where the print's plain N stands at the copy's "N (m)"** (the print starts hadith N there, after
+    what the copy numbers N): 3536, 4197, 4268, 5491.
+  - Also seen: "1444/m" (vol 2 p. 115), beside a ta'liq; the editor's notes name a "/m" only at 1716 and
+    6908. The copy's page line is one off at 511, 774 and 1482.
+  Under issue 78's rule ("Nm" only where the print sets a mim) the 41 would get keys of their own; not done
+  until the user says. This scan is the print of our Bukhari text, numbers and all; our print links still
+  open the Sultaniyya scan (`20201128_20201128_1851`), which has no numbers.
 - **Tirmidhi's vol 3 pages (issue 94; "Printed number, no note").** Shamela's copy has no page 365: its
   page lines go 364, 366, and from there every page is one above the print, to the volume's end. The
   scan repeats p. 365 (leaves 1479 and 1480), so its gap grows by one at the same place.
