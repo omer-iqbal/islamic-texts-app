@@ -14,5 +14,6 @@ Do not edit files that another line claims. Ask instead.
 | 2026-12-25 | P3: hadith Lane and al-Nihaya links rerun on P2's new hadith words: **on hold until the user says the hadith work is finished** (the user, 2026-12-25). When resumed: add word-list rows for unvowelled HdvnA and wHdvnA (Form II, Had~ava): a trial run read 4,230 of them in Muslim's isnads as Form I. content.sqlite's hadith_morph and hadith_lane_* hold that trial run on the new words; data/text is unchanged | `data/text/dictionaries/lane/perseus/hadith-*.csv`, `data/text/dictionaries/nihaya/ilmiyya-1399/hadith.csv` and `roots.csv`, `data/overrides/hadith_word_list.csv` (on hold) |
 | 2026-12-27 | Quran page view: no page number under the page, and room under the top bar | phone; `code/app/lib/src/mushaf.dart`, `page_view` files and their tests |
 | 2026-12-27 | Quran page and ruku views: the tapped verse's colour without gaps, and gone on the way back | phone; `code/app/lib/src/mushaf.dart`, `code/app/lib/src/contextual/` and their tests |
+| 2026-12-27 | Quran page and ruku views: the colour of a verse opened from search goes at the first touch | phone; `code/app/lib/src/mushaf.dart`, `code/app/lib/src/contextual/contextual_screen.dart` and their tests |
 
 
