@@ -117,6 +117,41 @@ void main() {
       expect(e.state(tr, 'en.a2', 1, 2).verified, isNull);
     });
 
+    test('a note written after the verse was verified ends its mark; verified again, it is covered', () async {
+      // en.a1's 1:1 has a marker 1-A without a note; the app's own mark was made without it.
+      await addVerification(db, [('en.a1', 1, 1, '', 'P')]);
+      final e = Edits.current = await Edits.open(db, store);
+      const text = 'one[^1] two.[^1-A]';
+      expect(e.state(tr, 'en.a1', 1, 1).verified, isNotNull);
+      await e.verify([verse('en.a1', '1:1', text)]);
+      expect([for (final n in (await store.waiting()).single.notes!) n.note], ['1']);
+      await e.save(noteKind, 'en.a1', 1, 1, part: '1-A', base: null, text: 'new');
+      expect(e.state(tr, 'en.a1', 1, 1).verified, isNull);
+      await e.verify([verse('en.a1', '1:1', text)]);
+      final v = (await store.waiting()).firstWhere((x) => x.kind == tr);
+      expect([for (final n in v.notes!) (n.at, n.note, n.text)].last, ('1:1', '1-A', 'new'));
+      expect(e.state(tr, 'en.a1', 1, 1).verified, isNotNull);
+      // The same number elsewhere in the surah opens the note that waits.
+      expect((await e.openedNote(db, 'en.a2', 1, 2, '1-A'))!.ayah, 1);
+      await e.undo(noteKind, 'en.a1', 1, 1, '1-A');
+      expect(e.waiting(tr, 'en.a1', 1, 1), isNull, reason: 'it covered the note that is gone');
+    });
+
+    test('a new note has arrived when the build has it', () async {
+      final e = await Edits.open(db, store);
+      await e.save(noteKind, 'en.a1', 1, 1, part: '1-A', base: null, text: 'new');
+      expect((await Edits.open(db, store)).waitingEdits, hasLength(1));
+      await db.insert('quran_commentary', {
+        'edition_id': 'en.a1',
+        'seq': 9,
+        'first_word_id': 1,
+        'last_word_id': 2,
+        'note_no': '1-A',
+        'text': 'new',
+      });
+      expect((await Edits.open(db, store)).waitingEdits, isEmpty);
+    });
+
     test('a corrected note keeps the verse\'s own waiting correction, without its mark', () async {
       final e = await Edits.open(db, store);
       await e.save(tr, 'en.a1', 1, 2, base: 'three[^1]', text: 'three![^1]', verified: true, print: 'P');

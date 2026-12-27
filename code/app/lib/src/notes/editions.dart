@@ -92,7 +92,8 @@ Future<List<(String, int)>> versesOfNote(
     [notesEdition, surah, '%[^$number]%'],
   )) {
     final edition = r['edition_id'] as String, at = r['ayah_no'] as int;
-    if ((await loadNote(db, edition, surah, at, number))?.ayah == ayah) out.add((edition, at));
+    final n = await loadNote(db, edition, surah, at, number);
+    if (n == null || n.ayah == ayah) out.add((edition, at)); // no note yet: a new one ends the verse's mark
   }
   return out;
 }
@@ -105,6 +106,28 @@ class Note {
   /// The edition that owns the note (notes_edition_id resolved): where an edit of it goes.
   final String editionId;
   final int surah, ayah; // the ayah the note is on
+}
+
+/// The note that marker [number] of [surah]:[ayah] in translation [editionId] opens when there is none yet: no text,
+/// in the edition that has the notes. The reader can write it (Edits.openedNote).
+Future<Note?> emptyNote(DatabaseExecutor db, String editionId, int surah, int ayah, String number) async {
+  final rows = await db.rawQuery(
+    'SELECT n.edition_id, n.name, n.author FROM edition e '
+    'JOIN edition_name n ON n.edition_id = coalesce(e.notes_edition_id, e.edition_id) '
+    "WHERE e.edition_id = ? AND n.language = 'en'",
+    [editionId],
+  );
+  if (rows.isEmpty) return null;
+  final r = rows.first;
+  return Note(
+    number,
+    r['name'] as String,
+    r['author'] as String,
+    surah,
+    ayah,
+    '',
+    editionId: r['edition_id'] as String,
+  );
 }
 
 /// The note that marker [number] points to in translation [editionId]'s text

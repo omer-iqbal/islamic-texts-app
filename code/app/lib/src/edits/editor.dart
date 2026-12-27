@@ -50,6 +50,9 @@ class _EditorScreenState extends State<EditorScreen> {
   Passage get p => widget.passage;
   bool get _isNote => p.kind == noteKind;
 
+  /// The app's text when the edit began; null: a note that is being written.
+  String? get _base => p.text.isEmpty ? null : p.text;
+
   @override
   void initState() {
     super.initState();
@@ -101,7 +104,7 @@ class _EditorScreenState extends State<EditorScreen> {
       p.surah,
       p.ayah,
       part: p.part,
-      base: p.text,
+      base: _base,
       text: text,
       verified: verified,
       print: print.isEmpty ? null : print,
@@ -127,7 +130,7 @@ class _EditorScreenState extends State<EditorScreen> {
     if (_saved || _pieces == null) return;
     final text = _text;
     if (text == _start) return;
-    await Edits.current.saveDraft(p.kind, p.editionId, p.surah, p.ayah, part: p.part, base: p.text, draft: text);
+    await Edits.current.saveDraft(p.kind, p.editionId, p.surah, p.ayah, part: p.part, base: _base, draft: text);
   }
 
   Future<void> _discardDraft() async {

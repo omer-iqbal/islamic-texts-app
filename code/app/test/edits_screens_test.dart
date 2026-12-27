@@ -408,5 +408,56 @@ void main() {
       expect((e.kind, e.editionId, e.place, e.part, e.baseText), (noteKind, 'en.a1', '1:2', '1', 'note of 1:2'));
       expect(find.text('note of 1:2, corrected'), findsOneWidget);
     });
+
+    testWidgets('a new note: its marker is typed and saved, opens an empty note, which is then written', (
+      tester,
+    ) async {
+      Edits.current = await Edits.open(db, store);
+      settings.verseTranslations = ['en.a1'];
+      await pumpVerse(tester, 1, 2);
+      await menu(tester, '${tr}_en.a1_1:2_', 'Edit the text');
+      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'three\uFFFC four[^1-B]');
+      await tester.tap(find.byKey(const ValueKey('editor_save')));
+      await tester.pumpAndSettle();
+      expect((await store.waiting()).single.text, endsWith(' four[^1-B]'));
+      Future<void> openNote() async {
+        await tester.tap(find.byKey(const ValueKey('note_en.a1_1:2_1-B')));
+        await tester.pumpAndSettle();
+      }
+
+      await openNote();
+      expect(find.text('Note 1-B  \u00B7  1:2'), findsOneWidget);
+      expect(find.byKey(const ValueKey('note_empty')), findsOneWidget);
+      const menuOfNote = '${noteKind}_en.a1_1:2_1-B';
+      await menu(tester, menuOfNote, 'Edit the text');
+      // Typing left unsaved is kept, and is still a note that had no text.
+      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'half');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('note_empty')), findsOneWidget);
+      await menu(tester, menuOfNote, 'Edit the text');
+      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'A new note.\nIts second paragraph.');
+      await tester.tap(find.byKey(const ValueKey('editor_save')));
+      await tester.pumpAndSettle();
+      final e = (await store.waiting()).last;
+      expect((e.kind, e.editionId, e.place, e.part, e.baseText), (noteKind, 'en.a1', '1:2', '1-B', null));
+      expect(find.byKey(const ValueKey('note_empty')), findsNothing);
+      expect(find.text('Its second paragraph.'), findsOneWidget);
+      // Opened again it is there; taken back, it is empty again.
+      await tester.tapAt(const Offset(250, 20));
+      await tester.pumpAndSettle();
+      await openNote();
+      expect(find.text('A new note.'), findsOneWidget);
+      await menu(tester, menuOfNote, 'Undo my correction');
+      expect(find.byKey(const ValueKey('note_empty')), findsOneWidget);
+    });
+
+    testWidgets('without an edits store a marker without a note says that it is missing', (tester) async {
+      settings.verseTranslations = ['en.a1'];
+      await pumpVerse(tester, 1, 1);
+      await tester.tap(find.byKey(const ValueKey('note_en.a1_1:1_1-A')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('missing from the source'), findsOneWidget);
+    });
   });
 }

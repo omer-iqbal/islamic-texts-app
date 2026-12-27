@@ -159,6 +159,15 @@ def address(e: Edit) -> str:
     return f"{e.edition_id} {e.place}" + (f" note {e.part}" if e.part else "")
 
 
+def place_note(notes: list[tuple[str, str]], number: str, text: str) -> list[tuple[str, str]]:
+    """An ayah's [notes] with a new one where its number puts it: 839-A after 839 and before 840."""
+    def order(no: str) -> tuple[int, str]:
+        m = re.fullmatch(r"(\d+)-?([A-Za-z]?)", no)
+        return (int(m[1]), m[2].lower()) if m else (-1, "")
+    at = max((i + 1 for i, (no, _) in enumerate(notes) if order(no) <= order(number)), default=0)
+    return [*notes[:at], (number, text), *notes[at:]]
+
+
 def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
     res = Result()
     text = t14.read_text(root)
@@ -195,6 +204,16 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
                 or changed[0] not in (k[0], text.notes_of.get(k[0]))):
             return True
         return (*k[:3], "") in text.passages and t14.verse_seal(text.passages, text.notes_of, *k[:3]) == r["seal"]
+
+    def has_marker(e: Edit) -> bool:
+        """Whether a verse of a new note's surah has its marker, in the text or in an edit of this pull."""
+        surah, users = e.place.split(":")[0], {e.edition_id} | {k for k, v in text.notes_of.items() if v == e.edition_id}
+        now = {(k[0], f"{k[1]}:{k[2]}"): t for k, t in text.passages.items()
+               if k[3] == "" and k[0] in users and str(k[1]) == surah}
+        now |= {(x.edition_id, x.place): x.text for x in edits
+                if x.kind == "quran_translation" and x.text is not None and x.edition_id in users
+                and x.place.split(":")[0] == surah}
+        return any(e.part in t14.MARKER.findall(t) for t in now.values())
 
     def verifier_problem(e: Edit) -> str | None:
         if not e.verifier:
@@ -280,6 +299,9 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
             elif current != e.base_text:
                 res.held.append((address(e), "the text is no longer what the edit started from"))
                 continue
+            elif current is None and e.part and not own and not has_marker(e):
+                res.held.append((address(e), "a new note, but no verse of its surah has its marker"))
+                continue
             else:
                 new = e.text
         elif current is None or current != e.base_text:
@@ -309,7 +331,7 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
             elif any(no == e.part for no, _ in it.notes):
                 it.notes = [(no, new if no == e.part else t) for no, t in it.notes]
             else:
-                it.notes.append((e.part, new))
+                it.notes = place_note(it.notes, e.part, new)
             if it.text is None and not it.notes:
                 items.remove(it)
             if new is None:

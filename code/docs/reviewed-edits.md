@@ -487,6 +487,13 @@ meta (key PK, value)   -- device_id, the printed copy per edition
   to `[^N]` on save. It is atomic, and the brackets can't flip in RTL text. Phase 1
   tries this on the phone first. Fallback: the plain code in the accent colour,
   deleted as a unit by an input formatter.
+- **A note that the text lacks** (the user, 2026-12-27: the number is confirmed before the note is written).
+  1. Type its marker into the translation, as `[^839-A]`, and save.
+  2. The number opens a note without text; if the surah has that number already, it opens that note.
+  3. "Edit the text" in the note's menu writes it (`Edits.openedNote`; `base_text` is NULL).
+
+  `apply_edits.py` puts it where its number belongs (839, 839-A, 840) and lists it as `added`. It is held
+  if no verse of the surah has its marker. Writing it ends the marks of the verses that open it.
 - **Other markup** is hidden in the same way and keeps its place around the words.
 - **Pieces:** text over about 2,000 characters is cut at paragraph and sentence
   ends for editing only. The pieces joined are the text, character for

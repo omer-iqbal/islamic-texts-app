@@ -258,7 +258,7 @@ Future<void> showNote(
   int ayah,
   String number,
 ) async {
-  final note = await loadNote(db, editionId, surah, ayah, number);
+  final note = await Edits.current.openedNote(db, editionId, surah, ayah, number);
   if (!context.mounted) return;
   await showModalBottomSheet<void>(
     context: context,
@@ -334,8 +334,14 @@ class _NoteSheet extends StatelessWidget {
               label: Text('${n.author} · ${n.edition}', style: theme.labelMedium?.copyWith(color: pal.accent)),
             ),
           const SizedBox(height: 12),
-          if (n == null)
-            Text('This note is missing from the source this translation was taken from.', style: style)
+          if (n == null || text.isEmpty)
+            Text(
+              n != null && Edits.current.canEdit
+                  ? 'This note has no text yet. To write it, choose \u201CEdit the text\u201D from the menu above.'
+                  : 'This note is missing from the source this translation was taken from.',
+              key: const ValueKey('note_empty'),
+              style: style,
+            )
           else
             for (final p in text.split('\n'))
               Padding(

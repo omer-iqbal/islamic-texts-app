@@ -279,15 +279,31 @@ class Edits extends ChangeNotifier {
     final db = _db;
     final at = place.split(':').map(int.tryParse).toList();
     if (db == null || at.length != 2 || at.contains(null)) return const [];
-    return [
-      for (final n in await _notesOf(db, edition, at[0]!, at[1]!, text))
-        (
-          edition: n.edition,
-          at: n.at,
-          note: n.note,
-          text: _waiting[_key(noteKind, n.edition, n.at, n.note)]?.shown ?? n.text,
-        ),
-    ];
+    final out = <CoveredNote>[];
+    for (final number in {for (final m in noteMarker.allMatches(text)) m[1]!}) {
+      final n = await openedNote(db, edition, at[0]!, at[1]!, number);
+      if (n == null) continue;
+      final shown = note(n.editionId, n.surah, n.ayah, n.number, n.text);
+      if (shown.isEmpty) continue; // not written yet
+      out.add((edition: n.editionId, at: '${n.surah}:${n.ayah}', note: n.number, text: shown));
+    }
+    return out;
+  }
+
+  /// The note that marker [number] opens in translation [edition] of [surah]:[ayah]: the app's; or one the reader
+  /// wrote that is waiting, on this ayah or else the first of the surah; or an empty one of this ayah, to be
+  /// written. [note] gives its text as shown.
+  Future<Note?> openedNote(DatabaseExecutor db, String edition, int surah, int ayah, String number) async {
+    final has = await loadNote(db, edition, surah, ayah, number);
+    if (has != null) return has;
+    final empty = await emptyNote(db, edition, surah, ayah, number);
+    if (empty == null || _waiting.containsKey(_key(noteKind, empty.editionId, '$surah:$ayah', number))) return empty;
+    final others = [
+      for (final e in _waiting.values)
+        if (e.kind == noteKind && e.editionId == empty.editionId && e.part == number && e.place.startsWith('$surah:'))
+          int.parse(e.place.split(':').last),
+    ]..sort();
+    return others.isEmpty ? empty : emptyNote(db, edition, surah, others.first, number);
   }
 
   /// An own Quran passage has arrived when the database has its text (none, if removed)
@@ -482,13 +498,22 @@ class Edits extends ChangeNotifier {
     return true;
   }
 
-  /// A note's text is now [text] (corrected, or a correction taken back): the waiting verifications that
-  /// covered it with another text end, in every translation that uses the note.
+  /// A note's text is now [text] (corrected, or a correction taken back; null: it is gone): the waiting
+  /// verifications that covered it with another text end, in every translation that uses the note. So do those
+  /// made before the note was written, of a verse with its marker.
   Future<void> _noteChanged(String edition, String place, String number, String? text) async {
     for (final e in _waiting.values.toList()) {
       if (!e.verified || e.kind != translationKind) continue;
       final covered = e.notes?.where((n) => n.edition == edition && n.at == place && n.note == number) ?? const [];
-      if (covered.any((n) => n.text != text)) {
+      final added =
+          text != null &&
+          e.notes != null &&
+          covered.isEmpty &&
+          e.place.split(':').first == place.split(':').first &&
+          !e.notes!.any((n) => n.edition == edition && n.note == number) &&
+          noteMarker.allMatches(e.shown ?? '').any((m) => m[1] == number) &&
+          (await emptyNote(_db!, e.editionId, 0, 0, number))?.editionId == edition;
+      if (added || covered.any((n) => n.text != text)) {
         await _store!.save(e.kind, e.editionId, e.place, base: e.baseText, text: e.text);
       }
     }

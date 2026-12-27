@@ -229,13 +229,37 @@ class Apply(unittest.TestCase):
 
     def test_a_note_and_a_translation_added(self):
         f = self.edits([{"edition_id": "en.b", "place": "2:1", "base_text": None, "text": "Tres."},
-                        {"kind": "quran_note", "edition_id": "en.a", "place": "1:2", "part": "2", "text": "New."}])
+                        {"kind": "quran_note", "edition_id": "en.a", "place": "1:2", "part": "2", "text": "New."},
+                        {"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": "Two.[^2]"}])
         code, out = self.run_on(f)
         self.assertEqual(code, 0, out)
         t = self.text()
         self.assertEqual((t.passages[("en.b", 2, 1, "")], t.passages[("en.a", 1, 2, "2")]), ("Tres.", "New."))
         self.assertEqual(t.corrections[("en.b", 2, 1, "")]["kind"], "added")
         self.assertEqual(t14.compare(t, IMPORT, {"en.a", "en.b"}).errors, [])
+
+    def test_a_new_note_stands_by_its_number_and_is_verified_with_its_verse(self):
+        self.run_on(self.edits([
+            {"edition_id": "en.a", "place": "1:1", "base_text": "One[^1] line.", "text": "One[^1] line.[^2]"},
+            {"kind": "quran_note", "edition_id": "en.a", "place": "1:1", "part": "2", "text": "Second."}]))
+        new = "One[^1] li[^1-A]ne.[^2]"
+        f = self.edits([
+            {"kind": "quran_note", "edition_id": "en.a", "place": "1:1", "part": "1-A", "text": "Between.\nMore."},
+            {"edition_id": "en.a", "place": "1:1", "base_text": "One[^1] line.[^2]", "text": new, "verified": 1,
+             "notes": noted(NOTE_1, ("en.a", "1:1", "1-A", "Between.\nMore."), ("en.a", "1:1", "2", "Second."))}], "e2")
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("held", out)
+        t = self.text()
+        self.assertEqual([k[3] for k in t.passages if k[:3] == ("en.a", 1, 1)], ["", "1", "1-A", "2"])
+        self.assertEqual(t.corrections[("en.a", 1, 1, "1-A")]["kind"], "added")
+        self.assertEqual(len(t.verified), 1)
+
+    def test_a_new_note_that_no_marker_opens_is_held(self):
+        f = self.edits([{"kind": "quran_note", "edition_id": "en.a", "place": "1:2", "part": "2", "text": "New."}])
+        _, out = self.run_on(f)
+        self.assertIn("no verse of its surah has its marker", out)
+        self.assertNotIn(("en.a", 1, 2, "2"), self.text().passages)
 
     def test_the_latest_row_wins_across_files(self):
         a = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": "Two!"}], "a")
