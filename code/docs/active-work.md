@@ -15,3 +15,4 @@ Do not edit files that another line claims. Ask instead.
 | 2026-12-27 | Quran page view: no page number under the page, and room under the top bar | phone; `code/app/lib/src/mushaf.dart`, `page_view` files and their tests |
 | 2026-12-27 | Quran page and ruku views: the tapped verse's colour without gaps, and gone on the way back | phone; `code/app/lib/src/mushaf.dart`, `code/app/lib/src/contextual/` and their tests |
 
+
