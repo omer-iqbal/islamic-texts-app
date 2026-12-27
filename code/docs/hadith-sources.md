@@ -1022,6 +1022,13 @@ About 115 scan pages were read for these (archive.org, the user's yes, `data/raw
   collection, not only Bukhari, and takes "N.2" as the record of the hadith split off N with a mark ("Nm",
   "N-2"); the records left behind are numbered again from 1. 945m, 1322m, 125m and 512m have no English
   record (neither have 945, 1322, 125 and 512 a second one).
+- **A split hadith's numbers (issue 120):** `place_split_refs` moves refs.csv's rows of the hadith it was
+  split from: the sunnah.com number of its English record with the sunnah_com_inbook row after it
+  (Tirmidhi 815.2, 1114.2, 1185.2; al-Nasa'i 434.2, 5564.2), and a Sanadset number whose record is at
+  least 0.9 the same against its words and more than against the other's (Tirmidhi 945m, 1185m, 1322m;
+  al-Nasa'i 512m, 5564-2; 15 of Bukhari's split keys). Sanadset has a second record for 945, 1322, 512,
+  5564 (0.98-1.0 against the split hadith, 0.12-0.61 against the source); 1185's only record is 1185m's
+  (0.94 against 0.18). 30 rows moved; the other refs stay.
 - **Tirmidhi's vol 3 pages (issue 94; "Printed number, no note").** Shamela's copy has no page 365: its
   page lines go 364, 366, and from there every page is one above the print, to the volume's end. The
   scan repeats p. 365 (leaves 1479 and 1480), so its gap grows by one at the same place.

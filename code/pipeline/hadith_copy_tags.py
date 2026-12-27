@@ -584,6 +584,66 @@ def place_split_english(coll: str, h01, root: Path = ht.HADITH_DIR, replace: boo
     return st
 
 
+SANAD_TAG = re.compile(r"<[^>]+>|\[[^\]]*\]")
+SANAD_MOVE = 0.9          # a Sanadset record moves to the hadith split off when this much of it is there
+
+
+def place_split_refs(coll: str, h01, root: Path = ht.HADITH_DIR, replace: bool = False,
+                     sanad: dict[str, str] | None = None) -> Counter:
+    """issue 120: a hadith split off takes its numbers from refs.csv's rows of the hadith it was split from:
+    the sunnah.com number of the English record placement.csv gives it (place_split_english) with the
+    sunnah_com_inbook row after it, and a Sanadset number whose record is at least SANAD_MOVE the same
+    (h01.arabic_share) against its words and more than against the other's. The rows moved go after the
+    other's. sanad: Sanadset's texts by number (default: data/raw, as h01 reads them)."""
+    import hadith_copy_read as hr
+    st: Counter = Counter()
+    _, _, cunits = hr.read(coll, hr.copy_files(coll, root))
+    split = {f"{coll}:{u.n}": u for u in cunits if u.split_from and u.split_from != "text"}
+    path = ht.links_dir(coll, root) / "refs.csv"
+    if not split or not path.exists():
+        return st
+    tid = h01.TRANSLATIONS[coll][0]
+    pl = ht.english_path(coll, tid, root).parent / "placement.csv"
+    english = {r["n"]: r["key"] for r in ht.read_csv(pl, ht.PLACEMENT)} if pl.exists() else {}
+    rows = ht.read_csv(path, ht.LINKS["refs.csv"])
+    units = {f"{coll}:{u.n}": u for u in cunits}
+    letters = {}
+
+    def share(text: str, key: str) -> float:
+        if key not in letters:
+            letters[key] = [x for x in (h01.chk.letters(w) for w in h01.chk.tokens(units[key].text)) if x]
+        return h01.arabic_share(SANAD_TAG.sub(" ", text), letters[key])[0]
+
+    moved: dict[int, str] = {}
+    for key, u in split.items():
+        src = f"{coll}:{u.split_from}"
+        mine = [i for i, r in enumerate(rows) if r["key"] == src]
+        for j, i in enumerate(mine):
+            r = rows[i]
+            if r["scheme"] == "sunnah_com" and english.get(r["value"]) == key:
+                moved[i] = key
+                if j + 1 < len(mine) and rows[mine[j + 1]]["scheme"] == "sunnah_com_inbook":
+                    moved[mine[j + 1]] = key
+                st["sunnah.com numbers moved to the hadith split off with their English"] += 1
+            elif r["scheme"] == "sanadset":
+                if sanad is None:
+                    sanad = dict(h01.load_sanadset_rows(common.RAW_DIR, [coll])[coll])
+                text = sanad.get(r["value"])
+                if text is not None and share(text, key) >= SANAD_MOVE and share(text, key) > share(text, src):
+                    moved[i] = key
+                    st["Sanadset numbers moved to the hadith split off (by its words)"] += 1
+    out = [r for i, r in enumerate(rows) if i not in moved]
+    for key in split:
+        mine = [dict(rows[i], key=k) for i, k in sorted(moved.items()) if k == key]
+        if mine:
+            src = f"{coll}:{split[key].split_from}"
+            at = max((i for i, r in enumerate(out) if r["key"] == src), default=len(out) - 1) + 1
+            out[at:at] = mine
+    text = ht.csv_text(ht.LINKS["refs.csv"], [tuple(r[c] for c in ht.LINKS["refs.csv"]) for r in out])
+    st["refs.csv: " + ht.write_once(path, text, replace)] += 1
+    return st
+
+
 def split_record(n: str, split: dict):
     """The hadith split off (by number) that the English record numbered n belongs to, or None: the one
     numbered n, or for "N.2" the one split off N with a mark ("Nm", "N-2")."""
@@ -1099,6 +1159,7 @@ def run(colls, root: Path = ht.HADITH_DIR, replace: bool = False, report: Path |
         if (ht.links_dir(coll, root) / "isnad.csv").exists():
             st.update(carry_isnad(coll, common.load_script("h01_hadith_import.py"), root, replace))
         st.update(place_split_english(coll, common.load_script("h01_hadith_import.py"), root, replace))
+        st.update(place_split_refs(coll, common.load_script("h01_hadith_import.py"), root, replace))
         done[coll] = st
     if report is not None:
         write_report(done, report, slips)

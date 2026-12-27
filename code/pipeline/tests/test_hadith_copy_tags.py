@@ -248,6 +248,33 @@ class ReboundTest(unittest.TestCase):
                              "tirmidhi:4,1,4,1.0\ntirmidhi:4,2,4.2,0.9\n")
             self.assertEqual(st["English records moved to the hadith split off with their number"], 1)
 
+    def test_a_split_hadiths_numbers_go_with_it(self):
+        import common
+        h01 = common.load_script("h01_hadith_import.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            d = hc.print_dir("tirmidhi", root)
+            d.mkdir(parents=True)
+            (d / "vol-01.md").write_bytes("\n".join([
+                '<page n="1:1"/>', '<hadith n="2">', f"{ind(2)} - {ws(0, 5)}", "</hadith>",
+                '<hadith n="2m" split="2">', ws(5, 9), "</hadith>",
+                '<hadith n="4">', f"{ind(4)} - {ws(9, 12)}", "</hadith>", ""]).encode("utf-8"))
+            tid = h01.TRANSLATIONS["tirmidhi"][0]
+            pl = ht.english_path("tirmidhi", tid, root).parent / "placement.csv"
+            pl.parent.mkdir(parents=True)
+            pl.write_text("key,seq,n,same\ntirmidhi:2,1,2,1.0\ntirmidhi:2m,1,2.2,1.0\ntirmidhi:4,1,4,1.0\n",
+                          encoding="utf-8")
+            refs = ht.links_dir("tirmidhi", root) / "refs.csv"
+            refs.write_text("key,scheme,value,note\ntirmidhi:2,sunnah_com,2,\ntirmidhi:2,sunnah_com_inbook,1:2,\n"
+                            "tirmidhi:2,sunnah_com,2.2,\ntirmidhi:2,sunnah_com_inbook,1:3,\ntirmidhi:2,sanadset,10,\n"
+                            "tirmidhi:2,sanadset,11,\ntirmidhi:4,sunnah_com,4,\n", encoding="utf-8")
+            st = tg.place_split_refs("tirmidhi", h01, root, replace=True, sanad={"10": ws(0, 5), "11": ws(5, 9)})
+            self.assertEqual(ht.read(refs), "key,scheme,value,note\ntirmidhi:2,sunnah_com,2,\n"
+                             "tirmidhi:2,sunnah_com_inbook,1:2,\ntirmidhi:2,sanadset,10,\ntirmidhi:2m,sunnah_com,2.2,\n"
+                             "tirmidhi:2m,sunnah_com_inbook,1:3,\ntirmidhi:2m,sanadset,11,\ntirmidhi:4,sunnah_com,4,\n")
+            self.assertEqual(st["sunnah.com numbers moved to the hadith split off with their English"], 1)
+            self.assertEqual(st["Sanadset numbers moved to the hadith split off (by its words)"], 1)
+
 
 class RunTest(unittest.TestCase):
     def setUp(self):
