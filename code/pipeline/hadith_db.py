@@ -11,9 +11,12 @@ the same reading h01 does; splitting the text into words is h01's tokens.
 A collection with a tagged Shamela 4 copy (<print>/shamela4/, the user's decision of 2026-12-25) is
 shown from that copy instead (hadith_copy_read.py): its words with their vowels, the numbers printed
 at each hadith, its pages and titles, and the isnad runs in shamela4/isnad.csv (hadith_copy_tags.py);
-the books, chapters, references and English stay the print folder's. A hadith the copy lacks (a row
-of dots in its place) is shown from the OpenITI copy, its words marked 'openiti'; a hadith or chapter
-with no page in the copy (a page line out of order) takes the OpenITI copy's. A hadith split off in the
+the books, chapters, references and English stay the print folder's. A book's title is the copy's where
+shamela4/books.csv (hadith_book_titles.py) says: a <book n> of the copy, or an entry of its contents
+(toc.csv); else books.csv's own (the user, 2026-12-27: by the copy's division number, the titles ran
+late). A hadith the copy lacks (a row of dots in its place) is shown from the OpenITI copy, its words
+marked 'openiti'; a hadith or chapter with no page in the copy (a page line out of order) takes the
+OpenITI copy's. A hadith split off in the
 copy (Bukhari: printed on its own where the OpenITI copy joins it to another, issue 99) is not in
 hadith.csv: its book is its chapter's (chapters.csv), its isnad split the one it was split from if it
 has isnad runs, else 0. The numbers printed with a hadith's own ("408 - 409 - ") are print_number
@@ -57,12 +60,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import hadith_book_titles as bt  # noqa: E402
 import hadith_copy as hc  # noqa: E402
 import hadith_copy_read as hr  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_db.py"
-VERSION = "1.4"
+VERSION = "1.5"
 TABLES = ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
           "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place"]
 MARGINS = "margins.csv"
@@ -91,6 +95,38 @@ def read_numbers(path: Path) -> dict[tuple[str, str], dict]:
         if not r["number"].isdigit() or not r["by"] or (r["key"], r["scheme"]) in out:
             raise DataError(f"hadith_db: {path.name}: {r['key']} {r['scheme']}: a number and how it was found, once.")
         out[(r["key"], r["scheme"])] = r
+    return out
+
+
+def copy_book_titles(coll: str, root: Path, copy_books: list, book_nos: list[int]) -> dict[int, str]:
+    """book_no -> its title in the Shamela copy, where shamela4/books.csv (hadith_book_titles.py) names one: a
+    <book n> of the copy (copy_books, hadith_copy_read's) or an entry of its contents (toc.csv); a book it names
+    neither for keeps books.csv's title, and so does every book where there is no such file. Stops where the
+    file does not list each of book_nos once, or names a tag or entry the copy lacks."""
+    path = hc.print_dir(coll, root) / bt.NAME
+    if not path.exists():
+        return {}
+    listed = ht.read_csv(path, bt.COLUMNS)
+    if sorted(int(r["book_no"]) for r in listed) != sorted(book_nos):
+        raise DataError(f"hadith_db: {coll}: shamela4/{bt.NAME} does not list each book once.")
+    tags = {b.book_no: b.title for b in copy_books}
+    toc: dict[int, str] | None = None
+    out: dict[int, str] = {}
+    for r in listed:
+        if r["tag"]:
+            if int(r["tag"]) not in tags:
+                raise DataError(f"hadith_db: {coll}: shamela4/{bt.NAME}: the copy has no <book n=\"{r['tag']}\">.")
+            title = tags[int(r["tag"])]
+        elif r["toc"]:
+            if toc is None:
+                toc = {i: t for _, i, t in bt.read_toc(hc.print_dir(coll, root) / "toc.csv")}
+            if int(r["toc"]) not in toc:
+                raise DataError(f"hadith_db: {coll}: shamela4/{bt.NAME}: toc.csv has no heading {r['toc']}.")
+            title = toc[int(r["toc"])]
+        else:
+            continue
+        if title:
+            out[int(r["book_no"])] = title
     return out
 
 
@@ -134,7 +170,7 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
             split = {f"{coll}:{u.n}": u for u in units if u.split_from}
             links["isnad.csv"] = ht.read_csv(hc.print_dir(coll, root) / "isnad.csv", ht.LINKS["isnad.csv"])
             links["vowels.csv"] = []
-            book_titles = {b.book_no: b.title for b in book_titles if b.title}
+            book_titles = copy_book_titles(coll, root, book_titles, [int(r["book_no"]) for r in links["books.csv"]])
             print_source = hc.print_dir(coll, root).relative_to(root.parents[2]).as_posix()
             # a hadith the copy lacks (a row of dots in its place) is shown from the OpenITI copy; a hadith
             # or chapter with no page in the copy (a page line out of order: hadith_copy_read) takes its page
@@ -271,6 +307,7 @@ def sources(h01, root: Path = ht.HADITH_DIR) -> list[Path]:
             if hr.copy_files(coll, root) is not None:
                 d = hc.print_dir(coll, root)
                 paths += sorted(d.glob("vol-*.md")) + [d / "isnad.csv"]
+                paths += [p for p in (d / bt.NAME, d / "toc.csv") if p.exists()]
     return paths
 
 
