@@ -166,6 +166,23 @@ void main() {
     expect(find.text('$qalV:', findRichText: true), findsNothing);
   });
 
+  testWidgets('a new paragraph where the print starts a new line (issue 78); no key note for a plain key', (
+    tester,
+  ) async {
+    await pumpHadith(tester);
+    expect(find.byKey(const ValueKey('hadith_paragraph_1')), findsNothing); // a build without the table
+
+    await hadith.execute('CREATE TABLE hadith_paragraph (hadith_key TEXT, position INT, why TEXT)');
+    await hadith.insert('hadith_paragraph', {'hadith_key': 'muslim:1', 'position': 2, 'why': 'grading'});
+    await pumpHadith(tester, keys: const ['muslim:1', 'muslim:1']); // a new page reads the table
+    await tester.pumpWidget(const SizedBox());
+    await pumpHadith(tester);
+    final second = find.byKey(const ValueKey('hadith_paragraph_1'));
+    expect(second, findsOneWidget);
+    expect(find.descendant(of: second, matching: find.text(naam, findRichText: true)), findsOneWidget);
+    expect(find.byKey(const ValueKey('hadith_key_note')), findsNothing);
+  });
+
   testWidgets('the vowels stay hidden when the reader comes back', (tester) async {
     SharedPreferences.setMockInitialValues({hadithHideVowelsKey: true});
     await pumpHadith(tester);

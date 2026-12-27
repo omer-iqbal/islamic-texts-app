@@ -62,15 +62,17 @@ void main() {
     await db.execute('CREATE TABLE hadith_ref (hadith_key TEXT, scheme TEXT, value TEXT)');
     await db.execute(
       'CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, book_no INT, number TEXT, title_ar TEXT, '
-      'intro_ar TEXT, margin_ar TEXT)',
+      'intro_ar TEXT, margin_ar TEXT, seq INT)',
     );
     // chapter 4: text and no hadith (Muslim's introduction, Malik's statements); chapter 2: its heading
-    // only in the print's notes (issue 98)
-    for (final (c, n, t, intro, margin) in [
-      (1, '1', 'a', '', null),
-      (2, null, '', '', 'b'),
-      (3, '2', 'c', 'x', null),
-      (4, '3', 'd @QB@e@QE@', 'y @QB@z@QE@', null),
+    // only in the print's notes (issue 98); chapter 19: a heading the copy adds (issue 101), numbered after
+    // the others but listed in the print's order (seq)
+    for (final (c, n, t, intro, margin, seq) in [
+      (1, '1', 'a', '', null, 1),
+      (2, null, '', '', 'b', 2),
+      (19, null, 'h', '', null, 3),
+      (3, '2', 'c', 'x', null, 4),
+      (4, '3', 'd @QB@e@QE@', 'y @QB@z@QE@', null, 5),
     ]) {
       await db.insert('hadith_chapter', {
         'collection': 'muslim',
@@ -80,6 +82,7 @@ void main() {
         'title_ar': t,
         'intro_ar': intro,
         'margin_ar': margin,
+        'seq': seq,
       });
     }
     // hadith 1-2 in chapter 1, 3 in chapter 2, 4 in chapter 3; hadith 2 has two fawazahmed0 numbers;
@@ -106,6 +109,7 @@ void main() {
       [
         (1, 0, 2, '11', '12', false),
         (2, 2, 1, null, null, false),
+        (19, null, 0, null, null, false),
         (3, 3, 1, '14', '14', true),
         (4, null, 0, null, null, true),
       ],
@@ -113,7 +117,7 @@ void main() {
     final text = await HadithChapterText.query(db, 'muslim', 4);
     expect((text?.titleAr, text?.textAr), ('d e', 'y z')); // the digitisation's Quran markers hidden
     expect(chapters.last.titleAr, 'd e');
-    expect([for (final c in chapters) c.marginAr], ['', 'b', '', '']);
+    expect([for (final c in chapters) c.marginAr], ['', 'b', '', '', '']);
     expect((await HadithChapterText.query(db, 'muslim', 2))?.marginAr, 'b');
     expect(await HadithChapterText.query(db, 'muslim', 9), isNull);
   });

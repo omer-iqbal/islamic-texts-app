@@ -90,7 +90,7 @@ class HadithChapter {
     final chapters = <(int, String?, String)>[];
     for (final r in await h.rawQuery(
       "SELECT chapter_no, book_no, number, title_ar, intro_ar <> '' has_text, margin_ar FROM hadith_chapter "
-      'WHERE collection = ? ORDER BY chapter_no',
+      'WHERE collection = ? ORDER BY seq', // the print's order: a heading the copy adds is numbered last (issue 101)
       [collection],
     )) {
       final c = r['chapter_no'] as int;

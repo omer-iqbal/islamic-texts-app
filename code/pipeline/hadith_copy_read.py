@@ -20,8 +20,10 @@ hadith_copy_tags.py) is read here for hadith_db.py, as h01.parse_print reads an 
   (2170)" (M: U+0645; 2: the second such chain). Two numbers, of one hadith that is two of his:
   "(2914/ 2913)". Their numbers are read (continues: the in-book number is the copy's repeat, the
   Abd al-Baqi number the one it goes on), and their text is left as it is: isnad.csv counts its words.
-- each <chapter n="..">: its title (a number printed before it apart: "(61)" or "1 - "), its page, and as
-  its own text what stands outside every tag after it, before the next tag that opens;
+- each <chapter n="..">: its title (a number printed before it apart: "(61)" or "1 - "; a row of dots after
+  it, the copy's place of a hadith it lacks, not shown), its page, and as its own text what stands outside
+  every tag after it, before the next tag that opens; toc="..": a heading the OpenITI copy has no chapter
+  for, which hadith_copy_tags made a chapter (issue 101);
 - each <book n=".."> (with chapter=".." also that chapter's title): its title, without the number
   printed before it (books.csv has the book's number).
 
@@ -54,7 +56,12 @@ FIRST_OF_TWO = re.compile(r"([0-9\u0660-\u0669]+)\s+(?=[0-9\u0660-\u0669]+\s*-)"
 BRACKETED = re.compile(r"\(([0-9\u0660-\u0669]+)\)\s*-?\s*")
 # Muslim: a further chain, "(...)" in the print: "M - (2913)", "M 2 - (2170)", "M- (2240)", also "(2914/ 2913)"
 MIM = re.compile(r"\u0645\s*(?:[0-9\u0660-\u0669]+\s*)?-\s*\(([0-9\u0660-\u0669]+)(?:\s*/\s*([0-9\u0660-\u0669]+))?\)")
+# a hadith split off by splits.csv (issue 78): its number with the print's mim, bare or in brackets, before or
+# after the dash ("512 M - ", "125 - (M) ")
+SPLIT_NUMBER = re.compile(r"([0-9\u0660-\u0669]+)\s*(?:\(?\u0645\)?\s*)?-\s*(?:\(\u0645\)\s*)?")
 NUMBER_MIM = re.compile(r"([0-9\u0660-\u0669]+)\s+(?=\u0645\s*-)")      # "87 M - (1428)"
+PUNCT_ONLY = re.compile(r"[\s\-\u2013.:\u060C\u061B]*")   # a chapter text of only a dash or a stop: not shown
+DOTS = re.compile(r"(?:\s*\.){4,}\s*$")   # the copy's row of dots for a hadith it lacks, after a heading
 SLASHED = re.compile(r"\(([0-9\u0660-\u0669]+)\s*/\s*([0-9\u0660-\u0669]+)\)")
 
 
@@ -82,6 +89,7 @@ class Unit:
 @dataclass
 class Chapter:
     chapter_no: int
+    toc: str | None = None          # toc="..": a heading the copy has and the OpenITI copy has no chapter for
     number: str | None = None
     title: str = ""
     intro: list[str] = field(default_factory=list)
@@ -214,7 +222,7 @@ def read(coll: str, files: dict[str, str], st: Counter | None = None) -> tuple[l
                     open_.append(("hadith", u))
                     opened.setdefault(id(u), (vol, page))
                 elif kind == "chapter":
-                    chapter = Chapter(int(attrs["n"]))
+                    chapter = Chapter(int(attrs["n"]), attrs.get("toc"))
                     chapters.append(chapter)
                     open_.append(("chapter", chapter))
                     opened[id(chapter)] = (vol, page)
@@ -238,11 +246,11 @@ def read(coll: str, files: dict[str, str], st: Counter | None = None) -> tuple[l
         if m:                                          # its number is books.csv's
             b.title = b.title[m.end():]
     for c in chapters:
-        c.title = shown("".join(c.pieces))
+        c.title = DOTS.sub("", shown("".join(c.pieces)))
         m = BRACKETED.match(c.title) or NUMBER.match(c.title)
         if m:
             c.number, c.title = m.group(1).translate(DIGITS), c.title[m.end():]
-        c.intro = [x for x in (shown(i) for i in c.intro) if x]
+        c.intro = [x for x in (shown(i) for i in c.intro) if x and not PUNCT_ONLY.fullmatch(x)]
     for x in (*chapters, *units):
         if id(x) not in placed:              # no text: where its tag stands
             x.vol, x.page = opened.get(id(x), (None, None))
@@ -251,6 +259,8 @@ def read(coll: str, files: dict[str, str], st: Counter | None = None) -> tuple[l
     for u in units:
         u.text = shown("".join(u.pieces))
         m = NUMBER.match(u.text) or (FIRST_OF_TWO.match(u.text) if coll in NUMBERED_WITH else None)
+        if u.split_from and u.split_from != "text":
+            m = SPLIT_NUMBER.match(u.text) or m
         if m:
             u.num, u.text = m.group(1).translate(DIGITS), u.text[m.end():]
             st["hadith with a printed number"] += 1

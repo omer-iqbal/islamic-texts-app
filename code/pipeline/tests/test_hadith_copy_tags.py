@@ -256,3 +256,119 @@ class RunTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HeadingChaptersTest(unittest.TestCase):
+    """issue 101: a Shamela heading left inside a hadith's tag is a chapter of its own; issue 78: a hadith the
+    print numbers on its own, split off by splits.csv (the user, 2026-12-27)."""
+
+    def copy_with(self, after_heading: str) -> dict[str, str]:
+        lines = COPY["vol-01.md"].split("\n")
+        at = lines.index(f"{ind(1)} - {ws(2, 12, True)}") + 1
+        lines[at:at] = [f"\ufdfd <span data-type='title' id=toc-9>{ws(90, 92)}</span>{after_heading}"]
+        return {"vol-01.md": "\n".join(lines)}
+
+    def read(self, out):
+        import hadith_copy_read as hr
+        _, chapters, units = hr.read("tirmidhi", out, Counter())
+        return chapters, units
+
+    def test_a_heading_at_a_hadiths_end_is_a_chapter_numbered_after_the_others(self):
+        st = Counter()
+        out = tg.tag_copy(OPENITI, self.copy_with(""), st)
+        self.assertEqual(hc.strip_copy(out["vol-01.md"]), self.copy_with("")["vol-01.md"])   # the text kept
+        chapters, units = self.read(out)
+        self.assertEqual([(c.chapter_no, c.toc) for c in chapters], [(1, None), (3, "9"), (2, None)])
+        self.assertEqual(chapters[1].title, f"\ufdfd {ws(90, 92)}")     # the Bismillah over it goes with it
+        self.assertEqual(units[0].text, ws(2, 12, True))                 # no longer the hadith's last words
+        self.assertEqual(st["headings made chapters: at a hadith's end"], 1)
+
+    def test_the_headings_own_words_after_it_are_the_chapters_text(self):
+        chapters, units = self.read(tg.tag_copy(OPENITI, self.copy_with(f" {ws(92, 94)}"), Counter()))
+        self.assertEqual(chapters[1].intro, [ws(92, 94)])
+        self.assertEqual(units[0].text, ws(2, 12, True))
+
+    def test_a_narration_after_it_goes_on_as_a_part_of_the_hadith(self):
+        st = Counter()
+        chapters, units = self.read(tg.tag_copy(OPENITI, self.copy_with(f" - {ws(92, 94)}"), st))
+        self.assertEqual(units[0].text, f"{ws(2, 12, True)} {ws(92, 94)}")
+        self.assertEqual(chapters[1].intro, [])                          # the dash before it not shown alone
+        self.assertEqual([u.chapter_no for u in units][:1], [1])
+        self.assertEqual(st["headings made chapters: a hadith going on after them as a part"], 1)
+
+    def test_no_heading_inside_a_hadith_no_change(self):
+        st = Counter()
+        self.assertEqual(tg.tag_copy(OPENITI, dict(COPY), st), tg.tag_copy(OPENITI, dict(COPY), Counter()))
+        self.assertFalse([k for k in st if k.startswith("headings made")])
+
+    def test_a_hadith_the_print_numbers_on_its_own_is_split_off(self):
+        lines = COPY["vol-01.md"].split("\n")
+        at = lines.index(f"{ind(4)} - {ws(24, 34)}")
+        lines[at] = f"{ind(4)} - {ws(24, 29)} {ind(4)} - {ws(29, 34)}"
+        copy = {"vol-01.md": "\n".join(lines)}
+        col = lines[at].index(f" {ind(4)} - {ws(29, 34)}") + 1
+        row = {"key": "tirmidhi:4m", "split": "tirmidhi:4", "file": "vol-01.md", "line": str(at), "col": str(col), "note": ""}
+        st = Counter()
+        out = tg.tag_copy(OPENITI, copy, st, splits=[row])
+        self.assertEqual(hc.strip_copy(out["vol-01.md"]), copy["vol-01.md"])
+        _, units = self.read(out)
+        self.assertEqual([(u.n, u.split_from, u.num) for u in units][-2:], [("4", None, "4"), ("4m", "4", "4")])
+        self.assertEqual((units[-2].text, units[-1].text), (ws(24, 29), ws(29, 34)))
+        with self.assertRaises(tg.TagError):            # the word must be inside the hadith it is split from
+            tg.tag_copy(OPENITI, copy, Counter(), splits=[dict(row, split="tirmidhi:2")])
+
+
+class QuotedMatnTest(unittest.TestCase):
+    """issue 115: the words of a quotation inside one chain's isnad run are matn."""
+
+    @staticmethod
+    def marks(n: int, opens: int, closes: int) -> tuple[list[str], list[str]]:
+        pre, post = [""] * n, [""] * n
+        pre[opens - 1], post[closes - 1] = "\u00ab", "\u00bb"
+        return pre, post
+
+    def test_the_quotation_is_matn_and_the_words_after_open_the_next_chain(self):
+        # as Bukhari 7374: words 1-3 a narrator, 4-15 one run, quotation 5-14, 15 opens chain 2
+        pre, post = self.marks(18, 5, 14)
+        runs = [(1, 3, "isnad", "1", "1"), (4, 15, "isnad", "1", "0"), (16, 16, "isnad", "2", "2"),
+                (17, 18, "matn", "2", "0")]
+        self.assertEqual(tg.quoted_matn(pre, post, runs),
+                         [(1, 3, "isnad", "1", "1"), (4, 4, "isnad", "1", "0"), (5, 14, "matn", "1", "0"),
+                          (15, 15, "isnad", "2", "0"), (16, 16, "isnad", "2", "2"), (17, 18, "matn", "2", "0")])
+
+    def test_text_going_on_after_the_quotation_is_matn_and_a_named_chain_kept(self):
+        pre, post = self.marks(16, 3, 11)
+        runs = [(1, 14, "isnad", "1", "0")]
+        self.assertEqual(tg.quoted_matn(pre, post, runs), [(1, 2, "isnad", "1", "0"), (3, 14, "matn", "1", "0")])
+        runs = [(1, 12, "isnad", "1", "0"), (13, 13, "isnad", "1", "4"), (14, 14, "isnad", "1", "0")]
+        self.assertEqual(tg.quoted_matn(pre, post, runs),
+                         [(1, 2, "isnad", "1", "0"), (3, 11, "matn", "1", "0"), (12, 12, "isnad", "1", "0"),
+                          (13, 13, "isnad", "1", "4"), (14, 14, "isnad", "1", "0")])
+
+    def test_a_quotation_over_several_runs_ends_where_it_closes(self):
+        pre, post = self.marks(20, 3, 18)
+        runs = [(1, 10, "isnad", "1", "0"), (11, 12, "isnad", "0", "3"), (13, 20, "isnad", "1", "0")]
+        self.assertEqual(tg.quoted_matn(pre, post, runs),
+                         [(1, 2, "isnad", "1", "0"), (3, 20, "matn", "1", "0")])
+
+    def test_short_runs_and_the_first_word_left_alone(self):
+        pre, post = self.marks(12, 6, 9)                 # 7 words from the mark to the run's end: too few
+        runs = [(1, 12, "isnad", "1", "0")]
+        self.assertIs(tg.quoted_matn(pre, post, runs), runs)
+        pre, post = self.marks(12, 1, 9)                 # a quotation at the hadith's first word
+        self.assertIs(tg.quoted_matn(pre, post, runs), runs)
+
+
+class SplitOutsideTest(unittest.TestCase):
+    def test_a_number_after_every_tag_starts_a_hadith_to_the_end(self):
+        # as Tirmidhi 3956: the copy prints a last hadith the OpenITI copy does not have, after 4's tag
+        copy = dict(COPY)
+        copy["vol-01.md"] = copy["vol-01.md"] + f"{ind(5)} - {ws(70, 75)}\n"
+        line = copy["vol-01.md"].split("\n").index(f"{ind(5)} - {ws(70, 75)}")
+        row = {"key": "tirmidhi:5", "split": "tirmidhi:4", "file": "vol-01.md", "line": str(line), "col": "0",
+               "note": ""}
+        out = tg.tag_copy(OPENITI, copy, Counter(), splits=[row])
+        self.assertEqual(hc.strip_copy(out["vol-01.md"]), copy["vol-01.md"])
+        import hadith_copy_read as hr
+        _, _, units = hr.read("tirmidhi", out, Counter())
+        self.assertEqual([(u.n, u.split_from, u.num, u.text) for u in units][-1], ("5", "4", "5", ws(70, 75)))

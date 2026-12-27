@@ -251,6 +251,7 @@ class _HadithBody extends StatefulWidget {
 
 class _HadithBodyState extends State<_HadithBody> {
   HadithData? _data;
+  Set<int> _paragraphs = const {};
 
   static const _schemeNames = {
     'print_number': 'Number in the print',
@@ -272,6 +273,15 @@ class _HadithBodyState extends State<_HadithBody> {
       setState(() => _data = d);
       WidgetsBinding.instance.addPostFrameCallback((_) => widget.onLoaded(d));
     });
+    // where the print starts a new line in the hadith (Tirmidhi's gradings, issue 78)
+    _paragraphStarts().then((s) {
+      if (mounted && s.isNotEmpty) setState(() => _paragraphs = s);
+    });
+  }
+
+  Future<Set<int>> _paragraphStarts() async {
+    final h = await widget.content.hadith();
+    return h == null ? <int>{} : hadithParagraphStarts(h, widget.hadithKey);
   }
 
   /// Arabic text as the reader has chosen: with its vowels, or without them.
@@ -329,46 +339,56 @@ class _HadithBodyState extends State<_HadithBody> {
             ),
           ),
         if (d.chapterTitle.isNotEmpty || d.chapterMargin.isNotEmpty) const Divider(height: 20),
-        Wrap(
-          spacing: 7,
-          runSpacing: 4,
-          children: [
-            // the copy's marks and numbers hidden when the reader chose so (issue 104); positions unchanged
-            for (final (i, w) in (size.hidePrintMarks ? withoutPrintMarks(d.words) : d.words).indexed)
-              if (w != null)
-                InkWell(
-                  key: ValueKey('hw_${d.key}#${w.position}'),
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: () => _openWord(d, i),
-                  // Punctuation in the default font: Hafs has no Arabic comma (it draws a dotted circle).
-                  child: Text.rich(
-                    TextSpan(
-                      style: TextStyle(
-                        fontSize: size.arabicSize * 0.85,
-                        height: 1.8,
-                        color: w.isIsnad ? isnad : pal.ink,
-                      ),
-                      children: [
-                        if (w.pre.isNotEmpty)
-                          TextSpan(
-                            text: w.pre,
-                            style: TextStyle(fontSize: size.arabicSize * 0.6),
-                          ),
-                        TextSpan(
-                          text: widget.vowels || w.printed != w.text ? w.shown(vowels: widget.vowels) : _shown(w.text),
-                          style: const TextStyle(fontFamily: 'Hafs'),
+        // the copy's marks and numbers hidden when the reader chose so (issue 104); positions unchanged; a new
+        // paragraph where the print starts a new line (issue 78)
+        for (final (n, para) in hadithParagraphs(
+          size.hidePrintMarks ? withoutPrintMarks(d.words) : d.words,
+          _paragraphs,
+        ).indexed)
+          Padding(
+            key: n == 0 ? null : ValueKey('hadith_paragraph_$n'),
+            padding: EdgeInsets.only(top: n == 0 ? 0 : 6),
+            child: Wrap(
+              spacing: 7,
+              runSpacing: 4,
+              children: [
+                for (final (i, w) in para)
+                  InkWell(
+                    key: ValueKey('hw_${d.key}#${w.position}'),
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () => _openWord(d, i),
+                    // Punctuation in the default font: Hafs has no Arabic comma (it draws a dotted circle).
+                    child: Text.rich(
+                      TextSpan(
+                        style: TextStyle(
+                          fontSize: size.arabicSize * 0.85,
+                          height: 1.8,
+                          color: w.isIsnad ? isnad : pal.ink,
                         ),
-                        if (w.post.isNotEmpty)
+                        children: [
+                          if (w.pre.isNotEmpty)
+                            TextSpan(
+                              text: w.pre,
+                              style: TextStyle(fontSize: size.arabicSize * 0.6),
+                            ),
                           TextSpan(
-                            text: w.post,
-                            style: TextStyle(fontSize: size.arabicSize * 0.6),
+                            text: widget.vowels || w.printed != w.text
+                                ? w.shown(vowels: widget.vowels)
+                                : _shown(w.text),
+                            style: const TextStyle(fontFamily: 'Hafs'),
                           ),
-                      ],
+                          if (w.post.isNotEmpty)
+                            TextSpan(
+                              text: w.post,
+                              style: TextStyle(fontSize: size.arabicSize * 0.6),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-          ],
-        ),
+              ],
+            ),
+          ),
         // a number the print gives with another hadith's, with no text of its own (Bukhari 1544, 6907)
         if (d.words.isEmpty)
           Text(
@@ -449,6 +469,16 @@ class _HadithBodyState extends State<_HadithBody> {
                   child: Text(
                     d.numberNote,
                     key: const ValueKey('hadith_number_note'),
+                    style: theme.bodySmall?.copyWith(color: pal.accent),
+                  ),
+                ),
+              // a key that is not the print's number: N-2, the print's N given twice (issue 78)
+              if (keyNote(d.key).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    keyNote(d.key),
+                    key: const ValueKey('hadith_key_note'),
                     style: theme.bodySmall?.copyWith(color: pal.accent),
                   ),
                 ),

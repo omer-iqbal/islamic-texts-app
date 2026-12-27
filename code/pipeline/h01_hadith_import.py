@@ -1299,6 +1299,7 @@ DROP TABLE IF EXISTS hadith_collection; DROP TABLE IF EXISTS hadith_book; DROP T
 DROP TABLE IF EXISTS hadith; DROP TABLE IF EXISTS hadith_ref; DROP TABLE IF EXISTS hadith_word;
 DROP TABLE IF EXISTS hadith_narrator; DROP TABLE IF EXISTS hadith_translation;
 DROP TABLE IF EXISTS hadith_translation_text; DROP TABLE IF EXISTS hadith_translation_place;
+DROP TABLE IF EXISTS hadith_paragraph;
 CREATE TABLE hadith_collection (id TEXT PRIMARY KEY, name_en TEXT NOT NULL, name_ar TEXT NOT NULL,
     compiler TEXT NOT NULL, death_ah INTEGER, edition TEXT NOT NULL, numbering TEXT NOT NULL,
     print_source TEXT NOT NULL);
@@ -1313,6 +1314,8 @@ CREATE TABLE hadith_chapter (collection TEXT NOT NULL, chapter_no INTEGER NOT NU
     intro_ar TEXT NOT NULL,         -- chapter text before its first hadith (verses, reports); print letters
     vol INTEGER, page INTEGER,
     margin_ar TEXT,                 -- a heading the print gives only in its notes (the OpenITI copy's title)
+    seq INTEGER NOT NULL,           -- the chapter's place in the print's order (a heading the copy adds is
+                                    -- numbered after the others: hadith_copy_tags, issue 101)
     PRIMARY KEY (collection, chapter_no));
 CREATE TABLE hadith (key TEXT PRIMARY KEY,   -- bukhari:<printed number>, muslim:<order in the print>
     collection TEXT NOT NULL, seq INTEGER NOT NULL, book_no INTEGER NOT NULL, chapter_no INTEGER NOT NULL,
@@ -1331,6 +1334,10 @@ CREATE TABLE hadith_word (hadith_key TEXT NOT NULL, position INTEGER NOT NULL,
     part TEXT CHECK (part IN ('isnad', 'matn')),   -- NULL: unknown
     chain INTEGER NOT NULL,         -- isnad number within the hadith (0: none)
     narrator INTEGER NOT NULL,      -- narrator mention number within the hadith (0: not a name)
+    PRIMARY KEY (hadith_key, position)) WITHOUT ROWID;
+CREATE TABLE hadith_paragraph (hadith_key TEXT NOT NULL,   -- where the print starts a new line inside a
+    position INTEGER NOT NULL,      -- hadith: the word that starts it (paragraphs.csv beside the copy;
+    why TEXT NOT NULL,              -- hadith_paragraphs.py): Tirmidhi's gradings (issue 78)
     PRIMARY KEY (hadith_key, position)) WITHOUT ROWID;
 CREATE TABLE hadith_narrator (hadith_key TEXT NOT NULL, mention INTEGER NOT NULL, chain INTEGER NOT NULL,
     first_word INTEGER NOT NULL, last_word INTEGER NOT NULL,
@@ -1727,9 +1734,9 @@ def run(raw: Path, db: Path, review_csv: Path = REVIEW_CSV, report: Path = REPOR
                 continue
             sec = book_sec[b.book_no].most_common(1)[0][0] if book_sec[b.book_no] else None
             rows_book.append((coll, b.book_no, b.number, b.title, sections.get(str(sec)) if sec is not None else None, sec))
-        for c in chapters:
+        for k, c in enumerate(chapters, 1):
             rows_chap.append((coll, c.chapter_no, c.book_no, c.number, c.title, " ".join(c.intro), c.vol, c.page,
-                              None))
+                              None, k))
         st["books (print)"] = sum(1 for b in books if b.title or b.number)
         st["chapters (print)"] = len(chapters)
 

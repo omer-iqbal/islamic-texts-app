@@ -369,3 +369,40 @@ class EnglishBookNames(unittest.TestCase):
             books = ht.read_csv(ht.links_dir(coll) / "books.csv", ht.LINKS["books.csv"])
             source = {int(b["book_no"]): b["name_en"] for b in books}
             self.assertEqual(source.get(book_no), r["source_name_en"], (coll, book_no))
+
+
+class AddedChapterBooks(unittest.TestCase):
+    """issue 101: a chapter the copy adds (toc="..") takes the book of its first hadith, else of a neighbour."""
+
+    def test_book_of_its_first_hadith_else_the_chapter_after_else_before(self):
+        from types import SimpleNamespace as N
+        chapters = [N(chapter_no=1, toc=None), N(chapter_no=50, toc="7"), N(chapter_no=2, toc=None),
+                    N(chapter_no=51, toc="8"), N(chapter_no=3, toc=None), N(chapter_no=52, toc="9")]
+        units = [N(n="1", chapter_no=1), N(n="2", chapter_no=51), N(n="3", chapter_no=3)]
+        hadith = {"x:1": {"book_no": "1"}, "x:2": {"book_no": "4"}, "x:3": {"book_no": "5"}}
+        books = hdb.added_chapter_books("x", chapters, units, hadith, {1: 1, 2: 2, 3: 5})
+        self.assertEqual(books, {50: 2, 51: 4, 52: 5})
+
+
+class FixPages(unittest.TestCase):
+    """issue 94: where the copy's page numbers run one above the print's, the print's are shown."""
+
+    def write(self, rows: list[str]) -> Path:
+        d = Path(tempfile.mkdtemp())
+        p = d / hdb.PRINTED_PAGES
+        p.write_text("\n".join([",".join(hdb.PRINTED_PAGE_COLUMNS)] + rows) + "\n", encoding="utf-8")
+        return p
+
+    def test_pages_in_a_row_move_and_others_stay(self):
+        from types import SimpleNamespace as N
+        items = [N(vol=3, page=315), N(vol=3, page=317), N(vol=3, page=660), N(vol=2, page=317), N(vol=3, page=None)]
+        p = self.write(["3,317,660,-1,omer-Iqbal,2026-12-27,issue 94"])
+        hdb.fix_pages("tirmidhi", p, items)
+        self.assertEqual([x.page for x in items], [315, 316, 659, 317, None])
+        self.assertEqual(hdb.fix_pages("tirmidhi", p.parent / "none.csv", items), Counter())
+
+    def test_a_bad_row_stops(self):
+        from types import SimpleNamespace as N
+        for row in ["3,400,317,-1,omer-Iqbal,,", "3,317,660,0,omer-Iqbal,,", "3,317,660,-1,,,", "3,1,2,-1,omer-Iqbal,,"]:
+            with self.assertRaises(hdb.DataError):
+                hdb.fix_pages("tirmidhi", self.write([row]), [N(vol=3, page=317)])

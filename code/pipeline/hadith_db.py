@@ -53,6 +53,7 @@ Usage (from the project root; h01 runs it too, after writing data/text)
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
 import sys
 from collections import Counter, defaultdict
@@ -66,13 +67,18 @@ import hadith_copy_read as hr  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_db.py"
-VERSION = "1.6"
+VERSION = "1.7"
 TABLES = ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
-          "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place"]
+          "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place",
+          "hadith_paragraph"]
+PARAGRAPHS = "paragraphs.csv"   # beside the copy: where the print starts a new line in a hadith (issue 78)
+PARAGRAPH_COLUMNS = ["key", "position", "why"]
 MARGINS = "margins.csv"
 MARGIN_COLUMNS = ["chapter", "scan_leaf", "vs_openiti", "note"]
 PRINTED_WITH = "printed with the number before it"
 REPEATED = "Shamela's copy repeats the number before it; the print has (...) and no number"
+WITH_MIM = "as printed, with the print's mim (its key Nm)"
+PRINTED_AGAIN = "as printed: the print gives this number to the hadith before it too (its key N-2)"
 CONTINUES = "the hadith this chain goes on (Shamela's copy; the print has (...))"
 NUMBERS = "numbers.csv"
 NUMBER_COLUMNS = ["key", "scheme", "in_copy", "number", "by", "copy_note", "decided_on"]
@@ -132,6 +138,8 @@ def copy_book_titles(coll: str, root: Path, copy_books: list, book_nos: list[int
 
 ENGLISH_NAMES = "english-book-names.csv"   # data/text/hadith/: the user's English names for books (issue 114)
 ENGLISH_NAME_COLUMNS = ["collection", "book_no", "source_name_en", "name_en", "decided_by", "decided_on", "note"]
+PRINTED_PAGES = "printed-pages.csv"   # beside the copy: where its page numbers differ from the print's (issue 94)
+PRINTED_PAGE_COLUMNS = ["vol", "first_page", "last_page", "shift", "decided_by", "decided_on", "note"]
 
 
 def english_book_names(root: Path) -> dict[tuple[str, int], dict]:
@@ -159,6 +167,77 @@ def english_name(coll: str, r: dict, names: dict[tuple[str, int], dict], used: s
         raise DataError(f"hadith_db: {ENGLISH_NAMES}: {coll} {k[1]}: the source's name is now {r['name_en']!r}.")
     used.add(k)
     return names[k]["name_en"]
+
+
+def read_paragraphs(path: Path) -> dict[str, list[tuple[int, str]]]:
+    """key -> (word position, why) of each new line the print starts inside a hadith (paragraphs.csv beside
+    the copy, written once by hadith_paragraphs.py); none without the file."""
+    out: dict[str, list[tuple[int, str]]] = defaultdict(list)
+    if path.exists():
+        for r in ht.read_csv(path, PARAGRAPH_COLUMNS):
+            out[r["key"]].append((int(r["position"]), r["why"]))
+    return out
+
+
+def fix_pages(coll: str, path: Path, items: list) -> Counter:
+    """issue 94 (the user, 2026-12-27: "Printed number, no note"): the page numbers the print sets where the
+    copy's differ, from printed-pages.csv beside the copy: each row's pages of a volume, as the copy numbers
+    them, moved by shift. The copy's own page lines stay as they are. items: hadith and chapters (vol, page),
+    changed in place. Stops on a row that is not whole numbers, runs backwards, overlaps another, has no
+    decided_by, or matches nothing."""
+    st: Counter = Counter()
+    if not path.exists():
+        return st
+    rows = ht.read_csv(path, PRINTED_PAGE_COLUMNS)
+    spans = []
+    for r in rows:
+        try:
+            vol, first, last, shift = (int(r[k]) for k in ("vol", "first_page", "last_page", "shift"))
+        except ValueError:
+            raise DataError(f"hadith_db: {coll}: {PRINTED_PAGES}: not a whole number: {r}") from None
+        if first > last or not shift or not r["decided_by"].strip():
+            raise DataError(f"hadith_db: {coll}: {PRINTED_PAGES}: a row runs backwards, moves nothing or names "
+                            f"no decided_by: {r}")
+        if any(v == vol and first <= b and a <= last for v, a, b, _ in spans):
+            raise DataError(f"hadith_db: {coll}: {PRINTED_PAGES}: rows overlap: {r}")
+        spans.append((vol, first, last, shift))
+    used = set()
+    for x in items:
+        for i, (vol, first, last, shift) in enumerate(spans):
+            if x.vol == vol and x.page is not None and first <= x.page <= last:
+                x.page += shift
+                used.add(i)
+                st["pages moved to the print's numbers"] += 1
+                break
+    if len(used) != len(spans):
+        raise DataError(f"hadith_db: {coll}: {PRINTED_PAGES}: a row moves no hadith or chapter.")
+    return st
+
+
+def added_chapter_books(coll: str, chapters: list, units: list, hadith: dict[str, dict],
+                        chap_book: dict[int, int]) -> dict[int, int]:
+    """chapter_no -> book of each chapter the copy adds (toc="..": a heading the OpenITI copy has no chapter
+    for, issue 101): the book of its first hadith (hadith.csv's), else of the chapter after it, else of the one
+    before, in the copy's order."""
+    first: dict[int, int] = {}
+    for u in units:
+        r = hadith.get(f"{coll}:{u.n}")
+        if r is not None:
+            first.setdefault(u.chapter_no, int(r["book_no"]))
+    out: dict[int, int] = {}
+    order = [c.chapter_no for c in chapters]
+    for i, c in enumerate(chapters):
+        if not getattr(c, "toc", None):
+            continue
+        book = first.get(c.chapter_no)
+        if book is None:
+            book = next((chap_book[x] for x in order[i + 1:] if x in chap_book), None)
+        if book is None:
+            book = next((chap_book[x] for x in reversed(order[:i]) if x in chap_book), None)
+        if book is None:
+            raise DataError(f"hadith_db: {coll}: chapter {c.chapter_no} the copy adds has no book.")
+        out[c.chapter_no] = book
+    return out
 
 
 def corrected(key: str, mine: list[tuple], fixes: dict[tuple[str, str], dict]) -> list[tuple]:
@@ -223,19 +302,22 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
                 for c in chapters:
                     if c.page is None and c.chapter_no in old_ch:
                         c.vol, c.page = old_ch[c.chapter_no].vol, old_ch[c.chapter_no].page
+            fix_pages(coll, hc.print_dir(coll, root) / PRINTED_PAGES, [*units, *chapters])
+            paragraphs = read_paragraphs(hc.print_dir(coll, root) / PARAGRAPHS)
         else:
             _, chapters, units = h01.parse_print(coll, md, Counter())
             place = ht.place_of(coll, h01.keyed_by_number(coll))
             keys = [f"{coll}:{place(u)}" for u in units]
-            book_titles, missing, split, with_other = {}, set(), {}, {}
+            book_titles, missing, split, with_other, paragraphs = {}, set(), {}, {}, {}
             print_source = f"data/raw/hadith/openiti/{cfg['print']}"
         hadith = {r["key"]: r for r in links["hadith.csv"]}
         if set(keys) - set(split) != set(hadith) or len(keys) != len(hadith) + len(split) or set(split) & set(hadith):
             raise DataError(f"hadith_db: {coll}: hadith.csv lists {len(hadith):,} hadith, the print "
                             f"{len(keys) - len(split):,} (and {len(split):,} split off in the copy).")
         chap_book = {int(r["chapter_no"]): int(r["book_no"]) for r in links["chapters.csv"]}
-        if set(chap_book) != {c.chapter_no for c in chapters}:
+        if set(chap_book) != {c.chapter_no for c in chapters if not getattr(c, "toc", None)}:
             raise DataError(f"hadith_db: {coll}: chapters.csv does not list the print's chapters.")
+        chap_book.update(added_chapter_books(coll, chapters, units if copy is not None else [], hadith, chap_book))
         margin: dict[int, str] = {}
         if (ht.links_dir(coll, root) / MARGINS).exists():
             titles = {c.chapter_no: c.title for c in h01.parse_print(coll, md, Counter())[1]}
@@ -297,8 +379,16 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
             out["hadith_word"] += [(key, w.pos, w.text, w.core_print, w.pre, w.post, w.source, w.part, w.chain,
                                     w.narrator) for w in words]
             out["hadith_narrator"] += h01.mentions(key, words)
+            for p_, why in paragraphs.pop(key, []):
+                if not 1 < p_ <= len(words):
+                    raise DataError(f"hadith_db: {key}: {PARAGRAPHS} names word {p_} of {len(words)}.")
+                out["hadith_paragraph"].append((key, p_, why))
             further = getattr(u, "continues", False)
             mine = [("print_number", u.num, REPEATED if further else "as printed")] if u.num else []
+            if u.num and key in split and key == f"{coll}:{u.num}m":
+                mine = [("print_number", f"{u.num}m", WITH_MIM)]           # issue 78: 1322m, al-Nasa'i's 125m
+            elif u.num and key in split and re.fullmatch(rf"{coll}:{u.num}-\d+", key):
+                mine = [("print_number", u.num, PRINTED_AGAIN)]            # issue 78: al-Nasa'i 5564-2
             mine += [("print_number", x, PRINTED_WITH) for x in getattr(u, "also", [])]
             if u.abd_al_baqi is not None:
                 mine += [("abd_al_baqi", str(x), CONTINUES if further else "as printed")
@@ -315,14 +405,16 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
         missing = set(vowels) - used
         if missing:
             raise DataError(f"hadith_db: {coll}: vowels.csv names {len(missing):,} words the print does not have.")
+        if paragraphs:
+            raise DataError(f"hadith_db: {coll}: {PARAGRAPHS} names {len(paragraphs):,} keys the copy does not have.")
         for r in links["books.csv"]:
             out["hadith_book"].append((coll, int(r["book_no"]), _none(r["number"]),
                                        book_titles.get(int(r["book_no"]), r["title"]),
                                        english_name(coll, r, names, named),
                                        int(r["section"]) if r["section"] else None))
-        for c in chapters:
+        for k, c in enumerate(chapters, 1):
             out["hadith_chapter"].append((coll, c.chapter_no, chap_book[c.chapter_no], c.number, c.title,
-                                          " ".join(c.intro), c.vol, c.page, margin.get(c.chapter_no)))
+                                          " ".join(c.intro), c.vol, c.page, margin.get(c.chapter_no), k))
     if set(names) - named:
         raise DataError(f"hadith_db: {ENGLISH_NAMES}: no such book: {sorted(set(names) - named)}.")
     return out
@@ -342,7 +434,7 @@ def sources(h01, root: Path = ht.HADITH_DIR) -> list[Path]:
             if hr.copy_files(coll, root) is not None:
                 d = hc.print_dir(coll, root)
                 paths += sorted(d.glob("vol-*.md")) + [d / "isnad.csv"]
-                paths += [p for p in (d / bt.NAME, d / "toc.csv") if p.exists()]
+                paths += [p for p in (d / bt.NAME, d / "toc.csv", d / PRINTED_PAGES, d / PARAGRAPHS) if p.exists()]
     return paths
 
 

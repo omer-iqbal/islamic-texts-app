@@ -63,12 +63,18 @@ import hadith_copy as hc  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_copy_tags.py"
-VERSION = "0.3"
+VERSION = "0.4"
 SEVEN = tuple(ht.PRINTS)
 REPORT = ht.HADITH_DIR.parents[2] / "output" / "reports" / "hadith_copy_tags.md"
 REBOUND = ("bukhari",)       # hadith where the copy prints their numbers (issue 99)
 HEADINGS = "headings.csv"    # beside the copy: chapters put around their printed heading (issue 98)
 HEADING_COLUMNS = ["chapter", "file", "line", "col", "end_line", "end_col", "where", "note"]
+SPLITS = "splits.csv"        # beside the copy: hadith the print numbers on their own (issue 78)
+SPLIT_COLUMNS = ["key", "split", "file", "line", "col", "note"]   # keys in full (tirmidhi:1322m); the place
+# as in headings.csv: the copy's files without tags, lines and columns from 0
+TITLE = re.compile(r"<span data-type='title'[^<>]*>(.*?)</span>", re.S)   # a Shamela heading
+TOC_ID = re.compile(r"id=toc-(\d+)")
+ONLY_MARKUP = re.compile(r"(?:\s|<[^<>]*>|\u2997[^\u2998]*\u2998)*")
 
 # --------------------------------------------------------------------------
 # Words: what the two copies are lined up by (letters only, a few spellings made one)
@@ -410,11 +416,85 @@ def split_runs(runs: list[tuple], sizes: list[int]) -> list[list[tuple]]:
     return out
 
 
+QUOTE_MIN = 8      # isnad words from a quotation's opening mark to its run's end before quoted_matn re-marks it
+
+
+def quoted_matn(pre: list[str], post: list[str], runs: list[tuple], st: Counter | None = None) -> list[tuple]:
+    """issue 115 (the user, 2026-12-27): Sanadset's isnad runs sometimes take in the hadith's own words. Where
+    a quotation opens (\u00ab before a word) inside the words of one chain, with QUOTE_MIN or more of them from
+    there on, the words from that mark to the one it closes on (\u00bb after it, counting quotations inside;
+    the run's end if it does not close) are matn, whatever the runs said. The words after the close in the
+    isnad run it closes in: kept as they are if they name a narrator (another chain told there); else the opening words
+    of the next chain if an isnad run of another chain follows ("haddathana", "wa qala"), else matn (the
+    text goes on). pre and post: the punctuation around each word (h01.tokens); runs (first, last, part,
+    chain, narrator), 1-based. Returns the runs, the same if nothing changes."""
+    n = len(pre)
+    lab: list[tuple | None] = [None] * (n + 1)
+    for f, l_, *rest in runs:
+        for i in range(f, min(l_, n) + 1):
+            lab[i] = tuple(rest)
+    changed = False
+    i = 1
+    while i <= n:
+        x = lab[i]
+        if x is None or x[0] != "isnad":
+            i += 1
+            continue
+        j = i
+        while j + 1 <= n and lab[j + 1] is not None and lab[j + 1][0] == "isnad" and lab[j + 1][1] == x[1]:
+            j += 1
+        q = next((k for k in range(max(i, 2), j + 1) if "\u00ab" in pre[k - 1] and j - k + 1 >= QUOTE_MIN), None)
+        if q is None:
+            i = j + 1
+            continue
+        depth, e = 0, None
+        for k in range(q, n + 1):
+            depth += pre[k - 1].count("\u00ab") + post[k - 1].count("\u00ab")
+            depth -= pre[k - 1].count("\u00bb") + post[k - 1].count("\u00bb")
+            if depth <= 0:
+                e = k
+                break
+        e = j if e is None else e
+        y, je = lab[e], e                           # the run the quotation closes in, and where it ends
+        if y is not None and y[0] == "isnad":
+            while je + 1 <= n and lab[je + 1] is not None and lab[je + 1][0] == "isnad" and lab[je + 1][1] == y[1]:
+                je += 1
+        for k in range(q, e + 1):
+            lab[k] = ("matn", x[1], "0")              # a matn run carries the number of the chain before it
+        if st is not None:
+            st["isnad words re-marked matn: inside a quotation (issue 115)"] += e - q + 1
+        changed = True
+        rest = range(e + 1, je + 1)
+        nxt = lab[je + 1] if je + 1 <= n else None
+        if rest and not any(lab[k][2] != "0" for k in rest):
+            if nxt is not None and nxt[0] == "isnad" and nxt[1] != y[1]:
+                for k in rest:
+                    lab[k] = ("isnad", nxt[1], "0")
+            else:
+                for k in rest:
+                    lab[k] = ("matn", x[1], "0")
+                if st is not None:
+                    st["isnad words re-marked matn: after a quotation, the text going on (issue 115)"] += len(rest)
+        i = e + 1
+    if not changed:
+        return runs
+    out: list[tuple] = []
+    for k in range(1, n + 1):
+        if lab[k] is None:
+            continue
+        if out and out[-1][1] == k - 1 and tuple(out[-1][2:]) == lab[k]:
+            out[-1] = (out[-1][0], k, *lab[k])
+        else:
+            out.append((k, k, *lab[k]))
+    return out
+
+
 def carry_isnad(coll: str, h01, root: Path = ht.HADITH_DIR, replace: bool = False) -> Counter:
     """The OpenITI copy's isnad.csv carried to the words of the Shamela copy: isnad.csv beside the copy.
     The words are both copies' hadith text split by h01.tokens, as hadith_db splits them. A hadith split
     off in the copy (split="..") takes its share of the runs of the hadith it was joined to: the runs go
-    on the words of the two, one after the other in the copy, and are cut where one ends."""
+    on the words of the two, one after the other in the copy, and are cut where one ends. Then quoted_matn
+    re-marks the hadith's own words inside a quotation that the runs gave the isnad (issue 115)."""
     import hadith_copy_read as hr
     st: Counter = Counter()
     _, _, units = h01.parse_print(coll, ht.print_path(coll, root), Counter())
@@ -431,15 +511,18 @@ def carry_isnad(coll: str, h01, root: Path = ht.HADITH_DIR, replace: bool = Fals
     for key, rs in runs.items():
         ow = [w.core_print for w in h01.tokens(old[key], coll, key, [], Counter())]
         members = sorted(group[key], key=lambda u: u.seq)
-        nws = [[w.core_print for w in h01.tokens(u.text, coll, f"{coll}:{u.n}", [], Counter())] for u in members]
+        tws = [h01.tokens(u.text, coll, f"{coll}:{u.n}", [], Counter()) for u in members]
+        nws = [[w.core_print for w in tw] for tw in tws]
         got, empty = carry_runs(ow, [x for nw in nws for x in nw], rs)
         st["isnad runs"] += len(rs)
         st["isnad runs with no word in the copy (left out)"] += empty
         st["hadith with isnad runs"] += 1
         if len(members) > 1:
             st["hadith split off in the copy that take a share of the runs"] += len(members) - 1
-        for u, mine in zip(members, split_runs(got, [len(nw) for nw in nws])):
-            rows += [(f"{coll}:{u.n}", *r) for r in mine]
+        for u, tw, mine in zip(members, tws, split_runs(got, [len(nw) for nw in nws])):
+            new = quoted_matn([w.pre for w in tw], [w.post for w in tw], mine, st)
+            st["hadith with words re-marked matn inside a quotation (issue 115)"] += new is not mine
+            rows += [(f"{coll}:{u.n}", *r) for r in new]
     out = hc.print_dir(coll, root) / "isnad.csv"
     st["isnad.csv: " + ht.write_once(out, ht.csv_text(ht.LINKS["isnad.csv"], rows), replace)] += 1
     return st
@@ -540,16 +623,22 @@ def from_elements(elems: list[Elem]) -> tuple[list[tuple[int, str]], list[int]]:
     return tags, where
 
 
+def word_places(copy: Copy) -> tuple[dict[tuple[str, int, int], int], dict[tuple[str, int, int], int]]:
+    """(file, line, column) -> the first and the last copy word that starts there (a ligature is several words
+    at one column)."""
+    first: dict[tuple[str, int, int], int] = {}
+    last: dict[tuple[str, int, int], int] = {}
+    for j, x in enumerate(copy.where):
+        first.setdefault(x, j)
+        last[x] = j
+    return first, last
+
+
 def read_headings(rows: list[dict], copy: Copy) -> dict[str, tuple[int, int]]:
     """chapter -> (its first word, the word after its last), from headings.csv's rows: the words that start
     at those columns of those lines (the copy's files without tags; lines and columns counted from 0). A
     ligature is several words at one column: the first of them starts a heading, the last ends one."""
-    first: dict[tuple[str, int, int], int] = {}
-    last: dict[tuple[str, int, int], int] = {}
-    if rows:
-        for j, x in enumerate(copy.where):
-            first.setdefault(x, j)
-            last[x] = j
+    first, last = word_places(copy) if rows else ({}, {})
 
     def word_at(at: dict, name: str, line: str, col: str) -> int:
         j = at.get((name, int(line), int(col)))
@@ -590,6 +679,112 @@ def apply_headings(elems: list[Elem], heads: dict[str, tuple[int, int]], rebound
             else:
                 o.start, o.end = b, max(o.end, b)
             st["elements given way to a heading"] += 1
+
+
+def apply_splits(elems: list[Elem], rows: list[dict], copy: Copy, st: Counter) -> None:
+    """issue 78: each row of splits.csv a hadith of its own from the copy word at its file, line and column (the
+    number the print gives it) to where the hadith it stood in ended; that one ends there. The new hadith is
+    <hadith n="key" split="..">: Nm where the print sets a mim, N-2 where it repeats the number with no mark,
+    the print's own number where the OpenITI copy has no hadith of that number (the user, 2026-12-27). A number
+    the copy prints after every tag (Tirmidhi 3956) starts a hadith that runs to the next tag or the end."""
+    first, _ = word_places(copy) if rows else ({}, {})
+    for r in rows:
+        r = dict(r, key=r["key"].split(":", 1)[-1], split=r["split"].split(":", 1)[-1])   # keys: coll:n
+        j = first.get((r["file"], int(r["line"]), int(r["col"])))
+        if j is None:
+            raise TagError(f"hadith_copy_tags: {SPLITS}: {r['key']}: no word starts at {r['file']} line {r['line']} "
+                           f"column {r['col']}.")
+        o = next((e for e in elems if e.kind == "hadith" and e.start < j < e.end
+                  and (e.n == r["split"] or dict(ATTR.findall(e.tag)).get("split") == r["split"])), None)
+        outside = o is None and not any(e.start <= j < e.end for e in elems)
+        if (o is None and not outside) or any(e.n == r["key"] for e in elems if e.kind == "hadith"):
+            raise TagError(f"hadith_copy_tags: {SPLITS}: {r['key']}: hadith {r['split']} does not hold that word, "
+                           "or the key is taken.")
+        if outside:      # its words after every tag (Tirmidhi 3956, after 3955): to the next tag or the end
+            end = min([e.start for e in elems if e.start > j] + [len(copy.words)])
+            after = max((e for e in elems if e.end <= j), key=lambda e: (e.end, e.order), default=None)
+            elems.append(Elem("hadith", f'<hadith n="{r["key"]}" split="{r["split"]}">', j, end,
+                              (after.order if after else 0) + 0.25))
+            st["hadith split off where the print numbers them on their own (splits.csv)"] += 1
+            continue
+        elems.append(Elem("hadith", f'<hadith n="{r["key"]}" split="{r["split"]}">', j, o.end, o.order + 0.25))
+        o.end = j
+        st["hadith split off where the print numbers them on their own (splits.csv)"] += 1
+
+
+def title_spans(copy: Copy) -> list[tuple[int, int, str]]:
+    """Each Shamela heading of the copy: (its first word, the word after its last, its contents id). The
+    Bismillah sign set just above a heading (U+FDFD) is counted in."""
+    out = []
+    j = 0
+    for name in copy.names:
+        text = "\n".join(copy.lines[name])
+        offs, at = [], 0
+        for line in copy.lines[name]:
+            offs.append(at)
+            at += len(line) + 1
+        mine = []                       # (offset in the file, word) of this file's words
+        while j < len(copy.where) and copy.where[j][0] == name:
+            mine.append((offs[copy.where[j][1]] + copy.where[j][2], j))
+            j += 1
+        places = [x for x, _ in mine]
+        for m in TITLE.finditer(text):
+            lo, hi = bisect.bisect_left(places, m.start()), bisect.bisect_left(places, m.end())
+            if lo >= hi:
+                continue
+            a, b = mine[lo][1], mine[hi - 1][1] + 1
+            if lo > 0 and text[places[lo - 1]] == "\uFDFD" and ONLY_MARKUP.fullmatch(text[places[lo - 1] + 1:m.start()]):
+                a = next(k for x, k in mine if x == places[lo - 1])
+            toc = TOC_ID.search(m.group())
+            out.append((a, b, toc.group(1) if toc else ""))
+    return out
+
+
+def opening(copy: Copy, b: int) -> bool:
+    """Whether copy word b opens a narration: a printed number ("12 - ") or a word after a dash ("- haddathana")."""
+    if b >= len(copy.words):
+        return False
+    n, li, at = copy.where[b]
+    before = copy.lines[n][li][:at]
+    return printed_number(copy, b) is not None or before[before.rfind(">") + 1:].strip().endswith("-")
+
+
+def heading_chapters(elems: list[Elem], copy: Copy, number: int, st: Counter) -> None:
+    """issue 101 (the user, 2026-12-27: "Do what is consistent with the print"): a Shamela heading the OpenITI
+    copy has no chapter for, left inside a hadith's tag, is a chapter of its own, <chapter n=".." toc="..">,
+    numbered on from number in the copy's order, so that the app shows it as a heading and not as the hadith's
+    words. The hadith: one that starts with the heading starts after it; one that ends with it, or goes on
+    with the heading's own words (a verse reference, the chapter's text), ends before it, and those words are
+    the chapter's text; one whose own opening follows the heading (its number not printed at its start)
+    starts after it, and the words before the heading go to the hadith before; one printed with its number
+    before the heading and going on after it with a narration of its own ("- haddathana", or its number
+    again) goes on after it as a part (part="2"), as rebound() puts a hadith printed again after a heading."""
+    for a, b, toc in title_spans(copy):
+        o = next((e for e in elems if e.kind == "hadith" and e.start <= a and b <= e.end and e.end > e.start), None)
+        if o is None or any(e.kind != "hadith" and e.start < b and a < e.end for e in elems):
+            continue
+        elems.append(Elem("chapter", f'<chapter n="{number}" toc="{toc}">', a, b, o.order + 0.5))
+        number += 1
+        if o.start == a:
+            o.start = b
+            st["headings made chapters: at a hadith's start"] += 1
+        elif b >= o.end:
+            o.end = a
+            st["headings made chapters: at a hadith's end"] += 1
+        elif opening(copy, b) and copy.words[o.start] != o.n:
+            before = next((e for e in elems if e.kind == "hadith" and e.end == o.start and e.end > e.start), None)
+            if before is not None:
+                before.end = a
+            o.start = b
+            st["headings made chapters: before a hadith's own opening"] += 1
+        elif opening(copy, b) and printed_number(copy, b) in (None, int(o.n) if o.n.isdigit() else None):
+            part = 1 + sum(1 for e in elems if e.kind == "hadith" and e.n == o.n)
+            elems.append(Elem("hadith", f'<hadith n="{o.n}" part="{part}">', b, o.end, o.order + 0.75))
+            o.end = a
+            st["headings made chapters: a hadith going on after them as a part"] += 1
+        else:
+            o.end = a
+            st["headings made chapters: their own words after them, the chapter's text"] += 1
 
 
 NUMBERED = re.compile(r"[0-9\u0660-\u0669]+\s*(?:\([^()\s]{1,2}\)\s*)?(?:-|\s+[0-9\u0660-\u0669]+\s*-)")
@@ -781,7 +976,9 @@ def check_order(out: dict[str, str], tags: list[tuple[int, str]], heads: dict, r
             kind = t[1:].split()[0].rstrip(">")
             a = dict(ATTR.findall(t))
             chap = a.get("n") if kind == "chapter" else a.get("chapter") if kind == "book" else None
-            skip = (kind == "hadith" and not hadith) or (chap is not None and chap in heads)
+            skip = ((kind == "hadith" and (not hadith or "split" in a or "part" in a))
+                    or (chap is not None and chap in heads)
+                    or (kind == "chapter" and "toc" in a))
             if not skip:
                 res.append(t)
         return res
@@ -796,9 +993,10 @@ def check_order(out: dict[str, str], tags: list[tuple[int, str]], heads: dict, r
 
 
 def tag_copy(openiti_text: str, files: dict[str, str], st: Counter, headings: list[dict] | None = None,
-             rebound_: bool = False, slips: list | None = None) -> dict[str, str]:
-    """The volume files of the copy with the OpenITI copy's tags put in, the headings of headings.csv
-    and (rebound_) the hadith where their numbers are printed; checked. slips: see rebound()."""
+             rebound_: bool = False, slips: list | None = None, splits: list[dict] | None = None) -> dict[str, str]:
+    """The volume files of the copy with the OpenITI copy's tags put in, the headings of headings.csv,
+    (rebound_) the hadith where their numbers are printed, the hadith of splits.csv and the headings left
+    inside a hadith made chapters (heading_chapters); checked. slips: see rebound()."""
     if any(TAG_ANY.search(t) for t in files.values()):
         raise TagError("hadith_copy_tags: the copy already holds tags; it is read as it is.")
     a, tags = openiti(openiti_text)
@@ -809,11 +1007,16 @@ def tag_copy(openiti_text: str, files: dict[str, str], st: Counter, headings: li
     st["OpenITI words lined up"] += sum(1 for x in m if x is not None)
     where = targets(tags, m, copy, st)
     heads = read_headings(headings or [], copy)
-    if heads or rebound_:
-        elems = elements(tags, where)
-        apply_headings(elems, heads, rebound_, st)
-        if rebound_:
-            elems = rebound(elems, copy, st, slips)
+    elems = elements(tags, where)
+    before = [(e.tag, e.start, e.end) for e in elems]
+    apply_headings(elems, heads, rebound_, st)
+    if rebound_:
+        elems = rebound(elems, copy, st, slips)
+    apply_splits(elems, splits or [], copy, st)
+    numbers = [int(dict(ATTR.findall(t)).get("n" if t.startswith("<chapter") else "chapter", 0))
+               for _, t in tags if t.startswith("<chapter") or (t.startswith("<book") and "chapter=" in t)]
+    heading_chapters(elems, copy, max(numbers, default=0) + 1, st)
+    if [(e.tag, e.start, e.end) for e in elems] != before:
         new_tags, where = from_elements(elems)
     else:
         new_tags = tags
@@ -842,8 +1045,9 @@ def run(colls, root: Path = ht.HADITH_DIR, replace: bool = False, report: Path |
         now = {n: ht.read(d / n) for n in names}
         plain = {n: hc.strip_copy(t) for n, t in now.items()}
         heads = ht.read_csv(d / HEADINGS, HEADING_COLUMNS) if (d / HEADINGS).exists() else []
+        splits = ht.read_csv(d / SPLITS, SPLIT_COLUMNS) if (d / SPLITS).exists() else []
         found: list[tuple] = []
-        tagged = tag_copy(ht.read(ht.print_path(coll, root)), plain, st, heads, coll in REBOUND, found)
+        tagged = tag_copy(ht.read(ht.print_path(coll, root)), plain, st, heads, coll in REBOUND, found, splits)
         slips[coll] = [(n, k, page_before(plain[f], line)) for n, k, f, line in found]
         if now != plain and now != tagged and not replace:
             raise TagError(f"hadith_copy_tags: {coll}: the copy holds other tags; nothing written (--replace, "

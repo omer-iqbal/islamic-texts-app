@@ -15,6 +15,31 @@ HadithWord w(int position, String text, [String pre = '', String post = '', Stri
     HadithWord.parse(position, '$text\t$pre\t$post\t$part\t');
 
 void main() {
+  test("a hadith's words cut where the print starts a new line; hidden marks keep their index", () {
+    HadithWord w(int p) => HadithWord(p, 'x$p', '', '', 'matn', null, 'x$p');
+    final words = <HadithWord?>[w(1), w(2), null, w(4), w(5)];
+    expect(
+      [
+        for (final para in hadithParagraphs(words, {4})) [for (final (i, x) in para) (i, x.position)],
+      ],
+      [
+        [(0, 1), (1, 2)],
+        [(3, 4), (4, 5)],
+      ],
+    );
+    expect(hadithParagraphs(words, {}).length, 1);
+    expect(hadithParagraphs(words, {1}).length, 1); // never an empty paragraph first
+  });
+
+  test('a key N-2 says the print numbers it N; other keys say nothing', () {
+    expect(
+      keyNote('nasai:5564-2'),
+      'The print numbers this hadith 5564, as it does the one before it; here it is 5564-2.',
+    );
+    expect(keyNote('tirmidhi:1322m'), '');
+    expect(keyNote('bukhari:12'), '');
+  });
+
   test("a further chain's mim and its numbers are a mark; a word is not", () {
     expect(isPrintMark(w(1, mim, '', ' - ($n2416)')), isTrue); // m - (2416)
     expect(isPrintMark(w(1, mim, '$n2 ', ' - ($n2416)')), isTrue); // 2 m - (2416)

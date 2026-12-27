@@ -13,6 +13,7 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sqflite/sqflite.dart';
 
 import 'content.dart';
 import 'settings.dart';
@@ -80,6 +81,35 @@ final _wrapped = RegExp(r'^\(([^()]*)\)$|^\[([^\[\]]*)\]$');
 /// the Bismillah the print sets over a book's heading, the book's number the print sets before it (the list
 /// shows its own) and the brackets of a heading the editor bracketed whole. The hadith page and the stored
 /// title keep them.
+/// Where the print starts a new line inside a hadith (hadith_paragraph: al-Tirmidhi's gradings, issue 78):
+/// the positions of the words that start one; none in a build without the table.
+Future<Set<int>> hadithParagraphStarts(DatabaseExecutor h, String key) async {
+  final has = await h.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'hadith_paragraph'");
+  if (has.isEmpty) return {};
+  final r = await h.rawQuery('SELECT position FROM hadith_paragraph WHERE hadith_key = ?', [key]);
+  return {for (final x in r) x['position'] as int};
+}
+
+/// [words] (null: a hidden mark, keeping its place) cut into paragraphs where a word of [starts] begins one,
+/// each word with its index in [words]. One paragraph when [starts] is empty.
+List<List<(int, HadithWord)>> hadithParagraphs(List<HadithWord?> words, Set<int> starts) {
+  final out = <List<(int, HadithWord)>>[[]];
+  for (final (i, w) in words.indexed) {
+    if (w == null) continue;
+    if (starts.contains(w.position) && out.last.isNotEmpty) out.add([]);
+    out.last.add((i, w));
+  }
+  return out;
+}
+
+/// What a hadith's key says that its header number does not: a key N-2 is the second hadith the print
+/// numbers N (issue 78, the user's rule of 2026-12-27: al-Nasa'i 5564-2); empty for any other key.
+String keyNote(String key) {
+  final m = RegExp(r':(\d+)-(\d+)$').firstMatch(key);
+  if (m == null) return '';
+  return 'The print numbers this hadith ${m[1]}, as it does the one before it; here it is ${m[1]}-${m[2]}.';
+}
+
 String listTitle(String title) {
   var t = hidePrintMarks(title).trim();
   t = t.replaceFirst(_bismillah, '').replaceFirst(_headingNumber, '').trim();
