@@ -17,8 +17,9 @@ import 'zoom.dart';
 
 const int linesPerPage = 15; // both mushafs (code/docs/indopak-mushaf.md)
 
-/// The page's number at its foot, in the interface's digits: English for now (the user, 2026-12-27).
-const pageNumberStyle = TextStyle(fontSize: 17, letterSpacing: 0);
+/// Around a page's lines. At the top, room for the first line's vowels under the bar, which has the page's number:
+/// none stands under the page (the user, 2026-12-27).
+const pageMargin = EdgeInsets.fromLTRB(10, 14, 10, 8);
 
 /// Loads the V1 page fonts (p1..p604) on demand. Page N is drawn with font
 /// family 'pN'; every word's glyph code belongs to its page's font. The
@@ -323,37 +324,27 @@ class _MushafPageViewState extends State<MushafPageView> {
     final data = _data;
     return ColoredBox(
       color: Palette.of(context).paper, // opaque, so warm-up pages underneath stay hidden
-      child: Column(
-        children: [
-          Expanded(
-            child: data == null
-                ? const SizedBox.expand()
-                : Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: RepaintBoundary(
-                      child: ValueListenableBuilder<String?>(
-                        valueListenable: widget.selected,
-                        builder: (context, selected, _) => _PageBody(
-                          key: ValueKey('ready_${widget.page}'),
-                          data: data,
-                          basmala: data.edition == MushafEdition.indopak
-                              ? widget.content.indopakBasmala
-                              : widget.content.basmalaGlyphs,
-                          surahs: widget.content.surahs,
-                          selected: selected,
-                          taps: _taps,
-                          onSurah: widget.onSurah,
-                        ),
-                      ),
-                    ),
+      child: data == null
+          ? const SizedBox.expand()
+          : Padding(
+              padding: pageMargin,
+              child: RepaintBoundary(
+                child: ValueListenableBuilder<String?>(
+                  valueListenable: widget.selected,
+                  builder: (context, selected, _) => _PageBody(
+                    key: ValueKey('ready_${widget.page}'),
+                    data: data,
+                    basmala: data.edition == MushafEdition.indopak
+                        ? widget.content.indopakBasmala
+                        : widget.content.basmalaGlyphs,
+                    surahs: widget.content.surahs,
+                    selected: selected,
+                    taps: _taps,
+                    onSurah: widget.onSurah,
                   ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6, top: 2),
-            child: Text('${widget.page}', style: pageNumberStyle),
-          ),
-        ],
-      ),
+                ),
+              ),
+            ),
     );
   }
 }

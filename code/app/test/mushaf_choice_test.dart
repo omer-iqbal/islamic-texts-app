@@ -365,19 +365,22 @@ void main() {
       expect((basmala.data, basmala.style!.fontFamily), ('i1:1:1', 'IndoPak'));
     });
 
-    testWidgets("the page's own words are English: the surah, juz and page in the bar, the number at the foot", (
-      tester,
-    ) async {
-      settings.mushaf = MushafEdition.indopak;
-      await tester.runAsync(() => content.page(2));
-      await tester.pumpWidget(await app(settings, MushafScreen(content: content, page: 2)));
-      await tester.pump();
-      expect(tester.widget<Text>(find.byKey(const ValueKey('mushaf_place'))).data, 'Juz 2 \u00B7 Page 2');
-      expect(tester.widget<Text>(find.text('2')).style, pageNumberStyle);
-      final bar = tester.widgetList<Text>(find.descendant(of: find.byType(AppBar), matching: find.byType(Text)));
-      expect([for (final t in bar) t.data], hasLength(2));
-      expect([for (final t in bar) t.data!].join(), isNot(matches(RegExp('[\u0600-\u06FF]'))));
-    });
+    testWidgets(
+      "the page's own words are English, in the bar only: the surah, juz and page; the lines keep off the bar",
+      (tester) async {
+        settings.mushaf = MushafEdition.indopak;
+        await tester.runAsync(() => content.page(2));
+        await tester.pumpWidget(await app(settings, MushafScreen(content: content, page: 2)));
+        await tester.pump();
+        expect(tester.widget<Text>(find.byKey(const ValueKey('mushaf_place'))).data, 'Juz 2 \u00B7 Page 2');
+        expect(find.text('2'), findsNothing, reason: 'the number is not repeated under the page');
+        final body = tester.getRect(find.byKey(const ValueKey('ready_2')));
+        expect(body.top - tester.getRect(find.byType(AppBar)).bottom, pageMargin.top);
+        final bar = tester.widgetList<Text>(find.descendant(of: find.byType(AppBar), matching: find.byType(Text)));
+        expect([for (final t in bar) t.data], hasLength(2));
+        expect([for (final t in bar) t.data!].join(), isNot(matches(RegExp('[\u0600-\u06FF]'))));
+      },
+    );
 
     test('a verse in each mushaf\'s script, with its page in that mushaf', () async {
       settings.mushaf = MushafEdition.madinah;
