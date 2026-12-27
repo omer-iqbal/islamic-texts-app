@@ -991,13 +991,30 @@ About 115 scan pages were read for these (archive.org, the user's yes, `data/raw
   - **Bukhari:** the 46 "(m)" of Shamela's copy come from Tawq al-Najat's numbering, and our scan is the
     unnumbered Sultaniyya reproduction: they cannot be read on it, so they stay as they are (listed for
     the user). Muslim's mims are its own scheme (Abd al-Baqi's further chains): not part of this.
-- **The gradings' lines (issue 78; "Yes, after a scan check").** The scans of all five Tirmidhi volumes
-  show every grading ("qala Abu Isa: hadha hadith ...") starting a new line, none run on (pages sampled
-  in each volume). `hadith_paragraphs.py` writes `shamela4/paragraphs.csv` (key, position, why): the
-  word that starts each grading, "hadha" with an indefinite "hadith" (not "hadha al-hadith"), or the
-  "qala" of "qala Abu Isa" just before it. 2,594 marks (vols 1-5: 74, 125, 345, 847, 1,203).
-  `hadith_db.py` copies them into `hadith_paragraph`; the app starts a paragraph there. The text is
-  unchanged. The other prints' paragraphs are not marked.
+- **The comments' lines (issue 78; "Yes, after a scan check").** In the Halabi print each comment of
+  al-Tirmidhi's starts a new indented line: "wa fi al-bab 'an ...", the grading ("hadha hadith hasan",
+  "hadith X hadith hasan sahih", "hadith X hasan sahih") and "wa fi al-hadith qissa", each with "qala Abu
+  Isa:" (a star before it in vol 3) or "qala:" or nothing before it; a sentence that goes on with the same
+  comment runs on ("wa Abu 'Ubayda lam yasma' min abihi", "la na'rifuhu illa min hadith Sharik"). Read on
+  pages of vols 1, 3, 4 and 5 (2026-12-27 and 2026-12-28; vol 2's sampled pages do not reach a comment).
+  **Shamela's copy has dropped the print's "qala Abu Isa"** nearly everywhere (3 left in the work), so a
+  comment starts at its own first word. `hadith_paragraphs.py` 0.2 writes `shamela4/paragraphs.csv` (key,
+  position, why): "wa fi al-bab 'an" (1,223), the grading (3,073: "hadha" with an indefinite "hadith", or a
+  bare "hadith" that starts a sentence with a grade within seven words) and "wa fi al-hadith qissa" (25);
+  4,321 marks in 3,437 hadith. Where the copy keeps "qala Abu Isa", or a "qala:" that starts a sentence,
+  the mark moves back to it (not in "kama qala: hadha hadith"). 0.1 (2026-12-27) marked only "hadha
+  hadith" (2,594, all kept); the phone check showed 1322, the hadith of the issue, still run on. Not
+  marked, each seen once: "qala al-Shafi'i" (vol 1) and "qala: wa bi-hadha al-isnad" (3900) start a line;
+  so do some sentences inside a hadith's own text (1322's "fa-ma arju ba'da dhalika?", 1061's "qala Abu
+  Dharr"). `hadith_db.py` copies the marks into `hadith_paragraph`; the app starts a paragraph there. The
+  text is unchanged. The other prints' paragraphs are not marked.
+- **A split hadith's opening word:** its "haddathana" or "akhbarana" lay between two of Sanadset's runs (or
+  at the end of the other hadith's matn run), so it was unmarked and showed brighter than the rest of the
+  chain. It is now the isnad of chain 0, as a whole hadith's opening word (`opening_verb`): 11 words, each
+  the first of its hadith (Bukhari 1660, 2975, 4835, 5491, 5587, 6618; Tirmidhi 945m, 1185m, 1322m;
+  al-Nasa'i 512m, 5564-2); no other word changed. Not fixed by it: Tirmidhi 815m and 1114m, whose whole
+  first chain Sanadset left unmarked, and al-Nasa'i 125m, 318, 434m and Tirmidhi 3956, whose first chain
+  it marked matn (it took them as the words of the hadith they were joined to).
 - **Tirmidhi's vol 3 pages (issue 94; "Printed number, no note").** Shamela's copy has no page 365: its
   page lines go 364, 366, and from there every page is one above the print, to the volume's end. The
   scan repeats p. 365 (leaves 1479 and 1480), so its gap grows by one at the same place.

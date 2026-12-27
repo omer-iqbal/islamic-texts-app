@@ -14956,6 +14956,7 @@ tirmidhi:945,35,35,matn,0,0
 tirmidhi:945,36,55,matn,1,0
 tirmidhi:945,56,56,matn,1,7
 tirmidhi:945,57,61,matn,1,0
+tirmidhi:945m,1,1,isnad,0,0
 tirmidhi:945m,2,4,isnad,1,1
 tirmidhi:945m,5,5,isnad,0,0
 tirmidhi:945m,6,6,isnad,1,0
@@ -19179,7 +19180,7 @@ tirmidhi:1184,19,20,isnad,1,6
 tirmidhi:1184,21,61,matn,1,0
 tirmidhi:1185,1,31,isnad,0,0
 tirmidhi:1185,32,56,matn,0,0
-tirmidhi:1185m,1,1,matn,0,0
+tirmidhi:1185m,1,1,isnad,0,0
 tirmidhi:1185m,2,6,isnad,1,1
 tirmidhi:1185m,7,8,isnad,0,0
 tirmidhi:1185m,9,11,isnad,1,2
@@ -21411,6 +21412,7 @@ tirmidhi:1322,18,21,isnad,1,4
 tirmidhi:1322,22,24,isnad,1,0
 tirmidhi:1322,25,26,isnad,1,5
 tirmidhi:1322,27,95,matn,1,0
+tirmidhi:1322m,1,1,isnad,0,0
 tirmidhi:1322m,2,4,isnad,1,1
 tirmidhi:1322m,5,5,isnad,0,0
 tirmidhi:1322m,6,6,isnad,1,0

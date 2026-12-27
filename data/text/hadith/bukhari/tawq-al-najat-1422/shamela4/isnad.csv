@@ -19082,7 +19082,7 @@ bukhari:1658,19,20,matn,1,7
 bukhari:1658,21,32,matn,1,0
 bukhari:1659,1,18,isnad,0,0
 bukhari:1659,19,47,matn,0,0
-bukhari:1660,1,1,matn,0,0
+bukhari:1660,1,1,isnad,0,0
 bukhari:1660,2,5,isnad,1,1
 bukhari:1660,6,6,isnad,1,0
 bukhari:1660,7,7,isnad,1,2
@@ -34212,7 +34212,7 @@ bukhari:2972,18,19,isnad,1,5
 bukhari:2972,20,59,matn,1,0
 bukhari:2974,1,26,isnad,0,0
 bukhari:2974,27,34,matn,0,0
-bukhari:2975,1,1,matn,0,0
+bukhari:2975,1,1,isnad,0,0
 bukhari:2975,2,2,isnad,1,1
 bukhari:2975,3,3,isnad,1,0
 bukhari:2975,4,6,isnad,1,2
@@ -55481,6 +55481,7 @@ bukhari:4834,10,10,isnad,1,4
 bukhari:4834,11,11,isnad,1,0
 bukhari:4834,12,12,isnad,1,5
 bukhari:4834,13,19,matn,1,0
+bukhari:4835,1,1,isnad,0,0
 bukhari:4835,2,4,isnad,1,1
 bukhari:4835,5,5,isnad,1,0
 bukhari:4835,6,6,isnad,1,2
@@ -62969,7 +62970,7 @@ bukhari:5490,17,18,isnad,1,8
 bukhari:5490,19,19,matn,1,0
 bukhari:5490,20,21,matn,1,10
 bukhari:5490,22,83,matn,1,0
-bukhari:5491,1,1,matn,1,0
+bukhari:5491,1,1,isnad,0,0
 bukhari:5491,2,2,isnad,2,12
 bukhari:5491,3,4,isnad,2,0
 bukhari:5491,5,5,isnad,2,14
@@ -64115,6 +64116,7 @@ bukhari:5586,10,14,isnad,1,4
 bukhari:5586,15,15,isnad,1,0
 bukhari:5586,16,16,isnad,1,5
 bukhari:5586,17,37,matn,1,0
+bukhari:5587,1,1,isnad,0,0
 bukhari:5587,2,2,isnad,1,1
 bukhari:5587,3,4,isnad,1,0
 bukhari:5587,5,7,isnad,1,2
@@ -76295,7 +76297,7 @@ bukhari:6616,11,12,isnad,1,5
 bukhari:6616,13,26,matn,1,0
 bukhari:6617,1,17,isnad,0,0
 bukhari:6617,18,27,matn,0,0
-bukhari:6618,1,1,matn,0,0
+bukhari:6618,1,1,isnad,0,0
 bukhari:6618,2,4,isnad,1,1
 bukhari:6618,5,7,isnad,1,2
 bukhari:6618,8,9,isnad,1,0

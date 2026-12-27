@@ -372,3 +372,20 @@ class SplitOutsideTest(unittest.TestCase):
         import hadith_copy_read as hr
         _, _, units = hr.read("tirmidhi", out, Counter())
         self.assertEqual([(u.n, u.split_from, u.num, u.text) for u in units][-1], ("5", "4", "5", ws(70, 75)))
+
+
+class OpeningVerbTest(unittest.TestCase):
+    def test_a_split_hadiths_first_word_is_its_chains_opening(self):
+        runs = [(2, 9, "isnad", "1", "3"), (10, 20, "matn", "1", "0")]
+        self.assertEqual(tg.opening_verb(runs)[0], (1, 1, "isnad", "0", "0"))
+        self.assertEqual(tg.opening_verb(runs)[1:], runs)
+        leftover = [(1, 1, "matn", "1", "0"), *runs]       # the matn of the hadith it was joined to ran into it
+        self.assertEqual(tg.opening_verb(leftover), [(1, 1, "isnad", "0", "0"), *runs])
+
+    def test_runs_that_cover_the_first_word_or_start_later_stay(self):
+        covered = [(1, 9, "isnad", "1", "3")]
+        self.assertIs(tg.opening_verb(covered), covered)
+        later = [(3, 9, "isnad", "1", "3")]
+        self.assertIs(tg.opening_verb(later), later)
+        matn = [(2, 9, "matn", "1", "0")]
+        self.assertIs(tg.opening_verb(matn), matn)

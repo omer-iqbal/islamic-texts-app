@@ -6776,6 +6776,7 @@ nasai:512,11,11,isnad,1,4
 nasai:512,12,12,isnad,1,0
 nasai:512,13,13,isnad,1,5
 nasai:512,14,25,matn,1,0
+nasai:512m,1,1,isnad,0,0
 nasai:512m,2,2,isnad,1,1
 nasai:512m,3,3,isnad,1,0
 nasai:512m,4,4,isnad,1,2
@@ -71492,6 +71493,7 @@ nasai:5564,14,15,isnad,1,4
 nasai:5564,16,17,isnad,1,0
 nasai:5564,18,20,isnad,1,5
 nasai:5564,21,26,matn,1,0
+nasai:5564-2,1,1,isnad,0,0
 nasai:5564-2,2,2,isnad,1,1
 nasai:5564-2,3,4,isnad,1,0
 nasai:5564-2,5,6,isnad,1,2

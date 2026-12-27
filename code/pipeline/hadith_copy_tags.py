@@ -416,6 +416,19 @@ def split_runs(runs: list[tuple], sizes: list[int]) -> list[list[tuple]]:
     return out
 
 
+def opening_verb(runs: list[tuple], st: Counter | None = None) -> list[tuple]:
+    """A hadith split off in the copy: its first word ("haddathana", "akhbarana") is in no run when its chain
+    starts at the second word, because in the hadith it was joined to that word lay between two runs (or at
+    the end of the other's matn run). A whole
+    hadith's opening word is the isnad of chain 0 (Sanadset's tags); this one is made the same."""
+    rest = runs[1:] if runs and runs[0][:3] == (1, 1, "matn") else runs   # the joined hadith's matn ran into it
+    if rest and not any(f <= 1 <= l_ for f, l_, *_ in rest) and rest[0][0] == 2 and rest[0][2] == "isnad":
+        if st is not None:
+            st["hadith split off whose opening word is made isnad, as a whole hadith's"] += 1
+        return [(1, 1, "isnad", "0", "0"), *rest]
+    return runs
+
+
 QUOTE_MIN = 8      # isnad words from a quotation's opening mark to its run's end before quoted_matn re-marks it
 
 
@@ -520,6 +533,8 @@ def carry_isnad(coll: str, h01, root: Path = ht.HADITH_DIR, replace: bool = Fals
         if len(members) > 1:
             st["hadith split off in the copy that take a share of the runs"] += len(members) - 1
         for u, tw, mine in zip(members, tws, split_runs(got, [len(nw) for nw in nws])):
+            if u is not members[0]:
+                mine = opening_verb(mine, st)
             new = quoted_matn([w.pre for w in tw], [w.post for w in tw], mine, st)
             st["hadith with words re-marked matn inside a quotation (issue 115)"] += new is not mine
             rows += [(f"{coll}:{u.n}", *r) for r in new]
