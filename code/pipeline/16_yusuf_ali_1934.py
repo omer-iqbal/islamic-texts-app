@@ -73,9 +73,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import quran_schema  # noqa: E402
 import roman_refs  # noqa: E402
+import translation_pages  # noqa: E402
 
 SCRIPT = "16_yusuf_ali_1934.py"
-VERSION = "1.2"
+VERSION = "1.3"
 SOURCE = "yusuf-ali-1934"  # edition.source of the editions this script owns
 TYPED = "en.yusuf-ali-ashraf-1934"  # as typed
 EDITION = "en.yusuf-ali-commentary-1938"  # corrected to the print of 1938, and shown
@@ -496,6 +497,8 @@ def run(raw: Path, db: Path, reports: Path, root: Path, table: Path = common.OVE
     if init:
         for i in EDITIONS:
             print(f"  written to {root.name}/quran/{i}: {write_new(root, m, i, notes[i])}")
+        # the print of 1938 has the pages of 1934: only the edition that is shown needs them
+        print(f"  written to {root.name}/{translation_pages.FOLDER}/{EDITION}.csv: {translation_pages.write_new(root, EDITION, pages)}")
     print(f"Report: {reports / '16_yusuf_ali_1934.md'}")
     return 0
 
@@ -505,7 +508,7 @@ def notes_of(m: Made, refs: roman_refs.Refs) -> tuple[dict[str, list[tuple[Key, 
     printed, left = [], {(at, no, typed) for (at, no), note in refs.items() for typed in note}
     for k, no, t in m.notes:
         at = f"{k[0]}:{k[1]}"
-        left -= {(at, no, x[0]) for x in roman_refs.REFERENCE.finditer(t)}
+        left -= {(at, no, x) for x in roman_refs.found(t)}
         printed.append((k, no, roman_refs.restyle(t, refs.get((at, no), {}))))
     return {TYPED: m.notes, EDITION: printed}, [" ".join(x) for x in sorted(left)]
 

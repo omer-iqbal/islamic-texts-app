@@ -72,13 +72,14 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 import t05_tazkir_print_import as t05  # noqa: E402
 import t06_tazkir_urdu_print_import as t06  # noqa: E402
+import translation_pages  # noqa: E402
 import word_tags  # noqa: E402
 from pdf_text import Glyph, Pdf  # noqa: E402
 from t01_tafsir_import import csv_text  # noqa: E402
 from urdu_print import DIGITS, Mark, Unit, Words, page_rows, spelled  # noqa: E402
 
 SCRIPT = "15_print_translations.py"
-VERSION = "1.2"
+VERSION = "1.3"
 SOURCE = "cpsglobal-pdf"        # edition.source of every edition this script owns
 ENGLISH = "en.wahiduddin-khan-goodword-2016"
 URDU = "ur.wahiduddin-khan-goodword-2023"
@@ -100,6 +101,7 @@ class Edition:
     counts: Counter = field(default_factory=Counter)
     errors: list[str] = field(default_factory=list)
     close: list[dict] = field(default_factory=list)
+    pages: translation_pages.Pages = field(default_factory=dict)       # the printed page on which each ayah starts
 
 
 # ---------------------------------------------------------------- English (tested)
@@ -216,6 +218,7 @@ def read_english(path: Path) -> Edition:
     book = t05.read_print(path, English())
     e = Edition()
     for k, lines in book.lines.items():
+        e.pages[k] = lines[0][0] - t05.OFFSET
         text = join_lines(lines, e.counts)
         if text != text.strip():        # a no-break space ties the last word to the next ayah's number
             text = text.strip()
@@ -479,6 +482,7 @@ def read_urdu(path: Path, due: list[Key], words: Words, folder: Path = TABLES) -
             else:
                 e.errors.append(f"{k[0]}:{k[1]}: a row of translation_spaces.csv fits no place")
         e.texts[k] = urdu_text(units, gaps)
+        e.pages[k] = units[0].row[0]
         e.close += [{"ayah": f"{k[0]}:{k[1]}", "page": units[i].row[0],
                      "before": urdu_text(units[:i + 1], gaps[:i])[-40:],
                      "after": urdu_text(units[i + 1:], gaps[i + 1:])[:40], "space": "yes" if gaps[i] else "no",
@@ -498,6 +502,7 @@ def check(e: Edition, due: list[Key]) -> list[str]:
     errors = list(e.errors)
     for what, ks in (("missing or empty", [k for k in due if not e.texts.get(k, "").strip()]),
                      ("not in the ayah table", sorted(set(e.texts) - set(due))),
+                     ("without a page", [k for k in due if k not in e.pages]),
                      ("with spaces at an end", [k for k, t in e.texts.items()
                                                 if any(p != p.strip() or not p for p in word_tags.plain(t).split("\n"))])):
         if ks:
@@ -613,6 +618,9 @@ def run(db: Path, reports: Path, root: Path, table: Path = common.OVERRIDES_DIR 
     if back != {i: e.texts for i, e in editions.items()}:
         return fail(["read back from the database, the texts differ"])
     new = write_new(root, {i: e.texts for i, e in editions.items()}) if init else []
+    if init:
+        for i, e in editions.items():
+            print(f"  written to {root.name}/{translation_pages.FOLDER}/{i}.csv: {translation_pages.write_new(root, i, e.pages)}")
     if replace:
         print(f"  {replace}: {write_edition(root / 'quran' / replace, editions[replace].texts)} files written again")
 

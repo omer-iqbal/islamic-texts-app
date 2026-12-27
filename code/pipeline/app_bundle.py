@@ -387,7 +387,8 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
     # written by 14_text.py: verifications and who made them, word matches, the state of the user's own
     # passages, own hadith notes; by scan_db.py: where each print's scans are (print_scan, in each file its
     # screens open: hadith.sqlite and SCAN_DBS) and each hadith's page on the scan (print_scan_page)
-    content_tables = dict(TABLES, **{t: None for t in ("verification", "person", "word_match", "text_status")
+    content_tables = dict(TABLES, **{t: None for t in ("verification", "person", "word_match", "text_status",
+                                                   "quran_translation_page")
                                      if t in present})
     hadith_tables = dict(HADITH_TABLES, **{t: None for t in ("hadith_translation_note", "print_scan",
                                                              "print_scan_page") if t in present})

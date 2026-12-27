@@ -234,6 +234,22 @@ class Run(unittest.TestCase):
         self.references.write_text("ayah,note,typed,print\n1:1,7,2:4,iii. 4\n", encoding="utf-8")
         self.assertRaises(ValueError, self.run16)  # another surah than the typed one
 
+    def test_references_that_the_print_has_otherwise(self):
+        site = self.out / "raw" / y16.NOTES / "001.json"
+        site.write_text(site.read_text(encoding="utf-8").replace("A note", "A note: 5:82, 5:3-5, Matt. 5:17-18 and Ps. 119:1"),
+                        encoding="utf-8")
+        rows = "1:1,7,5:82,[v. 85](quran:5:82)\n1:1,7,5:3-5,[v. 4-5](quran:5:3-5)\n1:1,7,5:17,v. 17\n1:1,7,119:1,cxix. 1\n"
+        self.references.write_text("ayah,note,typed,print\n" + rows, encoding="utf-8")
+        code, out = self.run16()
+        self.assertEqual(code, 0, out)
+        now = "A note: [v. 85](quran:5:82), [v. 4-5](quran:5:3-5), Matt. v. 17-18 and Ps. cxix. 1"
+        self.assertEqual(self.q(f"SELECT text FROM quran_commentary WHERE edition_id = '{y16.EDITION}'"), [(now,)])
+        refs = y16.roman_refs.read(self.references)["1:1", "7"]
+        self.assertEqual(y16.roman_refs.restyle(now, refs), now)            # once is enough
+        for bad in ("5:82,[vi. 85](quran:5:82)", "5:82,[v. 85](quran:5:81)", "5:3-5,v. 3-5", "151:1,cli. 1", "119:1,[cxix. 2](quran:119:1)"):
+            self.references.write_text(f"ayah,note,typed,print\n1:1,7,{bad}\n", encoding="utf-8")
+            self.assertRaises(ValueError, y16.roman_refs.read, self.references)
+
     def test_the_corpus_copy_of_the_name_must_go_first(self):
         con = sqlite3.connect(self.db)
         con.execute(y16.quran_schema.INSERT_EDITION, (y16.EDITION, "translation", "en", "ltr", "islamitexts-corpus", 1938, "x",

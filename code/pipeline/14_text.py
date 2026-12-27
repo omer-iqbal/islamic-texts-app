@@ -23,10 +23,12 @@ Files
                                                 is <collection>:<number>)
     data/text/status.csv                        edition_id, at, note, status (draft | needs_look |
                                                 complete), date: the state of each own passage
+    data/text/quran-pages/<edition_id>.csv      at, page: the page of the print on which each ayah starts
+                                                (translation_pages.py)
 
 Tables written: quran_translation_text and quran_commentary (notes) of these editions, verification
 (one row per verification in verified.csv: the app's "Verified" badge, its printed copy, who and when)
-and person (people.csv).
+and person (people.csv), quran_translation_page (the prints' pages).
 Own editions also get their edition and edition_name rows (source 'own'), their hadith
 translations go into hadith_translation(_text) as <edition>.<collection>, their hadith notes
 into hadith_translation_note, and status.csv into text_status.
@@ -83,10 +85,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import translation_pages  # noqa: E402
 import word_tags  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.11"
+VERSION = "1.12"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format", "notes_of"]
@@ -144,6 +147,9 @@ HEADING = re.compile(r"^## (\d+):(\d+)$")
 NOTE = re.compile(r"^\[\^([^\]\s]+)\]: (.*)$")
 INDENT = "    "
 MARKER = re.compile(r"\[\^(\d+(?:-?[A-Za-z])?)\]")    # a note's marker in a translation, as the app reads it
+
+# A reference's address, '[v. 85](quran:5:82)' (reviewed-edits.md, "The markup"): one ayah or several of a surah
+REFERENCE = re.compile(r"\]\(quran:(\d+):(\d+)(?:-(\d+))?\)")
 
 # A passage: (edition_id, surah, ayah, note_no); note_no is "" for the translation itself.
 Key = tuple[str, int, int, str]
@@ -315,6 +321,7 @@ class Text:
     status: dict[tuple[str, str, str], dict[str, str]] = field(default_factory=dict)
     people: dict[str, str] = field(default_factory=dict)              # person_id -> name
     notes_of: dict[str, str] = field(default_factory=dict)            # edition -> the edition whose notes it uses
+    pages: dict[str, translation_pages.Pages] = field(default_factory=dict)    # edition -> its print's pages
 
 
 def tafsir_editions(root: Path) -> set[str]:
@@ -476,8 +483,11 @@ def read_text(root: Path) -> Text:
             errors.append(f"verified.csv line {i}: {k[0]} {k[1]}:{k[2]}: the seal does not match the text and its notes")
         else:
             verified[k].append(r)
+    ayahs_of = {e: {(k[1], k[2]) for k in order.get(e, []) if not k[3]} for e in books}
+    pages, e7 = translation_pages.read_all(root, ayahs_of)
+    errors += e7
     return Text(books, passages, dict(order), corrections, dict(verified), files, errors,
-                own, hadith, dict(hadith_order), status, people, notes_of)
+                own, hadith, dict(hadith_order), status, people, notes_of, pages)
 
 
 def write_text(root: Path, imp: dict[Key, str], editions: list[str]) -> int:
@@ -642,6 +652,11 @@ def check_places(con: sqlite3.Connection, text: Text) -> list[str]:
     ayahs = set(con.execute("SELECT DISTINCT surah_no, ayah_no FROM word"))
     errors = [f"{addr(k)}: there is no such ayah" for k in text.passages if k[0] in text.own and k[1:3] not in ayahs]
     errors += match_rows(text, word_ids(con))[1]
+    for k, t in text.passages.items():
+        for m in REFERENCE.finditer(t) if "](quran:" in t else ():
+            s, a, b = int(m[1]), int(m[2]), int(m[3] or m[2])
+            if (s, a) not in ayahs or (s, b) not in ayahs or b < a:
+                errors.append(f"{addr(k)}: the reference to {m[0][8:-1]} points to no ayah")
     if text.hadith:
         if not has_table(con, "hadith") or not has_table(con, "hadith_translation"):
             return errors + ["own hadith translations, but the database has no hadith tables: run h01 first"]
@@ -742,17 +757,25 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
         con.execute("DROP TABLE IF EXISTS text_status")
         con.execute(STATUS_TABLE)
         con.executemany("INSERT INTO text_status VALUES (?,?,?,?,?)", s_rows)
+        con.execute("DROP TABLE IF EXISTS quran_translation_page")
+        con.execute(translation_pages.TABLE)
+        con.executemany("INSERT INTO quran_translation_page VALUES (?,?,?,?)", page_rows(text))
         if root.resolve().is_relative_to(common.PROJECT_ROOT) and con.execute(
                 "SELECT count(*) FROM sqlite_master WHERE name = 'provenance'").fetchone()[0]:
             common.record_provenance(con, ["text.quran_translation_text", "text.quran_commentary", "verification",
                                            "person", "word_match", "text_status", "text.hadith_translation",
-                                           "hadith_translation_note"],
+                                           "hadith_translation_note", "quran_translation_page"],
                                      [f for f in (root / "books.csv", root / "corrections.csv", root / "verified.csv",
-                                                  root / "people.csv", root / "own.csv", root / "status.csv")
+                                                  root / "people.csv", root / "own.csv", root / "status.csv",
+                                                  *(root / translation_pages.FOLDER / f"{e}.csv" for e in text.pages))
                                       if f.exists()],
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
             con.execute("DELETE FROM provenance WHERE table_name IN ('text.translation_text', 'text.commentary')")
     return len(t_rows) + len(n_rows) + len(v_rows) + len(h_text) + len(h_notes) + len(s_rows) + len(m_rows)
+
+
+def page_rows(text: Text) -> list[tuple[str, int, int, int]]:
+    return sorted((e, s, a, p) for e, pages in text.pages.items() for (s, a), p in pages.items())
 
 
 def prove(con: sqlite3.Connection, text: Text) -> list[str]:
@@ -768,6 +791,8 @@ def prove(con: sqlite3.Connection, text: Text) -> list[str]:
     want_s = sorted((e, at, no, r["status"], r["date"]) for (e, at, no), r in text.status.items())
     if (sorted(con.execute("SELECT * FROM text_status")) if has_table(con, "text_status") else []) != want_s:
         return ["read back from the database, text_status differs from status.csv"]
+    if sorted(con.execute("SELECT * FROM quran_translation_page")) != page_rows(text):
+        return ["read back from the database, quran_translation_page differs from data/text/"]
     if has_table(con, "hadith_translation_note"):
         h_back: dict[HKey, str] = {}
         for eid in text.own:

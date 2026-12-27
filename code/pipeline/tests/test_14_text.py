@@ -150,6 +150,41 @@ class Run(unittest.TestCase):
         self.assertNotIn("Two", out)
         self.assertEqual(self.rows(), before)
 
+    def test_a_references_address_is_checked(self):
+        self.init()
+        for new, wrong in (("Ten [v. 3](quran:1:2).", False), ("Ten [v. 9](quran:1:999).", True), ("Ten [v. 3](quran:1:2-1).", True)):
+            text = t14.read_text(self.root)
+            text.passages[("en.a", 1, 2, "10")] = new
+            con = sqlite3.connect(self.db)
+            errors = t14.check_places(con, text)
+            con.close()
+            self.assertEqual(any("points to no ayah" in e for e in errors), wrong, new)
+
+    def test_the_prints_pages(self):
+        self.init()
+        ayahs = sorted(k[1:3] for k in t14.read_text(self.root).passages if k[0] == "en.a" and not k[3])
+        pages = {k: 7 + i // 2 for i, k in enumerate(ayahs)}
+        write = t14.translation_pages.write_new
+        self.assertEqual(write(self.root, "en.a", pages), f"{len(pages)} pages")
+        self.assertEqual(write(self.root, "en.a", pages), "nothing, it is there")
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 0, out)
+        con = sqlite3.connect(self.db)
+        self.assertEqual(con.execute("SELECT * FROM quran_translation_page ORDER BY 2, 3").fetchall(),
+                         [("en.a", *k, p) for k, p in pages.items()])
+        con.close()
+        path = self.root / "quran-pages" / "en.a.csv"
+        good = path.read_text(encoding="utf-8")
+        self.assertIn("NOTHING", write(self.root, "en.a", {ayahs[0]: 99}))
+        self.assertEqual(path.read_text(encoding="utf-8"), good)        # what is there is never changed
+        lines = good.splitlines()
+        for bad, said in ((lines[:-1], "1 ayahs are not the edition's"), ([lines[0], *lines[:0:-1]], "is out of order"),
+                          ([*lines[:-1], "1:x,3"], "needs an ayah and a page"), (["at,p"], "the columns must be")):
+            path.write_text("\n".join(bad) + "\n", encoding="utf-8")
+            code, out = quiet(t14.run, self.db, self.root, self.reports)
+            self.assertEqual(code, 1)
+            self.assertIn(said, out)
+
     def test_a_listed_correction_goes_into_the_database(self):
         self.init()
         self.edit("en.a", 1, "Ten.", "Ten!")

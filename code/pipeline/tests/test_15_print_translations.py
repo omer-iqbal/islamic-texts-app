@@ -117,7 +117,8 @@ class Italics(unittest.TestCase):
         self.assertEqual(self.put("a_ _b _c, _d"), "a b <i>c,</i> d")
         self.assertEqual(self.edition.counts["italic characters, without spaces"], 2)
         self.assertEqual(self.put("none here"), "none here")
-        self.assertEqual(p15.check(p15.Edition({(2, 1): "<i> a</i>"}), [(2, 1)]), ["1 ayahs with spaces at an end, first 2:1"])
+        self.assertEqual(p15.check(p15.Edition({(2, 1): "<i> a</i>"}), [(2, 1)]),
+                         ["1 ayahs without a page, first 2:1", "1 ayahs with spaces at an end, first 2:1"])
 
     def test_a_paragraph_ends_a_stretch(self):
         self.assertEqual(p15.with_italics("ab\nc d", [True] * 4), "<i>ab</i>\n<i>c d</i>")
@@ -263,6 +264,7 @@ class Run(unittest.TestCase):
             assert t08.run(common.SAMPLES_DIR, self.db, self.out / "r", partial=True) == 0
         self.keys = self.q("SELECT surah_no, ayah_no FROM ayah ORDER BY 1, 2")
         self.texts = {i: {k: f"{i} {k[0]} {k[1]}" for k in self.keys} for i in p15.FILES}
+        self.pages = {k: 3 + i for i, k in enumerate(self.keys)}
         self.rows(["en.sahih", "tanzil", "", "", "", "x", "recorded", "", "", p15.ENGLISH],
                   [p15.ENGLISH, "print", "N", "Au", "2016", "x", "private_only", "", "", ""],
                   [p15.URDU, "print", "M", "Au", "2023", "x", "private_only", "", "", ""])
@@ -286,8 +288,8 @@ class Run(unittest.TestCase):
         files = {i: (pdf, change.get("sha", common.sha256_of(pdf)), "url", "2026-12-24", "A print.") for i in p15.FILES}
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), unittest.mock.patch.multiple(
-                p15, FILES=files, read_english=lambda path: p15.Edition(dict(self.texts[p15.ENGLISH])),
-                read_urdu=lambda path, due, words: p15.Edition(dict(self.texts[p15.URDU]))), \
+                p15, FILES=files, read_english=lambda path: p15.Edition(dict(self.texts[p15.ENGLISH]), pages=self.pages),
+                read_urdu=lambda path, due, words: p15.Edition(dict(self.texts[p15.URDU]), pages=self.pages)), \
                 unittest.mock.patch.multiple(p15.t06, QUL=pdf, read_qul=lambda path: [("1:1", A)]), \
                 unittest.mock.patch.object(common, "PROJECT_ROOT", self.out), \
                 unittest.mock.patch.object(p15, "TABLES", self.tables()):
@@ -320,6 +322,8 @@ class Run(unittest.TestCase):
         ayahs, errors = t14.read_surah(path.read_text(encoding="utf-8"), 1)
         self.assertEqual(({(a.surah, a.ayah): a.text for a in ayahs}, errors),
                          ({k: t for k, t in self.texts[p15.ENGLISH].items() if k[0] == 1}, []))
+        for i in p15.FILES:
+            self.assertEqual(p15.translation_pages.read(self.root / "quran-pages" / f"{i}.csv"), (self.pages, []))
         path.write_text("the user's own", encoding="utf-8")
         self.assertEqual(self.run15(init=True)[0], 0)
         self.assertEqual(path.read_text(encoding="utf-8"), "the user's own")

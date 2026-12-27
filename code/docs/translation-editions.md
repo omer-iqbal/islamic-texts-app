@@ -168,20 +168,27 @@ The text has:
 - **The notes** (6,290) of al-quran.info, 8 of them from the corpus file. They are **not the notes of 1934**: later
   editors revised them, and some end in "(R)" or "Eds.". So the edition's name says "notes as later revised". About 200 differ
   from the scan by six words in a row or more. No typed copy of the first notes was found.
-- **References to surahs in the notes** (the user, 2026-12-27: change them once, before the notes are verified). The
-  revisers wrote "2:255" where the print of 1938 has "ii. 255". The scan was read by machine at each reference
-  (`data/overrides/yusuf_ali_1938_references.csv`, `roman_refs.py`):
-  - 2,445 that the scan has at the same words, with the same verse number, are in Roman numerals. The 1934 edition's
-    stay as typed.
-  - The others keep their digits, so digits mean "not confirmed in the print"
-    (`output/reports/16_references_left.csv`, from 2026-12-27): 621 are not seen at that place, mostly "(Cf. ...)" that
-    the revisers added; 51 to surah 5 have a verse number 1 to 3 higher in the print, which numbers that surah's verses
-    otherwise; in 308 the scan is unclear or the note was not found in it; 263 are to the Bible or another book.
+- **References in the notes** (the user, 2026-12-27: change them once, before the notes are verified). The revisers
+  wrote "2:255" where the print of 1938 has "ii. 255". The scan was read by machine at each reference
+  (`data/overrides/yusuf_ali_1938_references.csv`, `roman_refs.py`); the 1934 edition's stay as typed:
+  - 2,445 references to surahs that the scan has at the same words, with the same verse number, are in Roman numerals;
+    so are 246 to the Bible or another book ("Matt. v. 17"), seven of them read by eye.
+  - **Surah 5:** the print numbers its verses 1 to 3 higher than ours. 51 references have the print's number and keep
+    the typed one beside it, in the agreed markup: `[v. 85](quran:5:82)`. The app shows "v. 85 [5:82]" and says under
+    the note what the brackets mean (`notes/references.dart`); the editor shows the markup, so the user can correct
+    either number, or write such a reference. `14_text.py` stops if the verse does not exist. One of the 51 may be
+    a correction by the revisers, not a numbering: 21:21 note 2681, "v. 113" in the print, 5:112-115 typed.
+    About 24 other references to surah 5 have the same number in both ("v. 6"), so which verse they mean has to be
+    looked at when links are made.
+  - The others keep their digits, so digits mean "not confirmed in the print" (`output/reports/16_references_left.csv`,
+    from 2026-12-27, 945): 621 are not seen at that place, mostly "(Cf. ...)" that the revisers added; in 308 the scan
+    is unclear or the note was not found in it; 16 are to the Bible. In 8 of those the print seems to have another
+    chapter or verse: 2:97 n. 101 (viii. 16), 2:259 n. 304 (i. or ii. 12), 7:150 n. 1116 (xxxii. 19), 7:169 n. 1143
+    (xxxiv. 27), 14:25 n. 1901 twice (Matt. iv. 14-20 and 30-32), 20:97 n. 2624 (xii. 21), 62:9 n. 5462 (xx. 11).
   - **Only the printed form is stored,** not both: digits follow from the Roman numeral, so a setting could show either.
-    Links to verses come later, as markup that keeps the printed words and holds the address (`reviewed-edits.md`, "The
-    markup"): the address also says which verse is meant where the print's number differs from ours.
-  - An edit begun on the phone before this gets the numerals when it is applied (`apply_edits.py`), and the app clears
-    it when it comes back with them (`overlay.dart`, `romanAsIn`).
+    Links to verses come later, as the same markup.
+  - An edit begun on the phone before this gets the print's form when it is applied (`apply_edits.py`), and the app
+    clears it when it comes back with it (`overlay.dart`, `romanAsIn`).
 - **Surah 26:** the print's verse 49 is two verses and its 73 is ayahs 72 and 73, so its numbers in between are one more
   than the ayahs'. Each verse stands under the ayah it translates.
 - **125 slips of the typist** in 124 ayahs of the 1938 edition were corrected to the scan with the user's yes ("fcr" for
@@ -199,6 +206,19 @@ The text has:
 - **Not used yet:** al-quran.info's introductions to the surahs and the running commentary.
 
 The word matches of 2:2 and 2:3 were carried over from the old copy, whose text stays in `data/raw/corpus/` and in Git.
+
+## The prints' pages (2026-12-27)
+
+The page on which each ayah starts, for the three editions whose print we have, in `data/text/quran-pages/<edition>.csv`
+(`translation_pages.py`); 14 copies them into `quran_translation_page`. The Verse screen and the ruku view show "p. 14"
+beside the translator's name. **The user checks the page with the verse:** there is no mark of its own for it. A wrong one
+is corrected in the file. The links to the scans will use them.
+
+| Edition | Pages | From |
+|---|---|---|
+| `en.yusuf-ali-commentary-1938` | 14 to 1810 | the page numbers in the typed copy of 1934. The 1938 print has the same: its scan has the expected number at 1,293 of 1,586 page turns, the others could not be read, and none is shifted |
+| `en.wahiduddin-khan-goodword-2016` | 3 to 1750 | the publisher's PDF (its page less 21), each checked against the number on the page |
+| `ur.wahiduddin-khan-goodword-2023` | 18 to 1490 | the publisher's PDF, whose page is the printed one |
 
 ## In the app
 
