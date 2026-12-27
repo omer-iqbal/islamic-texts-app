@@ -17,3 +17,4 @@ Do not edit files that another line claims. Ask instead.
 | 2026-12-27 | Quran page and ruku views: the colour of a verse opened from search goes at the first touch | phone; `code/app/lib/src/mushaf.dart`, `code/app/lib/src/contextual/contextual_screen.dart` and their tests |
 
 
+
