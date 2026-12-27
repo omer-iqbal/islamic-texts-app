@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The bar at the top of every page (the user, 2026-12-27): the arrow back at the left, the title in the middle of
-/// the screen, and the page's own buttons at the right. The interface is English, so the bar runs left to right
-/// in the right-to-left app; what is under it ([bottom]) keeps the page's direction.
+/// The bar at the top of every page (the user, 2026-12-27): the arrow back at the left, the title right after it, so
+/// that a long one has room, and the page's own buttons at the right. The interface is English, so the bar runs left
+/// to right in the right-to-left app; what is under it ([bottom]) keeps the page's direction.
 class PageBar extends StatelessWidget implements PreferredSizeWidget {
   const PageBar({
     super.key,
@@ -35,10 +35,13 @@ class PageBar extends StatelessWidget implements PreferredSizeWidget {
       child: AppBar(
         automaticallyImplyLeading: false,
         toolbarHeight: height,
-        centerTitle: true,
-        titleSpacing: 8,
+        centerTitle: false,
+        titleSpacing: back ? 4 : 16,
         leading: back ? const BackArrow() : null,
-        title: title,
+        // With nothing at the right, the title (the search field too) keeps off the screen's edge.
+        title: actions.isEmpty && end == null
+            ? Padding(padding: const EdgeInsets.only(right: 12), child: title)
+            : title,
         actions: [
           ...actions,
           if (end != null)

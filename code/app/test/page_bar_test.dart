@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/page_bar.dart';
 import 'package:mushaf_study/src/settings.dart';
 
-/// The top bar on a phone-wide screen in the right-to-left app: arrow left, title in the middle, buttons right.
+/// The top bar on a phone-wide screen in the right-to-left app: arrow left, the title after it, buttons right.
 void main() {
   Future<void> pump(WidgetTester tester, PageBar bar, {double text = 1}) async {
     tester.view.physicalSize = const Size(411, 900);
@@ -38,23 +38,26 @@ void main() {
       TextDirection.ltr,
       reason: 'the arrow turns round in right-to-left text',
     );
-    expect(tester.getCenter(find.text('Settings')).dx, closeTo(411 / 2, 1));
+    final gap = tester.getRect(find.text('Settings')).left - tester.getRect(find.byIcon(Icons.arrow_back)).right;
+    expect(gap, inInclusiveRange(8, 24), reason: 'the title comes right after the arrow');
     await tester.tap(arrow);
     await tester.pumpAndSettle();
     expect(find.text('open'), findsOneWidget);
   });
 
-  testWidgets('the title stays in the middle beside buttons, and beside a page and juz', (tester) async {
+  testWidgets('a long title has all the room up to the buttons', (tester) async {
     await pump(
       tester,
       PageBar(
-        title: const Text('S 2:255'),
+        title: const Text('A title too long for any phone', overflow: TextOverflow.ellipsis),
         actions: [
           for (final i in [Icons.translate, Icons.text_fields]) IconButton(onPressed: () {}, icon: Icon(i)),
         ],
       ),
     );
-    expect(tester.getCenter(find.text('S 2:255')).dx, closeTo(411 / 2, 1));
+    final title = tester.getRect(find.text('A title too long for any phone'));
+    expect(title.left, closeTo(60, 1));
+    expect(title.right, closeTo(tester.getRect(find.widgetWithIcon(IconButton, Icons.translate)).left, 8));
     expect(tester.getCenter(find.byIcon(Icons.text_fields)).dx, greaterThan(370));
   });
 
@@ -69,7 +72,7 @@ void main() {
       final side = tester.getRect(find.ancestor(of: find.text('Page 604'), matching: find.byType(FittedBox)));
       expect(side.right, closeTo(411 - 12, 1));
       expect(tester.getRect(find.text('Surah')).right, lessThan(side.left));
-      if (scale == 1) expect(tester.getCenter(find.text('Surah')).dx, closeTo(411 / 2, 1));
+      expect(tester.getRect(find.text('Surah')).left, closeTo(60, 1));
       final style = DefaultTextStyle.of(tester.element(find.text('Page 604'))).style;
       expect(style.fontSize, barTitleStyle.fontSize);
     });
