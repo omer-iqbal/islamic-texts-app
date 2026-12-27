@@ -937,6 +937,38 @@ positions (which the isnad runs and word links count from) and the Word screen s
   which verse is quoted. About 45 numbers in forms the rules do not take ("(7889", "4_ (2279)") still
   show.
 
+#### Book titles, the hadith page's order and the isnad's colour (the user, 2026-12-27)
+
+- **The books' Arabic titles** (the user: the English did not match the Arabic in Ibn Majah, Abu Dawud and
+  Tirmidhi 1524's book; Bukhari 95 was a baab). Since 4fb518d each book took the title of the copy's
+  `<book n>` with its own number. But `n` is the print's division order, and in Bukhari and the Sunan our
+  books are sunnah.com's, each named after the division at its start. So from where the two part, the
+  titles ran late: all of Ibn Majah's (its divisions start at 1, its books at 0), Abu Dawud's from book 3,
+  Tirmidhi's from 19 and al-Nasa'i's from 36. `hadith_book_titles.py` now writes
+  `shamela4/books.csv` (book_no, tag, toc) once, and `hadith_db.py` copies from it:
+  - **The Sunan, Muslim and Malik:** the tag of the division whose title is books.csv's.
+  - **Bukhari** (its copy has no book headings in its text): the copy's contents entry (`toc.csv`, top
+    level, headed kitab or abwab) at the book's start. This applies only where books.csv's title is a
+    bab or abwab heading: 15 books, of which 10 changed (20, 21, 22, 27, 32, 50, 57, 58, 63, 95; 95 is
+    now "Kitab akhbar al-ahad"). Books 12, 17, 18, 19 and 26 are headed "abwab" in the contents too. 28
+    ("bab jaza' al-sayd") and 29 ("abwab fada'il al-madina") have no kitab entry there, so they stay.
+  - Changed on the full data: 136 titles (Bukhari 10, Abu Dawud 41, Tirmidhi 31, al-Nasa'i 16, Ibn Majah
+    38); Muslim and Malik are unchanged.
+  - **The source's own error:** fawazahmed0's sections name al-Nasa'i's section 35 (3761-3856) "The Book of
+    Agriculture". The print's heading there is the book of oaths and vows; its agriculture hadith
+    (3857-3938) have no section. Listed in the tracker, not changed.
+- **The lists** (book and chapter) show a title without the Bismillah the print sets over a book's
+  heading, the book number printed before it ("3 - ", "[35]") and the brackets of a heading the editor
+  bracketed whole: `listTitle`. The hadith page keeps them. Ibn Majah's preface (book 0) shows no number.
+- **The hadith page** reads: the baab, the Arabic, the English, the reader's own translation, the print and
+  the commentaries, then the note on the digital text, the vowels' source and a corrected number, then
+  every number. The collection's list of books no longer shows the note.
+- **The isnad's colour:** the text's colour at 65% on light paper and 78% on dark (it was 55%).
+- **Bukhari 7374:** Sanadset's tags mark the first chain's matn as isnad (the run 22-62 of the OpenITI
+  copy, carried to 22-54 of Shamela's). `shamela4/isnad.csv` now reads 22 isnad, 23-53 matn, 54 isnad of
+  the second chain. Rerunning `hadith_copy_tags.py` with `--replace` would undo this. The same pattern,
+  a quotation opening inside words marked isnad, is in 846 hadith: tracker.
+
 #### Other prints in Shamela 4: are ours the right ones? (survey, 2026-12-25)
 
 The user asked whether better-regarded prints are in Shamela, with a scan online. A web survey

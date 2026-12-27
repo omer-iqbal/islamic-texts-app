@@ -64,4 +64,54 @@ void main() {
     expect(settings.hidePrintMarks, isFalse);
     expect((await SharedPreferences.getInstance()).getBool('hide_print_marks'), isFalse);
   });
+  // the user, 2026-12-27: Muslim's and al-Nasa'i's books under a Bismillah and a number, the heading bracketed
+  test("the lists' titles: no Bismillah, no printed number, no brackets around the whole heading", () {
+    const kitab = '\u0643\u062A\u0627\u0628', bab = '\u0628\u0627\u0628';
+    const bismillah =
+        '\u0628\u0633\u0645 \u0627\u0644\u0644\u0647 \u0627\u0644\u0631\u062D\u0645\u0646 '
+        '\u0627\u0644\u0631\u062D\u064A\u0645';
+    const vowelled =
+        '\u0628\u0650\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 '
+        '\u0627\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0670\u0646\u0650 '
+        '\u0627\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650';
+    expect(listTitle('$bismillah. \u0663 - ($kitab $qal)'), '$kitab $qal'); // Muslim
+    expect(listTitle('$bismillah. \u0662 - $kitab $naam'), '$kitab $naam');
+    expect(listTitle('\uFDFD [\u0663\u0665] $kitab: $naam'), '$kitab: $naam'); // al-Nasa'i
+    expect(listTitle('[\u0661] $kitab $naam'), '$kitab $naam');
+    expect(listTitle('[$qal $naam]'), '$qal $naam'); // Ibn Majah's preface
+    expect(listTitle('\uFDFD $bab $qal'), '$bab $qal'); // Bukhari's first chapter of a book
+    expect(listTitle('$vowelled $bab $qal'), '$bab $qal');
+    expect(listTitle('$kitab $qal ($naam)'), '$kitab $qal ($naam)'); // brackets inside stay
+    expect(listTitle('($qal) $kitab ($naam)'), '($qal) $kitab ($naam)');
+    expect(listTitle('$bab @QB@$qal@QE@'), '$bab $qal'); // the digitisation's Quran markers, as before
+    expect(listTitle(''), '');
+  });
+
+  testWidgets('the isnad is fainter than the text, and less faint on dark paper (the user, 2026-12-27)', (
+    tester,
+  ) async {
+    final colours = <Palette, Color>{};
+    for (final (pal, brightness) in [
+      (Palette.light, Brightness.light),
+      (Palette.dark, Brightness.dark),
+      (Palette.blue, Brightness.dark),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(pal), // a new app for each: the theme is not animated from the one before
+          theme: themeFor(pal, brightness),
+          home: Builder(
+            builder: (context) {
+              colours[pal] = isnadColour(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+    }
+    expect(colours[Palette.light]!.a, closeTo(0.65, 0.01));
+    expect(colours[Palette.dark]!.a, closeTo(0.78, 0.01));
+    expect(colours[Palette.blue]!.a, closeTo(0.78, 0.01));
+    expect(colours[Palette.blue]!.withValues(alpha: 1), Palette.blue.ink);
+  });
 }

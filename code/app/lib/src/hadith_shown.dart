@@ -53,6 +53,48 @@ HadithWord _cleaned(HadithWord w, {required bool nextHidden}) {
   return HadithWord(w.position, w.text, pre, post, w.part, w.analysis, w.printed);
 }
 
+const _vowel = '[\u064B-\u0652\u0670]*';
+
+/// [letters] with any vowel marks after each letter, either alif, and any spaces between the words.
+String _loose(String letters) => [
+  for (final c in letters.split(''))
+    c == ' '
+        ? r'\s+'
+        : c == '\u0627'
+        ? '[\u0627\u0671]$_vowel'
+        : '$c$_vowel',
+].join();
+
+// The Bismillah the print sets over a book's heading (Muslim's, al-Nasa'i's, Bukhari's first chapters): the
+// ligature or the words, and the full stop, comma or colon after them.
+final _bismillah = RegExp(
+  '^\\s*(?:\uFDFD|${_loose('\u0628\u0633\u0645 \u0627\u0644\u0644\u0647 \u0627\u0644\u0631\u062D\u0645\u0646 '
+  '\u0627\u0644\u0631\u062D\u064A\u0645')})\\s*[.\u060C:\u06D4]?\\s*',
+);
+// The book's number the print sets before its heading: "3 - ", "[35]", "(2)".
+final _headingNumber = RegExp('^\\s*(?:\\[$_d+\\]|\\($_d+\\)|$_d+\\s*-)\\s*');
+// A heading the editor bracketed whole: "(kitab al-hayd)", "[iftitah al-kitab ...]".
+final _wrapped = RegExp(r'^\(([^()]*)\)$|^\[([^\[\]]*)\]$');
+
+/// A book's or chapter's title as the lists of books and chapters show it (the user, 2026-12-27): without
+/// the Bismillah the print sets over a book's heading, the book's number the print sets before it (the list
+/// shows its own) and the brackets of a heading the editor bracketed whole. The hadith page and the stored
+/// title keep them.
+String listTitle(String title) {
+  var t = hidePrintMarks(title).trim();
+  t = t.replaceFirst(_bismillah, '').replaceFirst(_headingNumber, '').trim();
+  final m = _wrapped.firstMatch(t);
+  return m == null ? t : (m[1] ?? m[2]!).trim();
+}
+
+/// The colour of a hadith's chain of narrators (isnad): the text's colour, faded so that the hadith's own text
+/// (matn) stands out, and faded less on dark paper (the user, 2026-12-27: "the isnad on hadith page is very
+/// dim esp on blue theme (and somewhat on dark theme)").
+Color isnadColour(BuildContext context) {
+  final pal = Palette.of(context);
+  return pal.ink.withValues(alpha: pal.paper.computeLuminance() < 0.5 ? 0.78 : 0.65);
+}
+
 /// The switch on the Settings page.
 class HadithMarksControl extends StatelessWidget {
   const HadithMarksControl({super.key});

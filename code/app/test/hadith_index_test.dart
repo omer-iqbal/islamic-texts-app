@@ -4,6 +4,7 @@ import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/hadith_chapter.dart';
 import 'package:mushaf_study/src/hadith_index.dart';
 import 'package:mushaf_study/src/settings.dart';
+import 'package:mushaf_study/src/surah_art.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -187,6 +188,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('chapter_5')), findsOneWidget);
     expect(asked, [1]);
+  });
+
+  // the user, 2026-12-27: Muslim's and al-Nasa'i's headings under a Bismillah with their number, a 0 at Ibn
+  // Majah's preface
+  testWidgets("the lists' titles without the print's Bismillah and number; no number 0", (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await Settings.load();
+    const bism = '\uFDFD';
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeFor(Palette.light, Brightness.light),
+        home: SettingsScope(
+          settings: settings,
+          child: Scaffold(
+            body: BookIndex(
+              books: const [
+                HadithBook(0, '0', '[$_bab a]', 'Preface', 2, '1', '2'),
+                HadithBook(3, '3', '$bism [\u0663] $_bab b', 'Three', 1, '3', '3'),
+              ],
+              chapters: (b) async => const [HadithChapter(9, null, '$bism [\u0663] $_bab b', 0, 1, '3', '3')],
+              onOpen: (_, _) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(SurahNumber), findsOneWidget); // book 3's; the preface has none
+    expect(find.text('$_bab a', findRichText: true), findsOneWidget);
+    expect(find.text('$_bab b', findRichText: true), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('chapters_3')));
+    await tester.pumpAndSettle();
+    expect(find.text('$_bab b', findRichText: true), findsNWidgets(2)); // the book and its first chapter
+    expect(find.textContaining(bism, findRichText: true), findsNothing);
   });
 
   testWidgets('a chapter the print leaves unnumbered says which numbered one it follows', (tester) async {

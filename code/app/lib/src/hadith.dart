@@ -100,18 +100,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
           ? Center(child: Text('Could not open the hadith database:\n$_error', textDirection: TextDirection.ltr))
           : books == null
           ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                HadithTextNote(collection: widget.collection.id, padding: const EdgeInsets.fromLTRB(16, 8, 16, 4)),
-                Expanded(
-                  child: BookIndex(
-                    books: books,
-                    chapters: (b) => widget.content.hadithChapters(widget.collection.id, b.bookNo),
-                    onOpen: _open,
-                    onOpenChapter: _openChapter,
-                  ),
-                ),
-              ],
+          // the note on the digital text is on each hadith's page, not here (the user, 2026-12-27)
+          : BookIndex(
+              books: books,
+              chapters: (b) => widget.content.hadithChapters(widget.collection.id, b.bookNo),
+              onOpen: _open,
+              onOpenChapter: _openChapter,
             ),
     );
   }
@@ -119,7 +113,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
 /// One hadith per screen; swipe for the next or previous hadith of the book.
 /// The chain of narrators (isnad) is lighter than the text (matn); every word
-/// opens the Word page. Below: every number the hadith has, and the English.
+/// opens the Word page. In order (the user, 2026-12-27): the chapter (baab), the Arabic, the English and the
+/// reader's own, the print and the commentaries; then what is said about the text (the note on the digital
+/// text, the vowels' source, a corrected number) and every number the hadith has.
 class HadithScreen extends StatefulWidget {
   const HadithScreen({
     super.key,
@@ -293,7 +289,7 @@ class _HadithBodyState extends State<_HadithBody> {
     final pal = Palette.of(context);
     final size = Settings.of(context);
     final theme = Theme.of(context).textTheme;
-    final isnad = pal.ink.withValues(alpha: 0.55);
+    final isnad = isnadColour(context);
     // schemes in a fixed order, values of one scheme joined
     final refs = <String, List<String>>{};
     for (final r in d.refs) {
@@ -333,16 +329,6 @@ class _HadithBodyState extends State<_HadithBody> {
             ),
           ),
         if (d.chapterTitle.isNotEmpty || d.chapterMargin.isNotEmpty) const Divider(height: 20),
-        if (widget.vowels && d.words.any((w) => w.printed != w.text))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(
-              'Vowels from Sanadset and sunnah.com, not from the print.',
-              key: const ValueKey('vowels_note'),
-              textDirection: TextDirection.ltr,
-              style: theme.bodySmall?.copyWith(color: pal.accent),
-            ),
-          ),
         Wrap(
           spacing: 7,
           runSpacing: 4,
@@ -393,36 +379,12 @@ class _HadithBodyState extends State<_HadithBody> {
             textDirection: TextDirection.ltr,
             style: theme.bodyMedium?.copyWith(color: pal.accent),
           ),
-        // the header's number corrected: how, and what the copy has there (issue 97)
-        if (d.numberNote.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              d.numberNote,
-              key: const ValueKey('hadith_number_note'),
-              textDirection: TextDirection.ltr,
-              style: theme.bodySmall?.copyWith(color: pal.accent),
-            ),
-          ),
         const Divider(height: 32),
         Directionality(
           textDirection: TextDirection.ltr,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final s in [..._schemeNames.keys, ...refs.keys.where((k) => !_schemeNames.containsKey(k))])
-                if (refs[s] != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(width: 190, child: Text(_schemeNames[s] ?? s, style: theme.bodySmall)),
-                        Expanded(child: Text(refs[s]!.join(', '), style: theme.bodySmall)),
-                      ],
-                    ),
-                  ),
-              const SizedBox(height: 16),
               for (final (i, e) in d.english.indexed) ...[
                 Text(
                   '${e.translator} · sunnah.com ${e.sunnahNumber}',
@@ -453,7 +415,14 @@ class _HadithBodyState extends State<_HadithBody> {
               ],
               if (d.english.isEmpty) Text('No English translation is matched to this hadith.', style: theme.bodySmall),
               if (d.english.isEmpty) const SizedBox(height: 18),
-              HadithTextNote(collection: d.collection, padding: const EdgeInsets.only(bottom: 4)),
+              OwnSection(
+                key: ValueKey('own_${d.key}'),
+                at: OwnPlace.hadith(d.key),
+                title: '${widget.name} ${d.number}',
+                db: widget.content.db,
+                load: (id) async => loadOwnHadith((await widget.content.hadith())!, widget.content.db, id, d.key),
+              ),
+              // the print's page, then the commentaries
               CommentarySection(
                 key: ValueKey('commentary_${d.key}'),
                 db: widget.content.commentary(),
@@ -462,13 +431,40 @@ class _HadithBodyState extends State<_HadithBody> {
                 firstInChapter: d.firstInChapter,
                 onWord: lookupIn(widget.content),
               ),
-              OwnSection(
-                key: ValueKey('own_${d.key}'),
-                at: OwnPlace.hadith(d.key),
-                title: '${widget.name} ${d.number}',
-                db: widget.content.db,
-                load: (id) async => loadOwnHadith((await widget.content.hadith())!, widget.content.db, id, d.key),
-              ),
+              // what is said about the text, then its numbers, at the bottom (the user, 2026-12-27)
+              HadithTextNote(collection: d.collection, padding: const EdgeInsets.only(bottom: 4)),
+              if (widget.vowels && d.words.any((w) => w.printed != w.text))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    'Vowels from Sanadset and sunnah.com, not from the print.',
+                    key: const ValueKey('vowels_note'),
+                    style: theme.bodySmall?.copyWith(color: pal.accent),
+                  ),
+                ),
+              // the header's number corrected: how, and what the copy has there (issue 97)
+              if (d.numberNote.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    d.numberNote,
+                    key: const ValueKey('hadith_number_note'),
+                    style: theme.bodySmall?.copyWith(color: pal.accent),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              for (final s in [..._schemeNames.keys, ...refs.keys.where((k) => !_schemeNames.containsKey(k))])
+                if (refs[s] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(width: 190, child: Text(_schemeNames[s] ?? s, style: theme.bodySmall)),
+                        Expanded(child: Text(refs[s]!.join(', '), style: theme.bodySmall)),
+                      ],
+                    ),
+                  ),
             ],
           ),
         ),

@@ -324,4 +324,51 @@ void main() {
     expect(find.byKey(const ValueKey('hw_muslim:1#1')), findsOneWidget);
     expect(find.text('$qalV. (1333) -', findRichText: true), findsOneWidget);
   });
+  // the user, 2026-12-27: the baab, the Arabic, the English, the print and the commentaries, then what is said
+  // about the text and the numbers at the bottom
+  testWidgets('the English comes before the note on the text, and the numbers come last', (tester) async {
+    await hadith.update('hadith_text', {'words': '$qalV\t\t:\tm\t\t$qal\n$naam\t\t\tm\t\t'});
+    await hadith.insert('hadith_chapter', {'collection': 'muslim', 'chapter_no': 1, 'title_ar': naam, 'intro_ar': ''});
+    await pumpHadith(tester);
+    double top(Finder f) => tester.getTopLeft(f).dy;
+    final chapter = top(find.byKey(const ValueKey('chapter_title')));
+    final arabic = top(find.byKey(const ValueKey('hw_muslim:1#1')));
+    final english = top(find.text('He said.'));
+    final note = top(find.byKey(const ValueKey('hadith_text_note')));
+    final vowels = top(find.byKey(const ValueKey('vowels_note')));
+    final numbers = top(find.text('Number in the print'));
+    expect(
+      chapter < arabic && arabic < english && english < note && note < vowels && vowels < numbers,
+      isTrue,
+      reason: '$chapter $arabic $english $note $vowels $numbers',
+    );
+  });
+
+  testWidgets("a collection's list of books has no note on its text: each hadith has it", (tester) async {
+    await hadith.execute(
+      'CREATE TABLE hadith_book (collection TEXT, book_no INT, number TEXT, title_ar TEXT, title_en TEXT)',
+    );
+    await hadith.insert('hadith_book', {
+      'collection': 'muslim',
+      'book_no': 1,
+      'number': '1',
+      'title_ar': naam,
+      'title_en': 'Faith',
+    });
+    tester.view.physicalSize = const Size(500, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      SettingsScope(
+        settings: settings,
+        child: MaterialApp(
+          theme: themeFor(Palette.light, Brightness.light),
+          home: CollectionScreen(content: content, collection: const HadithCollection('muslim', '', 'Sahih Muslim')),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(find.byKey(const ValueKey('book_1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hadith_text_note')), findsNothing);
+  });
 }

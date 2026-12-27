@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'content.dart';
 import 'hadith.dart';
+import 'hadith_shown.dart';
 import 'settings.dart';
 import 'surah_art.dart';
 
@@ -215,14 +216,22 @@ class _BookIndexState extends State<BookIndex> {
         padding: const EdgeInsetsDirectional.only(start: 14, top: 10, bottom: 10, end: 2),
         child: Row(
           children: [
-            // the print's own book number (Muslim's Iman is 1; its introduction has none)
-            if (int.tryParse(b.number ?? '') case final n?) SurahNumber(n) else const SizedBox.square(dimension: 36),
+            // the print's own book number (Muslim's Iman is 1; its introduction has none, nor has Ibn Majah's
+            // preface, sunnah.com's book 0: the user, 2026-12-27)
+            if (int.tryParse(b.number ?? '') case final n? when n > 0)
+              SurahNumber(n)
+            else
+              const SizedBox.square(dimension: 36),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (b.titleAr.isNotEmpty) Text.rich(hafsSpan(b.titleAr, TextStyle(fontSize: 22 * ar, height: 1.6))),
+                  if (listTitle(b.titleAr) case final t when t.isNotEmpty)
+                    Text.rich(
+                      hafsSpan(t, TextStyle(fontSize: 22 * ar, height: 1.6)),
+                      key: ValueKey('book_title_${b.bookNo}'),
+                    ),
                   // English reads from the left edge, under the Arabic on the right
                   _english([if (b.titleEn != null) b.titleEn!, _count(b.count, b.first, b.last)], theme),
                 ],
@@ -248,6 +257,7 @@ class _BookIndexState extends State<BookIndex> {
     final openText = widget.onOpenChapter;
     final textOnly = index == null && ch.hasText && openText != null;
     final faint = index == null && !textOnly ? Theme.of(context).disabledColor : null;
+    final title = listTitle(ch.titleAr), margin = listTitle(ch.marginAr);
     return InkWell(
       key: ValueKey('chapter_${ch.chapterNo}'),
       onTap: index != null
@@ -263,15 +273,15 @@ class _BookIndexState extends State<BookIndex> {
           children: [
             Text.rich(
               hafsSpan(
-                ch.titleAr.isNotEmpty
-                    ? ch.titleAr
-                    : ch.marginAr.isNotEmpty
-                    ? ch.marginAr
+                title.isNotEmpty
+                    ? title
+                    : margin.isNotEmpty
+                    ? margin
                     : '\u0628\u0627\u0628',
                 TextStyle(
                   fontSize: 19 * ar,
                   height: 1.6,
-                  color: faint ?? (ch.titleAr.isEmpty && ch.marginAr.isNotEmpty ? theme.bodySmall?.color : null),
+                  color: faint ?? (title.isEmpty && margin.isNotEmpty ? theme.bodySmall?.color : null),
                 ),
               ),
               key: ValueKey('chapter_title_${ch.chapterNo}'),
@@ -281,7 +291,7 @@ class _BookIndexState extends State<BookIndex> {
             _english([
               [
                 if (ch.number != null && ch.number!.isNotEmpty) 'Baab ${ch.number}',
-                if (ch.titleAr.isEmpty && ch.marginAr.isNotEmpty) "heading in the print's notes only",
+                if (title.isEmpty && margin.isNotEmpty) "heading in the print's notes only",
                 if (after != null) 'Unnumbered, after Baab $after',
                 index != null
                     ? _count(ch.count, ch.first, ch.last)

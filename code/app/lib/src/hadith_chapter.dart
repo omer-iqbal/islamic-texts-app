@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'content.dart';
 import 'hadith.dart';
+import 'hadith_shown.dart';
 import 'page_bar.dart';
 import 'pinch.dart';
 import 'settings.dart';
@@ -93,7 +94,7 @@ class _HadithChapterScreenState extends State<HadithChapterScreen> {
                     TextStyle(
                       fontSize: size.arabicSize * 0.75,
                       height: 1.6,
-                      color: t.titleAr.isEmpty && t.marginAr.isNotEmpty ? pal.ink.withValues(alpha: 0.55) : pal.accent,
+                      color: t.titleAr.isEmpty && t.marginAr.isNotEmpty ? isnadColour(context) : pal.accent,
                     ),
                   ),
                   key: const ValueKey('hadith_chapter_title'),
