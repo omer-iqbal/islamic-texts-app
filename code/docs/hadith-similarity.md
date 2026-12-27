@@ -1,6 +1,7 @@
 # Similar hadith: finding them and showing them together (brainstorm, 2026-12-28)
 
-**Status:** a brainstorm only. Nothing is built. The decisions at the end wait for the user.
+**Status:** a brainstorm and a survey of existing works. Nothing is built. The decisions at the end wait
+for the user.
 
 The user's request (2026-12-28): find hadith that are similar by their matn, give the similarity a
 score, and build on it:
@@ -54,6 +55,89 @@ already done this (atraf, jam', zawa'id, takhrij), what each covers, and which a
   - The narrator tags (`hadith_narrator`): the Companion at the end of a chain tells the same hadith
     by another chain (*mutaba'a*) from the same meaning from another Companion (*shahid*).
 
+## What scholars have already done (survey, 2026-12-28)
+
+Four research passes and my own checks. A claim marked *checked* was seen on the page named. The
+rest is reported by the cited source (Luhaydan, *Turuq al-takhrij*, Shamela 4067; TDV İslâm
+Ansiklopedisi; the Shamela book cards). "HF" is the folder id in the Shamela 4 export that
+`hc_download.py` reads; "Shamela" is the shamela.ws book id.
+
+**Is the work already done? No, but large parts of it are.** No work groups all seven of our
+collections by matn and gives our hadith numbers. Parts of the work exist as numbered links that
+a script can read: within one Companion, among the Six Books plus Ahmad; and in the al-Risala
+footnotes, across Companions. No work covers type 4 (same meaning, other words) across all the
+collections, except the editors' *shahid* notes.
+
+### A. Works that give hadith numbers a script can read (the best sources)
+
+| Work | What it links | Where | Notes |
+|---|---|---|---|
+| Fath al-Bari, Salafiyya edition: the "atrafuhu" list after each hadith | every other place of the hadith inside al-Bukhari | HF 1455, Shamela 1673 | *Checked* (hadith 1 → 54, 2529, 3898, 5070, 6689, 6953): the Fath al-Bari numbering, the one our Bukhari uses. |
+| Muslim, 'Abd al-Baqi's grouping | the chains of one hadith inside Muslim | already in `data/text` | 1,566 numbers carry 4,903 keys. His vol. 5 lists Muslim's hadith shared with al-Bukhari (its digital copy not checked). |
+| al-Risala's takhrij footnotes: Musnad Ahmad (in `data/text`), Abu Dawud and Ibn Majah ed. al-Arna'ut, Ibn Hibban's al-Ihsan | the same hadith in other books, by number, labelled: same chain; other routes to the same narrator; a *shahid* from another Companion | Ahmad in `data/text`; Abu Dawud HF 8151 / Shamela 117359; Ibn Majah HF 8128 / Shamela 98138; al-Ihsan HF 1482 / Shamela 1729 | *Checked* (Abu Dawud p. 440): the Bukhari, Muslim, Tirmidhi and Ibn Majah routes, then a *shahid* from another Companion in Bukhari and Muslim. Ahmad's notes: about 41,000 numbered citations into the Six Books. Which edition's numbers each note cites is not stated; check a sample before use. al-Risala's Tirmidhi (HF 1220) and Nasa'i (HF 1197) are in the export, not checked for footnotes. |
+| *Sahih al-Kutub al-Tis'a wa-Zawa'iduh* | one entry per hadith, with its number in each of the nine books that has it | HF 542, Shamela 561 | *Checked* (p. 34; the method page, p. 11). Sahih and hasan only, about 8,905 entries (reported). The Ahmad numbers may follow a numbering other than al-Risala's: not checked. |
+| Dar al-Ta'sil's Sahih al-Bukhari | each hadith's Tuhfat al-Ashraf number, and the letters of the Six Books that have it | HF 1167, Shamela 1284 | *Checked* on three pages (Ta'sil 351, 352, 3172). Uses its own numbering, so it must be matched to ours by text. The Tuhfa number joins collections only where they also carry it. Our Tawq al-Najat copy has no Tuhfa numbers, although the print is said to have them in the margin. No other Ta'sil collection is on Shamela. |
+| al-Musnad al-Jami' (Bashar 'Awwad and others, 1993) | 21 books, about 17,800 entries: each hadith once, with variants, and every source and chain | HF 4648, Shamela 12748 | Grouped by Companion, then the narrator from him: these are version groups, not meaning families. Sources are cited by number, or by volume and page for the Muwatta', Ahmad, Bukhari (Sultaniyya), Muslim (Istanbul) and al-Mujtaba. The Shamela card warns that this copy differs from the print. |
+| al-Musnad al-Musannaf al-Mu'allal (same team, 2013) | 23 books, about 19,500 entries, the numbering of each source stated | HF 5251, Shamela 16953 | *Checked* only that the introduction is there. Reported: arranged by topic. If so, it is a ready set of books and abwab across collections: option (a) below. |
+
+### B. Works that cite by book or chapter name only (to be matched by text)
+
+- **The Six Books, by route.** al-Mizzi's *Tuhfat al-Ashraf* covers the Six Books and some
+  smaller works. It cites by Companion, then route, with book names and, in Sharaf al-Din's
+  edition, bab numbers decoded through his key volume. It is on Shamela (11385) and in OpenITI
+  (`0742Mizzi.TuhfatAshraf`). Bashar's 1999 edition gives hadith numbers, but no text copy was
+  found. Ibn Hajar's *al-Nukat al-Zirraf* corrects the Tuhfa.
+- **Other books, by route.** Ibn Hajar's *Ithaf al-Mahara* covers ten other books, including
+  Malik, Ahmad, al-Darimi and Ibn Hibban (Shamela 26324). His *Itraf al-Musnid* covers Ahmad,
+  with symbols for twelve other books at the head of each hadith (Shamela 12220).
+- **One entry per hadith, by topic.** Ibn al-Athir's *Jami' al-Usul* covers al-Bukhari, Muslim,
+  the Muwatta', Abu Dawud, al-Tirmidhi and al-Nasa'i, with variants under one entry (Shamela
+  25800, OpenITI). It is the classical arrangement nearest the virtual collection. It lacks Ibn
+  Majah, and its numbers are in the editors' notes, which differ between editions. al-Rudani's
+  *Jam' al-Fawa'id* covers 14 books and 10,131 hadith, by source name only (Shamela 36446).
+- **The two Sahihs.** al-Humaydi's and 'Abd al-Haqq's *Jam'*, and *al-Lu'lu' wa-l-Marjan* (1,906
+  agreed hadith; al-Bukhari by book and chapter).
+- **Large compilations, cited by symbol.** Ibn Kathir's *Jami' al-Masanid*, *Kanz al-'Ummal*,
+  al-Suyuti's *Jam' al-Jawami'*, *Mishkat*, *al-Masabih* and *al-Taj*.
+- **What is not in the others.** al-Busiri's *Misbah al-Zujaja* (Ibn Majah against the other
+  five) is a test set. For collections added later: *Majma' al-Zawa'id*, *Kashf al-Astar*,
+  *Mawarid al-Zam'an*, *Ithaf al-Khiyara*, *al-Matalib al-'Aliya*.
+- **Indexes, not groupings.** Wensinck's *Concordance* (nine books, by book and bab), *Miftah
+  Kunuz al-Sunna*, and Zaghlul's *Mawsu'at Atraf al-Hadith* (150 books, alphabetical; not on
+  Shamela).
+
+### C. Takhrij databases
+
+- **hdith.com:** a free API with no key, 120 requests a minute, 10,000 a day; it asks for credit
+  and a link for each item shown.
+  - It holds 68,903 "takhrij groups" over 33 books (276,353 hadith). *Checked*: the group for
+    "innama al-a'mal" has 54 narrations in 19 books.
+  - Its numbers are not ours. Its Bukhari numbers for that hadith are 1, 54, 2442, 3755, 4873,
+    6450 and 6703, against the Fath al-Bari 1, 54, 2529, 3898, 5070, 6689 and 6953. Its Muslim
+    numbers are 4970–4971, against 'Abd al-Baqi's 1907. So it must be matched by text.
+  - It does not say where its groups come from.
+  - Usable as a cross-check, or as a seed after matching by text.
+- **Dorar:** an API that needs a token. Its terms forbid bulk extraction and storage, allow
+  caching for at most 24–48 hours, and require calls from a server (*checked*). So it is a
+  link-out only. Its takhrij terms (*bi-lafzihi*, *bi-nahwihi*, *bi-ma'nahu*, *mukhtasaran*,
+  *mutawwalan*, *mulaffaqan*) map onto the user's four types: good labels for ours.
+- **KITAB text reuse (passim over OpenITI):** CC BY-NC-SA, 10 GB of alignments between pairs of
+  books, by character offsets, with no hadith numbers. It finds only near-exact reuse.
+- **No data access:** Jami' Khadim al-Haramayn (Harf), IslamWeb, hadithportal, the Jami' al-Kutub
+  al-Tis'a app. At most, manual checks.
+- **No published set of "same hadith" pairs** was found in the research literature.
+- **Shamela's roadmap** (second half of 1448) plans takhrij services for all hadith books and a
+  developer download.
+
+### What this changes
+
+- **Scholars' links become one more signal,** and the strongest, beside the alignment. Ranked by
+  value for the work: the al-Risala footnotes (the only source across Companions, labelled),
+  *Sahih al-Kutub al-Tis'a*, Fath al-Bari's atraf, Muslim's grouping, and al-Musnad al-Jami'.
+- **They also test the method:** the share of the scholars' pairs that the alignment finds.
+- **For books and abwab:** al-Musnad al-Musannaf al-Mu'allal or *Jami' al-Usul* (option a), if
+  the user wants a classical arrangement.
+
 ## Similarity is a relation, not only a number
 
 | The user's type | Relation shown | The scholars' words |
@@ -79,7 +163,7 @@ the same hadith (two different hadith on wudu). Topic links would be another fea
   only signal for type 4. In the pipeline, on the PC; it needs a model installed (the user's yes).
 - **The chain:** the same Companion counts for; shared narrators near the Companion count strongly.
 - **A scholar's verdict:** Muslim's grouping, a compiler's *mithlahu*, an editor's citation, a
-  classical atraf or jam' work (below). The strongest signal, shown as "confirmed by".
+  classical atraf or jam' work (the survey above). The strongest signal, shown as "confirmed by".
 - **The user's verdict** from the app overrides everything.
 
 Confidence, by rules first (tuned later on a hand-labelled sample):
@@ -110,8 +194,8 @@ label; a matn under about 8 words counts only as an exact match from the same Co
 
 Its books and abwab, three ways:
 
-- **a. A classical arrangement** that already lists each hadith once with all its places (the survey
-  below says which exist and what they cover).
+- **a. A classical arrangement** that already lists each hadith once with all its places (candidates in the survey above:
+  al-Musnad al-Musannaf al-Mu'allal, or Jami' al-Usul, which lacks Ibn Majah).
 - **b. Our own:** map the collections' chapter titles onto one tree; a group goes where most of its
   members are.
 - **c. Both:** the classical arrangement where it covers, (b) for the rest. Suggested.
@@ -144,14 +228,15 @@ the user's verdict and send it back by the path of the user's translations (expo
 
 ## Order of work
 
-1. The clean-up for comparing, the alignment, and the scholars' signals already present (Muslim's
-   groups, *mithlahu*): feature 1 at High and Medium.
-2. Tests: Ibn Majah's zawa'id for how much is found; a read sample (excerpt limits) for how much is
-   right, per relation.
-3. The Companion of each chain (the last narrator named; simpler than the full rijal linking).
-4. The meaning model, after measuring what it adds on the zawa'id set.
-5. Groups and the virtual collection's books and abwab.
-6. Classical works as confirmation (the survey below).
+1. The scholars' links already in `data/text`: Muslim's groups, the compilers' *mithlahu*, and
+   al-Risala Ahmad's footnotes, which link the other six through Ahmad. Then, with the user's yes,
+   the works in table A, starting with the Fath al-Bari atraf and *Sahih al-Kutub al-Tis'a*.
+2. The clean-up for comparing and the alignment: feature 1 at High and Medium.
+3. Tests: the scholars' pairs and Ibn Majah's zawa'id for how much is found; a read sample (excerpt
+   limits) for how much is right, per relation.
+4. The Companion of each chain (the last narrator named; simpler than the full rijal linking).
+5. The meaning model, after measuring what it adds on the scholars' pairs.
+6. Groups and the virtual collection's books and abwab.
 
 ## Decisions for the user
 
@@ -159,4 +244,7 @@ the user's verdict and send it back by the path of the user's translations (expo
    Companions? (Suggested: both levels.)
 2. Books and abwab: a classical arrangement, our own, or both?
 3. May the pipeline install and use a model for meaning, and use the English as a signal?
-4. Which classical works to import as texts (a new kind of text: the user's call under `CLAUDE.md`)?
+4. Which works from the survey to download from the Shamela 4 export (table A first)? Store them
+   in `data/text` as texts (a new kind of text: the user's call under `CLAUDE.md`), or only the
+   links a script reads from them?
+5. hdith.com's groups: use them as a cross-check, or not at all, while their source is unnamed?
