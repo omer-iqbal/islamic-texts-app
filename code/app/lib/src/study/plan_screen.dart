@@ -43,9 +43,13 @@ class PlanScreen extends StatefulWidget {
 class _PlanScreenState extends State<PlanScreen> {
   late Future<PlanSnapshot?> _snap = _load();
 
-  StudyEnv get env => widget.env;
+  /// The env of the plan's mushaf, which the reader can change.
+  late StudyEnv env = widget.env;
 
-  Future<PlanSnapshot?> _load() => env.store.snapshot(widget.planId, env.layout, env.today);
+  Future<PlanSnapshot?> _load() async {
+    env = await envOf(widget.env, widget.planId);
+    return env.store.snapshot(widget.planId, env.layout, env.today);
+  }
 
   void _reload() {
     if (!mounted) return;
@@ -57,12 +61,12 @@ class _PlanScreenState extends State<PlanScreen> {
   @override
   void initState() {
     super.initState();
-    env.addListener(_reload);
+    widget.env.addListener(_reload);
   }
 
   @override
   void dispose() {
-    env.removeListener(_reload);
+    widget.env.removeListener(_reload);
     super.dispose();
   }
 
@@ -112,6 +116,16 @@ class _PlanScreenState extends State<PlanScreen> {
     env.changed();
   }
 
+  /// Changes how the plan reads. A plan cut strictly by pages, now in another mushaf, is asked whether to cut what is
+  /// left on that one's pages; without, each day keeps its verses.
+  Future<void> _howYouRead(PlanSnapshot s) async {
+    if (!await changeReadingSettings(context, env, s.plan.id)) return;
+    final now = await _load();
+    if (now == null || !mounted) return;
+    final other = now.plan.settings.mushaf != s.plan.settings.mushaf;
+    if (other && s.plan.division == Division.strict && !now.progress.finished) await _replan(now);
+  }
+
   Future<void> _moveUp(List<StoredDetour> open, int i) async {
     final ids = [for (final d in open) d.id];
     ids.insert(i - 1, ids.removeAt(i));
@@ -127,10 +141,7 @@ class _PlanScreenState extends State<PlanScreen> {
       case 'resume':
         await env.store.resume(id, env.today);
       case 'reading':
-        final v = await askReadingSettings(context, env, s.plan.settings);
-        if (v == null) return;
-        await env.store.setSettings(s.plan.id, v.view == 'contextual' ? v : v.copyWith(translations: const []));
-        env.changed();
+        await _howYouRead(s);
         return;
       case 'replan':
         await _replan(s);
@@ -243,6 +254,13 @@ class _PlanScreenState extends State<PlanScreen> {
           subtitle: const Text('Check each day\'s pages and ayahs, or read any day now.'),
           onTap: () =>
               Navigator.of(context).push(SlideFromRight((_) => ScheduleScreen(env: env, planId: widget.planId))),
+        ),
+        ListTile(
+          key: const ValueKey('plan_reading'),
+          leading: Icon(Icons.chrome_reader_mode_outlined, color: pal.accent),
+          title: const Text('How you read'),
+          subtitle: Text(readingLine(s.plan.settings)),
+          onTap: () => _howYouRead(s),
         ),
         if (!s.plan.paused && s.progress.daysAhead < 0)
           ListTile(

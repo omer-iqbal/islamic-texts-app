@@ -214,7 +214,11 @@ Step 1 is built: code in `code/app/lib/src/study/`, tests in `code/app/test/stud
   - backup to Downloads, and restore through the system file picker.
 - Changed from the plan:
   - Home has a "Study plans" tile, and the list there shows each plan's day. There is no Today card on Home yet.
-  - The rating bar sits under the mushaf from the first page and says where the reading ends.
+  - The rating bar sat under the mushaf from the first page and said where the reading ends. It took a tenth of the page's height, so since 2026-12-27 nothing stands under the page (`reading_bar.dart`, `bar_button.dart`):
+    - the top bar ends with where the reading ends ("to 130"), which opens a menu: the passage, Stop here, How you read…;
+    - on the passage's last page the bar at the foot of the app has a **Done** button; a long press lists Easy, Hard and Done (the user's choice). Home, Search and Settings keep their places under the finger;
+    - a reading log has a **Log** button there on every page, and its history in the top bar.
+  - How a plan reads (page or ruku, Madinah or IndoPak, translations) can be changed at any time (2026-12-27): from "How you read" on the plan's page, or from the menu while reading, which opens the same place anew. A new mushaf keeps each day's verses; a plan cut strictly by pages is asked whether to cut what is left on the new pages. A log that has pages in it keeps its mushaf, since page 128 is another page in the other one.
   - Hard on one ayah is "Hard ayah..." in that bar, instead of a long press. It lists the passage's ayahs on the page and asks for an optional note.
 - Rules added:
   - When a day's section is exactly one ruku, rating it on the first read keeps a ruku review that a hard ayah has already scheduled.

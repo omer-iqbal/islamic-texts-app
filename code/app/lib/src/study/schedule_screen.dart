@@ -28,9 +28,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   final _scroll = ScrollController();
   bool _scrolled = false;
 
-  StudyEnv get env => widget.env;
+  /// The env of the plan's mushaf, which the reader can change while reading.
+  late StudyEnv env = widget.env;
 
   Future<PlanSnapshot?> _load() async {
+    env = await envOf(widget.env, widget.planId);
     final snap = await env.store.snapshot(widget.planId, env.layout, env.today);
     _ratings = await env.store.ratings(widget.planId);
     return snap;
@@ -56,12 +58,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   @override
   void initState() {
     super.initState();
-    env.addListener(_reload);
+    widget.env.addListener(_reload);
   }
 
   @override
   void dispose() {
-    env.removeListener(_reload);
+    widget.env.removeListener(_reload);
     _scroll.dispose();
     super.dispose();
   }

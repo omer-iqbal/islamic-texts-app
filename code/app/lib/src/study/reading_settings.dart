@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../settings.dart';
 import 'plan_settings.dart';
 import 'study.dart';
 
@@ -12,13 +13,16 @@ class ReadingSettingsControl extends StatefulWidget {
     required this.env,
     required this.value,
     required this.onChanged,
-    this.chooseMushaf = false,
+    this.chooseMushaf = true,
+    this.made = false,
   });
   final StudyEnv env;
 
-  /// Offer the mushaf too: only when a plan is made, since its days are
-  /// cut on that mushaf's pages.
+  /// Offer the mushaf too: not for a log that has pages of one in it.
   final bool chooseMushaf;
+
+  /// The plan is made, and its days are cut.
+  final bool made;
   final PlanSettings value;
   final ValueChanged<PlanSettings> onChanged;
 
@@ -46,6 +50,13 @@ class _ReadingSettingsControlState extends State<ReadingSettingsControl> {
             selected: {v.mushaf},
             onSelectionChanged: (s) => widget.onChanged(v.copyWith(mushaf: s.first)),
           ),
+          if (widget.made) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Each day keeps its verses. To cut what is left on the other mushaf\'s pages, use Re-plan… after.',
+              style: theme.bodySmall,
+            ),
+          ],
           const SizedBox(height: 8),
         ],
         SegmentedButton<String>(
@@ -94,29 +105,66 @@ class _ReadingSettingsControlState extends State<ReadingSettingsControl> {
 }
 
 /// Asks for a plan's new reading settings; pops with them, or null.
-Future<PlanSettings?> askReadingSettings(BuildContext context, StudyEnv env, PlanSettings current) =>
-    showDialog<PlanSettings>(
-      context: context,
-      builder: (context) {
-        var value = current;
-        return Directionality(
-          textDirection: TextDirection.ltr,
-          child: StatefulBuilder(
-            builder: (context, setState) => AlertDialog(
-              title: const Text('How this plan reads'),
-              content: SingleChildScrollView(
-                child: ReadingSettingsControl(env: env, value: value, onChanged: (v) => setState(() => value = v)),
+/// A plan that begins to read ruku by ruku begins with the translations
+/// ticked in the app's settings.
+Future<PlanSettings?> askReadingSettings(
+  BuildContext context,
+  StudyEnv env,
+  PlanSettings current, {
+  bool chooseMushaf = true,
+  bool log = false,
+}) {
+  final app = context.getInheritedWidgetOfExactType<SettingsScope>()?.notifier;
+  return showDialog<PlanSettings>(
+    context: context,
+    builder: (context) {
+      var value = current;
+      PlanSettings filled(PlanSettings v) => v.view == 'contextual' && value.view != 'contextual' && app != null
+          ? v.copyWith(translations: List.of(app.contextTranslations))
+          : v;
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: StatefulBuilder(
+          builder: (context, setState) => AlertDialog(
+            title: const Text('How this plan reads'),
+            content: SingleChildScrollView(
+              child: ReadingSettingsControl(
+                env: env,
+                value: value,
+                chooseMushaf: chooseMushaf,
+                made: !log,
+                onChanged: (v) => setState(() => value = filled(v)),
               ),
-              actions: [
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-                TextButton(
-                  key: const ValueKey('reading_settings_ok'),
-                  onPressed: () => Navigator.of(context).pop(value),
-                  child: const Text('Save'),
-                ),
-              ],
             ),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+              TextButton(
+                key: const ValueKey('reading_settings_ok'),
+                onPressed: () => Navigator.of(context).pop(value),
+                child: const Text('Save'),
+              ),
+            ],
           ),
-        );
-      },
-    );
+        ),
+      );
+    },
+  );
+}
+
+/// Asks how plan [planId] reads, and keeps the answer in the plan; true if it changed. A log's pages are of one
+/// mushaf, so once it has any, the log keeps that one.
+Future<bool> changeReadingSettings(BuildContext context, StudyEnv env, String planId) async {
+  final plan = await env.store.plan(planId);
+  if (plan == null) return false;
+  final hasPages = plan.isLog && (await env.store.readLog(planId)).any((e) => e.unitKey.startsWith('page:'));
+  if (!context.mounted) return false;
+  final v = await askReadingSettings(context, env, plan.settings, chooseMushaf: !hasPages, log: plan.isLog);
+  if (v == null || v == plan.settings) return false;
+  await env.store.setSettings(planId, v.view == 'contextual' ? v : v.copyWith(translations: const []));
+  env.changed();
+  return true;
+}
+
+/// How a plan reads, in a line: "Mushaf pages, Madinah".
+String readingLine(PlanSettings s) =>
+    '${s.view == 'contextual' ? 'Ruku by ruku' : 'Mushaf pages'}, ${s.mushaf == 'indopak' ? 'IndoPak' : 'Madinah'}';

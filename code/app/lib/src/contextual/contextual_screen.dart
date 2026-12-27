@@ -19,8 +19,8 @@ import 'divisions.dart';
 import 'unit_band.dart';
 import 'verify_unit.dart';
 
-/// Builds a bar under the Contextual view for the unit on screen (a study
-/// plan's rating bar), as [MushafScreen]'s bar does for the page.
+/// Builds what a study plan adds at the end of the Contextual view's top bar,
+/// for the unit on screen, as [MushafScreen]'s bar does for the page.
 typedef ContextualBar = Widget Function(BuildContext context, DivisionUnit unit);
 
 /// Opens the verse view at an ayah of [division]; completes with the last
@@ -28,7 +28,7 @@ typedef ContextualBar = Widget Function(BuildContext context, DivisionUnit unit)
 typedef OpenVerse = Future<int?> Function(BuildContext context, int surah, int ayah, Division division);
 
 /// Opens the Contextual reading view at the unit [unitKey] ('ruku:12'),
-/// optionally with [ayah] ('2:255') marked and a [bar] under it.
+/// optionally with [ayah] ('2:255') marked and a [bar] in the top bar.
 /// Study plans whose study unit is a ruku use this. An unknown key opens
 /// the first division at its first unit.
 ///
@@ -48,27 +48,59 @@ Future<void> openContextual(
   final source = ContextSource.of(content);
   final divisions = await source.divisions();
   if (!context.mounted || divisions.isEmpty) return;
-  final parsed = parseUnitKey(unitKey);
-  final division = divisions.firstWhere((d) => d.id == parsed?.$1, orElse: () => divisions.first);
-  final unit = division.unit(parsed?.$2 ?? 1) ?? division.units.first;
+  final (division, unit) = unitOf(divisions, unitKey);
   final marked = ayah == null ? null : _indexOfKey(source.index, ayah);
   await Navigator.of(context).push(
     SlideFromRight(
-      (_) => ContextualScreen(
-        source: source,
-        division: division,
-        unit: unit.seq,
+      (_) => contextualScreen(
+        content,
+        division,
+        unit,
         ayah: marked,
         translations: translations,
         edition: edition,
         bar: bar,
-        openVerse: verseOpener(content, edition),
-        openSurah: (context, s) => openSurahIntro(context, content, s, edition: edition),
-        onUnit: (u) => saveLastUnit(content, u),
       ),
     ),
   );
 }
+
+/// The unit [key] names, or the first one of its division (or of the first division).
+(Division, DivisionUnit) unitOf(List<Division> divisions, String key) {
+  final parsed = parseUnitKey(key);
+  final division = divisions.firstWhere((d) => d.id == parsed?.$1, orElse: () => divisions.first);
+  return (division, division.unit(parsed?.$2 ?? 1) ?? division.units.first);
+}
+
+/// The Contextual view of [unit], wired to the app's verse and surah pages. [onUnit]: told of each unit shown.
+ContextualScreen contextualScreen(
+  Content content,
+  Division division,
+  DivisionUnit unit, {
+  Key? key,
+  int? ayah,
+  int? shown,
+  List<String>? translations,
+  ContextualBar? bar,
+  MushafEdition? edition,
+  void Function(DivisionUnit unit)? onUnit,
+}) => ContextualScreen(
+  key: key,
+  source: ContextSource.of(content),
+  division: division,
+  unit: unit.seq,
+  ayah: ayah,
+  shown: shown,
+  translations: translations,
+  edition: edition,
+  bar: bar,
+  openVerse: verseOpener(content, edition),
+  openSurah: (context, s) => openSurahIntro(context, content, s, edition: edition),
+  onUnit: (u) {
+    saveLastUnit(content, u);
+    onUnit?.call(u);
+  },
+);
 
 int? _indexOfKey(AyahIndex index, String key) {
   final parts = key.split(':');
@@ -154,6 +186,7 @@ class ContextualScreen extends StatefulWidget {
     required this.unit,
     required this.openVerse,
     this.ayah,
+    this.shown,
     this.bar,
     this.onUnit,
     this.translations,
@@ -164,6 +197,7 @@ class ContextualScreen extends StatefulWidget {
   final Division division;
   final int unit; // seq, 1..n
   final int? ayah; // index of an ayah to mark
+  final int? shown; // index of an ayah to bring into view, without a mark
   final ContextualBar? bar;
   final OpenVerse openVerse;
   final void Function(DivisionUnit unit)? onUnit;
@@ -187,7 +221,7 @@ class _ContextualScreenState extends State<ContextualScreen> {
   late final PageController _controller = PageController(initialPage: widget.unit - 1);
   late final ValueNotifier<DivisionUnit> _unit = ValueNotifier(widget.division.units[widget.unit - 1]);
   late int? _marked = widget.ayah; // the ayah in colour: the one asked for, or the one just tapped
-  late int? _shown = widget.ayah; // the ayah to bring into view
+  late int? _shown = widget.ayah ?? widget.shown; // the ayah to bring into view
   Map<String, TranslationInfo> _translations = {};
   MushafEdition? _juzOf; // the mushaf that _juzStarts are of
   List<int> _juzStarts = const [];
@@ -276,13 +310,13 @@ class _ContextualScreenState extends State<ContextualScreen> {
               return Text(juz, key: const ValueKey('cx_juz'), textDirection: TextDirection.ltr);
             },
           ),
+          end: widget.bar == null
+              ? null
+              : ValueListenableBuilder<DivisionUnit>(
+                  valueListenable: _unit,
+                  builder: (context, u, _) => widget.bar!(context, u),
+                ),
         ),
-        bottomNavigationBar: widget.bar == null
-            ? null
-            : ValueListenableBuilder<DivisionUnit>(
-                valueListenable: _unit,
-                builder: (context, u, _) => widget.bar!(context, u),
-              ),
         body: PageView.builder(
           key: const ValueKey('cx_units'),
           controller: _controller,

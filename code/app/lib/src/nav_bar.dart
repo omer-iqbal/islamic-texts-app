@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'bar_button.dart';
 import 'content.dart';
 import 'keyboard_gap.dart';
 import 'search/search_screen.dart';
@@ -20,19 +21,33 @@ class TopRoute extends NavigatorObserver {
   final _stack = <Route<dynamic>>[];
   Route<dynamic>? get top => _stack.lastOrNull;
 
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _stack.add(route);
+  /// The page in front, under any menu or dialog open over it.
+  final page = ValueNotifier<Route<dynamic>?>(null);
+  void _changed() => setAfterBuild(page, () => _stack.whereType<PageRoute<dynamic>>().lastOrNull);
 
   @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _stack.remove(route);
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _stack.add(route);
+    _changed();
+  }
 
   @override
-  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _stack.remove(route);
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _stack.remove(route);
+    _changed();
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _stack.remove(route);
+    _changed();
+  }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     final i = oldRoute == null ? -1 : _stack.indexOf(oldRoute);
     if (newRoute != null) i < 0 ? _stack.add(newRoute) : _stack[i] = newRoute;
+    _changed();
   }
 }
 
@@ -51,7 +66,7 @@ void goHome(NavigatorState navigator, TopRoute routes) {
 
 /// [child] (the navigator) with the bar under it, both above Android's own navigation bar (edge-to-edge is on
 /// by default).
-class WithNavBar extends StatelessWidget {
+class WithNavBar extends StatefulWidget {
   const WithNavBar({
     super.key,
     required this.navigator,
@@ -66,6 +81,23 @@ class WithNavBar extends StatelessWidget {
   final ValueListenable<Content?> content;
   final Widget child;
 
+  @override
+  State<WithNavBar> createState() => _WithNavBarState();
+}
+
+class _WithNavBarState extends State<WithNavBar> {
+  /// The button the page in front adds to the bar (bar_button.dart).
+  final _offered = BarButtonPlace();
+
+  GlobalKey<NavigatorState> get navigator => widget.navigator;
+  TopRoute get routes => widget.routes;
+
+  @override
+  void dispose() {
+    _offered.dispose();
+    super.dispose();
+  }
+
   void _open(String name, WidgetBuilder screen) {
     if (routes.top?.settings.name == name) return;
     navigator.currentState!.push(SlideFromRight(screen, name: name));
@@ -76,7 +108,7 @@ class WithNavBar extends StatelessWidget {
     final pal = Palette.of(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return ValueListenableBuilder<Content?>(
-      valueListenable: content,
+      valueListenable: widget.content,
       builder: (context, c, _) {
         final bar = c != null && !keyboard;
         return ColoredBox(
@@ -85,7 +117,11 @@ class WithNavBar extends StatelessWidget {
             top: false,
             child: Column(
               children: [
-                Expanded(child: KeyboardGapGuard(child: child)),
+                Expanded(
+                  child: KeyboardGapGuard(
+                    child: BarButtonScope(offered: _offered, child: widget.child),
+                  ),
+                ),
                 if (bar) _bar(context, c),
               ],
             ),
@@ -97,7 +133,8 @@ class WithNavBar extends StatelessWidget {
 
   Widget _bar(BuildContext context, Content c) {
     // No tooltips: they need the navigator's overlay, and the bar is outside it.
-    Widget button(String key, IconData icon, String label, VoidCallback onTap) => Expanded(
+    Widget button(String key, IconData icon, String label, VoidCallback onTap, int flex) => Expanded(
+      flex: flex,
       child: Semantics(
         button: true,
         label: label,
@@ -112,18 +149,30 @@ class WithNavBar extends StatelessWidget {
     return Material(
       key: const ValueKey('nav_bar'),
       color: Palette.of(context).bar,
-      child: Row(
-        textDirection: TextDirection.ltr,
-        children: [
-          button('nav_home', Icons.home_outlined, 'Home', () => goHome(navigator.currentState!, routes)),
-          button('nav_search', Icons.search, 'Search', () => _open(_searchRoute, (_) => SearchScreen(content: c))),
-          button(
-            'nav_settings',
-            Icons.settings_outlined,
-            'Settings',
-            () => _open(_settingsRoute, (_) => SettingsScreen(content: c)),
-          ),
-        ],
+      child: OfferedBuilder(
+        offered: _offered,
+        page: routes.page,
+        // With a page's button, the three others keep their usual places under the finger: the middle of each third
+        // is still theirs, so that nobody who reaches for Settings rates a reading.
+        builder: (context, offered) => Row(
+          textDirection: TextDirection.ltr,
+          children: [
+            button('nav_home', Icons.home_outlined, 'Home', () => goHome(navigator.currentState!, routes), 5),
+            button('nav_search', Icons.search, 'Search', () => _open(_searchRoute, (_) => SearchScreen(content: c)), 5),
+            if (offered != null)
+              Expanded(
+                flex: 4,
+                child: BarButtonView(button: offered, navigator: navigator),
+              ),
+            button(
+              'nav_settings',
+              Icons.settings_outlined,
+              'Settings',
+              () => _open(_settingsRoute, (_) => SettingsScreen(content: c)),
+              offered == null ? 5 : 4,
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -8,6 +8,7 @@ class PageBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.title,
     this.side,
+    this.end,
     this.actions = const [],
     this.bottom,
     this.height = kToolbarHeight,
@@ -17,6 +18,9 @@ class PageBar extends StatelessWidget implements PreferredSizeWidget {
 
   /// A few words at the right end, in the title's style (the page and juz), shrunk to fit when they are long.
   final Widget? side;
+
+  /// After [side], at the bar's right end: what a study plan adds (where its reading ends, and its menu).
+  final Widget? end;
   final List<Widget> actions;
   final PreferredSizeWidget? bottom;
   final double height;
@@ -29,7 +33,7 @@ class PageBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final below = bottom, end = side;
+    final below = bottom, side = this.side, end = this.end;
     return Directionality(
       textDirection: TextDirection.ltr,
       child: AppBar(
@@ -39,22 +43,23 @@ class PageBar extends StatelessWidget implements PreferredSizeWidget {
         titleSpacing: back ? 4 : 16,
         leading: back ? const BackArrow() : null,
         // With nothing at the right, the title (the search field too) keeps off the screen's edge.
-        title: actions.isEmpty && end == null
+        title: actions.isEmpty && side == null && end == null
             ? Padding(padding: const EdgeInsets.only(right: 12), child: title)
             : title,
         actions: [
           ...actions,
-          if (end != null)
+          if (side != null)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: EdgeInsets.only(right: end == null ? 12 : 6),
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.36),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: DefaultTextStyle(style: Theme.of(context).appBarTheme.titleTextStyle!, child: end),
+                  child: DefaultTextStyle(style: Theme.of(context).appBarTheme.titleTextStyle!, child: side),
                 ),
               ),
             ),
+          ?end,
         ],
         bottom: below == null
             ? null

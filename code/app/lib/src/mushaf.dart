@@ -46,7 +46,15 @@ class PageFonts {
 }
 
 class MushafScreen extends StatefulWidget {
-  const MushafScreen({super.key, required this.content, required this.page, this.ayah, this.bar, this.edition});
+  const MushafScreen({
+    super.key,
+    required this.content,
+    required this.page,
+    this.ayah,
+    this.bar,
+    this.edition,
+    this.onPage,
+  });
   final Content content;
 
   /// A page of [edition]'s mushaf.
@@ -57,8 +65,12 @@ class MushafScreen extends StatefulWidget {
   /// the setting later does not change the plan's pages.
   final MushafEdition? edition;
 
-  /// A bar under the page, built for the page on screen (a study plan's rating bar).
+  /// What a study plan adds at the end of the top bar, built for the page on screen (study/reading_bar.dart). It takes
+  /// no room from the page.
   final Widget Function(BuildContext context, int page)? bar;
+
+  /// Told of each page the reader turns to.
+  final void Function(int page)? onPage;
 
   @override
   State<MushafScreen> createState() => _MushafScreenState();
@@ -189,13 +201,13 @@ class _MushafScreenState extends State<MushafScreen> {
             );
           },
         ),
+        end: widget.bar == null
+            ? null
+            : ValueListenableBuilder<int>(
+                valueListenable: _page,
+                builder: (context, page, _) => widget.bar!(context, page),
+              ),
       ),
-      bottomNavigationBar: widget.bar == null
-          ? null
-          : ValueListenableBuilder<int>(
-              valueListenable: _page,
-              builder: (context, page, _) => widget.bar!(context, page),
-            ),
       body: Stack(
         children: [
           for (final p in _warm)
@@ -224,7 +236,10 @@ class _MushafScreenState extends State<MushafScreen> {
               itemCount: pageCount,
               physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
               // Cheap: the header listens to _page; everything else waits for the swipe to end.
-              onPageChanged: (i) => _page.value = i + 1,
+              onPageChanged: (i) {
+                _page.value = i + 1;
+                widget.onPage?.call(i + 1);
+              },
               // In RTL the next page comes from the left, as in a printed mushaf.
               itemBuilder: (context, i) => ZoomablePage(
                 onZoomed: (z) {

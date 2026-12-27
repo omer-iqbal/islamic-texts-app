@@ -14,6 +14,11 @@ offered instead of the page view (the mushaf). Built 2026-12-13.
 
   In Contextual, a page search opens the ruku that holds the page's first
   ayah.
+- **Changed while the Quran is open** (the user, 2026-12-27): the view and
+  the mushaf follow Settings at once, at the same verse (`QuranReader` in
+  `quran_open.dart`). From a page, the ruku of the first verse that starts
+  on it; from a ruku, the page it starts on, or the page the reader came
+  from if they did not move. A study plan keeps its own.
 - **One ruku per screen:** its ayahs in order, each in Arabic (Hafs font,
   ending with its ayah mark), then the chosen translations under it. A
   surah's calligraphic name stands before its first ayah. The title reads
@@ -108,9 +113,10 @@ openContextual(context, content, 'ruku:35', ayah: '2:255', translations: ['ur.ma
 (`code/app/lib/src/contextual/contextual_screen.dart`)
 
 - It opens the view at the unit `<division id>:<seq>`, optionally with an
-  ayah marked, and with an optional bar under it.
-- The bar is built for the unit on screen, as `MushafScreen`'s bar is
-  for the page.
+  ayah marked, and with an optional widget (`bar`) at the end of the top bar.
+- `bar` is built for the unit on screen, as `MushafScreen`'s is for the
+  page. A button in the bar at the foot: `OffersBarButton`
+  (`bar_button.dart`).
 - `translations` overrides the app's Settings for this view only. A study
   plan keeps its own copy of the reading settings, made when the plan is
   created:

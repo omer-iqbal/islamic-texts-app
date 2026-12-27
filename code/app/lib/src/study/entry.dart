@@ -28,14 +28,14 @@ MushafScreen studyMushafScreen(
   edition: MushafEdition.fromName(mushaf) ?? MushafEdition.madinah,
 );
 
-/// Opens mushaf [mushaf] for the study screens, with their bar under the page.
+/// Opens mushaf [mushaf] for the study screens, with what they add to the bars.
 OpenPage mushafOpener(Content content, [String mushaf = 'madinah']) =>
     (context, {required page, ayah, bar}) =>
         Navigator.of(context)
             .push(SlideFromRight((_) => studyMushafScreen(content, page: page, ayah: ayah, bar: bar, mushaf: mushaf)));
 
 /// Opens the contextual view for plans that read ruku by ruku: the ruku
-/// holding ayah index `at`, with the plan's bar under each ruku.
+/// holding ayah index `at`, with what the plan adds to the bars.
 OpenUnit contextualOpener(Content content) =>
     (context, {required at, translations, mushaf = 'madinah', required bar}) async {
       final divisions = await ContextSource.of(content).divisions();

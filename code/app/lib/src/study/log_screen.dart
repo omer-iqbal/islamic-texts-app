@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../bar_button.dart';
 import '../page_bar.dart';
 import '../settings.dart';
 import 'plan_day.dart';
 import 'plan_settings.dart';
 import 'quran_sections.dart';
+import 'reading_bar.dart';
+import 'reading_settings.dart';
 import 'store.dart';
 import 'study.dart';
 
@@ -50,9 +53,13 @@ class LogPlanScreen extends StatefulWidget {
 class _LogPlanScreenState extends State<LogPlanScreen> {
   late Future<PlanSnapshot?> _snap = _load();
 
-  StudyEnv get env => widget.env;
+  /// The env of the log's mushaf, which the reader can change.
+  late StudyEnv env = widget.env;
 
-  Future<PlanSnapshot?> _load() => env.store.snapshot(widget.planId, env.layout, env.today);
+  Future<PlanSnapshot?> _load() async {
+    env = await envOf(widget.env, widget.planId);
+    return env.store.snapshot(widget.planId, env.layout, env.today);
+  }
 
   void _reload() {
     if (!mounted) return;
@@ -64,12 +71,12 @@ class _LogPlanScreenState extends State<LogPlanScreen> {
   @override
   void initState() {
     super.initState();
-    env.addListener(_reload);
+    widget.env.addListener(_reload);
   }
 
   @override
   void dispose() {
-    env.removeListener(_reload);
+    widget.env.removeListener(_reload);
     super.dispose();
   }
 
@@ -83,13 +90,9 @@ class _LogPlanScreenState extends State<LogPlanScreen> {
     );
     if (page == null || !mounted) return;
     if (open) {
-      await env.openPage(
-        context,
-        page: page,
-        bar: (context, shown) => LogBar(env: env, plan: s.plan, page: shown),
-      );
+      await openLogReading(context, env, s.plan.id, ayahOnPage(env.layout, page), page: page);
     } else if (s.plan.settings.unit == StudyUnit.ruku) {
-      await _logRukus(context, env, s.plan, page);
+      await _logOne(context, env, s.plan, rukusOnPage(env, page), 'Which ruku on p. $page did you read?');
     } else {
       await env.store.logRead(s.plan.id, 'page', pageKey(page), env.today);
       env.changed();
@@ -114,8 +117,12 @@ class _LogPlanScreenState extends State<LogPlanScreen> {
             if (s != null)
               PopupMenuButton<String>(
                 key: const ValueKey('plan_menu'),
-                onSelected: (_) => _archive(s),
+                onSelected: (a) => a == 'reading' ? changeReadingSettings(context, env, s.plan.id) : _archive(s),
                 itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'reading',
+                    child: Text('How you read…', textDirection: TextDirection.ltr),
+                  ),
                   PopupMenuItem(
                     value: 'archive',
                     child: Text('Archive', textDirection: TextDirection.ltr),
@@ -163,7 +170,7 @@ class _LogPlanScreenState extends State<LogPlanScreen> {
           key: const ValueKey('log_open'),
           leading: Icon(Icons.menu_book_outlined, color: pal.accent),
           title: const Text('Read a page'),
-          subtitle: Text('Opens the mushaf; log ${ruku ? 'a ruku' : 'each page'} as you finish it.'),
+          subtitle: Text('Opens it for you to read; log ${ruku ? 'a ruku' : 'each page'} as you finish it.'),
           onTap: () => _page(s, open: true),
         ),
         ListTile(
@@ -172,6 +179,13 @@ class _LogPlanScreenState extends State<LogPlanScreen> {
           title: Text('Log ${ruku ? 'a ruku' : 'a page'} you read'),
           subtitle: const Text('Read elsewhere: it is logged for today.'),
           onTap: () => _page(s, open: false),
+        ),
+        ListTile(
+          key: const ValueKey('plan_reading'),
+          leading: Icon(Icons.chrome_reader_mode_outlined, color: pal.accent),
+          title: const Text('How you read'),
+          subtitle: Text(readingLine(s.plan.settings)),
+          onTap: () => changeReadingSettings(context, env, s.plan.id),
         ),
         header('Read so far'),
         if (s.log.isEmpty) const ListTile(title: Text('Nothing logged yet.')),
@@ -203,25 +217,24 @@ class _LogPlanScreenState extends State<LogPlanScreen> {
   }
 }
 
-/// Logs one of the rukus on [page], picked from a sheet that shows each
-/// one's history. Rukus can be logged again.
-Future<void> _logRukus(BuildContext context, StudyEnv env, StudyPlan plan, int page) async {
+/// Logs one of [keys] (rukus, or pages), picked from a sheet that shows each
+/// one's history. Each can be logged again.
+Future<void> _logOne(BuildContext context, StudyEnv env, StudyPlan plan, List<String> keys, String question) async {
   final history = logHistory(await env.store.readLog(plan.id));
   if (!context.mounted) return;
-  final rukus = rukusOnPage(env, page);
   final picked = await showModalBottomSheet<String>(
     context: context,
     builder: (context) => Directionality(
       textDirection: TextDirection.ltr,
       child: SafeArea(
         child: ListView(
-          key: const ValueKey('log_ruku_list'),
+          key: const ValueKey('log_unit_list'),
           shrinkWrap: true,
           children: [
-            ListTile(title: Text('Which ruku on p. $page did you read?')),
-            for (final k in rukus)
+            ListTile(title: Text(question)),
+            for (final k in keys)
               ListTile(
-                key: ValueKey('log_ruku_$k'),
+                key: ValueKey('log_unit_$k'),
                 title: Text(unitLabel(env, k)),
                 subtitle: Text(historyLine(history[k])),
                 onTap: () => Navigator.of(context).pop(k),
@@ -232,83 +245,126 @@ Future<void> _logRukus(BuildContext context, StudyEnv env, StudyPlan plan, int p
     ),
   );
   if (picked == null) return;
-  await env.store.logRead(plan.id, 'ruku', picked, env.today);
+  await env.store.logRead(plan.id, plan.settings.unit.name, picked, env.today);
   env.changed();
 }
 
-/// The bar under the mushaf in a free-form plan: the page's history and a
-/// button to log it (or a ruku on it) as read. It can be logged again.
+/// Opens the Quran for log [planId] the way it reads, at ayah [at] (an index), on [page] when given.
+Future<void> openLogReading(BuildContext context, StudyEnv env, String planId, int at, {int? page}) async {
+  final session = ReadingSession();
+  await session.until(_open(context, env, planId, session, at, page));
+}
+
+Future<void> _open(
+  BuildContext context,
+  StudyEnv from,
+  String planId,
+  ReadingSession session,
+  int at,
+  int? page,
+) async {
+  final plan = (await from.store.plan(planId))!;
+  final env = await from.forMushaf(plan.settings.mushaf);
+  if (!context.mounted) return;
+  void changed(BuildContext context, int shown) =>
+      session.again = replaceReading(context, (context) => _open(context, env, planId, session, shown, null));
+  final open = env.openUnit;
+  if (open != null && plan.settings.view == 'contextual') {
+    return open(
+      context,
+      at: at,
+      translations: plan.settings.translations,
+      mushaf: plan.settings.mushaf,
+      bar: (context, first, last) =>
+          LogBar(env: env, plan: plan, page: env.layout.startPage(first), ruku: (first, last), onChanged: changed),
+    );
+  }
+  return env.openPage(
+    context,
+    page: page ?? env.layout.startPage(at),
+    bar: (context, shown) => LogBar(env: env, plan: plan, page: shown, onChanged: changed),
+  );
+}
+
+/// What a free-form plan adds to the bars while reading: at the end of the top
+/// bar, how often what is on screen was read, with a menu; in the bar at the
+/// foot, a button that logs it as read. It can be logged again.
 class LogBar extends StatefulWidget {
-  const LogBar({super.key, required this.env, required this.plan, required this.page});
+  const LogBar({super.key, required this.env, required this.plan, required this.page, this.ruku, this.onChanged});
   final StudyEnv env;
   final StudyPlan plan;
   final int page;
+
+  /// In the contextual view: the first and last ayah (index) of the ruku on screen.
+  final (int, int)? ruku;
+
+  /// The reader changed how the log reads: open it anew at the ayah given (an index).
+  final void Function(BuildContext context, int at)? onChanged;
 
   @override
   State<LogBar> createState() => _LogBarState();
 }
 
 class _LogBarState extends State<LogBar> {
-  late Future<List<LogEntry>> _log = widget.env.store.readLog(widget.plan.id);
+  StudyEnv get env => widget.env;
+  bool get _rukus => widget.plan.settings.unit == StudyUnit.ruku;
+  String get _name => _rukus ? 'ruku' : 'page';
+
+  late Future<List<LogEntry>> _log = env.store.readLog(widget.plan.id);
 
   void _refresh() => setState(() {
-    _log = widget.env.store.readLog(widget.plan.id);
+    _log = env.store.readLog(widget.plan.id);
   });
 
+  /// What the log can count on this screen, and whether the screen is just that one.
+  (List<String>, bool) get _units => switch (widget.ruku) {
+    null => _rukus ? (rukusOnPage(env, widget.page), false) : ([pageKey(widget.page)], true),
+    (final a, final b) =>
+      _rukus
+          ? (['${env.layout.keyAt(a)}-${env.layout.keyAt(b)}'], true)
+          : ([for (var p = env.layout.startPage(a); p <= env.layout.endPage(b); p++) pageKey(p)], false),
+  };
+
   Future<void> _logIt() async {
-    final env = widget.env;
-    if (widget.plan.settings.unit == StudyUnit.ruku) {
-      await _logRukus(context, env, widget.plan, widget.page);
+    final (keys, whole) = _units;
+    if (!whole) {
+      await _logOne(context, env, widget.plan, keys, 'Which $_name here did you read?');
     } else {
-      await env.store.logRead(widget.plan.id, 'page', pageKey(widget.page), env.today);
+      await env.store.logRead(widget.plan.id, _name, keys.single, env.today);
       env.changed();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('p. ${widget.page} logged as read today')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('${unitLabel(env, keys.single)} logged as read today')));
       }
     }
     if (mounted) _refresh();
   }
 
+  Future<void> _change() async {
+    final at = widget.ruku?.$1 ?? ayahOnPage(env.layout, widget.page);
+    if (await changeReadingSettings(context, env, widget.plan.id) && mounted) widget.onChanged?.call(context, at);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final pal = Palette.of(context);
-    final ruku = widget.plan.settings.unit == StudyUnit.ruku;
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Material(
-        color: pal.accent.withValues(alpha: 0.08),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: FutureBuilder<List<LogEntry>>(
-                    future: _log,
-                    builder: (context, snap) {
-                      final h = logHistory(snap.data ?? const []);
-                      return Text(
-                        ruku
-                            ? '${widget.plan.name}: rukus on p. ${widget.page}'
-                            : 'p. ${widget.page}: ${historyLine(h[pageKey(widget.page)])}',
-                        key: const ValueKey('log_history'),
-                        style: Theme.of(context).textTheme.bodySmall,
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 2,
-                      );
-                    },
-                  ),
-                ),
-                FilledButton.tonal(
-                  key: const ValueKey('log_page'),
-                  onPressed: _logIt,
-                  child: Text(ruku ? 'Log a ruku…' : 'Log as read'),
-                ),
-              ],
-            ),
-          ),
-        ),
+    final (keys, whole) = _units;
+    return OffersBarButton(
+      button: BarButton(id: 'log_page', label: whole ? 'Log' : 'Log…', icon: Icons.check, onTap: _logIt),
+      child: FutureBuilder<List<LogEntry>>(
+        future: _log,
+        builder: (context, snap) {
+          final history = logHistory(snap.data ?? const []);
+          final times = whole ? history[keys.single]?.$1 ?? 0 : 0;
+          return ReadingMenu(
+            label: !whole
+                ? 'Log'
+                : times == 0
+                ? 'not read'
+                : 'read $times\u00D7',
+            heading: [for (final k in keys) '${unitLabel(env, k)}: ${historyLine(history[k])}'].join('\n'),
+            actions: [if (widget.onChanged != null) ('how_you_read', 'How you read…', _change)],
+          );
+        },
       ),
     );
   }

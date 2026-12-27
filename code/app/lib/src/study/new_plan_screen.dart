@@ -208,7 +208,7 @@ class _NewPlanScreenState extends State<NewPlanScreen> {
             const SizedBox(height: 8),
             Text('How you read', style: theme.titleSmall),
             const SizedBox(height: 6),
-            ReadingSettingsControl(env: env, value: _settings, onChanged: _setSettings, chooseMushaf: true),
+            ReadingSettingsControl(env: env, value: _settings, onChanged: _setSettings),
             const SizedBox(height: 8),
             Text('Intervals (days)', style: theme.titleSmall),
             TextField(

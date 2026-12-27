@@ -4,16 +4,16 @@ import '../content.dart';
 import 'layout.dart';
 import 'store.dart';
 
-/// Opens a mushaf page, optionally with an ayah highlighted and a bar at
-/// the bottom (the plan's reading bar). Set by [Study.of]; tests pass their own.
+/// Opens a mushaf page, optionally with an ayah highlighted and what the
+/// plan adds to the bars. Set by [Study.of]; tests pass their own.
 typedef OpenPage = Future<void> Function(BuildContext context, {required int page, String? ayah, StudyBar? bar});
 
-/// Builds the bar under the mushaf for the page on screen.
+/// Builds what a plan adds at the end of the mushaf's top bar, for the page on screen (reading_bar.dart).
 typedef StudyBar = Widget Function(BuildContext context, int page);
 
 /// Opens the contextual view (a ruku at a time) at ayah index [at], with
 /// [translations] (null: the app's; empty: Arabic only), the script of
-/// [mushaf] ('madinah' or 'indopak'), and [bar] under each unit, given its
+/// [mushaf] ('madinah' or 'indopak'), and [bar] for each unit, given its
 /// first and last ayah index.
 typedef OpenUnit = Future<void> Function(
   BuildContext context, {
@@ -106,6 +106,12 @@ class StudyEnv extends ChangeNotifier {
   }
 }
 
+/// The env of plan [planId]'s own mushaf.
+Future<StudyEnv> envOf(StudyEnv env, String planId) async {
+  final plan = await env.store.plan(planId);
+  return plan == null ? env : env.forMushaf(plan.settings.mushaf);
+}
+
 /// The app's one store and [StudyEnv], opened on first use: study.sqlite
 /// and the layout read from content.sqlite. [openPage] is given by the
 /// caller that knows the mushaf screen, so this file does not depend on it.
@@ -163,6 +169,7 @@ class _MushafEnv extends StudyEnv {
         openUnit: root.openUnit,
         translations: root.translations,
         mushaf: mushaf,
+        loadMushaf: root.loadMushaf,
         clock: root._clock,
       );
   final StudyEnv root;
