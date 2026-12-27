@@ -322,3 +322,50 @@ class EnglishCopy(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EnglishBookNames(unittest.TestCase):
+    """issue 114 (the user, 2026-12-27): a book's English name as the user decided it, over the source's."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+
+    def write(self, *rows):
+        (self.root / hdb.ENGLISH_NAMES).write_text(
+            ht.csv_text(hdb.ENGLISH_NAME_COLUMNS, rows), encoding="utf-8")
+
+    def test_the_users_name_replaces_the_sources(self):
+        self.write(["nasai", "35", "The Book of Agriculture", "The Book of Oaths and Vows", "omer-Iqbal",
+                    "2026-12-27", ""])
+        names, used = hdb.english_book_names(self.root), set()
+        row = {"book_no": "35", "name_en": "The Book of Agriculture"}
+        self.assertEqual(hdb.english_name("nasai", row, names, used), "The Book of Oaths and Vows")
+        self.assertEqual(used, {("nasai", 35)})
+        self.assertEqual(hdb.english_name("nasai", {"book_no": "36", "name_en": "Women"}, names, used), "Women")
+        self.assertIsNone(hdb.english_name("nasai", {"book_no": "37", "name_en": ""}, names, used))
+
+    def test_stops_where_the_source_has_changed(self):
+        self.write(["nasai", "35", "The Book of Agriculture", "The Book of Oaths and Vows", "omer-Iqbal",
+                    "2026-12-27", ""])
+        with self.assertRaises(hdb.DataError):
+            hdb.english_name("nasai", {"book_no": "35", "name_en": "Agriculture"},
+                             hdb.english_book_names(self.root), set())
+
+    def test_one_row_a_book_with_who_decided(self):
+        self.write(["nasai", "35", "A", "B", "", "2026-12-27", ""])
+        with self.assertRaises(hdb.DataError):
+            hdb.english_book_names(self.root)
+        self.write(["nasai", "35", "A", "B", "omer-Iqbal", "", ""], ["nasai", "35", "A", "C", "omer-Iqbal", "", ""])
+        with self.assertRaises(hdb.DataError):
+            hdb.english_book_names(self.root)
+
+    def test_no_file_no_names(self):
+        self.assertEqual(hdb.english_book_names(self.root), {})
+
+    def test_the_committed_file_names_real_books(self):
+        names = hdb.english_book_names(ht.HADITH_DIR)
+        for (coll, book_no), r in names.items():
+            books = ht.read_csv(ht.links_dir(coll) / "books.csv", ht.LINKS["books.csv"])
+            source = {int(b["book_no"]): b["name_en"] for b in books}
+            self.assertEqual(source.get(book_no), r["source_name_en"], (coll, book_no))

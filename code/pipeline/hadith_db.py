@@ -66,7 +66,7 @@ import hadith_copy_read as hr  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_db.py"
-VERSION = "1.5"
+VERSION = "1.6"
 TABLES = ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
           "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place"]
 MARGINS = "margins.csv"
@@ -130,6 +130,37 @@ def copy_book_titles(coll: str, root: Path, copy_books: list, book_nos: list[int
     return out
 
 
+ENGLISH_NAMES = "english-book-names.csv"   # data/text/hadith/: the user's English names for books (issue 114)
+ENGLISH_NAME_COLUMNS = ["collection", "book_no", "source_name_en", "name_en", "decided_by", "decided_on", "note"]
+
+
+def english_book_names(root: Path) -> dict[tuple[str, int], dict]:
+    """(collection, book_no) -> its row of english-book-names.csv: a book's English name as the user decided it
+    where the source names it for another book (the user, 2026-12-27: al-Nasa'i 35). No file, none."""
+    path = root / ENGLISH_NAMES
+    if not path.exists():
+        return {}
+    out: dict[tuple[str, int], dict] = {}
+    for r in ht.read_csv(path, ENGLISH_NAME_COLUMNS):
+        k = (r["collection"], int(r["book_no"]))
+        if k in out or not r["name_en"] or not r["decided_by"]:
+            raise DataError(f"hadith_db: {ENGLISH_NAMES}: {k}: one row a book, with the name and who decided it.")
+        out[k] = r
+    return out
+
+
+def english_name(coll: str, r: dict, names: dict[tuple[str, int], dict], used: set) -> str | None:
+    """A book's English name: books.csv's (the source's), or the user's where english-book-names.csv has one.
+    Stops where the source's name is no longer the one the user's row replaces."""
+    k = (coll, int(r["book_no"]))
+    if k not in names:
+        return _none(r["name_en"])
+    if names[k]["source_name_en"] != r["name_en"]:
+        raise DataError(f"hadith_db: {ENGLISH_NAMES}: {coll} {k[1]}: the source's name is now {r['name_en']!r}.")
+    used.add(k)
+    return names[k]["name_en"]
+
+
 def corrected(key: str, mine: list[tuple], fixes: dict[tuple[str, str], dict]) -> list[tuple]:
     """mine (scheme, value, note) with numbers.csv's corrections of this hadith: the right number in the
     place of the copy's, the copy's under <scheme>_copy. Stops where the copy has not got in_copy."""
@@ -155,6 +186,7 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
     """Every table's rows, in h01's order, from the files under root."""
     out: dict[str, list[tuple]] = {t: [] for t in TABLES}
     ht.read_corrections(root / "corrections.csv")
+    names, named = english_book_names(root), set()
     for coll, cfg in h01.COLLECTIONS.items():
         md = ht.print_path(coll, root)
         if not md.exists():
@@ -285,17 +317,20 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
             raise DataError(f"hadith_db: {coll}: vowels.csv names {len(missing):,} words the print does not have.")
         for r in links["books.csv"]:
             out["hadith_book"].append((coll, int(r["book_no"]), _none(r["number"]),
-                                       book_titles.get(int(r["book_no"]), r["title"]), _none(r["name_en"]),
+                                       book_titles.get(int(r["book_no"]), r["title"]),
+                                       english_name(coll, r, names, named),
                                        int(r["section"]) if r["section"] else None))
         for c in chapters:
             out["hadith_chapter"].append((coll, c.chapter_no, chap_book[c.chapter_no], c.number, c.title,
                                           " ".join(c.intro), c.vol, c.page, margin.get(c.chapter_no)))
+    if set(names) - named:
+        raise DataError(f"hadith_db: {ENGLISH_NAMES}: no such book: {sorted(set(names) - named)}.")
     return out
 
 
 def sources(h01, root: Path = ht.HADITH_DIR) -> list[Path]:
     """The files the tables are copied from (their provenance)."""
-    paths = [root / "corrections.csv"]
+    paths = [root / "corrections.csv"] + ([root / ENGLISH_NAMES] if (root / ENGLISH_NAMES).exists() else [])
     for coll in h01.COLLECTIONS:
         if ht.print_path(coll, root).exists():
             tid = h01.TRANSLATIONS[coll][0]
