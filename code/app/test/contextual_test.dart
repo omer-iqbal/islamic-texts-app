@@ -421,6 +421,20 @@ void main() {
       verseReturns = null;
     });
 
+    testWidgets('an ayah opened from search has its colour until the first touch; a plan keeps it', (tester) async {
+      for (final plan in [false, true]) {
+        await tester.pumpWidget(const SizedBox());
+        await pumpView(tester, ayah: 9, bar: plan ? (context, u) => const Text('bar') : null);
+        expect(colourOf(tester, '2:3'), isNot(Colors.transparent));
+        final finger = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('cx_scroll'))));
+        await finger.moveBy(const Offset(0, -30));
+        await tester.pump();
+        expect(colourOf(tester, '2:3') == Colors.transparent, !plan);
+        await finger.cancel();
+        await tester.pumpAndSettle();
+      }
+    });
+
     testWidgets('the tapped ayah has a colour until the reader is back, also when the verse view names none', (
       tester,
     ) async {

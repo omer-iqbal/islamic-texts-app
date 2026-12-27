@@ -52,7 +52,8 @@ offered instead of the page view (the mushaf). Built 2026-12-13.
     first ayah of a new ruku is highlighted: "Ruku 36 begins".
   - Closing the verse view returns to the ruku of the last ayah seen,
     scrolled into view. The tapped ayah's colour is gone then, as in the page
-    view (the user, 2026-12-27).
+    view (the user, 2026-12-27). A verse opened from search has its colour
+    until the first touch.
 
 ## Divisions are data
 

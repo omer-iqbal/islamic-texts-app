@@ -236,8 +236,15 @@ class _ContextualScreenState extends State<ContextualScreen> {
     if (seq != _unit.value.seq) _controller.jumpToPage(seq - 1);
   }
 
+  /// The first touch takes the colour of the ayah opened from search (see MushafScreen; a study plan's keeps it).
+  void _touched(PointerDownEvent _) {
+    if (widget.bar == null && _marked != null) setState(() => _marked = null);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Listener(onPointerDown: _touched, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final units = widget.division.units;
     return PinchTextSize(
       child: Scaffold(

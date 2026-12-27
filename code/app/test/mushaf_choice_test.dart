@@ -387,7 +387,7 @@ void main() {
     ) async {
       settings.mushaf = MushafEdition.indopak;
       await tester.runAsync(() => content.page(2));
-      await tester.pumpWidget(await app(settings, MushafScreen(content: content, page: 2)));
+      await tester.pumpWidget(await app(settings, MushafScreen(content: content, page: 2, ayah: '2:1')));
       await tester.pump();
       List<(String, bool)> spans() {
         final rich = tester.widget<RichText>(
@@ -405,7 +405,11 @@ void main() {
         return out;
       }
 
-      expect([for (final (_, coloured) in spans()) coloured], everyElement(isFalse));
+      expect([for (final (_, coloured) in spans()) coloured], everyElement(isTrue), reason: 'opened from search');
+      final finger = await tester.startGesture(const Offset(200, 500));
+      await tester.pump();
+      expect([for (final (_, coloured) in spans()) coloured], everyElement(isFalse), reason: 'gone at a touch');
+      await finger.cancel();
       final page = tester.widget<MushafPageView>(find.byKey(const ValueKey('page_2')));
       page.onTap((await content.page(2)).lines[2].words.first);
       await tester.pump();

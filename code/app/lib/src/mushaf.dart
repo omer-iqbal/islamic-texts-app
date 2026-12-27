@@ -147,8 +147,16 @@ class _MushafScreenState extends State<MushafScreen> {
     if (mounted) _selected.value = null; // the colour shows what was tapped, not where the reader was
   }
 
+  /// The verse opened from search has its colour until the first touch (a tap on a verse then colours that one). A
+  /// study plan's hard ayah keeps it: it is what is to be reviewed.
+  void _touched(PointerDownEvent _) {
+    if (widget.bar == null) _selected.value = null;
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Listener(onPointerDown: _touched, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     return Scaffold(
       appBar: PageBar(
         height: 44,
