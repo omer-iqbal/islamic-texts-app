@@ -966,8 +966,65 @@ positions (which the isnad runs and word links count from) and the Word screen s
 - **The isnad's colour:** the text's colour at 65% on light paper and 78% on dark (it was 55%).
 - **Bukhari 7374:** Sanadset's tags mark the first chain's matn as isnad (the run 22-62 of the OpenITI
   copy, carried to 22-54 of Shamela's). `shamela4/isnad.csv` now reads 22 isnad, 23-53 matn, 54 isnad of
-  the second chain. Rerunning `hadith_copy_tags.py` with `--replace` would undo this. The same pattern,
-  a quotation opening inside words marked isnad, is in 846 hadith: tracker.
+  the second chain. The same pattern, a quotation opening inside words marked isnad, is in 815 hadith:
+  the rule of issue 115 (below) now marks them all, and gives 7374 the same parts as the hand fix.
+
+#### Numbers set apart, the gradings' lines, Tirmidhi's vol 3 pages, headings and quotations (issues 78, 94, 101, 114, 115; the user, 2026-12-27)
+
+About 115 scan pages were read for these (archive.org, the user's yes, `data/raw/hadith/scans/`).
+
+- **Keys for a number the print sets apart (issue 78; the user: "Yes, by this rule").** `Nm` only where
+  the print sets a mim; `N-2` where the print repeats a number with no mark and the second is its own
+  entry (the app says so under the header); a repeat that is not a separate entry stays merged. Each
+  case was read on the scans. `shamela4/splits.csv` (key, split, file, line, col, note; the place in the
+  plain copy, as headings.csv) cuts the hadith there; `hadith_copy_tags.py` 0.4 applies it.
+  - **Tirmidhi:** 815m, 945m, 1114m, 1185m, 1322m (mims) and 3956 (its own entry, the last of the Jami'; the
+    copy prints it inside 3955, the OpenITI copy has none). Not separate: 313 (merged), 2953 (printed
+    once), 2392 and 3717 (each printed once; Shamela's second number is on an unnumbered chain or report
+    after it), 3799 and 3900 (unnumbered paragraphs).
+  - **al-Nasa'i:** 125m, 434m, 512m: the editor's additions from a manuscript, set in the footnotes and
+    numbered with a mim in the margin; 318: the same kind, with its own heading, numbered with no mim;
+    5564 is printed twice (5564-2). 2821 and 3533 are printed once (merged). 3721: Shamela types
+    "3721 m", but pages 271-272 of vol 6 have no such entry: kept merged, listed for the user.
+  - **Abu Dawud:** all 10 repeats are Shamela's own numbers, absent from the print: merged. **Ibn Majah
+    3856:** an unnumbered paragraph: merged.
+  - **Bukhari:** the 46 "(m)" of Shamela's copy come from Tawq al-Najat's numbering, and our scan is the
+    unnumbered Sultaniyya reproduction: they cannot be read on it, so they stay as they are (listed for
+    the user). Muslim's mims are its own scheme (Abd al-Baqi's further chains): not part of this.
+- **The gradings' lines (issue 78; "Yes, after a scan check").** The scans of all five Tirmidhi volumes
+  show every grading ("qala Abu Isa: hadha hadith ...") starting a new line, none run on (pages sampled
+  in each volume). `hadith_paragraphs.py` writes `shamela4/paragraphs.csv` (key, position, why): the
+  word that starts each grading, "hadha" with an indefinite "hadith" (not "hadha al-hadith"), or the
+  "qala" of "qala Abu Isa" just before it. 2,594 marks (vols 1-5: 74, 125, 345, 847, 1,203).
+  `hadith_db.py` copies them into `hadith_paragraph`; the app starts a paragraph there. The text is
+  unchanged. The other prints' paragraphs are not marked.
+- **Tirmidhi's vol 3 pages (issue 94; "Printed number, no note").** Shamela's copy has no page 365: its
+  page lines go 364, 366, and from there every page is one above the print, to the volume's end. The
+  scan repeats p. 365 (leaves 1479 and 1480), so its gap grows by one at the same place.
+  `shamela4/printed-pages.csv` (vol, first_page, last_page, shift, decided_by, decided_on, note) moves
+  pages 366-660 down one in `hadith_db.py`; the copy keeps its own numbers. The scan map's vol 3 is two
+  rows (gap 1114 to p. 365, 1115 from p. 366) and pages.csv's vol 3 pages from 366 are one lower: the
+  links land where they did, and the page shown is the print's. Two likely misprints of the print seen
+  there: p. 300's entry "779" (for 979) and p. 343's takhrij "1024" (for 1034).
+- **Headings inside a hadith (issue 101; "Do what is consistent with the print").** A Shamela title
+  span inside a hadith becomes a chapter, numbered after the collection's others (their numbers are
+  kept: commentaries and margins link by them) and placed in the print's order (`hadith_chapter.seq`;
+  the app's lists sort by it). Its hadith is cut around it: a heading at a hadith's end ends it; one
+  with words of its own after it makes them the chapter's text; one followed by a numbered hadith starts
+  that hadith. Its book is its first hadith's (else the next or previous chapter's). Bukhari 138,
+  Tirmidhi 91, al-Nasa'i 6; checked on the scans at Bukhari 2259, 4707, 5372 and Tirmidhi 604, 3297.
+- **Issue 114:** al-Nasa'i's book 35 is "The Book of Oaths and Vows" (41e7b7b).
+- **Quotations inside isnad-marked words (issue 115; "Yes, after a sample check").** Where a run of
+  isnad words of one chain holds a quotation mark («) at least 8 words long, from its third word on,
+  the quotation is matn; the words after it to the run's end are matn too, unless they name a narrator.
+  If the next run is another chain's isnad and the rest names no one, the rest is that chain's. The
+  sample read showed the quotation is the matn in nearly all cases. Re-marked: Bukhari 315 hadith, Tirmidhi
+  114, al-Nasa'i 229, Abu Dawud 111, Ibn Majah 19, Malik 27, Muslim 0.
+- **The scan maps' ends:** the pages.csv written from Shamela's pages on 2026-12-25 put 43 hadith of
+  Bukhari and al-Nasa'i on pages just past their volume's last mapped page, and scan_db stopped on them.
+  The scans hold those pages, so the rows run on to them (Bukhari vols 4, 5; al-Nasa'i 1, 3, 6, 7), and
+  Tirmidhi's vol 5 to p. 735 (hadith 3956). The 11 new keys have pages.csv rows (their pages as read on
+  the scans).
 
 #### Other prints in Shamela 4: are ours the right ones? (survey, 2026-12-25)
 
