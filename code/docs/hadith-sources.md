@@ -1091,6 +1091,71 @@ About 115 scan pages were read for these (archive.org, the user's yes, `data/raw
   Tirmidhi's vol 5 to p. 735 (hadith 3956). The 11 new keys have pages.csv rows (their pages as read on
   the scans).
 
+#### Musnad Ahmad and Sunan al-Darimi imported (issue 100; 2026-12-28)
+
+The 8th and 9th collections, from the Shamela copies above, built from `data/text/` alone like the seven.
+Scripts (`code/pipeline/`), in the order they ran:
+
+- **`hadith_shamela_tags.py`** added the `<hadith n="KEY">`, `<chapter n="C">` and `<book n="B">` lines to
+  the copies (bd579e4): only whole lines added, the copy's text unchanged (`hadith_copy.strip_copy` gives
+  it back). The Musnad starts at 1:177 (Ahmad), the Sunan at 1:153 (al-Darimi); the title tags and toc rows
+  make the books and chapters, and 33 plain lines of Ahmad's that the copy gives no tag are headings too.
+  A hadith ends at an istidrak (the editors' addendum, 3 in Ahmad), which stays outside every tag.
+- **`hadith_shamela_read.py`** reads a tagged copy: each hadith's text with its printed number taken out
+  into refs, its volume and page (the page its first word is on), the editors' notes it cites; text
+  outside the tags (the front and back matter, 193,658 characters in Ahmad) and the copy's rows of dots
+  (1,857 in Ahmad) are not shown.
+- **`hadith_shamela_links.py`** decided once, into each copy's folder: `books.csv`, `chapters.csv`,
+  `hadith.csv`, `refs.csv` (Sanadset) and `isnad.csv` (the isnad/matn split by h01's model, with the
+  quoted-matn rule of issue 115). Sanadset's records were placed in order (its order is the print's
+  number order): Ahmad 26,527 of 26,927, al-Darimi 3,374 of 3,402. Sanadset numbers the records its own
+  way, so the `sanadset` ref is its number, not ours.
+- **`hadith_shamela_db.py`**, called by `hadith_db.py`, copies and checks: each CSV must list the hadith,
+  chapters and books the reader finds, or the build stops. Run `hadith_db.py` after h01: h01's own run
+  writes the seven alone.
+- **`hadith_shamela_scans.py`** wrote the scan maps (`data/text/scans/hadith/musnad-ahmad/`,
+  `sunan-darimi/`), only on evidence. In both scans, scan page n (from 0) is printed page n + 1 (gap
+  -1). Ahmad: the 9 volumes whose archive.org page labels are on disk (6, 15, 21, 24, 27, 31, 37, 39, 42;
+  how `page_data`; the labels are machine-read and noisy, so a volume is accepted where gap -1 is the gap
+  most labels give). Al-Darimi: vols 1-3 from the pages P2 read on the scan (how `anchors`); vol 4 has no
+  read page. The other 36 volumes of Ahmad and al-Darimi's vol 4 have no scan link until there is evidence.
+  The copies mark every page, so there is no `pages.csv`: the app takes the hadith's own page (print_scan.dart).
+
+**Counts against the print:** Musnad Ahmad 27,814 hadith = the print's 27,723 numbers + 91 parts of 24009,
+which the print numbers 24009/2 .. 24009/92 with dots in place of 24009 (keyed from the dots; one scan page,
+vol 39, would confirm it). 14 books (the musnads of the Companions' groups), 1,336 chapters (one Companion
+each, mostly). Sunan al-Darimi 3,545 hadith = the print's 3,545; 25 books (the introduction, 23 kitab and
+one abwab), 1,373 chapters. 99.8% of Ahmad's words have vowel marks (Shamela's).
+
+**Refs:** `print_number` as the print has it, with a note for the forms of hadith_shamela.py (printed with
+the number before it, a further chain's mim, printed again: `N-2`, the dots); where the copy mistypes a
+number the scan shows (8 hadith), `print_number` is the scan's ("corrected: as the print's scan has it")
+and `print_number_copy` the copy's, which the app shows as the corrected number's note and still finds by
+number. `print_vol_page` every hadith; `sanadset` where a record was placed.
+
+**The editors' notes** (table `hadith_editor_note`; hadith_editor_notes.dart shows them under the hadith):
+- Ahmad: the footnotes each hadith cites, whole, with the page and mark (43,161). A footnote that runs on
+  to the next page is joined and shown as one (the "=" signs stay stored). Not matched: 109 marks in the
+  text with no footnote on their page; 510 footnotes no hadith cites; 795 footnotes the chapter headings
+  cite (not shown yet); 80 pages whose marks do not run 1, 2, 3 ... (a mark typed twice or skipped: likely
+  misprints of the copy, listed in `output/reports/hadith_shamela_db.md`, which `hadith_db.py` writes).
+- Al-Darimi: Husayn Asad's grading line (3,422 hadith). The app's note on the digital text says the copy
+  gives only his grading, not the print's footnotes.
+
+**The numberings Ahmad and al-Darimi are cited by (issue 124):** none added. Al-Risala's margin numbers of the
+Maymaniyya print (volume/page) are not in Shamela's copy: they would need the scans' margins or another
+copy that gives both. Shakir's numbers appear only inside the editors' footnotes, not as a numbering of the
+hadith. Al-Darimi's copy gives no other numbering.
+
+**Open, for the user:**
+- vol 35 (Musnad al-Ansar): the heading of Ubayy ibn Ka'b's musnad is a plain line right after the book's
+  title, so the tagger left it in the chapter's intro and the book heads chapter 925. A rule (a heading-like
+  line right after a title is a heading) would make it chapter 925's title: rewriting the committed tags needs
+  `hadith_shamela_tags.py --replace`, the user's yes.
+- 11 Ahmad numbers with no text (2331, 3770, 4040, 4202, 6116, 7047, 13808, 16420, 18560, 19235, 26615):
+  the app says the print gives no text for the number.
+- hadith.sqlite grew from 195 MB to 348 MB (issue 27).
+
 #### Other prints in Shamela 4: are ours the right ones? (survey, 2026-12-25)
 
 The user asked whether better-regarded prints are in Shamela, with a scan online. A web survey

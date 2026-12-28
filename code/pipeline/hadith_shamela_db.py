@@ -31,6 +31,7 @@ import hadith_copy as hc  # noqa: E402
 import hadith_reviewed as hv  # noqa: E402
 import hadith_shamela_links as hl  # noqa: E402
 import hadith_shamela_read as rd  # noqa: E402
+import common  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 TABLE = "hadith_editor_note"
@@ -61,6 +62,7 @@ COLLECTIONS = {
         "numbering": "Husayn Asad's numbers, as printed; Sanadset's numbers kept as refs",
     },
 }
+REPORT = common.REPORTS_DIR / "hadith_shamela_db.md"
 TABLES = ("hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
           "hadith_narrator", TABLE)
 
@@ -70,9 +72,10 @@ class DataError(SystemExit):
 
 
 def rows(h01, root: Path = ht.HADITH_DIR, st: dict[str, Counter] | None = None,
-         missing: list | None = None) -> dict[str, list[tuple]]:
+         missing: list | None = None, odd: list | None = None) -> dict[str, list[tuple]]:
     """Every table's rows for the two collections, from the files under root. st: counts by collection;
-    missing: (key, page, mark) of each footnote mark with no footnote."""
+    missing: (key, page, mark) of each footnote mark with no footnote; odd: (page, marks) of each page of
+    footnotes whose marks do not run 1, 2, 3 ... (hadith_shamela_read.footnotes)."""
     st = st if st is not None else {}
     out: dict[str, list[tuple]] = {t: [] for t in TABLES}
     for coll, cfg in COLLECTIONS.items():
@@ -104,7 +107,7 @@ def rows(h01, root: Path = ht.HADITH_DIR, st: dict[str, Counter] | None = None,
         for name, k in [("isnad.csv", k) for k in runs] + [("refs.csv", k) for k in refs]:
             if k not in hadith:
                 raise DataError(f"hadith_shamela_db: {coll}: {name} names {k}, which the copy does not have.")
-        notes = rd.footnotes(d, s) if coll in rd.FOOTNOTES else {}
+        notes = rd.footnotes(d, s, odd) if coll in rd.FOOTNOTES else {}
         grading = rd.gradings(d) if coll not in rd.FOOTNOTES else {}
         out["hadith_collection"].append((coll, cfg["name_en"], cfg["name_ar"], cfg["compiler"], cfg["death_ah"],
                                          cfg["edition"], cfg["numbering"],
@@ -155,6 +158,22 @@ def rows(h01, root: Path = ht.HADITH_DIR, st: dict[str, Counter] | None = None,
         s["footnotes no hadith or heading cites"] = sum(1 for k in notes if k not in cited)
         s["footnotes a chapter heading cites (not in the tables yet)"] = sum(1 for c in chapters for _ in c.notes)
     return out
+
+
+def report(st: dict[str, Counter], missing: list, odd: list, path: Path = REPORT) -> None:
+    """The counts, and the likely misprints of the copies' footnote marks for the user (keys, pages and
+    marks only: no text)."""
+    lines = ["# hadith_shamela_db: Musnad Ahmad and Sunan al-Darimi (issue 100)", "",
+             "Counts only; pages are the print's volume:page, marks as the copy types them.", ""]
+    for coll, s in st.items():
+        lines += [f"## {coll}", ""] + [f"- {k}: {v:,}" for k, v in sorted(s.items())] + [""]
+    lines += ["## Footnote marks with no footnote on their page (key, page, mark)", ""]
+    lines += [f"- {k} {p} ({m})" for k, p, m in missing] + [""]
+    lines += ["## Pages whose footnote marks do not run 1, 2, 3 ... (page: the marks in order)", "",
+              "A mark typed twice or skipped: a likely misprint of the copy, listed, never fixed.", ""]
+    lines += [f"- {p}: {m}" for p, m in odd] + [""]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines), encoding="utf-8")
 
 
 def sources(root: Path = ht.HADITH_DIR) -> list[Path]:

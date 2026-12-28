@@ -545,8 +545,10 @@ def main() -> int:
     a = ap.parse_args()
     h01 = common.load_script("h01_hadith_import.py")
     out = rows(h01)
-    for t, mine in hsd.rows(h01).items():          # Musnad Ahmad and Sunan al-Darimi (issue 100)
+    st, missing, odd = {}, [], []                  # Musnad Ahmad and Sunan al-Darimi (issue 100)
+    for t, mine in hsd.rows(h01, st=st, missing=missing, odd=odd).items():
         out[t] += mine
+    hsd.report(st, missing, odd)
     write(h01, a.db, out, sources(h01) + hsd.sources())
     for t in TABLES:
         print(f"{t}: {len(out[t]):,}")

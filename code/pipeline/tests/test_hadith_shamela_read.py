@@ -135,6 +135,14 @@ class Rows(unittest.TestCase):
             self.assertEqual(out["hadith"][0][9], 6)                     # words
             self.assertEqual(out[hsd.TABLE], [("musnad-ahmad:1", 1, "1:1", "1", f"({ONE}) {QAL}")])
             self.assertEqual(missing, [("musnad-ahmad:1", "1:2", "1")])  # page 1:2 has no footnotes
+            # the report lists it, with the counts, and no text
+            rep = Path(t) / "report.md"
+            hsd.report(st, missing, [("1:9", "1 1 3")], rep)
+            got = rep.read_text(encoding="utf-8")
+            self.assertIn("- musnad-ahmad:1 1:2 (1)", got)
+            self.assertIn("- 1:9: 1 1 3", got)
+            self.assertIn("editor's notes of hadith: 1", got)
+            self.assertNotIn(QAL, got)
             refs = {(r[0], r[1]): r[2] for r in out["hadith_ref"]}
             self.assertEqual(refs[("musnad-ahmad:1", "sanadset")], "7")
             self.assertEqual(refs[("musnad-ahmad:2", "print_vol_page")], "2:5")
