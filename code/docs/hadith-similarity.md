@@ -31,7 +31,7 @@ so that their lists point at hadith in the app.
    Ahmad, al-Darimi, Musnad al-Shafi'i, Ibn al-Jarud, Ibn Khuzayma, Abu 'Awana, al-Tahawi, Ibn
    Hibban, al-Daraqutni, al-Hakim). Each collection still needs its print scanned online and the
    10-page check against the scan (`hadith-sources.md`).
-3. **The numbering table grows with each import** (issue 121), since every collection is cited by
+3. **The numbering table grows with each import** (issue 124), since every collection is cited by
    more than one numbering.
 
 **What the works cite beyond the nine.** Every survey work goes beyond the nine:
