@@ -556,7 +556,7 @@ Map<String, Passage> _passages(ContextAyah ayah, List<String> ids, Map<String, T
         surah: ayah.surah,
         ayah: ayah.ayah,
         text: text,
-        page: ayah.pages[id],
+        page: ayah.pages[id]?.toString(),
         title: '${ayah.key} · ${translations[id]?.translator ?? id}',
         rtl: translations[id]?.rtl ?? false,
         urdu: translations[id]?.language == 'ur',

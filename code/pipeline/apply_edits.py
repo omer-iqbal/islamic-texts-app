@@ -23,6 +23,15 @@ A comment of a tafsir (kind tafsir, place: the passage's key, '2:1-5') can be ve
 corrected so far: its row goes into the same verified.csv, its seal is of the whole stored passage,
 and t02_tafsir_db.py copies it into the database (run it before app_bundle.py).
 
+The page of the print on which a verse or a commentary's passage starts (kind page, base_text and text the
+old and the new page: "306", or "3:5" with a volume) goes into data/text/quran-pages/<edition>.csv, or into
+pages.csv beside the commentary's text. It is no correction of the text, and the verifications stay. A page that
+would stand before the page of the passage before it, or after that of the next one, is held.
+
+A hadith's Arabic (kind hadith_text, edition_id: its print's name, place: its key) is corrected and verified like a
+verse, without notes: its whole text goes into the reviewed files beside its copy (hadith_reviewed.py), a correction
+into data/text/hadith/corrections.csv. Its page (kind page) goes there too. Then run hadith_db.py.
+
 Edits of kinds quran_translation and quran_note are applied, and, for the user's own
 translations (data/text/own.csv), also hadith_translation and hadith_note (place: the hadith
 key). An own passage needs no import and no verification: its state (draft, needs_look,
@@ -52,13 +61,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import hadith_reviewed as hv  # noqa: E402
 import roman_refs  # noqa: E402
 import t02_tafsir_db as t02  # noqa: E402
+import translation_pages  # noqa: E402
 
 t14 = common.load_script("14_text.py")
 
 SCRIPT = "apply_edits.py"
-VERSION = "1.5"
+VERSION = "1.7"
 # PRAGMA user_version of an edits.sqlite this script reads; 2 adds verifier, 3 the notes verified with a verse
 SCHEMA_VERSIONS = (1, 2, 3)
 EDIT_COLUMNS = {"id", "kind", "edition_id", "place", "part", "base_text", "text", "draft", "verified", "status",
@@ -66,6 +77,7 @@ EDIT_COLUMNS = {"id", "kind", "edition_id", "place", "part", "base_text", "text"
 KINDS = {"quran_translation", "quran_note"}
 OWN_KINDS = KINDS | {"hadith_translation", "hadith_note"}
 TAFSIR_KIND = "tafsir"
+PAGE_KIND = "page"
 STATUSES = {"draft", "needs_look", "complete"}
 
 
@@ -168,12 +180,150 @@ def place_note(notes: list[tuple[str, str]], number: str, text: str) -> list[tup
     return [*notes[:at], (number, text), *notes[at:]]
 
 
+def out_of_order(places: list, pages: dict, mine: set) -> list:
+    """The places of [mine] whose page is before that of the place before, or after that of the next, in the same volume."""
+    out = []
+    for before, at, after in zip([None, *places], places, [*places[1:], None]):
+        if at not in mine or pages[at] is None:
+            continue
+        volume, number = t02.page_of(pages[at])
+        near = [(x, t02.page_of(pages[x])) for x in (before, after) if x is not None and pages[x] is not None]
+        if any(v == volume and (n > number if x == before else n < number) for x, (v, n) in near):
+            out.append(at)
+    return out
+
+
+def apply_pages(edits: list[Edit], root: Path, res: Result, dry_run: bool) -> None:
+    """The corrected pages: see the top of this file."""
+    tafsir = t14.tafsir_editions(root)
+    for eid in sorted({e.edition_id for e in edits}):
+        mine = [e for e in edits if e.edition_id == eid]
+        folder, file = root / "tafsir" / eid, root / translation_pages.FOLDER / f"{eid}.csv"
+        if eid in tafsir:
+            starts = t02.read_starts(folder)
+            pages = {r[1]: r[6] for r in t02.passage_rows(eid, t02.edition_files(folder)[0], starts)}
+        elif file.exists():
+            pages = {f"{s}:{a}": str(p) for (s, a), p in translation_pages.read(file)[0].items()}
+        else:
+            pages = {}
+        old = dict(pages)
+        changed: dict[str, Edit] = {}
+        for e in mine:
+            if e.part or e.place not in pages or not t02.PAGE.fullmatch(e.text or ""):
+                res.held.append((address(e), "not a page of a passage of data/text/"))
+            elif pages[e.place] == e.text:
+                res.applied[(eid, "page already in the text")] += 1
+            elif (pages[e.place] or "") != (e.base_text or ""):
+                res.held.append((address(e), "the page is no longer the one the correction started from"))
+            else:
+                pages[e.place], changed[e.place] = e.text, e
+        while bad := out_of_order(list(pages), pages, set(changed)):
+            for at in bad:
+                pages[at] = old[at]
+                res.held.append((address(changed.pop(at)), "the page is out of order with the passages beside it"))
+        if not changed:
+            continue
+        res.applied[(eid, "page corrected")] += len(changed)
+        if dry_run:
+            continue
+        if eid in tafsir:
+            starts |= {at: pages[at] for at in changed}
+            t14.write_csv(folder / t02.STARTS, t02.STARTS_FIELDS,
+                          [{"place": at, "page": starts[at]} for at in pages if at in starts])
+        else:
+            translation_pages.write(root, eid, {tuple(map(int, at.split(":"))): int(p) for at, p in pages.items()})
+
+
+def apply_hadith(edits: list[Edit], root: Path, res: Result, verified_rows: list[dict], verifier_problem, record):
+    """The hadith's Arabic and its pages, corrected or verified: changes [verified_rows], and returns what writes
+    the files."""
+    if not edits:
+        return lambda: None
+    h01 = common.load_script("h01_hadith_import.py")
+    listed = hv.read_list(root)
+    loaded: dict[str, hv.Collection] = {}
+    changed: set[str] = set()
+    pages: dict[str, dict[str, Edit]] = {}
+    for e in edits:
+        coll = hv.COLLECTION.get(e.edition_id)
+        if coll is None or e.place.split(":")[0] != coll or e.part:
+            res.held.append((address(e), "not a hadith of data/text/hadith/"))
+            continue
+        c = loaded.get(coll) or loaded.setdefault(coll, hv.Collection.load(h01, coll, root))
+        now = c.text(e.place)
+        if now is None:
+            res.held.append((address(e), "not a hadith of data/text/hadith/"))
+        elif e.kind == PAGE_KIND:
+            page = c.pages[e.place]
+            if not hv.PAGE.fullmatch(e.text or ""):
+                res.held.append((address(e), "not a volume and page"))
+            elif page == e.text:
+                res.applied[(e.edition_id, "page already in the text")] += 1
+            elif (page or "") != (e.base_text or ""):
+                res.held.append((address(e), "the page is no longer the one the correction started from"))
+            else:
+                pages.setdefault(coll, {})[e.place] = e
+        elif e.text is not None and not (fits(e.text) and "<" not in e.text 
+                                          and h01.tokens(e.text, coll, "", [], Counter())):
+            res.held.append((address(e), "the new text has no words, a <, spaces at its ends or a blank line"))
+        elif now != e.base_text and now != e.text:
+            res.held.append((address(e), "the text is no longer what the edit started from" if e.text is not None
+                             else "verified a text that is no longer the one in data/text/"))
+        elif e.verified and (why := verifier_problem(e)):
+            res.held.append((address(e), why))
+        else:
+            new = e.text if e.text is not None else now
+            if new != now:
+                c.save(h01, e.place, new)
+                hv.list_correction(listed, e.place, c.copy[e.place], new, e.updated_at[:10])
+                res.applied[(e.edition_id, "corrected")] += 1
+                before = len(verified_rows)
+                verified_rows[:] = [r for r in verified_rows if (r["edition_id"], r["at"]) != (e.edition_id, e.place)
+                                    or r["seal"] == hv.seal(new)]
+                if len(verified_rows) < before:
+                    res.applied[(e.edition_id, "earlier verifications ended")] += before - len(verified_rows)
+                changed.add(coll)
+            elif not e.verified:
+                res.applied[(e.edition_id, "already in the text")] += 1
+            if e.verified:
+                if e.place.split(":", 1)[1] not in c.texts:      # what was checked is kept in full
+                    c.save(h01, e.place, new)
+                    changed.add(coll)
+                record(e, hv.seal(new))
+            if new == c.copy[e.place] and not any((r["edition_id"], r["at"]) == (e.edition_id, e.place)
+                                                  for r in verified_rows):
+                c.drop(e.place)                                  # the copy's text again, and not verified
+    for coll, mine in pages.items():
+        c = loaded[coll]
+        old = dict(c.pages)
+        c.pages |= {k: e.text for k, e in mine.items()}
+        while bad := out_of_order(list(c.pages), c.pages, set(mine)):
+            for at in bad:
+                c.pages[at] = old[at]
+                res.held.append((address(mine.pop(at)), "the page is out of order with the hadith beside it"))
+        if mine:
+            c.own_pages |= {k.split(":", 1)[1]: e.text for k, e in mine.items()}
+            res.applied[(next(iter(mine.values())).edition_id, "page corrected")] += len(mine)
+            changed.add(coll)
+
+    def write() -> None:
+        for coll in changed:
+            loaded[coll].write()
+        if changed:
+            hv.write_list(root, listed)
+    return write
+
+
 def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
     res = Result()
     text = t14.read_text(root)
     if text.errors:
         res.errors = ["data/text/ does not pass its own check; run 14_text.py first"] + text.errors[:10]
         return res
+    hadith_edits = [e for e in edits if e.kind == hv.KIND or e.kind == PAGE_KIND and e.edition_id in hv.COLLECTION]
+    edits = [e for e in edits if e not in hadith_edits]
+    apply_pages([e for e in edits if e.kind == PAGE_KIND], root, res, dry_run)
+    edits = [e for e in edits if e.kind != PAGE_KIND]
     corrections = {k: dict(r) for k, r in text.corrections.items()}
     verified_rows, _ = t14.read_csv(root / "verified.csv", t14.VERIFIED_FIELDS)
     status = {k: dict(r) for k, r in text.status.items()}
@@ -200,7 +350,7 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
         """Whether a verification still holds now that the passage [changed] is another text: its verse's
         translation and the notes its markers open are still the ones sealed."""
         k = t14.key_of(r)
-        if (k is None or r["edition_id"] in tafsir or k[1] != changed[1]
+        if (k is None or r["edition_id"] in tafsir or r["edition_id"] in hv.COLLECTION or k[1] != changed[1]
                 or changed[0] not in (k[0], text.notes_of.get(k[0]))):
             return True
         return (*k[:3], "") in text.passages and t14.verse_seal(text.passages, text.notes_of, *k[:3]) == r["seal"]
@@ -237,6 +387,7 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
         if not e.print:
             res.applied[(e.edition_id, "verified without a printed copy named")] += 1
 
+    write_hadith = apply_hadith(hadith_edits, root / "hadith", res, verified_rows, verifier_problem, record)
     for e in edits:
         if e.kind == TAFSIR_KIND:
             if e.edition_id in tafsir and e.edition_id not in comments:
@@ -366,6 +517,7 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
             record(e, t14.verse_seal(passages, text.notes_of, *key[:3]))
 
     if not dry_run:
+        write_hadith()
         for f, items in files.items():
             x = path(f)
             if not items:

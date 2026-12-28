@@ -42,6 +42,9 @@ Tables (in output/content/content.sqlite; app_bundle.py copies them to hadith.sq
     hadith_narrator, hadith_translation, hadith_translation_text, hadith_translation_place: as
     h01's SCHEMA describes. The English is copied exactly (the app adds a final full stop).
 
+A hadith the user corrected or verified (hadith_reviewed.py, 2026-12-28) has its words, lines and page from the
+reviewed files beside the copy; hadith_reviewed, hadith_word_base and hadith_text_verification hold what the app needs of them.
+
 Checks: every file is there with its columns; every hadith of the print has its row in
 hadith.csv and every row a hadith; every vowelled word, isnad run, reference and English
 placement names a hadith and word that exist; the corrections list reads.
@@ -64,13 +67,28 @@ import common  # noqa: E402
 import hadith_book_titles as bt  # noqa: E402
 import hadith_copy as hc  # noqa: E402
 import hadith_copy_read as hr  # noqa: E402
+import hadith_reviewed as hv  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_db.py"
-VERSION = "1.7"
+VERSION = "1.8"
+# the hadith the user corrected or verified (hadith_reviewed.py): the text as it was saved; for each of its
+# words, the copy's word it stands for; who verified it against which printed copy
+REVIEW_SCHEMA = """
+DROP TABLE IF EXISTS hadith_reviewed;
+DROP TABLE IF EXISTS hadith_word_base;
+DROP TABLE IF EXISTS hadith_text_verification;
+CREATE TABLE hadith_reviewed (hadith_key TEXT PRIMARY KEY, text TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE hadith_word_base (hadith_key TEXT NOT NULL, position INTEGER NOT NULL,
+    base_position INTEGER NOT NULL, same_letters INTEGER NOT NULL,   -- 1: only its vowels, if anything, differ
+    PRIMARY KEY (hadith_key, position)) WITHOUT ROWID;
+CREATE TABLE hadith_text_verification (edition_id TEXT NOT NULL, hadith_key TEXT NOT NULL, print TEXT NOT NULL,
+    verifier TEXT NOT NULL, verified_at TEXT NOT NULL);
+"""
+REVIEW_TABLES = ["hadith_reviewed", "hadith_word_base", "hadith_text_verification"]
 TABLES = ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
           "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place",
-          "hadith_paragraph"]
+          "hadith_paragraph", *REVIEW_TABLES]
 PARAGRAPHS = "paragraphs.csv"   # beside the copy: where the print starts a new line in a hadith (issue 78)
 PARAGRAPH_COLUMNS = ["key", "position", "why"]
 MARGINS = "margins.csv"
@@ -261,15 +279,20 @@ def corrected(key: str, mine: list[tuple], fixes: dict[tuple[str, str], dict]) -
     return out
 
 
-def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
-    """Every table's rows, in h01's order, from the files under root."""
+def rows(h01, root: Path = ht.HADITH_DIR, only: str | None = None, reviewed: bool = True) -> dict[str, list[tuple]]:
+    """Every table's rows, in h01's order, from the files under root. only: one collection's; reviewed False: the
+    copy's own text also where the user corrected it."""
     out: dict[str, list[tuple]] = {t: [] for t in TABLES}
     ht.read_corrections(root / "corrections.csv")
+    listed = {(r["edition_id"], r["at"]): r["import_sha256"] for r in
+              (ht.read_csv(root / "corrections.csv", ht.CORRECTION_COLUMNS) if (root / "corrections.csv").exists() else [])}
     names, named = english_book_names(root), set()
     for coll, cfg in h01.COLLECTIONS.items():
         md = ht.print_path(coll, root)
-        if not md.exists():
+        if not md.exists() or only not in (None, coll):
             continue
+        mine, edition = hv.read(hc.print_dir(coll, root)) if reviewed else ({}, {}, {}), ht.PRINTS[coll]
+        texts, word_runs, pages = mine
         d = ht.links_dir(coll, root)
         copy = hr.copy_files(coll, root)
         links = {name: ht.read_csv(d / name, cols) for name, cols in ht.LINKS.items()}
@@ -310,6 +333,14 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
             keys = [f"{coll}:{place(u)}" for u in units]
             book_titles, missing, split, with_other, paragraphs = {}, set(), {}, {}, {}
             print_source = f"data/raw/hadith/openiti/{cfg['print']}"
+        unknown = {f"{coll}:{n}" for n in (*texts, *pages)} - set(keys)
+        unknown |= {f"{coll}:{n}" for e, n in listed if reviewed and e == edition and n not in texts}
+        if unknown:
+            raise DataError(f"hadith_db: {coll}: reviewed texts, pages or corrections of no such hadith: "
+                            f"{sorted(unknown)[:5]}.")
+        for u, k in zip(units, keys):
+            if (page := pages.get(k.split(":", 1)[1])) is not None:
+                u.vol, u.page = map(int, page.split(":"))
         hadith = {r["key"]: r for r in links["hadith.csv"]}
         if set(keys) - set(split) != set(hadith) or len(keys) != len(hadith) + len(split) or set(split) & set(hadith):
             raise DataError(f"hadith_db: {coll}: hadith.csv lists {len(hadith):,} hadith, the print "
@@ -372,14 +403,23 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
                     raise DataError(f"hadith_db: {key}: isnad.csv names words {first}-{last} of {len(words)}.")
                 for w in words[first - 1:last]:
                     w.part, w.chain, w.narrator = part, chain, nar
+            breaks = paragraphs.pop(key, [])
+            plain, n = u.text, key.split(":", 1)[1]
+            if n in texts:
+                base = hv.shown([(w.pre, w.text, w.post) for w in words], {p_ for p_, _ in breaks})
+                words, firsts, bases = hv.words_for(h01, key, texts[n], words, word_runs[n],
+                                                    listed.get((edition, n)), base)
+                breaks, plain = [(p_, hv.WHY) for p_ in firsts], " ".join(texts[n].split())
+                out["hadith_reviewed"].append((key, texts[n]))
+                out["hadith_word_base"] += [(key, *b) for b in bases]
             text = " ".join((w.pre + w.text + w.post).strip() for w in words)
             vowelled = sum(1 for w in words if h01.has_marks(w.text))
             out["hadith"].append((key, coll, u.seq, int(hadith[key]["book_no"]), u.chapter_no, u.vol, u.page, text,
-                                  u.text, len(words), vowelled, int(hadith[key]["isnad_split"])))
+                                  plain, len(words), vowelled, int(hadith[key]["isnad_split"])))
             out["hadith_word"] += [(key, w.pos, w.text, w.core_print, w.pre, w.post, w.source, w.part, w.chain,
                                     w.narrator) for w in words]
             out["hadith_narrator"] += h01.mentions(key, words)
-            for p_, why in paragraphs.pop(key, []):
+            for p_, why in breaks:
                 if not 1 < p_ <= len(words):
                     raise DataError(f"hadith_db: {key}: {PARAGRAPHS} names word {p_} of {len(words)}.")
                 out["hadith_paragraph"].append((key, p_, why))
@@ -415,9 +455,39 @@ def rows(h01, root: Path = ht.HADITH_DIR) -> dict[str, list[tuple]]:
         for k, c in enumerate(chapters, 1):
             out["hadith_chapter"].append((coll, c.chapter_no, chap_book[c.chapter_no], c.number, c.title,
                                           " ".join(c.intro), c.vol, c.page, margin.get(c.chapter_no), k))
-    if set(names) - named:
+    if only is None and set(names) - named:
         raise DataError(f"hadith_db: {ENGLISH_NAMES}: no such book: {sorted(set(names) - named)}.")
+    if reviewed:
+        out["hadith_text_verification"] = verifications(out, root)
     return out
+
+
+def shown_texts(out: dict[str, list[tuple]]) -> dict[str, str]:
+    """key -> the hadith's text as the app gives it to be corrected and verified."""
+    words: dict[str, list[tuple[str, str, str]]] = {r[0]: [] for r in out["hadith"]}
+    for r in out["hadith_word"]:
+        words[r[0]].append((r[4], r[2], r[5]))
+    starts: dict[str, set[int]] = defaultdict(set)
+    for key, position, _ in out["hadith_paragraph"]:
+        starts[key].add(position)
+    saved = dict(out["hadith_reviewed"])
+    return {k: saved.get(k) or hv.shown(w, starts[k]) for k, w in words.items()}
+
+
+def verifications(out: dict[str, list[tuple]], root: Path = ht.HADITH_DIR) -> list[tuple]:
+    """The hadith's rows of data/text/verified.csv, checked; stops when one is wrong."""
+    path = root.parent / "verified.csv"
+    if not path.exists():
+        return []
+    t14 = common.load_script("14_text.py")
+    mine, errors = t14.read_csv(path, t14.VERIFIED_FIELDS)
+    people, more = t14.read_csv(root.parent / "people.csv", t14.PEOPLE_FIELDS)
+    done, wrong = hv.verification_rows(mine, shown_texts(out), {r["person_id"] for r in people},
+                                       {ht.PRINTS[r[0]] for r in out["hadith_collection"]},
+                                       t14.VERIFIED_AT.fullmatch)
+    if errors + more + wrong:
+        raise DataError("hadith_db: the verifications fail the checks:\n  " + "\n  ".join((errors + more + wrong)[:20]))
+    return done
 
 
 def sources(h01, root: Path = ht.HADITH_DIR) -> list[Path]:
@@ -434,6 +504,7 @@ def sources(h01, root: Path = ht.HADITH_DIR) -> list[Path]:
             if hr.copy_files(coll, root) is not None:
                 d = hc.print_dir(coll, root)
                 paths += sorted(d.glob("vol-*.md")) + [d / "isnad.csv"]
+                paths += hv.files(d)
                 paths += [p for p in (d / bt.NAME, d / "toc.csv", d / PRINTED_PAGES, d / PARAGRAPHS) if p.exists()]
     return paths
 
@@ -443,6 +514,7 @@ def write(h01, db: Path, out: dict[str, list[tuple]], paths: list[Path]) -> None
     try:
         with con:
             con.executescript(h01.SCHEMA)
+            con.executescript(REVIEW_SCHEMA)
             for t in TABLES:
                 if out[t]:
                     con.executemany(f"INSERT INTO {t} VALUES ({','.join('?' * len(out[t][0]))})", out[t])

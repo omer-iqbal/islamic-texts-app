@@ -113,7 +113,7 @@ void main() {
       await e.verify([verse('en.a2', '1:2', 'due[^1]')]);
       expect((await store.find(tr, 'en.a2', '1:2'))!.notes!.single.text, 'note of 1:2!');
       expect(e.state(tr, 'en.a2', 1, 2).verified, isNotNull);
-      await e.undo(noteKind, 'en.a1', 1, 2, '1');
+      await e.undo(noteKind, 'en.a1', '1:2', '1');
       expect(e.state(tr, 'en.a2', 1, 2).verified, isNull);
     });
 
@@ -133,7 +133,7 @@ void main() {
       expect(e.state(tr, 'en.a1', 1, 1).verified, isNotNull);
       // The same number elsewhere in the surah opens the note that waits.
       expect((await e.openedNote(db, 'en.a2', 1, 2, '1-A'))!.ayah, 1);
-      await e.undo(noteKind, 'en.a1', 1, 1, '1-A');
+      await e.undo(noteKind, 'en.a1', '1:1', '1-A');
       expect(e.waiting(tr, 'en.a1', 1, 1), isNull, reason: 'it covered the note that is gone');
     });
 
@@ -166,7 +166,7 @@ void main() {
       final e = await Edits.open(db, store);
       expect([e.state(tr, 'en.a1', 1, 2).verified, e.state(tr, 'en.a2', 1, 2).verified], [null, null]);
       expect(e.state(tr, 'en.a1', 2, 1).verified, isNotNull, reason: 'another verse\'s note 1');
-      await e.undo(noteKind, 'en.a1', 1, 2, '1');
+      await e.undo(noteKind, 'en.a1', '1:2', '1');
       expect(e.state(tr, 'en.a1', 1, 2).verified!.print, 'P');
     });
 
@@ -319,6 +319,93 @@ void main() {
     expect(find.text('Verified'), findsNWidgets(3));
     await openMenu(tester, '${tr}_en.b_1:1_');
     expect(find.text('Verified, all translations here'), findsNothing, reason: 'they all are');
+  });
+
+  group('the page in the print', () {
+    Future<void> addPages(int page) async {
+      await db.execute('DROP TABLE IF EXISTS quran_translation_page');
+      await db.execute(
+        'CREATE TABLE quran_translation_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, page INTEGER)',
+      );
+      await db.insert('quran_translation_page', {'edition_id': 'en.b', 'surah_no': 1, 'ayah_no': 1, 'page': page});
+    }
+
+    testWidgets('is corrected from the menu, shown at once, and leaves the verification alone', (tester) async {
+      await tester.runAsync(() => addPages(306));
+      await openEdits(tester, () => Edits.current.verify([verse('en.b', '1:1', 'bee 1:1')]));
+      settings.verseTranslations = ['en.a1', 'en.b'];
+      await pump(tester, VerseScreen(content: content, surah: 1, ayah: 1));
+      await openMenu(tester, '${tr}_en.a1_1:1_');
+      expect(find.text('Correct the page number'), findsNothing, reason: 'no page is known for it');
+      await tester.tapAt(const Offset(20, 1700));
+      await settle(tester);
+
+      Future<void> correct(String to) async {
+        await openMenu(tester, '${tr}_en.b_1:1_');
+        await tester.tap(find.text('Correct the page number'));
+        await settle(tester);
+        await tester.enterText(find.byKey(const ValueKey('page_field')), to);
+        await settle(tester);
+      }
+
+      await correct('');
+      expect(tester.widget<FilledButton>(find.byKey(const ValueKey('page_save'))).onPressed, isNull);
+      await tester.enterText(find.byKey(const ValueKey('page_field')), '305');
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('page_save')));
+      await settle(tester);
+      expect(find.text('p. 305'), findsOneWidget);
+      expect(find.text('Verified'), findsOneWidget);
+      expect(find.text('Edited'), findsNothing, reason: 'the text is not corrected');
+      final e = (await waiting(tester)).firstWhere((x) => x.kind == pageKind);
+      expect((e.editionId, e.place, e.baseText, e.text, e.verified), ('en.b', '1:1', '306', '305', false));
+      await correct('306');
+      await tester.tap(find.byKey(const ValueKey('page_save')));
+      await settle(tester);
+      expect(find.text('p. 306'), findsOneWidget);
+      expect([for (final x in await waiting(tester)) x.kind], [tr], reason: 'the app\'s own page again: taken back');
+    });
+
+    test('is cleared when the build has it', () async {
+      await addPages(306);
+      final e = await Edits.open(db, store);
+      await e.savePage('en.b', '1:1', base: '306', page: '305');
+      await e.savePage('a', '1:1-2', base: '1:2', page: '1:1');
+      await e.savePage('b', '1:1', base: '7:1', page: '7:2');
+      await (await Edits.open(db, store)).openTafsir(tafsir);
+      expect(await store.waiting(), hasLength(3));
+      await addPages(305);
+      await tafsir.update('tafsir_passage', {'first_page': '1:1'}, where: "edition_id = 'a' AND place = '1:1-2'");
+      await addTafsirVerification(tafsir, []);
+      final next = await Edits.open(db, store);
+      expect(await store.waiting(), hasLength(2));
+      await next.openTafsir(tafsir);
+      expect([for (final x in await store.waiting()) x.editionId], ['b']);
+    });
+
+    testWidgets('of a commentary has its volume too, and moves its pages', (tester) async {
+      await openEdits(tester);
+      settings.verseTranslations = ['en.b'];
+      await pump(tester, VerseScreen(content: content, surah: 1, ayah: 1));
+      await tester.tap(find.byKey(const ValueKey('tafsir_a_1:1-2')));
+      await settle(tester);
+      expect(find.text('Surah 1, ayahs 1\u20132 \u00B7 vol. 1, pp. 2\u20134'), findsOneWidget);
+      Future<void> correct(String to) async {
+        await openMenu(tester, '${tafsirKind}_a_1:1-2_');
+        await tester.tap(find.text('Correct the page number'));
+        await settle(tester);
+        await tester.enterText(find.byKey(const ValueKey('page_field')), to);
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('page_save')));
+        await settle(tester);
+      }
+
+      await correct('1');
+      expect(find.text('Surah 1, ayahs 1\u20132 \u00B7 vol. 1, pp. 1\u20134'), findsOneWidget);
+      expect((await waiting(tester)).single.text, '1:1');
+      await correct('6');
+      expect(find.text('Surah 1, ayahs 1\u20132 \u00B7 vol. 1, p. 6'), findsOneWidget);
+    });
   });
 
   group('a commentary', () {

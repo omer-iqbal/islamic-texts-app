@@ -64,8 +64,8 @@ class TafsirPassage {
     this.surah,
     this.firstAyah,
     this.lastAyah,
-    this.firstPage,
-    this.lastPage,
+    this.storedPage,
+    this._lastPage,
     this.text,
     this.kind, {
     this.nearby = false,
@@ -73,7 +73,20 @@ class TafsirPassage {
   });
   final String editionId, place, kind, text;
   final int seq, surah, firstAyah, lastAyah;
-  final String? firstPage, lastPage;
+
+  /// The page it starts on as the app's text has it; [firstPage] is the reader's correction of it, if one waits.
+  final String? storedPage;
+  final String? _lastPage;
+  String? get firstPage => Edits.current.pageAt(editionId, place, storedPage);
+
+  /// The page it ends on; the first one when a correction moved that past it.
+  String? get lastPage {
+    final a = firstPage, b = _lastPage;
+    if (a == null || b == null || a == storedPage) return b;
+    final (va, pa) = _volPage(a);
+    final (vb, pb) = _volPage(b);
+    return va == vb && int.parse(pa) > int.parse(pb) ? a : b;
+  }
 
   /// The ayah asked for is in no passage's range: this is the nearest passage in its surah.
   final bool nearby;
@@ -454,14 +467,25 @@ class _TafsirScreenState extends State<TafsirScreen> {
   @override
   void initState() {
     super.initState();
+    _edits.addListener(_edited);
     _around();
     PrintScans.of(widget.db, widget.edition.id).then((s) {
       if (mounted) setState(() => _scans = s);
     });
   }
 
+  /// A corrected page shows at once, and its scan opens.
+  late final _edits = Edits.current;
+  void _edited() {
+    if (!mounted) return;
+    setState(() {
+      _scan = _scanOf(_p);
+    });
+  }
+
   @override
   void dispose() {
+    _edits.removeListener(_edited);
     _scroll.dispose();
     super.dispose();
   }
@@ -514,6 +538,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
       text: p.text,
       title: '${e.title} \u00B7 ${p.ayahs}',
       print: e.printKnown ? e.print : '',
+      page: p.storedPage,
     );
     return PinchTextSize(
       child: Scaffold(

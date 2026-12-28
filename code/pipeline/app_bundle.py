@@ -71,7 +71,7 @@ import common  # noqa: E402
 import word_forms  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "2.7"
+VERSION = "2.8"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
@@ -166,6 +166,43 @@ OPTIONAL_DBS = {"tafsir.sqlite": TAFSIR_TABLES, "commentary.sqlite": COMMENTARY_
 SCAN_DBS = ("commentary.sqlite", "tafsir.sqlite")    # with print_scan (scan_db.py), as hadith.sqlite
 DB_FILES = ("content.sqlite", "lane.sqlite", "hadith.sqlite", *OPTIONAL_DBS)
 
+def carried(con: sqlite3.Connection) -> dict[str, dict[int, int]]:
+    """For each hadith the user reviewed (hadith_db: hadith_word_base), the place its words' links go to: the copy's
+    position -> the reviewed text's. What h02 and d22 found is about the copy's words; a word with other letters
+    has lost it."""
+    out: dict[str, dict[int, int]] = {}
+    if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'hadith_reviewed'").fetchone():
+        out = {k: {} for k, in con.execute("SELECT hadith_key FROM hadith_reviewed")}
+        for k, p, base in con.execute("SELECT hadith_key, position, base_position FROM hadith_word_base "
+                                      "WHERE same_letters = 1"):
+            out[k][base] = p
+    return out
+
+
+def carried_in(src: Path) -> dict[str, dict[int, int]]:
+    con = sqlite3.connect(f"{src.resolve().as_uri()}?mode=ro", uri=True)
+    try:
+        return carried(con)
+    finally:
+        con.close()
+
+
+def carry_quotations(db: Path, moved: dict[str, dict[int, int]]) -> None:
+    """shamela_dict_hadith_word (al-Nihaya's quotations of hadith words) in the app's [db], for the reviewed hadith."""
+    con = sqlite3.connect(db)
+    try:
+        for k, to in moved.items():
+            rows = con.execute("SELECT * FROM shamela_dict_hadith_word WHERE hadith_key = ?", (k,)).fetchall()
+            at = [c[1] for c in con.execute("PRAGMA table_info(shamela_dict_hadith_word)")].index("position")
+            con.execute("DELETE FROM shamela_dict_hadith_word WHERE hadith_key = ?", (k,))
+            new = [(*r[:at], to[r[at]], *r[at + 1:]) for r in rows if r[at] in to]
+            if new:
+                con.executemany(f"INSERT INTO shamela_dict_hadith_word VALUES ({','.join('?' * len(new[0]))})", new)
+        con.commit()
+    finally:
+        con.close()
+
+
 def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, int]:
     """The hadith words, their analyses and Lane links in the app's compact form
     (a per-token copy of hadith_word, hadith_morph and hadith_lane_word_link would
@@ -187,17 +224,22 @@ def pack_hadith(src: Path, hadith_db: Path, lane_db: Path | None) -> dict[str, i
     its analysis alone); a token whose links differ fails the build."""
     con = sqlite3.connect(f"{src.resolve().as_uri()}?mode=ro", uri=True)
     try:
+        moved = carried(con)
         segs: dict[tuple[str, int], list[str]] = defaultdict(list)
         source: dict[tuple[str, int], str] = {}
         for k, p, st, pos, form, la, rb, ra, f, so in con.execute(
                 "SELECT hadith_key, position, segment_type, pos, form_ar, lemma_ar, root_bw, root_ar, features, source "
                 "FROM hadith_morph ORDER BY hadith_key, position, segment_no"):
+            if k in moved and (p := moved[k].get(p)) is None:
+                continue
             segs[(k, p)].append("\t".join((st, pos, form, la or "", rb or "", ra or "", f)))
             if st == "STEM" or (k, p) not in source:   # a token's source is its stem's (h02 may replace
                 source[(k, p)] = so                       # farahidi's stem and keep its clitics)
         links: dict[tuple[str, int], list[tuple]] = defaultdict(list)
         for k, p, n, sid, rule, rank in con.execute(
                 "SELECT hadith_key, position, segment_no, segment_id, rule, rank FROM hadith_lane_word_link"):
+            if k in moved and (p := moved[k].get(p)) is None:
+                continue
             links[(k, p)].append((n, sid, rule, rank))
         analysis: dict[tuple[str, str], int] = {}
         link_of: dict[int, tuple] = {}
@@ -391,8 +433,9 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
     content_tables = dict(TABLES, **{t: None for t in ("verification", "person", "word_match", "text_status",
                                                    "quran_translation_page")
                                      if t in present})
-    hadith_tables = dict(HADITH_TABLES, **{t: None for t in ("hadith_translation_note", "print_scan",
-                                                             "print_scan_page") if t in present})
+    hadith_tables = dict(HADITH_TABLES, **{t: None for t in ("hadith_translation_note", "print_scan", "print_scan_page",
+                                                             "hadith_reviewed", "hadith_text_verification")
+                                           if t in present})
     if text_root is not None and not missing:
         errors += text_errors(db, text_root)
     if errors:
@@ -418,6 +461,8 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
                     extra = {"print_scan": None} if name in SCAN_DBS and "print_scan" in present else {}
                     counts.update({(f"{name.removesuffix('.sqlite')}.{k}" if k in extra else k): v
                                    for k, v in build_db(db, out / name, dict(group, **extra)).items()})
+                    if "shamela_dict_hadith_word" in group:
+                        carry_quotations(out / name, carried_in(db))
                 else:
                     print(f"  {name}: not built: the database lacks {', '.join(sorted(set(group) - present))}")
         except RuntimeError as e:

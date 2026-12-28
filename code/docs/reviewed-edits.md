@@ -464,6 +464,8 @@ meta (key PK, value)   -- device_id, the printed copy per edition
 | `quran_translation` | `en.sahih` | `2:255` | empty |
 | `quran_note` | the edition that owns the note (`notes_edition_id` resolved) | `2:255` | `note_no`: `25a`, `2122-A`; corrected, never verified alone |
 | `tafsir` | the commentary's edition | the passage key: `2:1-5`, `2:intro` | empty; verified, never corrected |
+| `page` | a translation, a commentary or a hadith's print | `2:255`, `2:1-5`, `bukhari:12` | empty; the page of the print it starts on: `base_text` and `text` are pages, `306` or `3:5` with a volume (2026-12-28). A commentary's goes into `pages.csv` beside its text, whose page markers stay; a hadith's into `reviewed-pages.csv` beside its copy |
+| `hadith_text` | the print's name, `tawq-al-najat-1422` | the hadith key, `bukhari:12` | empty; a hadith's Arabic, corrected and verified (2026-12-28; "The hadith's Arabic" below) |
 | `hadith_translation` | `en.siddiqui.muslim` | the sunnah.com number | empty |
 | `hadith_translation` | `en.own`, `ur.own` | the hadith key | empty |
 | `hadith_note` | `en.own`, `ur.own` | the hadith key | `note_no` |
@@ -602,8 +604,7 @@ Each ends with the gate, a commit and the phone check.
    place of `translation_text` and `commentary` in the app, every translation shown; then the
    `link` table, references as links, pieces, missing notes.
    Then word explanations, proposed by script and confirmed by the user.
-3. **Hadith: the Arabic text and the translations,** and My edits. A corrected Arabic
-   word changes `hadith_word` and what is built on it, so those are rebuilt.
+3. **Hadith: the Arabic text** (built 2026-12-28, below) **and the translations** (not started), and My edits.
 4. **Own translations.**
 5. **Word matching,** starting with one Quran translation.
 6. **The dictionaries.**
@@ -612,3 +613,25 @@ Each ends with the gate, a commit and the phone check.
 
 Shared files, claimed for each small edit: `content.dart`, `settings.dart`,
 `app.dart`, `app_bundle.py`, `CLAUDE.md`, `check.ps1`. No new package is needed.
+
+## The hadith's Arabic (the user, 2026-12-28)
+
+- **In the app:** the line "Arabic" above the hadith has the page of the print, the Verified badge
+  and the menu: edit the text, correct the page number, verified, undo. The text is edited whole,
+  with every mark; a line break starts a new line, as in the print. A correction shows at once.
+- **Saved whole:** a hadith the user corrects or verifies has its full text in `reviewed.md`, beside
+  the Shamela copy, which never changes. The database takes its words from there. So what was checked
+  stays, even if another digitized text replaces the copy.
+- **Why there is also a map** (`reviewed-words.csv`): the chain marks (`isnad.csv`) and the dictionary
+  links name the copy's words by position. The map says which words of the copy the reviewed words
+  stand for, and `app_bundle.py` carries the positions through it. A word the user added has no
+  dictionary link; a tap looks it up by its form.
+- **What names a hadith's word in `data/text/` counts the copy's words,** never a reviewed text's. A
+  script that decides links reads `hadith_db.rows(h01, root, reviewed=False)`.
+- **Another digitized text:** after the user's yes to the new copy, `hadith_reviewed.py --new-copy`
+  makes the map again and lists in `data/text/hadith/corrections.csv` where the two texts differ.
+  `hadith_db.py` stops until that is done.
+- **Files:** `hadith_reviewed.py`, `apply_edits.py` (writes them), `hadith_db.py` (tables
+  `hadith_reviewed`, `hadith_word_base`, `hadith_text_verification`), and in the app
+  `lib/src/edits/hadith_text.dart`.
+- **Not built:** correcting the hadith's English translations.

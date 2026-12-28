@@ -48,6 +48,13 @@ class Passages(unittest.TestCase):
         ])
         self.assertEqual(rows[1][8], 'a<page n="1:2"/>b<page n="1:3"/>c')
 
+    def test_a_corrected_page_wins_over_the_markers(self):
+        rows = t2.passage_rows("x", self.FILES, {"1:1-2": "1:2", "1:3": "1:4"})
+        self.assertEqual([(r[6], r[7]) for r in rows],
+                         [("1:1", "1:1"), ("1:2", "1:3"), ("1:4", "1:4"), ("1:4", "1:4")])
+        with self.assertRaisesRegex(ValueError, "no such passage: 1:9"):
+            t2.passage_rows("x", self.FILES, {"1:9": "1:4"})
+
 
 
 class Links(unittest.TestCase):

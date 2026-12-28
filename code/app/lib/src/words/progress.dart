@@ -1,4 +1,4 @@
-/// How far the reader has matched words and verified, in each translation and commentary (Settings >
+/// How far the reader has matched words and verified, in each translation, commentary and hadith collection (Settings >
 /// Verifying > Progress). It counts the app's own text with the reader's waiting edits over it, as the
 /// reading screens show it (code/docs/word-matching.md). An ayah is verified together with its notes.
 library;
@@ -9,6 +9,7 @@ import 'package:sqflite/sqflite.dart';
 import '../app.dart';
 import '../content.dart';
 import '../edits/overlay.dart';
+import '../hadith.dart';
 import '../lookup.dart';
 import '../notes/editions.dart';
 import '../page_bar.dart';
@@ -190,12 +191,54 @@ Future<List<TafsirProgress>> loadTafsirProgress(Database db, Edits edits) async 
 }
 
 /// What a commentary's line says.
-String tafsirProgressSummary(TafsirProgress p) => p.verified.isEmpty
+String tafsirProgressSummary(TafsirProgress p) => _verifiedSummary(p.verified.length, p.passages, 'passage', p.waiting);
+
+String _verifiedSummary(int verified, int all, String thing, int waiting) => verified == 0
     ? 'Nothing yet'
     : [
-        'Verified ${p.verified.length} of ${_count(p.passages, 'passage')}',
-        if (p.waiting > 0) '${p.waiting} on this phone, not yet in the app\'s text',
+        'Verified $verified of $all $thing${all == 1 || thing == 'hadith' ? '' : 's'}',
+        if (waiting > 0) '$waiting on this phone, not yet in the app\'s text',
       ].join('\n');
+
+/// The progress of one hadith collection: how many of its [count] hadith have a verified Arabic.
+class HadithProgress {
+  HadithProgress(this.collection, this.count);
+  final HadithCollection collection;
+  final int count;
+
+  /// The hadith verified, in the print's order: the key, and the number the print gives it.
+  final List<(String key, String number)> verified = [];
+  int waiting = 0;
+}
+
+/// Every hadith collection with its progress, in the order of the home screen.
+Future<List<HadithProgress>> loadHadithProgress(
+  DatabaseExecutor h,
+  Edits edits,
+  List<HadithCollection> collections,
+) async {
+  await edits.openHadith(h);
+  final counts = {
+    for (final r in await h.rawQuery('SELECT collection, count(*) n FROM hadith GROUP BY collection'))
+      r['collection'] as String: r['n'] as int,
+  };
+  final edition = {for (final (edition, place) in _verifiedNow(edits, hadithTextKind)) place: edition};
+  final out = [for (final c in collections) HadithProgress(c, counts[c.id] ?? 0)];
+  for (final p in out) {
+    if (!edition.keys.any((k) => k.startsWith('${p.collection.id}:'))) continue;
+    for (final r in await h.rawQuery('SELECT key FROM hadith WHERE collection = ? ORDER BY seq', [p.collection.id])) {
+      final key = r['key'] as String;
+      if (!edition.containsKey(key)) continue;
+      final refs = await h.rawQuery('SELECT scheme, value FROM hadith_ref WHERE hadith_key = ? ORDER BY rowid', [key]);
+      p.verified.add((
+        key,
+        hadithDisplayNumber(p.collection.id, [for (final x in refs) (x['scheme'] as String, x['value'] as String)]),
+      ));
+      if (edits.waitingAt(hadithTextKind, edition[key]!, key) != null) p.waiting++;
+    }
+  }
+  return out;
+}
 
 /// [n] [thing]s: 1 ayah, 2 ayahs.
 String _count(int n, String thing) => '$n $thing${n == 1 ? '' : 's'}';
@@ -228,7 +271,7 @@ class ProgressTile extends StatelessWidget {
     key: const ValueKey('progress_tile'),
     contentPadding: EdgeInsets.zero,
     title: const Text('Progress'),
-    subtitle: const Text('Word matching and verification, by translation and commentary'),
+    subtitle: const Text('Word matching and verification, by translation, commentary and hadith collection'),
     trailing: const Icon(Icons.chevron_right),
     onTap: () => Navigator.of(context).push(SlideFromRight((_) => ProgressScreen(content: content))),
   );
@@ -251,6 +294,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   final Edits _edits = Edits.current;
   List<EditionProgress>? _translations;
   List<TafsirProgress> _tafsirs = const [];
+  List<HadithProgress> _hadith = const [];
   Database? _tafsirDb;
 
   /// The translations first: the commentaries' database may still have to be copied out of the APK.
@@ -259,13 +303,18 @@ class _ProgressScreenState extends State<ProgressScreen> {
     if (!mounted) return;
     setState(() => _translations = translations);
     final db = await widget.content.tafsir();
-    if (db == null) return;
-    final tafsirs = await loadTafsirProgress(db, _edits);
-    if (!mounted) return;
-    setState(() {
-      _tafsirDb = db;
-      _tafsirs = tafsirs;
-    });
+    if (db != null) {
+      final tafsirs = await loadTafsirProgress(db, _edits);
+      if (!mounted) return;
+      setState(() {
+        _tafsirDb = db;
+        _tafsirs = tafsirs;
+      });
+    }
+    final h = await widget.content.hadith();
+    if (h == null) return;
+    final hadith = await loadHadithProgress(h, _edits, widget.content.collections);
+    if (mounted) setState(() => _hadith = hadith);
   }
 
   @override
@@ -372,6 +421,33 @@ class _ProgressScreenState extends State<ProgressScreen> {
                             leading: Icon(Icons.verified_outlined, size: 18, color: pal.accent),
                             title: Text(_placeName(place)),
                             onTap: () => _openPassage(_tafsirDb!, p.edition, place),
+                          ),
+                        if (p.verified.length > _shown)
+                          ListTile(dense: true, title: Text('and ${p.verified.length - _shown} more')),
+                      ],
+                    ),
+                  if (_hadith.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+                      child: Text('Hadith', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: pal.accent)),
+                    ),
+                  for (final p in _hadith)
+                    ExpansionTile(
+                      key: ValueKey('progress_hadith_${p.collection.id}'),
+                      enabled: p.verified.isNotEmpty,
+                      title: Text(
+                        p.collection.nameEn,
+                        style: TextStyle(color: p.verified.isNotEmpty ? pal.accent : null),
+                      ),
+                      subtitle: Text(_verifiedSummary(p.verified.length, p.count, 'hadith', p.waiting)),
+                      children: [
+                        for (final (key, number) in p.verified.take(_shown))
+                          ListTile(
+                            key: ValueKey('progress_hadith_$key'),
+                            dense: true,
+                            leading: Icon(Icons.verified_outlined, size: 18, color: pal.accent),
+                            title: Text('${p.collection.nameEn.replaceFirst('Sahih ', '')} $number'.trim()),
+                            onTap: () => openHadith(context, widget.content, p.collection, key),
                           ),
                         if (p.verified.length > _shown)
                           ListTile(dense: true, title: Text('and ${p.verified.length - _shown} more')),

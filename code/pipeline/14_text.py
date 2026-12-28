@@ -85,15 +85,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import hadith_text  # noqa: E402
 import translation_pages  # noqa: E402
 import word_tags  # noqa: E402
 
 SCRIPT = "14_text.py"
-VERSION = "1.12"
+VERSION = "1.13"
 TEXT_DIR = common.PROJECT_ROOT / "data" / "text"
 FORMATS = ("plain", "markdown")
 BOOKS_FIELDS = ["edition_id", "format", "notes_of"]
 CORRECTIONS_FIELDS = ["edition_id", "at", "note", "date", "kind", "import_sha256"]
+HADITH_PRINTS = set(hadith_text.PRINTS.values())   # the editions of the hadith's Arabic
 VERIFIED_FIELDS = ["edition_id", "at", "note", "print", "verifier", "verified_at", "seal"]
 PEOPLE_FIELDS = ["person_id", "name"]
 PERSON_ID = re.compile(r"[a-z][a-z0-9-]{0,31}")
@@ -463,8 +465,8 @@ def read_text(root: Path) -> Text:
     verified: dict[Key, list[dict[str, str]]] = defaultdict(list)
     tafsir = tafsir_editions(root)
     for i, r in enumerate(ver_rows, 2):
-        if r["edition_id"] in tafsir:
-            continue                                  # t02_tafsir_db.py checks it
+        if r["edition_id"] in tafsir or r["edition_id"] in HADITH_PRINTS:
+            continue                                  # t02_tafsir_db.py or hadith_db.py checks it
         k = key_of(r)
         if k is None:
             errors.append(f"verified.csv line {i}: bad address")

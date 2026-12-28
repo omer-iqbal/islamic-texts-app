@@ -27,6 +27,28 @@ import hadith_text as ht  # noqa: E402
 h01 = common.load_script("h01_hadith_import.py")
 
 
+def shamela_copy(t: Path, coll: str) -> None:
+    """A made-up Shamela copy in t: the sample's tagged OpenITI copy, its markup out, a fatha after each ba, one
+    hadith's words left out; the isnad runs carried to it as hadith_copy_tags does."""
+    body = ht.read(ht.print_path(coll, t)).split("#META#Header#End#", 1)[1]
+    lines, blank = ['<page n="1:1"/>'], None
+    for x in body.split("\n"):
+        if not ht.TAG_LINE.fullmatch(x):
+            x = re.sub(r"PageV\d+P\d+|\bms\d+\b|@QB@|@QE@", " ", x)
+            x = re.sub(r"^#+\s*\|*\s*|^~~", "", x).replace("\u0628", "\u0628\u064e")
+            if blank and not x.startswith("<"):
+                x = ""
+        elif x.startswith("<hadith n=") and blank is None and len(lines) > 30:
+            blank = x
+        elif x == "</hadith>":
+            blank = blank and False
+        lines.append(x)
+    d = hc.print_dir(coll, t)
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "vol-01.md").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+    tg.carry_isnad(coll, h01, t)
+
+
 class FromText(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -59,27 +81,9 @@ class FromText(unittest.TestCase):
             self.assertTrue(sorted(got[t], key=repr) == sorted(want[t], key=repr), t)
 
     def test_a_shamela_copy_is_the_shown_text(self):
-        # a copy made from the sample's tagged OpenITI copy: its markup out, a fatha after each ba,
-        # one hadith's words left out; the isnad runs carried to it as hadith_copy_tags does
         t = self.copy()
         coll = self.colls[0]
-        body = ht.read(ht.print_path(coll, t)).split("#META#Header#End#", 1)[1]
-        lines, blank = ['<page n="1:1"/>'], None
-        for x in body.split("\n"):
-            if not ht.TAG_LINE.fullmatch(x):
-                x = re.sub(r"PageV\d+P\d+|\bms\d+\b|@QB@|@QE@", " ", x)
-                x = re.sub(r"^#+\s*\|*\s*|^~~", "", x).replace("\u0628", "\u0628\u064e")
-                if blank and not x.startswith("<"):
-                    x = ""
-            elif x.startswith("<hadith n=") and blank is None and len(lines) > 30:
-                blank = x
-            elif x == "</hadith>":
-                blank = blank and False
-            lines.append(x)
-        d = hc.print_dir(coll, t)
-        d.mkdir(parents=True)
-        (d / "vol-01.md").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
-        tg.carry_isnad(coll, h01, t)
+        shamela_copy(t, coll)
         got = hdb.rows(h01, t)
         old = hdb.rows(h01, self.text)
         keys = lambda r: sorted(x[0] for x in r["hadith"] if x[1] == coll)

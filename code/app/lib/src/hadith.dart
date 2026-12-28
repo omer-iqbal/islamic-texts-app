@@ -4,6 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'commentary.dart';
 import 'content.dart';
+import 'edits/hadith_text.dart';
+import 'edits/label.dart';
+import 'edits/overlay.dart';
 import 'edits/own.dart';
 import 'hadith_chapter.dart';
 import 'hadith_index.dart';
@@ -109,6 +112,26 @@ class _CollectionScreenState extends State<CollectionScreen> {
             ),
     );
   }
+}
+
+/// Opens the hadith [key] in its book, as the collection's list does.
+Future<void> openHadith(BuildContext context, Content content, HadithCollection collection, String key) async {
+  final r = await (await content.hadith())!.rawQuery('SELECT book_no FROM hadith WHERE key = ?', [key]);
+  if (r.isEmpty) return;
+  final no = r.first['book_no'] as int;
+  final keys = await content.hadithKeys(collection.id, no);
+  if (!context.mounted) return;
+  await Navigator.of(context).push(
+    SlideFromRight(
+      (_) => HadithScreen(
+        content: content,
+        collection: collection,
+        book: HadithBook(no, null, '', null, keys.length, null, null),
+        keys: keys,
+        index: keys.indexOf(key),
+      ),
+    ),
+  );
 }
 
 /// One hadith per screen; swipe for the next or previous hadith of the book.
@@ -253,6 +276,39 @@ class _HadithBodyState extends State<_HadithBody> {
   HadithData? _data;
   Set<int> _paragraphs = const {};
 
+  /// The Arabic as it is corrected and verified (null: not loaded, or a build that does not name its print).
+  HadithArabic? _arabic;
+  final Edits _edits = Edits.current;
+
+  /// The reader's waiting correction over the stored words, for the text it was made from.
+  (String, CorrectedHadith)? _corrected;
+
+  CorrectedHadith? _correction(HadithData d) {
+    final a = _arabic;
+    final text = a == null ? null : _edits.waitingAt(hadithTextKind, a.editionId, d.key)?.text;
+    if (text == null) return null;
+    if (_corrected?.$1 != text) _corrected = (text, correctedHadith(text, d.words));
+    return _corrected!.$2;
+  }
+
+  void _edited() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadArabic() async {
+    final h = await widget.content.hadith();
+    if (h == null) return;
+    await _edits.openHadith(h);
+    final a = await loadHadithArabic(h, widget.hadithKey);
+    if (mounted && a != null) setState(() => _arabic = a);
+  }
+
+  @override
+  void dispose() {
+    _edits.removeListener(_edited);
+    super.dispose();
+  }
+
   static const _schemeNames = {
     'print_number': 'Number in the print',
     'abd_al_baqi': "'Abd al-Baqi",
@@ -273,6 +329,8 @@ class _HadithBodyState extends State<_HadithBody> {
       setState(() => _data = d);
       WidgetsBinding.instance.addPostFrameCallback((_) => widget.onLoaded(d));
     });
+    _edits.addListener(_edited);
+    _loadArabic();
     // where the print starts a new line in the hadith (Tirmidhi's gradings, issue 78)
     _paragraphStarts().then((s) {
       if (mounted && s.isNotEmpty) setState(() => _paragraphs = s);
@@ -301,204 +359,238 @@ class _HadithBodyState extends State<_HadithBody> {
     final theme = Theme.of(context).textTheme;
     final isnad = isnadColour(context);
     // schemes in a fixed order, values of one scheme joined
+    final arabic = _arabic, correction = _correction(d);
     final refs = <String, List<String>>{};
     for (final r in d.refs) {
       if (!hadithRefShown(r.$2)) continue;
-      refs.putIfAbsent(r.$1, () => []).add(r.$2);
+      final page = r.$1 == 'print_vol_page' && arabic != null
+          ? _edits.pageAt(arabic.editionId, d.key, r.$2) ?? r.$2
+          : r.$2;
+      refs.putIfAbsent(r.$1, () => []).add(page);
     }
-    return ListView(
-      key: const ValueKey('hadith'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      children: [
-        if (d.chapterTitle.isNotEmpty)
-          Text.rich(
-            hafsSpan(
-              _shown(d.chapterTitle),
-              TextStyle(fontSize: size.arabicSize * 0.75, height: 1.6, color: pal.accent),
+    final words = correction?.words ?? d.words;
+    return EdgeTaps(
+      child: ListView(
+        key: const ValueKey('hadith'),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          if (d.chapterTitle.isNotEmpty)
+            Text.rich(
+              hafsSpan(
+                _shown(d.chapterTitle),
+                TextStyle(fontSize: size.arabicSize * 0.75, height: 1.6, color: pal.accent),
+              ),
+              key: const ValueKey('chapter_title'),
             ),
-            key: const ValueKey('chapter_title'),
-          ),
-        // a heading the print gives only in its notes (issue 98)
-        if (d.chapterTitle.isEmpty && d.chapterMargin.isNotEmpty) ...[
-          Text(
-            "Heading the print gives only in its notes (the OpenITI copy's words):",
-            key: const ValueKey('chapter_margin_label'),
-            textDirection: TextDirection.ltr,
-            style: theme.bodySmall?.copyWith(color: pal.accent),
-          ),
-          Text.rich(
-            hafsSpan(_shown(d.chapterMargin), TextStyle(fontSize: size.arabicSize * 0.7, height: 1.6, color: isnad)),
-            key: const ValueKey('chapter_margin'),
-          ),
-        ],
-        if (d.firstInChapter && d.chapterIntro.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text.rich(
-              hafsSpan(_shown(d.chapterIntro), TextStyle(fontSize: size.arabicSize * 0.7, height: 1.7, color: isnad)),
+          // a heading the print gives only in its notes (issue 98)
+          if (d.chapterTitle.isEmpty && d.chapterMargin.isNotEmpty) ...[
+            Text(
+              "Heading the print gives only in its notes (the OpenITI copy's words):",
+              key: const ValueKey('chapter_margin_label'),
+              textDirection: TextDirection.ltr,
+              style: theme.bodySmall?.copyWith(color: pal.accent),
             ),
-          ),
-        if (d.chapterTitle.isNotEmpty || d.chapterMargin.isNotEmpty) const Divider(height: 20),
-        // the copy's marks and numbers hidden when the reader chose so (issue 104); positions unchanged; a new
-        // paragraph where the print starts a new line (issue 78)
-        for (final (n, para) in hadithParagraphs(
-          size.hidePrintMarks ? withoutPrintMarks(d.words) : d.words,
-          _paragraphs,
-        ).indexed)
-          Padding(
-            key: n == 0 ? null : ValueKey('hadith_paragraph_$n'),
-            padding: EdgeInsets.only(top: n == 0 ? 0 : 6),
-            child: Wrap(
-              spacing: 7,
-              runSpacing: 4,
-              children: [
-                for (final (i, w) in para)
-                  InkWell(
-                    key: ValueKey('hw_${d.key}#${w.position}'),
-                    borderRadius: BorderRadius.circular(6),
-                    onTap: () => _openWord(d, i),
-                    // Punctuation in the default font: Hafs has no Arabic comma (it draws a dotted circle).
-                    child: Text.rich(
-                      TextSpan(
-                        style: TextStyle(
-                          fontSize: size.arabicSize * 0.85,
-                          height: 1.8,
-                          color: w.isIsnad ? isnad : pal.ink,
-                        ),
-                        children: [
-                          if (w.pre.isNotEmpty)
-                            TextSpan(
-                              text: w.pre,
-                              style: TextStyle(fontSize: size.arabicSize * 0.6),
-                            ),
-                          TextSpan(
-                            text: widget.vowels || w.printed != w.text
-                                ? w.shown(vowels: widget.vowels)
-                                : _shown(w.text),
-                            style: const TextStyle(fontFamily: 'Hafs'),
+            Text.rich(
+              hafsSpan(_shown(d.chapterMargin), TextStyle(fontSize: size.arabicSize * 0.7, height: 1.6, color: isnad)),
+              key: const ValueKey('chapter_margin'),
+            ),
+          ],
+          if (d.firstInChapter && d.chapterIntro.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text.rich(
+                hafsSpan(_shown(d.chapterIntro), TextStyle(fontSize: size.arabicSize * 0.7, height: 1.7, color: isnad)),
+              ),
+            ),
+          if (d.chapterTitle.isNotEmpty || d.chapterMargin.isNotEmpty) const Divider(height: 20),
+          // where it is in the print, whether it is verified, and the menu to correct and verify it (2026-12-28)
+          if (arabic != null)
+            PassageHeader(
+              key: ValueKey('hadith_arabic_${d.key}'),
+              passage: Passage(
+                kind: hadithTextKind,
+                editionId: arabic.editionId,
+                surah: 0,
+                ayah: 0,
+                place: d.key,
+                text: _edits.waitingAt(hadithTextKind, arabic.editionId, d.key)?.shown ?? arabic.text,
+                title: '${widget.name} ${d.number}'.trim(),
+                rtl: true,
+                print: arabic.print,
+                page: arabic.page,
+              ),
+              label: Text(
+                'Arabic',
+                textDirection: TextDirection.ltr,
+                style: theme.labelMedium?.copyWith(color: pal.accent),
+              ),
+            ),
+          // the copy's marks and numbers hidden when the reader chose so (issue 104); positions unchanged; a new
+          // paragraph where the print starts a new line (issue 78)
+          for (final (n, para) in hadithParagraphs(
+            size.hidePrintMarks ? withoutPrintMarks(words) : words,
+            correction?.starts ?? _paragraphs,
+          ).indexed)
+            Padding(
+              key: n == 0 ? null : ValueKey('hadith_paragraph_$n'),
+              padding: EdgeInsets.only(top: n == 0 ? 0 : 6),
+              child: Wrap(
+                spacing: 7,
+                runSpacing: 4,
+                children: [
+                  for (final (i, w) in para)
+                    InkWell(
+                      key: ValueKey('hw_${d.key}#${w.position}'),
+                      borderRadius: BorderRadius.circular(6),
+                      // a word the reader wrote anew has no analysis yet: looked up by its form
+                      onTap: () => switch (correction == null ? i : correction.stored[i]) {
+                        final stored? => _openWord(d, stored),
+                        null => lookupIn(widget.content)(context, w.text),
+                      },
+                      // Punctuation in the default font: Hafs has no Arabic comma (it draws a dotted circle).
+                      child: Text.rich(
+                        TextSpan(
+                          style: TextStyle(
+                            fontSize: size.arabicSize * 0.85,
+                            height: 1.8,
+                            color: w.isIsnad ? isnad : pal.ink,
                           ),
-                          if (w.post.isNotEmpty)
+                          children: [
+                            if (w.pre.isNotEmpty)
+                              TextSpan(
+                                text: w.pre,
+                                style: TextStyle(fontSize: size.arabicSize * 0.6),
+                              ),
                             TextSpan(
-                              text: w.post,
-                              style: TextStyle(fontSize: size.arabicSize * 0.6),
+                              text: widget.vowels || w.printed != w.text
+                                  ? w.shown(vowels: widget.vowels)
+                                  : _shown(w.text),
+                              style: const TextStyle(fontFamily: 'Hafs'),
                             ),
+                            if (w.post.isNotEmpty)
+                              TextSpan(
+                                text: w.post,
+                                style: TextStyle(fontSize: size.arabicSize * 0.6),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          // a number the print gives with another hadith's, with no text of its own (Bukhari 1544, 6907)
+          if (d.words.isEmpty)
+            Text(
+              refs['printed_with'] != null
+                  ? 'The print gives this number with ${refs['printed_with']!.join(', ')}, and no text of its own.'
+                  : 'The print gives no text for this number.',
+              key: const ValueKey('hadith_no_text'),
+              textDirection: TextDirection.ltr,
+              style: theme.bodyMedium?.copyWith(color: pal.accent),
+            ),
+          const Divider(height: 32),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (i, e) in d.english.indexed) ...[
+                  Text(
+                    '${e.translator} · sunnah.com ${e.sunnahNumber}',
+                    style: theme.labelMedium?.copyWith(color: pal.accent),
+                  ),
+                  if (e.doubtful)
+                    Padding(
+                      key: ValueKey('english_doubtful_$i'),
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        children: [
+                          Icon(Icons.help_outline, size: 14, color: pal.accent),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              e.same == null
+                                  ? 'May not be this hadith: its source has no Arabic to compare.'
+                                  : 'May not be this hadith: less than half of its Arabic is the same.',
+                              style: theme.bodySmall,
+                            ),
+                          ),
                         ],
                       ),
                     ),
+                  const SizedBox(height: 4),
+                  Text(e.shown, style: TextStyle(fontSize: 16 * size.englishScale, height: 1.5)),
+                  const SizedBox(height: 18),
+                ],
+                if (d.english.isEmpty)
+                  Text('No English translation is matched to this hadith.', style: theme.bodySmall),
+                if (d.english.isEmpty) const SizedBox(height: 18),
+                OwnSection(
+                  key: ValueKey('own_${d.key}'),
+                  at: OwnPlace.hadith(d.key),
+                  title: '${widget.name} ${d.number}',
+                  db: widget.content.db,
+                  load: (id) async => loadOwnHadith((await widget.content.hadith())!, widget.content.db, id, d.key),
+                ),
+                // the print's page, then the commentaries
+                CommentarySection(
+                  key: ValueKey('commentary_${d.key}'),
+                  db: widget.content.commentary(),
+                  hadith: widget.content.hadith(),
+                  hadithKey: d.key,
+                  firstInChapter: d.firstInChapter,
+                  onWord: lookupIn(widget.content),
+                ),
+                // what is said about the text, then its numbers, at the bottom (the user, 2026-12-27)
+                HadithTextNote(collection: d.collection, padding: const EdgeInsets.only(bottom: 4)),
+                if (widget.vowels && d.words.any((w) => w.printed != w.text))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      'Vowels from Sanadset and sunnah.com, not from the print.',
+                      key: const ValueKey('vowels_note'),
+                      style: theme.bodySmall?.copyWith(color: pal.accent),
+                    ),
                   ),
+                // the header's number corrected: how, and what the copy has there (issue 97)
+                if (d.numberNote.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      d.numberNote,
+                      key: const ValueKey('hadith_number_note'),
+                      style: theme.bodySmall?.copyWith(color: pal.accent),
+                    ),
+                  ),
+                // a key that is not the print's number: N-2, the print's N given twice (issue 78)
+                if (keyNote(d.key).isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      keyNote(d.key),
+                      key: const ValueKey('hadith_key_note'),
+                      style: theme.bodySmall?.copyWith(color: pal.accent),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                for (final s in [..._schemeNames.keys, ...refs.keys.where((k) => !_schemeNames.containsKey(k))])
+                  if (refs[s] != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(width: 190, child: Text(_schemeNames[s] ?? s, style: theme.bodySmall)),
+                          Expanded(child: Text(refs[s]!.join(', '), style: theme.bodySmall)),
+                        ],
+                      ),
+                    ),
               ],
             ),
           ),
-        // a number the print gives with another hadith's, with no text of its own (Bukhari 1544, 6907)
-        if (d.words.isEmpty)
-          Text(
-            refs['printed_with'] != null
-                ? 'The print gives this number with ${refs['printed_with']!.join(', ')}, and no text of its own.'
-                : 'The print gives no text for this number.',
-            key: const ValueKey('hadith_no_text'),
-            textDirection: TextDirection.ltr,
-            style: theme.bodyMedium?.copyWith(color: pal.accent),
-          ),
-        const Divider(height: 32),
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, e) in d.english.indexed) ...[
-                Text(
-                  '${e.translator} · sunnah.com ${e.sunnahNumber}',
-                  style: theme.labelMedium?.copyWith(color: pal.accent),
-                ),
-                if (e.doubtful)
-                  Padding(
-                    key: ValueKey('english_doubtful_$i'),
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Row(
-                      children: [
-                        Icon(Icons.help_outline, size: 14, color: pal.accent),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            e.same == null
-                                ? 'May not be this hadith: its source has no Arabic to compare.'
-                                : 'May not be this hadith: less than half of its Arabic is the same.',
-                            style: theme.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 4),
-                Text(e.shown, style: TextStyle(fontSize: 16 * size.englishScale, height: 1.5)),
-                const SizedBox(height: 18),
-              ],
-              if (d.english.isEmpty) Text('No English translation is matched to this hadith.', style: theme.bodySmall),
-              if (d.english.isEmpty) const SizedBox(height: 18),
-              OwnSection(
-                key: ValueKey('own_${d.key}'),
-                at: OwnPlace.hadith(d.key),
-                title: '${widget.name} ${d.number}',
-                db: widget.content.db,
-                load: (id) async => loadOwnHadith((await widget.content.hadith())!, widget.content.db, id, d.key),
-              ),
-              // the print's page, then the commentaries
-              CommentarySection(
-                key: ValueKey('commentary_${d.key}'),
-                db: widget.content.commentary(),
-                hadith: widget.content.hadith(),
-                hadithKey: d.key,
-                firstInChapter: d.firstInChapter,
-                onWord: lookupIn(widget.content),
-              ),
-              // what is said about the text, then its numbers, at the bottom (the user, 2026-12-27)
-              HadithTextNote(collection: d.collection, padding: const EdgeInsets.only(bottom: 4)),
-              if (widget.vowels && d.words.any((w) => w.printed != w.text))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    'Vowels from Sanadset and sunnah.com, not from the print.',
-                    key: const ValueKey('vowels_note'),
-                    style: theme.bodySmall?.copyWith(color: pal.accent),
-                  ),
-                ),
-              // the header's number corrected: how, and what the copy has there (issue 97)
-              if (d.numberNote.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    d.numberNote,
-                    key: const ValueKey('hadith_number_note'),
-                    style: theme.bodySmall?.copyWith(color: pal.accent),
-                  ),
-                ),
-              // a key that is not the print's number: N-2, the print's N given twice (issue 78)
-              if (keyNote(d.key).isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    keyNote(d.key),
-                    key: const ValueKey('hadith_key_note'),
-                    style: theme.bodySmall?.copyWith(color: pal.accent),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              for (final s in [..._schemeNames.keys, ...refs.keys.where((k) => !_schemeNames.containsKey(k))])
-                if (refs[s] != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(width: 190, child: Text(_schemeNames[s] ?? s, style: theme.bodySmall)),
-                        Expanded(child: Text(refs[s]!.join(', '), style: theme.bodySmall)),
-                      ],
-                    ),
-                  ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -11,12 +11,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../notes/editions.dart';
+import '../notes/print_pages.dart';
+import 'hadith_text.dart';
 import 'store.dart';
 
 const String translationKind = 'quran_translation', noteKind = 'quran_note', quranNoteKind = noteKind;
 
 /// A tafsir's passage; its place is the passage's key ('2:1-5', '2:intro').
 const String tafsirKind = 'tafsir';
+
+/// The page of the print on which a verse's translation or a commentary's passage starts, corrected: its text is
+/// the page ('305', or '3:5' with a volume). No part of the text, so a verification stays.
+const String pageKind = 'page';
+
+/// A hadith's Arabic; the edition is its print's name, the place its key ('bukhari:12').
+const String hadithTextKind = 'hadith_text';
 const String hadithTranslationKind = 'hadith_translation', hadithNoteKind = 'hadith_note';
 
 /// The reader's own translations (data/text/own.csv): named `<language>.own`.
@@ -110,7 +119,7 @@ class Edits extends ChangeNotifier {
   /// The verses that open a corrected note, looked up once.
   final Map<String, List<String>> _versesOf = {};
   bool _hadithCleared = false;
-  Future<void>? _tafsirOpened;
+  Future<void>? _tafsirOpened, _hadithOpened;
   Verifier? _verifier;
 
   /// Who verifies on this phone (null: not named yet; asked at the first verification).
@@ -199,7 +208,55 @@ class Edits extends ChangeNotifier {
       await s.undo(e.kind, e.editionId, e.place);
       changed = true;
     }
-    if (await s.clearArrived((e) async => e.kind == tafsirKind && _hasVerification(e)) > 0) changed = true;
+    Future<bool> arrived(TextEdit e) async {
+      if (e.kind == tafsirKind) return _hasVerification(e);
+      if (e.kind != pageKind) return false;
+      final has = await tafsir.rawQuery('SELECT first_page FROM tafsir_passage WHERE edition_id = ? AND place = ?', [
+        e.editionId,
+        e.place,
+      ]);
+      return has.isNotEmpty && has.first['first_page'] == e.text;
+    }
+
+    if (await s.clearArrived(arrived) > 0) changed = true;
+    if (changed) await _reload();
+    if (rows.isNotEmpty || changed) notifyListeners();
+  }
+
+  /// [openTafsir] for the hadith's Arabic (hadith_text_verification, hadith_db.py) and its pages.
+  Future<void> openHadith(DatabaseExecutor hadith) =>
+      _store == null ? Future.value() : _hadithOpened ??= _openHadith(hadith);
+
+  Future<void> _openHadith(DatabaseExecutor hadith) async {
+    final has = await hadith.rawQuery(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'hadith_text_verification'",
+    );
+    if (has.isEmpty) return;
+    final rows = await hadith.rawQuery(
+      'SELECT edition_id, hadith_key, print, verifier, verified_at FROM hadith_text_verification ORDER BY verified_at',
+    );
+    for (final r in rows) {
+      _addVerified(hadithTextKind, r['hadith_key'] as String, r);
+    }
+    final s = _store!;
+    var changed = false;
+    // Verified as it was: another text in this build is not the one that was verified.
+    for (final e in _waiting.values.where((e) => e.kind == hadithTextKind && !e.changesText).toList()) {
+      if ((await loadHadithArabic(hadith, e.place))?.text == e.shown) continue;
+      await s.undo(e.kind, e.editionId, e.place);
+      changed = true;
+    }
+    Future<bool> arrived(TextEdit e) async {
+      if (e.kind != hadithTextKind && (e.kind != pageKind || int.tryParse(e.place.split(':').first) != null)) {
+        return false;
+      }
+      final now = await loadHadithArabic(hadith, e.place);
+      if (now == null || now.editionId != e.editionId) return false; // a commentary's introduction, 'intro:1'
+      if (e.kind == pageKind) return now.page == e.text;
+      return now.text == e.shown && (!e.verified || _hasVerification(e));
+    }
+
+    if (await s.clearArrived(arrived) > 0) changed = true;
     if (changed) await _reload();
     if (rows.isNotEmpty || changed) notifyListeners();
   }
@@ -214,6 +271,10 @@ class Edits extends ChangeNotifier {
     final at = e.place.split(':').map(int.tryParse).toList();
     if (at.length != 2 || at.contains(null)) return false; // hadith: kept until the hadith screen sees it
     if (isOwn(e.editionId)) return _ownArrived(db, e, at[0]!, at[1]!);
+    if (e.kind == pageKind) {
+      final has = await printPages(db, 'edition_id = ? AND surah_no = ? AND ayah_no = ?', [e.editionId, at[0], at[1]]);
+      return '${has[(e.editionId, at[0]!, at[1]!)]}' == e.text;
+    }
     if (e.verified && !_hasVerification(e)) return false; // first: it needs no look at the texts
     final rows = e.kind == translationKind
         ? await db.rawQuery(
@@ -384,6 +445,18 @@ class Edits extends ChangeNotifier {
   String translation(String editionId, int surah, int ayah, String text) =>
       _waiting[_key(translationKind, editionId, '$surah:$ayah', '')]?.shown ?? text;
 
+  /// The page of the print on which the passage at [place] starts: the reader's correction, or the app's [page].
+  String? pageAt(String editionId, String place, String? page) =>
+      _waiting[_key(pageKind, editionId, place, '')]?.shown ?? page;
+
+  /// Corrects that page; the app's own [base] again takes the correction back.
+  Future<void> savePage(String editionId, String place, {required String base, required String page}) async {
+    final s = _store;
+    if (s == null) return;
+    await s.save(pageKind, editionId, place, base: base, text: page);
+    await _changed();
+  }
+
   /// The text of note [number] of the notes edition [editionId] on [surah]:[ayah].
   String note(String editionId, int surah, int ayah, String number, String text) =>
       _waiting[_key(noteKind, editionId, '$surah:$ayah', number)]?.shown ?? text;
@@ -443,8 +516,8 @@ class Edits extends ChangeNotifier {
   TextEdit? waitingAt(String kind, String editionId, String place, [String part = '']) =>
       _waiting[_key(kind, editionId, place, part)];
 
-  Future<TextEdit?> draftOf(String kind, String editionId, int surah, int ayah, [String part = '']) async =>
-      _store?.find(kind, editionId, '$surah:$ayah', part);
+  Future<TextEdit?> draftOf(String kind, String editionId, String place, [String part = '']) async =>
+      _store?.find(kind, editionId, place, part);
 
   Future<String> printFor(String editionId) async => await _store?.printFor(editionId) ?? '';
 
@@ -531,11 +604,22 @@ class Edits extends ChangeNotifier {
     required String? text,
     bool verified = false,
     String? print,
+  }) => saveAt(kind, editionId, '$surah:$ayah', part: part, base: base, text: text, verified: verified, print: print);
+
+  /// [save] for the passage at [place] ('2:255', 'bukhari:12').
+  Future<void> saveAt(
+    String kind,
+    String editionId,
+    String place, {
+    String part = '',
+    required String? base,
+    required String? text,
+    bool verified = false,
+    String? print,
   }) async {
     final s = _store;
     if (s == null) return;
     if (print != null && print.isNotEmpty) await s.setPrint(editionId, print);
-    final place = '$surah:$ayah';
     await s.save(
       kind,
       editionId,
@@ -578,21 +662,20 @@ class Edits extends ChangeNotifier {
   Future<void> saveDraft(
     String kind,
     String editionId,
-    int surah,
-    int ayah, {
+    String place, {
     String part = '',
     required String? base,
     required String draft,
-  }) async => _store?.saveDraft(kind, editionId, '$surah:$ayah', part: part, base: base, draft: draft);
+  }) async => _store?.saveDraft(kind, editionId, place, part: part, base: base, draft: draft);
 
-  Future<void> clearDraft(String kind, String editionId, int surah, int ayah, [String part = '']) async =>
-      _store?.clearDraft(kind, editionId, '$surah:$ayah', part: part);
+  Future<void> clearDraft(String kind, String editionId, String place, [String part = '']) async =>
+      _store?.clearDraft(kind, editionId, place, part: part);
 
   /// Back to the app's own text.
-  Future<void> undo(String kind, String editionId, int surah, int ayah, [String part = '']) async {
-    final s = _store, e = waiting(kind, editionId, surah, ayah, part);
+  Future<void> undo(String kind, String editionId, String place, [String part = '']) async {
+    final s = _store, e = waitingAt(kind, editionId, place, part);
     if (s == null) return;
-    await s.undo(kind, editionId, '$surah:$ayah', part: part);
+    await s.undo(kind, editionId, place, part: part);
     if (kind == noteKind && e != null) await _noteChanged(editionId, e.place, part, e.baseText);
     await _changed();
   }

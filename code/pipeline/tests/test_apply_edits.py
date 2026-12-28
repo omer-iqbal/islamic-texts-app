@@ -444,6 +444,48 @@ class Apply(unittest.TestCase):
             self.assertIn(f"held: {why}", out)
         self.assertEqual(t14.read_csv(self.root / "verified.csv", t14.VERIFIED_FIELDS)[0], [])
 
+    def pages(self):
+        (self.root / "quran-pages").mkdir()
+        (self.root / "quran-pages" / "en.a.csv").write_text("at,page\n1:1,4\n1:2,6\n2:1,6\n", encoding="utf-8", newline="")
+        return lambda at, old, new, **k: {"kind": "page", "edition_id": "en.a", "place": at, "base_text": old, "text": new, **k}
+
+    def test_a_page_is_corrected_and_the_verification_stays(self):
+        page = self.pages()
+        self.run_on(self.edits([self.verse()], "before"))
+        f = self.edits([page("1:2", "6", "5"), page("1:1", "4", "5")])
+        code, out = self.run_on(f, dry_run=True)
+        self.assertIn("en.a: page corrected: 2", out)
+        self.assertEqual(self.text().pages["en.a"], {(1, 1): 4, (1, 2): 6, (2, 1): 6})
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        t = self.text()
+        self.assertEqual(t.pages["en.a"], {(1, 1): 5, (1, 2): 5, (2, 1): 6})
+        self.assertEqual((len(t.verified), len(t.corrections)), (1, 0))
+        self.assertIn("en.a: page already in the text: 2", self.run_on(f)[1])
+
+    def test_a_page_that_does_not_fit_is_held(self):
+        page = self.pages()
+        code, out = self.run_on(self.edits([
+            page("1:2", "7", "5"), page("2:1", "6", "5"), page("1:1", "4", "40"), page("1:3", "6", "5"),
+            page("1:1", "4", "v", part="1"), page("1:1", "1", "2", edition_id="en.b")]))
+        self.assertEqual(code, 0, out)
+        for why in ("en.a 1:2: the page is no longer the one", "en.a 2:1: the page is out of order",
+                    "en.a 1:1: the page is out of order", "en.a 1:3: not a page of a passage",
+                    "en.a 1:1 note 1: not a page of a passage", "en.b 1:1: not a page of a passage"):
+            self.assertIn(f"held: {why}", out)
+        self.assertEqual(self.text().pages["en.a"], {(1, 1): 4, (1, 2): 6, (2, 1): 6})
+
+    def test_the_page_a_comment_starts_on_is_corrected_beside_its_text(self):
+        self.tafsir()
+        folder = self.root / "tafsir" / "work-a"
+        before = (folder / "001.md").read_bytes()
+        row = {"kind": "page", "edition_id": "work-a", "place": "1:1-2", "base_text": "4", "text": "3"}
+        code, out = self.run_on(self.edits([row, {**row, "place": "1:intro", "base_text": None, "text": "2"}]))
+        self.assertEqual(code, 0, out)
+        self.assertIn("work-a: page corrected: 2", out)
+        self.assertEqual((folder / "001.md").read_bytes(), before)
+        self.assertEqual(ae.t02.read_starts(folder), {"1:intro": "2", "1:1-2": "3"})
+
 
 if __name__ == "__main__":
     unittest.main()

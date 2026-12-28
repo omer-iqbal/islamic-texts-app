@@ -2,8 +2,8 @@
 
     data/text/quran-pages/<edition_id>.csv      at ("2:255"), page (the number printed on the page)
 
-Written once, by the script that reads the print (15 and 16, with --init), and never written again: the user checks the
-page with the verse. 14_text.py copies the files into the table quran_translation_page; the app shows the page beside
+Written once, by the script that reads the print (15 and 16, with --init). After that only the user's corrections
+change them: a page is checked with the verse and corrected in the app, and apply_edits.py writes it here. 14_text.py copies the files into the table quran_translation_page; the app shows the page beside
 the translator's name. The links to the scans will use it.
 """
 
@@ -31,12 +31,18 @@ def write_new(root: Path, edition: str, pages: Pages) -> str:
     if path.exists():
         same = read(path)[0] == pages
         return "nothing, it is there" if same else "NOTHING: the file that is there has other pages"
+    write(root, edition, pages)
+    return f"{len(pages):,} pages"
+
+
+def write(root: Path, edition: str, pages: Pages) -> None:
+    """The edition's file, with these pages."""
+    path = root / FOLDER / f"{edition}.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(FIELDS)
         w.writerows((f"{s}:{a}", p) for (s, a), p in sorted(pages.items()))
-    return f"{len(pages):,} pages"
 
 
 def read(path: Path) -> tuple[Pages, list[str]]:

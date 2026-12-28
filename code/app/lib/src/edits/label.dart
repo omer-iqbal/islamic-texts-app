@@ -159,8 +159,9 @@ class Passage {
   /// The edition's own print, when the source names it: suggested as the printed copy.
   final String print;
 
-  /// Of a translation: the page of its print on which it starts, checked with the verse.
-  final int? page;
+  /// The page of its print on which it starts ('305', or '3:5' with a volume), checked with the passage; the app's
+  /// own, without the reader's waiting correction.
+  final String? page;
 
   /// Whether verifying it covers notes: a translation with note markers.
   bool get withNotes => kind == translationKind && noteMarker.hasMatch(text);
@@ -209,11 +210,12 @@ class PassageHeader extends StatelessWidget {
                 children: [
                   Flexible(child: label),
                   const SizedBox(width: 6),
-                  if (p.page case final page?)
+                  // A commentary's pages stand under its name.
+                  if (edits.pageAt(p.editionId, p.place, p.page) case final page? when p.kind != tafsirKind)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: Text(
-                        'p. $page',
+                        page.contains(':') ? 'vol. ${page.replaceFirst(':', ', p. ')}' : 'p. $page',
                         key: ValueKey('print_page_${p.editionId}_${p.place}'),
                         textDirection: TextDirection.ltr,
                         style: Theme.of(context).textTheme.labelMedium,
@@ -267,6 +269,10 @@ class PassageMenu extends StatelessWidget {
               await Navigator.of(context).push(SlideFromRight((_) => MatchScreen(passages: [p])));
             case 'match_all':
               await Navigator.of(context).push(SlideFromRight((_) => MatchScreen(passages: [p, ...others])));
+            case 'page':
+              final shown = edits.pageAt(p.editionId, p.place, p.page)!;
+              final page = await askPage(context, shown, of: p.title);
+              if (page != null) await edits.savePage(p.editionId, p.place, base: p.page!, page: page);
             case 'verify':
               await verifyPassages(context, [p]);
             case 'verify_all':
@@ -282,7 +288,7 @@ class PassageMenu extends StatelessWidget {
               final print = await askPrint(context, now.isEmpty ? p.print : now, of: p.title) ?? '';
               if (print.isNotEmpty) await edits.setPrint(p.editionId, print);
             case 'undo':
-              await edits.undo(p.kind, p.editionId, p.surah, p.ayah, p.part);
+              await edits.undo(p.kind, p.editionId, p.place, p.part);
           }
         },
         itemBuilder: (context) => [
@@ -291,6 +297,7 @@ class PassageMenu extends StatelessWidget {
             PopupMenuItem(value: 'match', child: menuItem('Match words')),
           if (p.kind == translationKind && p.arabic != null && others.isNotEmpty)
             PopupMenuItem(value: 'match_all', child: menuItem('Match words in all translations')),
+          if (p.page != null) PopupMenuItem(value: 'page', child: menuItem('Correct the page number')),
           if (canVerify && !(waiting?.verified ?? false))
             PopupMenuItem(value: 'verify', child: menuItem(verifyLabel(p))),
           if (canVerify && others.any(open))
@@ -395,6 +402,94 @@ Future<void> verifyPassages(BuildContext context, List<Passage> passages, {bool 
     SnackBar(
       content: Text(said, textDirection: TextDirection.ltr),
       action: undo ? SnackBarAction(label: 'Undo', onPressed: () => edits.unverifyAll(checked)) : null,
+    ),
+  );
+}
+
+/// Asks for the page of the print on which [of] starts, now [current] ('305', or '3:5' with a volume). Null: left as
+/// it was.
+Future<String?> askPage(BuildContext context, String current, {String of = ''}) =>
+    showDialog<String>(context: context, builder: (context) => _PageDialog(current, of));
+
+class _PageDialog extends StatefulWidget {
+  const _PageDialog(this.current, this.of);
+  final String current, of;
+
+  @override
+  State<_PageDialog> createState() => _PageDialogState();
+}
+
+class _PageDialogState extends State<_PageDialog> {
+  late final _split = widget.current.lastIndexOf(':');
+  late final _page = TextEditingController(text: widget.current.substring(_split + 1));
+  late final _volume = TextEditingController(text: _split < 0 ? '' : widget.current.substring(0, _split));
+
+  @override
+  void dispose() {
+    _page.dispose();
+    _volume.dispose();
+    super.dispose();
+  }
+
+  /// The page as it is stored; null while a number is missing. A volume may be a word (an introduction's).
+  String? get _value {
+    final page = int.tryParse(_page.text.trim()), volume = _volume.text.trim();
+    if (page == null || page < 1 || (_split >= 0 && (volume.isEmpty || volume.contains(RegExp(r'[:\s]'))))) return null;
+    return _split < 0 ? '$page' : '$volume:$page';
+  }
+
+  void _done() {
+    if (_value case final v?) Navigator.of(context).pop(v == widget.current ? null : v);
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: AlertDialog(
+      title: const Text('Page in the print'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.of),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (_split >= 0) ...[
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('page_volume'),
+                    controller: _volume,
+                    decoration: const InputDecoration(labelText: 'Volume'),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const SizedBox(width: 16),
+              ],
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('page_field'),
+                  controller: _page,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(labelText: 'Page where it starts'),
+                  onChanged: (_) => setState(() {}),
+                  onSubmitted: (_) => _done(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        FilledButton(
+          key: const ValueKey('page_save'),
+          onPressed: _value == null ? null : _done,
+          child: const Text('Save'),
+        ),
+      ],
     ),
   );
 }

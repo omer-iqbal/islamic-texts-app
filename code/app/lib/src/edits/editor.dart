@@ -61,8 +61,9 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<void> _load() async {
     final edits = Edits.current;
-    final draft = (await edits.draftOf(p.kind, p.editionId, p.surah, p.ayah, p.part))?.draft;
+    final draft = (await edits.draftOf(p.kind, p.editionId, p.place, p.part))?.draft;
     _print.text = await edits.printFor(p.editionId);
+    if (_print.text.isEmpty && p.kind == hadithTextKind) _print.text = p.print;
     final text = draft ?? p.text;
     if (!mounted) return;
     setState(() {
@@ -98,11 +99,10 @@ class _EditorScreenState extends State<EditorScreen> {
     if (verified && !await ensureVerifier(context)) return;
     if (!mounted) return;
     final edits = Edits.current;
-    await edits.save(
+    await edits.saveAt(
       p.kind,
       p.editionId,
-      p.surah,
-      p.ayah,
+      p.place,
       part: p.part,
       base: _base,
       text: text,
@@ -130,11 +130,11 @@ class _EditorScreenState extends State<EditorScreen> {
     if (_saved || _pieces == null) return;
     final text = _text;
     if (text == _start) return;
-    await Edits.current.saveDraft(p.kind, p.editionId, p.surah, p.ayah, part: p.part, base: _base, draft: text);
+    await Edits.current.saveDraft(p.kind, p.editionId, p.place, part: p.part, base: _base, draft: text);
   }
 
   Future<void> _discardDraft() async {
-    await Edits.current.clearDraft(p.kind, p.editionId, p.surah, p.ayah, p.part);
+    await Edits.current.clearDraft(p.kind, p.editionId, p.place, p.part);
     if (!mounted) return;
     for (final c in _pieces!) {
       c.dispose();
@@ -152,6 +152,8 @@ class _EditorScreenState extends State<EditorScreen> {
     final size = Settings.of(context);
     final style = p.urdu
         ? urduStyle(scale: size.englishScale, color: pal.ink)
+        : p.kind == hadithTextKind
+        ? TextStyle(fontFamily: arabicFallback, fontSize: size.arabicSize * 0.85, height: 1.9, color: pal.ink)
         : TextStyle(fontSize: (p.rtl ? 18 : 16) * size.englishScale, height: 1.5, color: pal.ink);
     final pieces = _pieces;
     return PopScope(
@@ -236,7 +238,9 @@ class _EditorScreenState extends State<EditorScreen> {
                           ? 'Save keeps your correction. A verse is verified together with its notes: after a '
                                 'correction, mark the verse as verified again from its own menu.'
                           : 'Save keeps your correction. Save as verified also records that the whole '
-                                'passage${p.withNotes ? ', with its notes,' : ''} matches the printed copy.',
+                                'passage${p.withNotes ? ', with its notes,' : ''} matches the printed copy.'
+                                '${p.kind == hadithTextKind ? ' A line break starts a new line, as in the print. The '
+                                          'text is whole here: also the numbers and marks that the hadith page can hide.' : ''}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],

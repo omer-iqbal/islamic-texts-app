@@ -60,11 +60,13 @@ from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, load_script, record_pr
 from t01_tafsir_import import LINK_FIELDS, PAGE_MARK, parse_place, read_records  # noqa: E402
 from t03_tafsir_quotes import QUOTE_FIELDS  # noqa: E402
 
-VERSION = "0.6"
+VERSION = "0.7"
 SCRIPT = "t02_tafsir_db.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 TABLES = ["tafsir_edition", "tafsir_passage", "tafsir_ayah", "tafsir_margin", "tafsir_quote", "tafsir_verification"]
 PAGE_N = re.compile(r'<page n="([^"<>]*)"/>')
+STARTS, STARTS_FIELDS = "pages.csv", ["place", "page"]
+PAGE = re.compile(r"(?:[^:\s]+:)?[1-9]\d*")
 MARGIN = re.compile(r"^margin:([^:]+):(\d+)$")
 
 SCHEMA = """
@@ -99,9 +101,31 @@ CREATE INDEX tafsir_verification_place ON tafsir_verification (edition_id, place
 
 # ---------------------------------------------------------------- reading (tested)
 
-def passage_rows(edition_id: str, files: list[tuple[str, str]]) -> list[tuple]:
+def page_of(page: str) -> tuple[str, int]:
+    """'3:5' as its volume and page; no volume for a print in one volume."""
+    volume, _, number = page.rpartition(":")
+    return volume, int(number)
+
+
+def read_starts(folder: Path) -> dict[str, str]:
+    """pages.csv: place -> the page its passage starts on, where the user corrected it in the app
+    (apply_edits.py writes it; the markers in the text stay). No file: nothing corrected."""
+    path = folder / STARTS
+    if not path.exists():
+        return {}
+    reader = csv.DictReader(io.StringIO(path.read_bytes().decode("utf-8")))
+    if reader.fieldnames != STARTS_FIELDS:
+        raise ValueError(f"{STARTS}: the columns are not {STARTS_FIELDS}")
+    rows = [(r["place"], r["page"]) for r in reader]
+    if len(dict(rows)) != len(rows) or any(not PAGE.fullmatch(p) for _, p in rows):
+        raise ValueError(f"{STARTS}: a place listed twice, or not a page")
+    return dict(rows)
+
+
+def passage_rows(edition_id: str, files: list[tuple[str, str]], starts: dict[str, str] | None = None) -> list[tuple]:
     """One row per passage of the surah files (in order): the page it starts on is the last marker
-    before it or its own first marker."""
+    before it or its own first marker, or the user's correction (starts, read_starts)."""
+    starts = dict(starts or {})
     rows = []
     page = None
     seq = 0
@@ -114,7 +138,15 @@ def passage_rows(edition_id: str, files: list[tuple[str, str]]) -> list[tuple]:
             if marks:
                 page = marks[-1]
             seq += 1
-            rows.append((edition_id, place, seq, surah, first, last, first_page, page, text, kind))
+            last_page = page
+            if place in starts:
+                first_page = starts.pop(place)
+                if last_page is None or (page_of(first_page)[0] == page_of(last_page)[0]
+                                         and page_of(first_page)[1] > page_of(last_page)[1]):
+                    last_page = first_page
+            rows.append((edition_id, place, seq, surah, first, last, first_page, last_page, text, kind))
+    if starts:
+        raise ValueError(f"{STARTS}: no such passage: {', '.join(sorted(starts)[:5])}")
     return rows
 
 
@@ -312,7 +344,9 @@ def main(argv: list[str] | None = None) -> int:
                          e["ayahs_by"], e["left_out"], about))
             surah_files, margin_files = edition_files(folder)
             sources += [folder / "edition.json", folder / "links.csv"] + [folder / n for n, _ in surah_files + margin_files]
-            passages = passage_rows(eid, surah_files)
+            passages = passage_rows(eid, surah_files, read_starts(folder))
+            if (folder / STARTS).exists():
+                sources.append(folder / STARTS)
             links = link_rows(eid, (folder / "links.csv").read_bytes().decode("utf-8"))
             errors = check_links(passages, links, ayahs)
             if errors:

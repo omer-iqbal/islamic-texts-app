@@ -218,7 +218,7 @@ class _VerseBodyState extends State<_VerseBody> {
           surah: d.surah,
           ayah: d.ayah,
           text: t.text,
-          page: t.page,
+          page: t.page?.toString(),
           title: '${d.surah}:${d.ayah} · ${t.translator}',
           rtl: t.rtl,
           urdu: t.language == 'ur',
