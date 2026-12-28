@@ -1147,14 +1147,12 @@ Maymaniyya print (volume/page) are not in Shamela's copy: they would need the sc
 copy that gives both. Shakir's numbers appear only inside the editors' footnotes, not as a numbering of the
 hadith. Al-Darimi's copy gives no other numbering.
 
-**Open, for the user:**
-- vol 35 (Musnad al-Ansar): the heading of Ubayy ibn Ka'b's musnad is a plain line right after the book's
-  title, so the tagger left it in the chapter's intro and the book heads chapter 925. A rule (a heading-like
-  line right after a title is a heading) would make it chapter 925's title: rewriting the committed tags needs
-  `hadith_shamela_tags.py --replace`, the user's yes.
-- 11 Ahmad numbers with no text (2331, 3770, 4040, 4202, 6116, 7047, 13808, 16420, 18560, 19235, 26615):
-  the app says the print gives no text for the number.
-- hadith.sqlite grew from 195 MB to 348 MB (issue 27).
+**Still open** (the tracker): the vol 35 heading (issue 125), the volumes with no scan link (issue 126), the
+footnote marks in Ahmad's titles and the headings' footnotes (issue 127), the commentary section where no
+commentary covers the collection (issue 128). Facts kept here: 11 Ahmad numbers have no text in the copy (2331,
+3770, 4040, 4202, 6116, 7047, 13808, 16420, 18560, 19235, 26615), and the app says the print gives none;
+hadith.sqlite grew from 195 MB to 348 MB (issue 27). Phone-checked 2026-12-28: the collection, book and chapter
+lists, the editors' notes, the grading, the corrected numbers and the scan links.
 
 #### Other prints in Shamela 4: are ours the right ones? (survey, 2026-12-25)
 
