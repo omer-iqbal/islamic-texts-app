@@ -45,6 +45,10 @@ Tables (in output/content/content.sqlite; app_bundle.py copies them to hadith.sq
 A hadith the user corrected or verified (hadith_reviewed.py, 2026-12-28) has its words, lines and page from the
 reviewed files beside the copy; hadith_reviewed, hadith_word_base and hadith_text_verification hold what the app needs of them.
 
+Musnad Ahmad and Sunan al-Darimi (issue 100), which have no OpenITI copy beside Shamela's, are added by main()
+from hadith_shamela_db.py, with the editor's notes each hadith cites (hadith_editor_note; empty for the seven).
+h01's own run writes the seven alone: run this script after it.
+
 Checks: every file is there with its columns; every hadith of the print has its row in
 hadith.csv and every row a hadith; every vowelled word, isnad run, reference and English
 placement names a hadith and word that exist; the corrections list reads.
@@ -68,10 +72,11 @@ import hadith_book_titles as bt  # noqa: E402
 import hadith_copy as hc  # noqa: E402
 import hadith_copy_read as hr  # noqa: E402
 import hadith_reviewed as hv  # noqa: E402
+import hadith_shamela_db as hsd  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_db.py"
-VERSION = "1.8"
+VERSION = "1.9"
 # the hadith the user corrected or verified (hadith_reviewed.py): the text as it was saved; for each of its
 # words, the copy's word it stands for; who verified it against which printed copy
 REVIEW_SCHEMA = """
@@ -88,7 +93,7 @@ CREATE TABLE hadith_text_verification (edition_id TEXT NOT NULL, hadith_key TEXT
 REVIEW_TABLES = ["hadith_reviewed", "hadith_word_base", "hadith_text_verification"]
 TABLES = ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
           "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place",
-          "hadith_paragraph", *REVIEW_TABLES]
+          "hadith_paragraph", hsd.TABLE, *REVIEW_TABLES]
 PARAGRAPHS = "paragraphs.csv"   # beside the copy: where the print starts a new line in a hadith (issue 78)
 PARAGRAPH_COLUMNS = ["key", "position", "why"]
 MARGINS = "margins.csv"
@@ -515,6 +520,7 @@ def write(h01, db: Path, out: dict[str, list[tuple]], paths: list[Path]) -> None
         with con:
             con.executescript(h01.SCHEMA)
             con.executescript(REVIEW_SCHEMA)
+            con.executescript(hsd.SCHEMA)
             for t in TABLES:
                 if out[t]:
                     con.executemany(f"INSERT INTO {t} VALUES ({','.join('?' * len(out[t][0]))})", out[t])
@@ -539,7 +545,9 @@ def main() -> int:
     a = ap.parse_args()
     h01 = common.load_script("h01_hadith_import.py")
     out = rows(h01)
-    write(h01, a.db, out, sources(h01))
+    for t, mine in hsd.rows(h01).items():          # Musnad Ahmad and Sunan al-Darimi (issue 100)
+        out[t] += mine
+    write(h01, a.db, out, sources(h01) + hsd.sources())
     for t in TABLES:
         print(f"{t}: {len(out[t]):,}")
     return 0

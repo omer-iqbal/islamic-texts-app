@@ -122,6 +122,7 @@ HADITH_TABLES: dict[str, list[str] | None] = {
     "hadith_translation_text": None,
     "hadith_translation_place": None,  # where each English record was placed and how much is the same (h01)
     "hadith_paragraph": None,  # where the print starts a new line in a hadith (hadith_db: paragraphs.csv, issue 78)
+    "hadith_editor_note": None,  # the editors' notes a hadith cites: Ahmad's footnotes, al-Darimi's grading (issue 100)
 }
 LANE_TABLES: dict[str, list[str] | None] = {
     "dictionary": None,
