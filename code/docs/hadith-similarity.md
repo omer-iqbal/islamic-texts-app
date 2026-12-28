@@ -1,7 +1,48 @@
 # Similar hadith: finding them and showing them together (brainstorm, 2026-12-28)
 
-**Status:** a brainstorm and a survey of existing works. Nothing is built. The decisions at the end wait
-for the user.
+**Status:** decided (omer-Iqbal, 2026-12-28): the published takhrij works come first, as texts (the
+decision below). The brainstorm's own matching, from "Similarity is a relation" on, is kept for the
+later computed version. Nothing is built.
+
+## Decision: the published works first, a computed version later (omer-Iqbal, 2026-12-28)
+
+Two things are kept apart:
+
+1. **The takhrij works are texts,** brought in from their digitised copies like any other scholarly
+   work (a new type of text; the user's yes, 2026-12-28). Their contents make the links: a script
+   reads each work's citations once and writes them into `data/text`, and the database only copies
+   them.
+   - a. **On each hadith,** a list of the works that cite it. Choosing one opens that work's page
+     with its list, as a commentary opens today.
+   - b. **Each work can also be opened and browsed** as a book.
+2. **Later, not now: a computed version,** made with the APIs (hdith.com and the like) and our own
+   matching. It is labelled as computed and kept apart from the published works.
+
+Still open: the order against Musnad Ahmad and Sunan al-Darimi, and the first takhrij work.
+
+### The numberings the works cite, and which we hold (2026-12-28)
+
+A work's links can be followed only through a numbering we hold. `hadith_ref` holds only the
+numberings that came with our sources: the print we copy (`print_number`, `print_vol_page`),
+sunnah.com's and Sanadset's numbers, and 'Abd al-Baqi's for Muslim. Nothing else has been added,
+because nothing has needed it yet. A reader who meets "Ahmad 3/149" or "Tuhfa 8927" in a book
+cannot find the hadith. So a concordance of numberings is needed before most takhrij links work.
+
+| Work | Cites a hadith by | Held? |
+|---|---|---|
+| Fath al-Bari's atraf | al-Bukhari by 'Abd al-Baqi's number | Yes. *Checked*: hadith 1's list points to the same hadith in ours (shared wording 0.38-0.59) |
+| *Sahih al-Kutub al-Tis'a* | a number in each of the nine books | Bukhari, Muslim, Abu Dawud and Tirmidhi seen to match on one page; the rest not checked |
+| al-Risala's footnotes | a number in each book; the edition is not named | Bukhari and Muslim seem to be ours; the rest not checked |
+| al-Musnad al-Jami' | numbers for most; volume and page for the Muwatta', Ahmad (Maymaniyya), Bukhari (Sultaniyya), Muslim (Istanbul 1329), al-Nasa'i (1348) | Partly; the old prints' pages, no |
+| Tuhfat al-Ashraf | its own running number per route, with book name and bab number (Sharaf al-Din) | No |
+| Dar al-Ta'sil's Bukhari | its own numbers and the Tuhfa number | No |
+| Wensinck's *Concordance* | book and bab in old prints; Muslim and the Muwatta' by book and hadith; Ahmad by volume and page | No |
+| hdith.com | its own numbers | No. *Checked*: its Bukhari numbers point elsewhere in ours (0-0.03) |
+| *Jami' al-Usul*, *Jam' al-Fawa'id*, *Kanz al-'Ummal* | the source's name only | Text matching only |
+
+Each numbering would become a scheme in `hadith_ref`. Each would be filled from a print that gives
+both numbers, or by aligning that edition's text with ours, as sunnah.com's and Sanadset's numbers
+were. A hadith could then be found by any numbering a book cites.
 
 The user's request (2026-12-28): find hadith that are similar by their matn, give the similarity a
 score, and build on it:
@@ -244,7 +285,8 @@ the user's verdict and send it back by the path of the user's translations (expo
    Companions? (Suggested: both levels.)
 2. Books and abwab: a classical arrangement, our own, or both?
 3. May the pipeline install and use a model for meaning, and use the English as a signal?
-4. Which works from the survey to download from the Shamela 4 export (table A first)? Store them
-   in `data/text` as texts (a new kind of text: the user's call under `CLAUDE.md`), or only the
-   links a script reads from them?
-5. hdith.com's groups: use them as a cross-check, or not at all, while their source is unnamed?
+4. ~~Texts or only links?~~ Answered (omer-Iqbal, 2026-12-28): texts, browsable, and their links
+   made from them. Which works, and in which order, is still open (each download needs the user's yes).
+5. ~~hdith.com~~ Answered: later, in the computed version only.
+
+Questions 1-3 belong to the computed version and wait for it.
