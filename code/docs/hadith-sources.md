@@ -1057,6 +1057,12 @@ About 115 scan pages were read for these (archive.org, the user's yes, `data/raw
   Under issue 78's rule ("Nm" only where the print sets a mim) the 41 would get keys of their own; not done
   until the user says. This scan is the print of our Bukhari text, numbers and all; our print links still
   open the Sultaniyya scan (`20201128_20201128_1851`), which has no numbers.
+- **Before changing a copy's text or keys (splits, re-tags):** the user's corrections of a hadith's Arabic
+  (6f73980; `reviewed-edits.md`, "The hadith's Arabic") live in `reviewed.md`, `reviewed-words.csv` and
+  `reviewed-pages.csv` beside each shamela4 copy, once the user has corrected something. They map to the
+  copy's words by position; isnad.csv, paragraphs.csv and the dictionary links keep naming the copy's
+  words. If the copy changes under a reviewed hadith, hadith_db.py stops until `hadith_reviewed.py
+  --new-copy` is run, after the user's yes to the new copy.
 - **Tirmidhi's vol 3 pages (issue 94; "Printed number, no note").** Shamela's copy has no page 365: its
   page lines go 364, 366, and from there every page is one above the print, to the volume's end. The
   scan repeats p. 365 (leaves 1479 and 1480), so its gap grows by one at the same place.
