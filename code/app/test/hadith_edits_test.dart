@@ -4,6 +4,7 @@ library;
 
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mushaf_study/src/content.dart';
@@ -220,6 +221,9 @@ void main() {
       await tester.runAsync(() async => Edits.current = await Edits.open(db, store));
       await pump(tester, screen());
       await menu(tester, 'Correct the page number');
+      // beside the volume there is room for a short label only
+      final label = tester.renderObject<RenderParagraph>(find.text('Starting page'));
+      expect(label.didExceedMaxLines, isFalse);
       await tester.enterText(find.byKey(const ValueKey('page_field')), '11');
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey('page_save')));

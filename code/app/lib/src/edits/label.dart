@@ -473,7 +473,7 @@ class _PageDialogState extends State<_PageDialog> {
                   autofocus: true,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(labelText: 'Page where it starts'),
+                  decoration: const InputDecoration(labelText: 'Starting page'),
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => _done(),
                 ),
