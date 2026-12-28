@@ -18,7 +18,69 @@ Two things are kept apart:
 2. **Later, not now: a computed version,** made with the APIs (hdith.com and the like) and our own
    matching. It is labelled as computed and kept apart from the published works.
 
-Still open: the order against Musnad Ahmad and Sunan al-Darimi, and the first takhrij work.
+### The order (omer-Iqbal, 2026-12-28)
+
+The takhrij works decide which collections come next: the collections they cite most come first,
+so that their lists point at hadith in the app.
+
+1. **Musnad Ahmad and Sunan al-Darimi,** to complete the nine. Their text, keys and hadith numbers
+   are already in `data/text`. al-Arna'ut's footnotes to Ahmad give about 41,000 links to the Six
+   Books on the first day.
+2. **The first takhrij work, with the collections it cites most.** Tuhfat al-Ashraf and Ithaf
+   al-Mahara share no book: together they give every route in 17 books (the Six Books; Malik,
+   Ahmad, al-Darimi, Musnad al-Shafi'i, Ibn al-Jarud, Ibn Khuzayma, Abu 'Awana, al-Tahawi, Ibn
+   Hibban, al-Daraqutni, al-Hakim). Each collection still needs its print scanned online and the
+   10-page check against the scan (`hadith-sources.md`).
+3. **The numbering table grows with each import** (issue 121), since every collection is cited by
+   more than one numbering.
+
+**What the works cite beyond the nine.** Every survey work goes beyond the nine:
+
+- the Tuhfa: al-Nasa'i's al-Kubra and 'Amal al-Yawm, Abu Dawud's al-Marasil, al-Tirmidhi's
+  al-Shama'il and al-'Ilal;
+- Ithaf al-Mahara: the eleven above;
+- al-Musnad al-Jami': al-Humaydi, 'Abd ibn Humayd, Ibn Khuzayma, al-Bukhari's al-Adab al-Mufrad and
+  three other small works;
+- Majma' al-Zawa'id and Ibn Kathir's Jami' al-Masanid: Abu Ya'la, al-Bazzar, al-Tabarani;
+- Kanz al-'Ummal: 92 sources.
+
+**The books al-Arna'ut's footnotes to Ahmad cite with a number** (2026-12-28; a name followed by a
+number within 45 characters, in `al-risala-1421/*-editor.md`):
+
+| Book cited | Citations |
+|---|---:|
+| al-Bayhaqi | 12,041 |
+| al-Tabarani | 11,775 |
+| al-Bukhari (for comparison) | 9,343 |
+| Ibn Hibban | 6,445 |
+| al-Tahawi | 5,719 |
+| al-Nasa'i's al-Kubra | 5,225 |
+| Abu Ya'la | 4,578 |
+| Ibn Abi Shayba | 4,116 |
+| al-Hakim | 3,924 |
+| al-Baghawi | 3,635 |
+| Abu 'Awana | 3,544 |
+| 'Abd al-Razzaq | 3,107 |
+| Ibn Khuzayma | 2,922 |
+| al-Bazzar | 2,453 |
+| al-Tayalisi | 2,404 |
+| al-Daraqutni | 2,391 |
+| Abu Nu'aym | 2,051 |
+| al-Humaydi | 1,245 |
+| 'Abd ibn Humayd | 1,148 |
+| 'Amal al-Yawm | 1,022 |
+| Musnad al-Shafi'i | 907 |
+| Ibn al-Jarud | 791 |
+| al-Adab al-Mufrad | 772 |
+
+These counts are rough:
+
+- al-Bayhaqi and al-Tabarani each cover several books.
+- A name can also be a narrator's.
+
+Their Shamela copies and Sanadset counts are in `hadith-sources.md`.
+
+Still open: the first takhrij work.
 
 ### The numberings the works cite, and which we hold (2026-12-28)
 
