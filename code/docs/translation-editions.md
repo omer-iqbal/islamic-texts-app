@@ -212,13 +212,14 @@ The word matches of 2:2 and 2:3 were carried over from the old copy, whose text 
 The page on which each ayah starts, for the three editions whose print we have, in `data/text/quran-pages/<edition>.csv`
 (`translation_pages.py`); 14 copies them into `quran_translation_page`. The Verse screen and the ruku view show "p. 14"
 beside the translator's name. **The user checks the page with the verse:** there is no mark of its own for it. A wrong one
-is corrected in the file. The links to the scans will use them.
+is corrected in the app, from the translation's menu ("Correct the page number", 2026-12-28): `apply_edits.py` writes it
+into the file, and holds one that would be out of order with the ayahs beside it. The verification stays. The links to the scans will use them.
 
 | Edition | Pages | From |
 |---|---|---|
 | `en.yusuf-ali-commentary-1938` | 14 to 1810 | the page numbers in the typed copy of 1934. The 1938 print has the same: its scan has the expected number at 1,293 of 1,586 page turns, the others could not be read, and none is shifted |
 | `en.wahiduddin-khan-goodword-2016` | 3 to 1750 | the publisher's PDF (its page less 21), each checked against the number on the page |
-| `ur.wahiduddin-khan-goodword-2023` | 18 to 1490 | the publisher's PDF, whose page is the printed one |
+| `ur.wahiduddin-khan-goodword-2023` | 17 to 1489 | the publisher's PDF (its page less 1), checked against the number on every page (2026-12-28; before that one too high) |
 
 ## In the app
 

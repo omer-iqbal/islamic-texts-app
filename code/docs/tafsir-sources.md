@@ -349,7 +349,10 @@ stays in `data/raw`).
 
 - **The print:** Goodword Books, first published 1985, reprinted 2023, ISBN 978-93-91969-29-5. The publisher's PDF
   (https://cpsglobal.org/sites/default/files/2026-05/Urdu%20Tazkeer-ul-Quran.pdf, in `data/raw/tafsir/cpsglobal/`) has
-  1,493 pages, 489 of them stored sideways. The PDF's page is the printed page.
+  1,493 pages, 489 of them stored sideways. The number printed on a page is the PDF's page less 1
+  (the user found it, 2026-12-28; until then the app gave the PDF's page). All 1,475 pages of the Quran and its comments
+  were read, from the figures drawn in their running heads: no exception. The tables in `data/overrides/` and the
+  reports of `t06` and `15` name the PDF's page, everything in `data/text/` the printed one.
 - **The PDF has shapes, not letters.** The Urdu is in InPage's Nastaliq: each character is a whole joined piece of a
   word. Arabic quotations, English words and most numbers are only outlines, and 13 pages are outlines altogether.
 - **How the letters were read:** once, shape by shape, into three tables in `data/overrides/tazkirulquran-ur/`:
@@ -358,7 +361,7 @@ stays in `data/raw`).
   never confirms was checked by the words it makes. `t06_tazkir_urdu_print_import.py` and `urdu_print.py` do the rest;
   their first lines describe the tables, the page and the stored format.
 - **What is stored:** 1,600 comments in 4,364 paragraphs, with the printed page. The last paragraph is the author's date
-  line (page 1492). Left out: the introduction, the translation and Arabic, the ornament at the end.
+  line (page 1491). Left out: the introduction, the translation and Arabic, the ornament at the end.
 - **The proof:** every one of the 768,295 shapes and every row of the tables is used once, in the print's order; the
   files give that text back exactly; the 6,236 ayah numbers are read in order. Every ayah has its comment.
 - **The spaces between words are ours.** The PDF does not store them. Of the places between two pieces of a word or two

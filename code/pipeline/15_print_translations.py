@@ -79,7 +79,7 @@ from t01_tafsir_import import csv_text  # noqa: E402
 from urdu_print import DIGITS, Mark, Unit, Words, page_rows, spelled  # noqa: E402
 
 SCRIPT = "15_print_translations.py"
-VERSION = "1.3"
+VERSION = "1.4"
 SOURCE = "cpsglobal-pdf"        # edition.source of every edition this script owns
 ENGLISH = "en.wahiduddin-khan-goodword-2016"
 URDU = "ur.wahiduddin-khan-goodword-2023"
@@ -482,7 +482,7 @@ def read_urdu(path: Path, due: list[Key], words: Words, folder: Path = TABLES) -
             else:
                 e.errors.append(f"{k[0]}:{k[1]}: a row of translation_spaces.csv fits no place")
         e.texts[k] = urdu_text(units, gaps)
-        e.pages[k] = units[0].row[0]
+        e.pages[k] = units[0].row[0] - t06.OFFSET
         e.close += [{"ayah": f"{k[0]}:{k[1]}", "page": units[i].row[0],
                      "before": urdu_text(units[:i + 1], gaps[:i])[-40:],
                      "after": urdu_text(units[i + 1:], gaps[i + 1:])[:40], "space": "yes" if gaps[i] else "no",

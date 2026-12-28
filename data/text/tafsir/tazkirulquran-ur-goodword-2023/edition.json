@@ -26,7 +26,7 @@
  ],
  "import": {
   "script": "t06_tazkir_urdu_print_import.py",
-  "version": "1.2",
+  "version": "1.3",
   "read_with": [
    "data/overrides/tazkirulquran-ur/letters.csv",
    "data/overrides/tazkirulquran-ur/placed.csv",

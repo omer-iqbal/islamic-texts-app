@@ -200,17 +200,17 @@ class Records(unittest.TestCase):
     def comment(self) -> t6.Comment:
         return t6.Comment([line(19, 60, f"{A}|{B}", start=21), line(20, 500, f"{D}|{STOP}"), line(20, 480, S, start=21)], [(1, 1)])
 
-    def test_the_text_and_its_proof(self):
+    def test_the_text_and_its_proof(self):     # the PDF's pages 19 and 20 are printed 18 and 19
         c, gaps = self.comment(), [False, True, False, True]
         text, page = t6.record_text(c, gaps, 18)
-        self.assertEqual((text, page), (f'<page n="19"/><p>{A}{B} <page n="20"/>{D}{STOP}</p>\n<p>{S}</p>', 20))
+        self.assertEqual((text, page), (f'<page n="18"/><p>{A}{B} <page n="19"/>{D}{STOP}</p>\n<p>{S}</p>', 20))
         self.assertEqual(t6.prove([c], [("1:1", text)], [gaps]), [])
 
     def test_the_proof_finds_every_kind_of_change(self):
         c, gaps = self.comment(), [False, True, False, True]
         text, _ = t6.record_text(c, gaps, 18)
         for bad in (text.replace(B, ""), text.replace(D, R), text.replace(A + B, A + " " + B), text.replace(f"</p>\n<p>{S}", f" {S}"),
-                    text + A, text.replace('<page n="20"/>', "")):
+                    text + A, text.replace('<page n="19"/>', "")):
             with self.subTest(bad=ascii(bad)):
                 self.assertTrue(t6.prove([c], [("1:1", bad)], [gaps]))
         self.assertTrue(t6.prove([c], [], [gaps]))
@@ -220,7 +220,7 @@ class Records(unittest.TestCase):
         text, _ = t6.record_text(c, [], 1)
         self.assertEqual(text, "<p>a &amp; &lt;b&gt;</p>")
         c.lines[0].page = 1
-        self.assertEqual(t6.prove([c], [("1:1", '<page n="1"/>' + text)], [[]]), [])
+        self.assertEqual(t6.prove([c], [("1:1", '<page n="0"/>' + text)], [[]]), [])
 
 
 if __name__ == "__main__":

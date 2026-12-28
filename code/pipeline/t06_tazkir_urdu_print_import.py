@@ -81,7 +81,7 @@ from t01_tafsir_import import (LINK_FIELDS, ayah_links, csv_text, merge_editions
 from urdu_print import (LETTER, NUMBER, PIECE, QURAN, Mark, Unit, Words, align, bare, digits_forward,  # noqa: E402
                         fixed_gaps, is_word, join_marks, lone, page_rows, settle_gaps, spelled)
 
-VERSION = "1.2"
+VERSION = "1.3"
 SCRIPT = "t06_tazkir_urdu_print_import.py"
 TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 TABLES = PROJECT_ROOT / "data" / "overrides" / "tazkirulquran-ur"
@@ -95,7 +95,10 @@ PRINT = "Tazkirul Quran (Urdu), Goodword Books, first published 1985, reprinted 
 LEFT_OUT = ["the introduction before the Quran", "the translation and the Arabic text",
             "the running heads and the surahs' titles"]
 
-FIRST, LAST = 18, 1492          # the pages of the Quran and its comments; the PDF's page is the printed one
+FIRST, LAST = 18, 1492          # the PDF's pages of the Quran and its comments
+OFFSET = 1                      # the number printed on a page is the PDF's page less this: read on all 1,475 pages,
+#                                 from the drawn figures in the running head (2026-12-28). The tables and the reports
+#                                 name the PDF's page; the text files name the printed one
 READ_AS_COMMENT = {(145, 238), (493, 271), (495, 120), (1100, 376)}     # (page, height): set far in, but a comment's
 OPENING = (18, 390, 150)        # above this height on page 18, where the Quran opens, each ayah stands beside its
 #                                 translation, which begins this far from the right margin; no comment yet
@@ -452,7 +455,7 @@ def differences(print_text: str, qul: str) -> list[tuple[str, str]]:
 # ---------------------------------------------------------------- a comment's record (tested)
 
 def record_text(c: Comment, gaps: list[bool], page: int) -> tuple[str, int]:
-    """The record of a comment, and the page it ends on. gaps: a space or none after each unit but the last."""
+    """The record of a comment, and the PDF's page it ends on. gaps: a space or none after each unit but the last."""
     out: list[str] = []
     k = 0
     for q in c.paragraphs():
@@ -460,7 +463,7 @@ def record_text(c: Comment, gaps: list[bool], page: int) -> tuple[str, int]:
         for i, n in enumerate(q):
             mark = ""
             if n.page != page:
-                mark, page = f'<page n="{n.page}"/>', n.page
+                mark, page = f'<page n="{n.page - OFFSET}"/>', n.page
             if i == 0:
                 out.append(mark)
             else:
@@ -487,7 +490,7 @@ def prove(comments: list[Comment], records: list[tuple[str, str]], gaps: list[li
         if TAG.sub("", re.sub(r"<p>.*?</p>", "", text, flags=re.S)).strip():
             errors.append(f"{key}: text outside a paragraph")
     pages = [int(n) for _, t in records for n in re.findall(r'<page n="(\d+)"/>', t)]
-    if pages != sorted({n.page for c in comments for n in c.lines}):
+    if pages != sorted({n.page - OFFSET for c in comments for n in c.lines}):
         errors.append("the pages are not marked once each, in order")
     return errors
 
