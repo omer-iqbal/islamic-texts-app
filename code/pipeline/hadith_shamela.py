@@ -16,6 +16,8 @@ The hadith numbers (the user's keys, omer-Iqbal 2026-12-24): a hadith starts whe
     N m k -              the k-th repeat (Ahmad 5562)                 Nmk
     N/ k -               al-Risala's numbered parts                   N/k
     N/ <letter> -        a lettered part (Ahmad 11073: alif, ba)      N/a, N/b (abjad order)
+    . . / k -            part k, the number left out as dots (the     N/k (N: the number before)
+                         editors' appendix to Musnad al-Ansar, Ahmad 24009/2 to 24009/92)
     N wa M -, N - M -    one text under two numbers (M = N + 1)       N; M is kept with it, and finds it
     N printed again      a number printed twice with no mark          N-2
 
@@ -62,6 +64,9 @@ AT_START = re.compile(r"^(?P<span><span[^>]*>)?\s*" + _NUM)
 INSIDE = re.compile(r"(?<=[\s.\u060c\u061b:\"'\u00bb\)\]])" + _NUM)
 # what the copy types where a number is needed: no dash, or a footnote mark before the dash
 NO_DASH = re.compile(r"^\s*(?:[*\u2022\u00b0]\s*)*(\d+)\s+(?=[\u0621-\u064a])")
+# a part whose number the print leaves out as dots, ". . / 28 -" (the mark of Abd Allah's additions may stand
+# before the dots): part k of the number before (Ahmad's appendix to Musnad al-Ansar, 24009/2 to 24009/92)
+DITTO = re.compile(r"^\s*(?:[*\u2022\u00b0]\s*)*(?:\.\s*){2,}/\s*(\d+)\s*-(?=\s)")
 MARK_DASH = re.compile(r"^\s*(?:[*\u2022\u00b0]\s*)*(\d+)\s*\(\d+\)\s*-(?=\s)")
 
 
@@ -93,11 +98,12 @@ class Text:
 
 
 def read(folder: Path) -> Text:
-    """The print's volume files as one text, in order."""
+    """The print's volume files as one text, in order: the copy itself, our tags (hadith_shamela_tags.py) aside."""
+    import hadith_copy as hc
     out = Text([])
     for p in sorted(folder.glob("vol-[0-9][0-9].md")):
         out.files.append((p.name, len(out.lines)))
-        content = ht.read(p)
+        content = hc.strip_copy(ht.read(p))
         if not content.endswith("\n"):
             raise ValueError(f"{p.name} does not end with a line break")
         out.lines += content[:-1].split("\n")
@@ -116,8 +122,12 @@ def candidates(text: Text, start_page: str) -> list[dict]:
             continue
         s = line.translate(DIGITS)
         m = AT_START.match(s)
+        d = DITTO.match(s) if not m else None
         if m:
             out.append(_cand(i, 0, m, True, bool(m.group("span")), ""))
+        elif d:
+            out.append({"line": i, "col": 0, "n": None, "sub": d.group(1), "mim": False, "msub": None, "n2": None,
+                        "typed": d.group(0).strip(), "start": True, "span": False, "odd": "ditto"})
         else:
             for kind, rx in (("no dash", NO_DASH), ("mark before the dash", MARK_DASH)):
                 x = rx.match(s)
@@ -125,7 +135,7 @@ def candidates(text: Text, start_page: str) -> list[dict]:
                     out.append({"line": i, "col": 0, "n": int(x.group(1)), "sub": None, "mim": False, "msub": None, "n2": None,
                                 "typed": x.group(0).strip(), "start": True, "span": False, "odd": kind})
                     break
-        for x in INSIDE.finditer(s, m.end() if m else 1):
+        for x in INSIDE.finditer(s, m.end() if m else d.end() if d else 1):
             out.append(_cand(i, x.start(), x, False, False, ""))
     return out
 
@@ -146,7 +156,8 @@ def _part(sub: str) -> int:
 def numbers(text: Text, start_page: str, stats: Counter) -> tuple[list[Number], list[dict]]:
     """The hadith numbers (in order) and the books' numbers in title tags."""
     cands = candidates(text, start_page)
-    plain_starts = [k for k, c in enumerate(cands) if c["start"] and not c["span"] and not c["sub"] and not c["mim"]]
+    plain_starts = [k for k, c in enumerate(cands) if c["start"] and not c["span"] and not c["sub"] and not c["mim"]
+                    and c["n"] is not None]
     got: list[Number] = []
     books: list[dict] = []
     last = 0
@@ -172,7 +183,14 @@ def numbers(text: Text, start_page: str, stats: Counter) -> tuple[list[Number], 
             continue
         how = ""
         prev = got[-1] if got else None
-        if n2 is not None and n2 != n + 1:
+        if c["odd"] == "ditto":
+            # the next part of the number before, its number left out
+            if prev and prev.sub and prev.sub.isdigit() and prev.n == last and int(sub) == int(prev.sub) + 1:
+                how, n = "part", last
+            else:
+                stats["numbers: not a hadith's (start of a line)"] += 1
+                continue
+        elif n2 is not None and n2 != n + 1:
             pass                                    # "N - M -" with M not the next: not a hadith's number
         elif sub:
             if (c["start"] and sub.isdigit() and prev and prev.sub and prev.sub.isdigit() and n == prev.n

@@ -52,6 +52,13 @@ class Numbers(unittest.TestCase):
         got, _ = hs.numbers(t, "1:1", Counter())
         self.assertEqual(got[7].n2, 5)
 
+    def test_a_part_whose_number_is_left_out_as_dots(self):
+        # Ahmad's appendix to Musnad al-Ansar: "24009/ 1 -", then ". . / 2 -", "\u00b0. . . / 3 -" (a mark first)
+        t = text('<page n="1:1"/>', f"1 - {QAL}", f"2/ 1 - {AN}", f". . / 2 - {NAFI}", f"\u00b0. . . / 3 - {QAL}",
+                 f". . / 5 - {AN}", f"3 - {NAFI}")
+        # / 5 after / 3 is not the next part: not a hadith's number
+        self.assertEqual(keys(t), [("1", "next"), ("2/1", "part"), ("2/2", "part"), ("2/3", "part"), ("3", "next")])
+
     def test_a_part_typed_again_is_the_next_part(self):
         # Ahmad 15414: the copy types "15414/ 1" twice; the print has 15414/1 and 15414/2
         t = text('<page n="1:1"/>', f"1 - {QAL}", f"2/ 1 - {AN}", f"2/ 1 - {NAFI}", f"3 - {QAL}")
@@ -98,6 +105,11 @@ class Read(unittest.TestCase):
             t = hs.read(Path(d))
             self.assertEqual(len(t.lines), 4)
             self.assertEqual([f for f, _ in t.files], ["vol-01.md", "vol-02.md"])
+
+    def test_our_tags_are_read_past(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "vol-01.md").write_bytes(f'<page n="1:1"/>\n<hadith n="1">\n1 - {QAL}\n</hadith>\n'.encode("utf-8"))
+            self.assertEqual(hs.read(Path(d)).lines, ['<page n="1:1"/>', f"1 - {QAL}"])
 
 
 if __name__ == "__main__":
