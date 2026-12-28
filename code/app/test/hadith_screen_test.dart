@@ -157,6 +157,11 @@ void main() {
     expect(hadithTextNote('abudawud'), endsWith('and so do some words of the isnad.'));
     expect(hadithTextNote('tirmidhi'), endsWith('some words of the isnad. A grading may also differ from the print.'));
     expect(hadithTextNote('nasai'), endsWith('in places.'));
+    expect(
+      hadithTextNote('sunan-darimi'),
+      endsWith("words of the isnad. Of the editor's footnotes, the copy gives only his grading of each hadith."),
+    );
+    expect(hadithTextNote('musnad-ahmad'), endsWith('in places.'));
     expect(hadithTextNote('another'), isNull);
 
     await tester.tap(find.byKey(const ValueKey('hadith_vowels')));

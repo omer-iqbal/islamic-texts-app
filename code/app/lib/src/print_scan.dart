@@ -116,12 +116,14 @@ Future<PrintScan?> recordScan(Database db, String editionId, String? firstPage) 
     (await PrintScans.of(db, editionId)).at(firstPage);
 
 /// The scan of the page a hadith starts on: its page as the scan shows it (print_scan_page), else our
-/// page data. A hadith left out of print_scan_page while the table is there gets none (its page is out
-/// of the book's order: scan_hadith.py).
+/// page data. A hadith left out of print_scan_page while its collection has pages there gets none (its page
+/// is out of the book's order: scan_hadith.py). A collection with no pages there (a copy that marks every
+/// page, as Musnad Ahmad's and al-Darimi's) uses our page data, as scan_db.py counts it.
 Future<PrintScan?> hadithScan(Database hadith, String key) async {
   final collection = key.substring(0, key.indexOf(':'));
   Map<String, Object?>? at;
-  if (await _hasTable(hadith, 'print_scan_page')) {
+  if (await _hasTable(hadith, 'print_scan_page') &&
+      (await hadith.rawQuery('SELECT 1 FROM print_scan_page WHERE print_id = ? LIMIT 1', [collection])).isNotEmpty) {
     final r = await hadith.rawQuery('SELECT vol, page FROM print_scan_page WHERE key = ?', [key]);
     if (r.isEmpty) return null;
     at = r.first;

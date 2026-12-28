@@ -9,6 +9,7 @@ import 'edits/label.dart';
 import 'edits/overlay.dart';
 import 'edits/own.dart';
 import 'hadith_chapter.dart';
+import 'hadith_editor_notes.dart';
 import 'hadith_index.dart';
 import 'hadith_note.dart';
 import 'hadith_shown.dart';
@@ -311,6 +312,7 @@ class _HadithBodyState extends State<_HadithBody> {
 
   static const _schemeNames = {
     'print_number': 'Number in the print',
+    'print_number_copy': "Number in Shamela's copy",
     'abd_al_baqi': "'Abd al-Baqi",
     'abd_al_baqi_copy': "'Abd al-Baqi in Shamela's copy",
     'print_vol_page': 'Print volume:page',
@@ -532,6 +534,14 @@ class _HadithBodyState extends State<_HadithBody> {
                   title: '${widget.name} ${d.number}',
                   db: widget.content.db,
                   load: (id) async => loadOwnHadith((await widget.content.hadith())!, widget.content.db, id, d.key),
+                ),
+                // the editors' notes the hadith cites (Musnad Ahmad's footnotes, al-Darimi's grading; issue 100)
+                EditorNotesSection(
+                  key: ValueKey('editor_notes_${d.key}'),
+                  db: widget.content.hadith(),
+                  hadithKey: d.key,
+                  collection: d.collection,
+                  vowels: widget.vowels,
                 ),
                 // the print's page, then the commentaries
                 CommentarySection(

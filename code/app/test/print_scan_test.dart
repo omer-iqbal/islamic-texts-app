@@ -106,6 +106,10 @@ void main() {
       await db.insert('print_scan_page', {'print_id': 'malik', 'key': 'malik:1', 'vol': 1, 'page': 7, 'how': 'ocr'});
       expect((await hadithScan(db, 'malik:1'))!.page, 7);
       expect(await hadithScan(db, 'malik:2'), isNull, reason: 'left out of print_scan_page');
+      // a collection with no pages in print_scan_page: our page (issue 100: Musnad Ahmad, al-Darimi)
+      await db.insert('hadith', {'key': 'sunan-darimi:1', 'vol': 1, 'page': 50});
+      await addScans(db, 'sunan-darimi');
+      expect((await hadithScan(db, 'sunan-darimi:1'))!.page, 50);
     });
   });
 

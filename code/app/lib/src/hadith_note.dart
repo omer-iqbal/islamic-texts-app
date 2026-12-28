@@ -28,6 +28,10 @@ const _isnadWords = {'abudawud', 'tirmidhi', 'ibnmajah', 'sunan-darimi'};
 /// "gharib", p. 5:693; the user, 2026-12-26).
 const _gradings = {'tirmidhi'};
 
+/// Those whose copy gives only the editor's grading of each hadith, not the print's footnotes (al-Darimi:
+/// Husayn Asad's notes; issue 100). The grading is shown on the hadith page (hadith_editor_notes.dart).
+const _gradingOnly = {'sunan-darimi'};
+
 /// The note for [collection], or null where its text is not Shamela's copy. The wording as drafted, kept by
 /// the user (2026-12-26); what each collection's copy was found to differ in: code/docs/hadith-sources.md,
 /// "The note on the digital text (issue 95)".
@@ -36,7 +40,10 @@ String? hadithTextNote(String collection) {
   const base =
       "Digital text: Shamela's copy of this print. Its vowel marks and spelling differ from the print in places";
   final note = _isnadWords.contains(collection) ? '$base, and so do some words of the isnad.' : '$base.';
-  return _gradings.contains(collection) ? '$note A grading may also differ from the print.' : note;
+  final graded = _gradings.contains(collection) ? '$note A grading may also differ from the print.' : note;
+  return _gradingOnly.contains(collection)
+      ? "$graded Of the editor's footnotes, the copy gives only his grading of each hadith."
+      : graded;
 }
 
 /// [s] without its vowel marks (U+064B to U+065F and the superscript alif): the reader's hide-vowels aid
