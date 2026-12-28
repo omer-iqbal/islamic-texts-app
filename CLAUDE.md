@@ -84,6 +84,19 @@ separately. For any new type of text, ask the user first.
 - A script that decides links writes its answer into `data/text/` once. It never overwrites a
   different file without the user's yes.
 
+## Before importing a book: five pages for the user
+
+The user's rule since 2026-12-28, for every book: hadith collections, translations, commentaries and
+dictionaries.
+
+- **Before an import starts,** send the user links to 5 pages of the scan of the exact edition being
+  imported: the print our copy is a typing of, with its publisher, year and editor. Import only after
+  the user has looked at them and said yes.
+- **Each link says what to check:** the volume and page, what is on it (a hadith number, a heading,
+  the start or end of the text) and, where it matters, how the copy differs there.
+- **Each link must open the page it names:** use pages whose place in the scan is known (the scan
+  map's gap, checked against the scan's page labels, or a page read on the scan).
+
 ## Working alongside other sessions
 
 1. **Claim before you edit.**
