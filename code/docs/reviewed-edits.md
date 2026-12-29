@@ -465,6 +465,7 @@ meta (key PK, value)   -- device_id, the printed copy per edition
 | `quran_note` | the edition that owns the note (`notes_edition_id` resolved) | `2:255` | `note_no`: `25a`, `2122-A`; corrected, never verified alone |
 | `tafsir` | the commentary's edition | the passage key: `2:1-5`, `2:intro` | empty; verified, never corrected |
 | `page` | a translation, a commentary or a hadith's print | `2:255`, `2:1-5`, `bukhari:12` | empty; the page of the print it starts on: `base_text` and `text` are pages, `306` or `3:5` with a volume (2026-12-28). A commentary's goes into `pages.csv` beside its text, whose page markers stay; a hadith's into `reviewed-pages.csv` beside its copy |
+| `group` | a translation | `2:6` | empty; whether a group of verses that the print sets together starts at this verse: `base_text` and `text` are `first` or `joined` (2026-12-30). Goes into `data/text/quran-groups/` |
 | `hadith_text` | the print's name, `tawq-al-najat-1422` | the hadith key, `bukhari:12` | empty; a hadith's Arabic, corrected and verified (2026-12-28; "The hadith's Arabic" below) |
 | `hadith_translation` | `en.siddiqui.muslim` | the sunnah.com number | empty |
 | `hadith_translation` | `en.own`, `ur.own` | the hadith key | empty |

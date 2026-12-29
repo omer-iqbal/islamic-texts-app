@@ -10,6 +10,7 @@ import 'package:mushaf_study/src/content.dart';
 import 'package:mushaf_study/src/edits/label.dart';
 import 'package:mushaf_study/src/edits/overlay.dart';
 import 'package:mushaf_study/src/edits/store.dart';
+import 'package:mushaf_study/src/notes/verse_groups.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/tafsir.dart';
 import 'package:mushaf_study/src/verse.dart';
@@ -321,6 +322,95 @@ void main() {
     expect(find.text('Verified, all translations here'), findsNothing, reason: 'they all are');
   });
 
+  group('the verses set together in the print', () {
+    // Surah 1 has 7 ayahs: 1, 2-5 and 6-7 are the groups.
+    Future<void> addGroups([List<(int, int)> groups = const [(1, 1), (2, 5), (6, 7)]]) async {
+      await db.execute('DROP TABLE IF EXISTS quran_translation_group');
+      await db.execute(
+        'CREATE TABLE quran_translation_group (edition_id TEXT, surah_no INTEGER, first_ayah INTEGER, last_ayah INTEGER)',
+      );
+      for (final (a, b) in groups) {
+        await db.insert('quran_translation_group', {
+          'edition_id': 'en.a1',
+          'surah_no': 1,
+          'first_ayah': a,
+          'last_ayah': b,
+        });
+      }
+    }
+
+    test('a surah\'s groups, and one changed', () async {
+      await addGroups();
+      final g = (await verseGroups(db, 1))['en.a1']!;
+      List<(int, int)> all(SurahGroups g) => {for (var a = 1; a <= 7; a++) g.of(a)}.toList();
+      expect(all(g), [(1, 1), (2, 5), (6, 7)]);
+      expect(all(g.withGroup(2, 3)), [(1, 1), (2, 3), (4, 5), (6, 7)], reason: 'the rest stays together');
+      expect(all(g.withGroup(4, 6)), [(1, 1), (2, 3), (4, 6), (7, 7)]);
+      expect(all(g.withGroup(1, 7)), [(1, 7)]);
+      expect(await verseGroups(db, 2), isEmpty);
+    });
+
+    testWidgets('are shown with the verse and corrected from its menu', (tester) async {
+      await tester.runAsync(addGroups);
+      await openEdits(tester, () => Edits.current.verify([verse('en.a1', '1:2', 'three[^1]')]));
+      settings.verseTranslations = ['en.a1', 'en.a2'];
+      await pump(tester, VerseScreen(content: content, surah: 1, ayah: 2));
+      expect(find.text('verses 2\u20135'), findsOneWidget, reason: 'en.a2 has no groups');
+
+      Future<void> correct(String first, String last) async {
+        await openMenu(tester, '${tr}_en.a1_1:2_');
+        await tester.tap(find.text('Correct the group of verses'));
+        await settle(tester);
+        await tester.enterText(find.byKey(const ValueKey('group_first')), first);
+        await tester.enterText(find.byKey(const ValueKey('group_last')), last);
+        await settle(tester);
+      }
+
+      bool canSave() => tester.widget<FilledButton>(find.byKey(const ValueKey('group_save'))).onPressed != null;
+      Future<void> save() async {
+        await tester.tap(find.byKey(const ValueKey('group_save')));
+        await settle(tester);
+      }
+
+      await correct('3', '5');
+      expect(canSave(), isFalse, reason: 'the verse itself is not in it');
+      await tester.enterText(find.byKey(const ValueKey('group_first')), '1');
+      await tester.enterText(find.byKey(const ValueKey('group_last')), '8');
+      await settle(tester);
+      expect(canSave(), isFalse, reason: 'the surah has 7 verses');
+      await tester.enterText(find.byKey(const ValueKey('group_last')), '3');
+      await settle(tester);
+      await save();
+      expect(find.text('verses 1\u20133'), findsOneWidget);
+      expect((find.text('Verified').evaluate().length, find.text('Edited').evaluate().length), (1, 0));
+      expect(
+        [
+          for (final x in await waiting(tester))
+            if (x.kind == groupKind) (x.place, x.baseText, x.text),
+        ],
+        [('1:2', 'first', 'joined'), ('1:4', 'joined', 'first')],
+      );
+      await correct('2', '2');
+      await save();
+      expect(find.text('verse 2'), findsOneWidget);
+      await correct('2', '5');
+      await save();
+      expect(find.text('verses 2\u20135'), findsOneWidget);
+      expect([for (final x in await waiting(tester)) x.kind], [tr], reason: 'the app\'s own groups again');
+    });
+
+    test('are cleared when the build has them', () async {
+      await addGroups();
+      final e = await Edits.open(db, store);
+      await e.saveGroup('en.a1', (await verseGroups(db, 1))['en.a1']!, 2, 3);
+      await store.save(groupKind, 'en.b', '1:2', base: groupFirst, text: groupJoined);
+      expect(await store.waiting(), hasLength(2));
+      await addGroups([(1, 1), (2, 3), (4, 5), (6, 7)]);
+      await Edits.open(db, store);
+      expect([for (final x in await store.waiting()) x.editionId], ['en.b'], reason: 'it has no groups here');
+    });
+  });
+
   group('the page in the print', () {
     Future<void> addPages(int page) async {
       await db.execute('DROP TABLE IF EXISTS quran_translation_page');
@@ -381,6 +471,16 @@ void main() {
       expect(await store.waiting(), hasLength(2));
       await next.openTafsir(tafsir);
       expect([for (final x in await store.waiting()) x.editionId], ['b']);
+    });
+
+    testWidgets('stands in one line with the badge', (tester) async {
+      await tester.runAsync(() => addPages(306));
+      await openEdits(tester, () => Edits.current.verify([verse('en.b', '1:1', 'bee 1:1')]));
+      settings.verseTranslations = ['en.b'];
+      await pump(tester, VerseScreen(content: content, surah: 1, ayah: 1));
+      final page = tester.getCenter(find.text('p. 306')).dy;
+      expect(tester.getCenter(find.text('Verified')).dy, closeTo(page, 0.6));
+      expect(tester.getCenter(find.text('Author B')).dy, closeTo(page, 0.6));
     });
 
     testWidgets('of a commentary has its volume too, and moves its pages', (tester) async {

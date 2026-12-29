@@ -28,6 +28,10 @@ old and the new page: "306", or "3:5" with a volume) goes into data/text/quran-p
 pages.csv beside the commentary's text. It is no correction of the text, and the verifications stay. A page that
 would stand before the page of the passage before it, or after that of the next one, is held.
 
+The groups of verses that a translation's print sets as one flowing text (kind group, base_text and text "first" or
+"joined": whether a group starts at the verse, or goes on with the verse before it) go into
+data/text/quran-groups/<edition>.csv. They are no correction of the text either.
+
 A hadith's Arabic (kind hadith_text, edition_id: its print's name, place: its key) is corrected and verified like a
 verse, without notes: its whole text goes into the reviewed files beside its copy (hadith_reviewed.py), a correction
 into data/text/hadith/corrections.csv. Its page (kind page) goes there too. Then run hadith_db.py.
@@ -64,12 +68,13 @@ import common  # noqa: E402
 import hadith_reviewed as hv  # noqa: E402
 import roman_refs  # noqa: E402
 import t02_tafsir_db as t02  # noqa: E402
+import translation_groups  # noqa: E402
 import translation_pages  # noqa: E402
 
 t14 = common.load_script("14_text.py")
 
 SCRIPT = "apply_edits.py"
-VERSION = "1.7"
+VERSION = "1.8"
 # PRAGMA user_version of an edits.sqlite this script reads; 2 adds verifier, 3 the notes verified with a verse
 SCHEMA_VERSIONS = (1, 2, 3)
 EDIT_COLUMNS = {"id", "kind", "edition_id", "place", "part", "base_text", "text", "draft", "verified", "status",
@@ -78,6 +83,7 @@ KINDS = {"quran_translation", "quran_note"}
 OWN_KINDS = KINDS | {"hadith_translation", "hadith_note"}
 TAFSIR_KIND = "tafsir"
 PAGE_KIND = "page"
+GROUP_KIND = "group"
 STATUSES = {"draft", "needs_look", "complete"}
 
 
@@ -178,6 +184,33 @@ def place_note(notes: list[tuple[str, str]], number: str, text: str) -> list[tup
         return (int(m[1]), m[2].lower()) if m else (-1, "")
     at = max((i + 1 for i, (no, _) in enumerate(notes) if order(no) <= order(number)), default=0)
     return [*notes[:at], (number, text), *notes[at:]]
+
+
+def apply_groups(edits: list[Edit], root: Path, res: Result, dry_run: bool) -> None:
+    """The corrected groups of verses: see the top of this file."""
+    kinds = (translation_groups.FIRST, translation_groups.JOINED)
+    for eid in sorted({e.edition_id for e in edits}):
+        file = root / translation_groups.FOLDER / f"{eid}.csv"
+        groups = translation_groups.read(file)[0] if file.exists() else []
+        starts, ayahs = translation_groups.starts_of(groups), [(s, x) for s, a, b in groups for x in range(a, b + 1)]
+        known, changed = {f"{s}:{a}": (s, a) for s, a in ayahs}, 0
+        for e in (e for e in edits if e.edition_id == eid):
+            at = known.get(e.place)
+            if e.part or at is None or at[1] == 1 or e.text not in kinds:
+                res.held.append((address(e), "not a verse whose group can change"))
+                continue
+            now = kinds[at not in starts]
+            if now == e.text:
+                res.applied[(eid, "group already in the text")] += 1
+            elif now != e.base_text:
+                res.held.append((address(e), "the group is no longer the one the correction started from"))
+            else:
+                starts ^= {at}
+                changed += 1
+        if changed:
+            res.applied[(eid, "group boundary corrected")] += changed
+            if not dry_run:
+                translation_groups.write(root, eid, translation_groups.from_starts(starts, ayahs))
 
 
 def out_of_order(places: list, pages: dict, mine: set) -> list:
@@ -323,7 +356,8 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
     hadith_edits = [e for e in edits if e.kind == hv.KIND or e.kind == PAGE_KIND and e.edition_id in hv.COLLECTION]
     edits = [e for e in edits if e not in hadith_edits]
     apply_pages([e for e in edits if e.kind == PAGE_KIND], root, res, dry_run)
-    edits = [e for e in edits if e.kind != PAGE_KIND]
+    apply_groups([e for e in edits if e.kind == GROUP_KIND], root, res, dry_run)
+    edits = [e for e in edits if e.kind not in (PAGE_KIND, GROUP_KIND)]
     corrections = {k: dict(r) for k, r in text.corrections.items()}
     verified_rows, _ = t14.read_csv(root / "verified.csv", t14.VERIFIED_FIELDS)
     status = {k: dict(r) for k, r in text.status.items()}

@@ -557,6 +557,7 @@ Map<String, Passage> _passages(ContextAyah ayah, List<String> ids, Map<String, T
         ayah: ayah.ayah,
         text: text,
         page: ayah.pages[id]?.toString(),
+        groups: ayah.groups[id],
         title: '${ayah.key} · ${translations[id]?.translator ?? id}',
         rtl: translations[id]?.rtl ?? false,
         urdu: translations[id]?.language == 'ur',
@@ -681,7 +682,7 @@ List<Widget> _translationTexts(
             for (final p in passages!.values)
               if (p != passage) p,
           ],
-          label: shown.length > 1 ? name(id) : const SizedBox.shrink(),
+          label: shown.length > 1 ? name(id) : null,
         )
       else if (shown.length > 1)
         name(id),

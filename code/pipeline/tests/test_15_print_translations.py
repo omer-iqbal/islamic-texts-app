@@ -83,6 +83,21 @@ class EnglishLines(unittest.TestCase):
                 book._basmala(page, t05.Line(600.0, glyphs((f"p{page}", SIZE, 0))))
         self.assertEqual({k: [t for *_, t in v] for k, v in book.lines.items()}, {(1, 1): [f"p{t05.FIRST}"]})
 
+    def test_a_paragraph_starts_a_group(self):
+        book = p15.English()
+        book.surah = 2
+        with unittest.mock.patch.object(t05.Book, "_translation"), unittest.mock.patch.object(t05.Book, "_title"):
+            for page, y, runs in ((30, 600, (("1", SMALL, 0), ("Alif", SIZE, 0))),
+                                  (30, 580, (("rest ", SIZE, 0), ("2", SMALL, 0), ("two", SIZE, 0))),  # starts inside ayah 1
+                                  (30, 567, (("3", SMALL, 0), ("three", SIZE, 0))),                    # the next line
+                                  (30, 548, (("4", SMALL, 0), ("four", SIZE, 0))),                     # after a gap
+                                  (31, 600, (("5", SMALL, 0), ("five", SIZE, 0)))):                    # a new page
+                book._translation(page, t05.Line(float(y), glyphs(*runs)))
+            book._title("3.")
+            book.surah = 3
+            book._translation(31, t05.Line(588.0, glyphs(("1", SMALL, 0), ("one", SIZE, 0))))
+        self.assertEqual(book.starts, {(2, 1), (2, 4), (2, 5), (3, 1)})
+
     def test_joining_lines(self):
         c: Counter = Counter()
         lines = [(1, 600, "Alif "), (1, 580, "self-"), (1, 567, "made one\u2014"), (1, 554, "two "), (2, 700, "three"),
@@ -141,6 +156,13 @@ class UrduAyahs(unittest.TestCase):
         book.line(18, units(f"{S}|{self.TWO}|{p15.FULL_STOP}|{p15.STAR}|{D}"))
         self.assertEqual(self.text(book), {(1, 1): B + A + S, (1, 2): D})
         self.assertEqual(p15.joined(book.left_out), f"{self.ONE}{p15.FULL_STOP}{self.TWO}{p15.FULL_STOP}{p15.STAR}")
+
+    def test_a_comment_starts_a_group(self):
+        book = p15.Ayahs([(1, 1), (1, 2), (1, 3), (1, 4)])
+        for above, figure in ((0, self.ONE), (0, self.TWO), (3, "\u06f3"), (3, "\u06f4")):
+            book.below(above)
+            book.line(18, units(f"{figure}|{p15.FULL_STOP}|{B}"))
+        self.assertEqual(book.starts, {(1, 1), (1, 3)})
 
     def test_the_basmala_above_a_surah_is_left_out_there_only(self):
         book = self.book()
@@ -324,6 +346,8 @@ class Run(unittest.TestCase):
                          ({k: t for k, t in self.texts[p15.ENGLISH].items() if k[0] == 1}, []))
         for i in p15.FILES:
             self.assertEqual(p15.translation_pages.read(self.root / "quran-pages" / f"{i}.csv"), (self.pages, []))
+            self.assertEqual(p15.translation_groups.read(self.root / "quran-groups" / f"{i}.csv"),
+                             (p15.translation_groups.from_starts(set(), self.keys), []))
         path.write_text("the user's own", encoding="utf-8")
         self.assertEqual(self.run15(init=True)[0], 0)
         self.assertEqual(path.read_text(encoding="utf-8"), "the user's own")

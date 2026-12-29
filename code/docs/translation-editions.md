@@ -209,7 +209,7 @@ The word matches of 2:2 and 2:3 were carried over from the old copy, whose text 
 
 ## The prints' pages (2026-12-27)
 
-The page on which each ayah starts, for the three editions whose print we have, in `data/text/quran-pages/<edition>.csv`
+The page on which each ayah starts, for the four editions whose print we have, in `data/text/quran-pages/<edition>.csv`
 (`translation_pages.py`); 14 copies them into `quran_translation_page`. The Verse screen and the ruku view show "p. 14"
 beside the translator's name. **The user checks the page with the verse:** there is no mark of its own for it. A wrong one
 is corrected in the app, from the translation's menu ("Correct the page number", 2026-12-28): `apply_edits.py` writes it
@@ -218,8 +218,36 @@ into the file, and holds one that would be out of order with the ayahs beside it
 | Edition | Pages | From |
 |---|---|---|
 | `en.yusuf-ali-commentary-1938` | 14 to 1810 | the page numbers in the typed copy of 1934. The 1938 print has the same: its scan has the expected number at 1,293 of 1,586 page turns, the others could not be read, and none is shifted |
+| `en.pickthall-meaning-1930` | 21 to 678 | the scan of the print (2026-12-30): `17_pickthall_pages.py`, below |
 | `en.wahiduddin-khan-goodword-2016` | 3 to 1750 | the publisher's PDF (its page less 21), each checked against the number on the page |
 | `ur.wahiduddin-khan-goodword-2023` | 17 to 1489 | the publisher's PDF (its page less 1), checked against the number on every page (2026-12-28; before that one too high) |
+
+**Pickthall's pages** (`17_pickthall_pages.py`) come from the scan the user named, https://archive.org/details/in.ernet.dli.2015.216140:
+the words a machine read on each page are lined up with our text (98.6% of our words), and an ayah starts where its first
+three words stand together. That settles 6,208 ayahs; 9 lie between two ayahs of one page; 19 were read by eye on the scan
+and stand in the script (`SETTLED`). The page of the scan is the printed page and 14. Checked on the scan: p. 136 (6:1-4) and
+p. 455 (36:74-83).
+
+**The 1930 print numbers some verses otherwise** than our text, which has the Kufan count of the mushaf. The pages follow the
+words, not the numbers. The print's number less ours: 1:3-7 (-1), 4:174-176 (+1), 6:74-165 (+1), 10:2-108 (+1), 18:19-108
+(+1), 36:36-83 (-1), 38:2-88 (+1).
+
+## Verses set together (2026-12-30)
+
+Wahiduddin Khan translated sets of verses so that they flow together, not the same sets in English and in Urdu. They are in
+`data/text/quran-groups/<edition>.csv` (first and last ayah of each group; `translation_groups.py`), which 14 copies into
+`quran_translation_group`. Every ayah is in one group.
+
+| Edition | Groups | From (`15_print_translations.py`) |
+|---|---|---|
+| `en.wahiduddin-khan-goodword-2016` | 1,952 | the paragraphs of the translation: a gap or a new page starts one. One that starts inside an ayah belongs to the group before |
+| `ur.wahiduddin-khan-goodword-2023` | 1,600 | the translation between two comments: the same ranges as the comments of the Urdu Tazkirul Quran |
+
+- **In the app** the group stands beside the page ("p. 4, verses 2-5"). It is checked with the verse, without a mark of its
+  own. A wrong one is corrected from the translation's menu ("Correct the group of verses"): its first and its last verse. The
+  groups beside it end before it or start after it. `apply_edits.py` writes the correction into the file.
+- **Against the rukus:** 76 English and 90 Urdu groups go over the end of a ruku (442 rukus end inside a surah), such as 2:58-60
+  and 2:58-61. The two editions have 1,209 groups in common.
 
 ## In the app
 

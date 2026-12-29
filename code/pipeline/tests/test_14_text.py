@@ -185,6 +185,30 @@ class Run(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn(said, out)
 
+    def test_the_groups_of_verses(self):
+        self.init()
+        ayahs = sorted(k[1:3] for k in t14.read_text(self.root).passages if k[0] == "en.a" and not k[3])
+        tg = t14.translation_groups
+        groups = tg.from_starts({(1, 2)}, ayahs)            # a surah's first ayah starts one all the same
+        self.assertEqual([g[:2] for g in groups], [(1, 1), (1, 2), *sorted({(s, 1) for s, _ in ayahs if s > 1})])
+        self.assertEqual(tg.write_new(self.root, "en.a", groups), f"{len(groups)} groups")
+        self.assertEqual(tg.write_new(self.root, "en.a", groups), "nothing, it is there")
+        self.assertIn("NOTHING", tg.write_new(self.root, "en.a", groups[:1]))
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 0, out)
+        con = sqlite3.connect(self.db)
+        self.assertEqual(con.execute("SELECT * FROM quran_translation_group ORDER BY 2, 3").fetchall(),
+                         [("en.a", *g) for g in groups])
+        con.close()
+        path = self.root / "quran-groups" / "en.a.csv"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for bad, said in ((lines[:-1], "do not follow on"), ([lines[0], *lines[:0:-1]], "do not follow on"),
+                          ([*lines[:-1], "2:1,1:1"], "needs the first and the last ayah"), (["first"], "the columns must be")):
+            path.write_text("\n".join(bad) + "\n", encoding="utf-8")
+            code, out = quiet(t14.run, self.db, self.root, self.reports)
+            self.assertEqual(code, 1)
+            self.assertIn(said, out)
+
     def test_a_listed_correction_goes_into_the_database(self):
         self.init()
         self.edit("en.a", 1, "Ten.", "Ten!")

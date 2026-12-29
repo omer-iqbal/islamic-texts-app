@@ -475,6 +475,28 @@ class Apply(unittest.TestCase):
             self.assertIn(f"held: {why}", out)
         self.assertEqual(self.text().pages["en.a"], {(1, 1): 4, (1, 2): 6, (2, 1): 6})
 
+    def test_a_group_of_verses_is_corrected(self):
+        (self.root / "quran-groups").mkdir()
+        path = self.root / "quran-groups" / "en.a.csv"
+        path.write_text("first,last\n1:1,1:2\n2:1,2:1\n", encoding="utf-8", newline="")
+
+        def group(at, old, new, **k):
+            return {"kind": "group", "edition_id": "en.a", "place": at, "base_text": old, "text": new, **k}
+        f = self.edits([group("1:2", "joined", "first")])
+        code, out = self.run_on(f, dry_run=True)
+        self.assertIn("en.a: group boundary corrected: 1", out)
+        self.assertEqual(self.text().groups["en.a"], [(1, 1, 2), (2, 1, 1)])
+        self.assertEqual(self.run_on(f)[0], 0)
+        self.assertEqual(self.text().groups["en.a"], [(1, 1, 1), (1, 2, 2), (2, 1, 1)])
+        self.assertIn("en.a: group already in the text: 1", self.run_on(f)[1])
+        code, out = self.run_on(self.edits([
+            group("1:2", "joined", "joined"), group("2:1", "first", "joined"), group("1:9", "joined", "first"),
+            group("1:1", "first", "2"), group("1:2", "joined", "first", edition_id="en.b")], "wrong"))
+        for why in ("en.a 1:2: the group is no longer the one", "en.a 2:1: not a verse whose group",
+                    "en.a 1:9: not a verse whose group", "en.a 1:1: not a verse whose group", "en.b 1:2: not a verse whose group"):
+            self.assertIn(f"held: {why}", out)
+        self.assertEqual(self.text().groups["en.a"], [(1, 1, 1), (1, 2, 2), (2, 1, 1)])
+
     def test_the_page_a_comment_starts_on_is_corrected_beside_its_text(self):
         self.tafsir()
         folder = self.root / "tafsir" / "work-a"

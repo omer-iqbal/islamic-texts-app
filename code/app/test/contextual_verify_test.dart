@@ -119,6 +119,18 @@ void main() {
     expect(key('verify_unit'), findsOneWidget);
   });
 
+  testWidgets('the message about a verified ruku goes away by itself, with its Undo', (tester) async {
+    await pump(tester);
+    await tap(tester, key('verify_unit'));
+    await tap(tester, key('verify_unit_ok'));
+    await answerPrint(tester, 'S 1997');
+    expect(find.text('Undo'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsNothing);
+    expect(await verified(tester), hasLength(5));
+  });
+
   testWidgets('several translations: only those ticked, and only their verses that are left', (tester) async {
     settings.contextTranslations = const ['en.sahih', 'en.arberry', 'ur.x'];
     await tester.runAsync(() async {

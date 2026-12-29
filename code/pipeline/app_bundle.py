@@ -71,7 +71,7 @@ import common  # noqa: E402
 import word_forms  # noqa: E402
 
 SCRIPT = "app_bundle.py"
-VERSION = "2.8"
+VERSION = "2.9"
 
 APP_ASSETS = common.PROJECT_ROOT / "code" / "app" / "assets"
 V1_FONT_ZIP = Path("fonts") / "QPC V1 Font.ttf"
@@ -433,7 +433,7 @@ def run(raw: Path, db: Path, assets: Path, lane: bool = True, text_root: Path | 
     # passages, own hadith notes; by scan_db.py: where each print's scans are (print_scan, in each file its
     # screens open: hadith.sqlite and SCAN_DBS) and each hadith's page on the scan (print_scan_page)
     content_tables = dict(TABLES, **{t: None for t in ("verification", "person", "word_match", "text_status",
-                                                   "quran_translation_page")
+                                                   "quran_translation_page", "quran_translation_group")
                                      if t in present})
     hadith_tables = dict(HADITH_TABLES, **{t: None for t in ("hadith_translation_note", "print_scan", "print_scan_page",
                                                              "hadith_reviewed", "hadith_text_verification")

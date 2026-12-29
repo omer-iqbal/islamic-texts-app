@@ -5,6 +5,7 @@ import '../content.dart';
 import '../mushaf_choice/edition.dart';
 import '../notes/editions.dart';
 import '../notes/print_pages.dart';
+import '../notes/verse_groups.dart';
 import '../verse.dart';
 
 export '../notes/editions.dart' show TranslationInfo;
@@ -89,6 +90,7 @@ class ContextAyah {
     this.end,
     this.translations, {
     this.pages = const {},
+    this.groups = const {},
     this.edition = MushafEdition.madinah,
   });
   final MushafEdition edition;
@@ -99,6 +101,9 @@ class ContextAyah {
 
   /// By translation: the page of its print on which the ayah starts, where that is known.
   final Map<String, int> pages;
+
+  /// By translation: the surah's verses that its print sets together, where it does.
+  final Map<String, SurahGroups> groups;
   String get key => '$surah:$ayah';
 }
 
@@ -252,6 +257,10 @@ class SqlContextSource implements ContextSource {
       }
     }
     final pages = translationIds.isEmpty ? const <(String, int, int), int>{} : await printPages(db, where, args);
+    final groups = {
+      if (translationIds.isNotEmpty)
+        for (var s = s1; s <= s2; s++) s: await verseGroups(db, s),
+    };
     return [
       for (var i = first; i <= last; i++)
         if (index.at(i) case (final s, final a))
@@ -262,6 +271,7 @@ class SqlContextSource implements ContextSource {
             ends['$s:$a'] ?? '',
             texts['$s:$a'] ?? const {},
             pages: {for (final id in translationIds) id: ?pages[(id, s, a)]},
+            groups: groups[s] ?? const {},
             edition: edition,
           ),
     ];

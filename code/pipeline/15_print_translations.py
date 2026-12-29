@@ -33,6 +33,10 @@ What is stored
                 comments decides (Words), with translation_words.csv and translation_spaces.csv. What was a close call
                 is listed.
 
+The groups of verses that flow together (the user, 2026-12-30; translation_groups.py): in English each paragraph of the
+translation (a new page, or a gap, starts one), in Urdu the translation between two comments. A part that starts inside
+an ayah belongs to the group before it.
+
 Left out, and counted: the ayah numbers with their signs, the translation of the basmala above a surah (it is
 1:1's own text, printed again), the star and the foot line that mark a juz.
 
@@ -44,6 +48,7 @@ Writes, only its own editions
                                 that are there are not touched: 14_text.py compares them with this import. Only
                                 --replace <edition> writes them again (after the user's yes), and not when the
                                 edition has a correction, a verification or a matched word.
+    data/text/quran-pages/, data/text/quran-groups/     the ayahs' pages and groups, once (--init)
 
 The proof (nothing is written if it fails): every glyph of every line of the translation is in the text once, or
 among what is left out; every ayah of the Quran is there, in the print's order, and not empty; the new tables are
@@ -72,6 +77,7 @@ import common  # noqa: E402
 import quran_schema  # noqa: E402
 import t05_tazkir_print_import as t05  # noqa: E402
 import t06_tazkir_urdu_print_import as t06  # noqa: E402
+import translation_groups  # noqa: E402
 import translation_pages  # noqa: E402
 import word_tags  # noqa: E402
 from pdf_text import Glyph, Pdf  # noqa: E402
@@ -79,7 +85,7 @@ from t01_tafsir_import import csv_text  # noqa: E402
 from urdu_print import DIGITS, Mark, Unit, Words, page_rows, spelled  # noqa: E402
 
 SCRIPT = "15_print_translations.py"
-VERSION = "1.4"
+VERSION = "1.5"
 SOURCE = "cpsglobal-pdf"        # edition.source of every edition this script owns
 ENGLISH = "en.wahiduddin-khan-goodword-2016"
 URDU = "ur.wahiduddin-khan-goodword-2023"
@@ -102,6 +108,7 @@ class Edition:
     errors: list[str] = field(default_factory=list)
     close: list[dict] = field(default_factory=list)
     pages: translation_pages.Pages = field(default_factory=dict)       # the printed page on which each ayah starts
+    starts: set[Key] = field(default_factory=set)       # the ayahs that start a group (translation_groups.py)
 
 
 # ---------------------------------------------------------------- English (tested)
@@ -119,6 +126,12 @@ class English(t05.Book):
         super().__init__()
         self.lines: dict[Key, list[tuple[int, float, str]]] = defaultdict(list)     # ayah -> (page, height, text)
         self.italic: dict[Key, list[bool]] = defaultdict(list)      # of each of its characters that is not a space
+        self.starts: set[Key] = set()                               # the ayahs whose number starts a paragraph
+        self.above: tuple[int, float] | None = None                 # the line above: its page and height; no line yet
+
+    def _title(self, text: str) -> None:
+        super()._title(text)
+        self.above = None
 
     def _basmala(self, page: int, n: t05.Line) -> None:
         super()._basmala(page, n)
@@ -136,6 +149,10 @@ class English(t05.Book):
                     numbers[-1] = (i, numbers[-1][1] + g.text)
                 else:
                     numbers.append((i, g.text))
+        paragraph = not self.above or self.above[0] != page or self.above[1] - n.y > OPENING_GAP
+        if paragraph and numbers and raised[0][0] == next(i for i, g in enumerate(n.glyphs) if g.text.strip()):
+            self.starts.add((self.surah, int(numbers[0][1])))
+        self.above = page, n.y
         starts = dict(numbers)
         ayah = int(numbers[0][1]) - 1 if numbers else self.ayah
         text, italic, last, small = "", [], None, False     # small: a space of a number's size since the last character
@@ -216,7 +233,7 @@ def with_italics(text: str, italic: list[bool]) -> str:
 
 def read_english(path: Path) -> Edition:
     book = t05.read_print(path, English())
-    e = Edition()
+    e = Edition(starts=book.starts)
     for k, lines in book.lines.items():
         e.pages[k] = lines[0][0] - t05.OFFSET
         text = join_lines(lines, e.counts)
@@ -273,6 +290,14 @@ class Ayahs:
         self.basmala: dict[int, list[Unit]] = {}        # the one above surah n
         self.left_out: list[Unit] = []
         self.counts: Counter = Counter()
+        self.comment_lines = 0          # of the comments above the line that comes next
+        self.starts: set[Key] = set()   # the first ayahs after a comment
+        self.after_comment = True
+
+    def below(self, comment_lines: int) -> None:
+        """The next line has so many lines of comments above it, since the book's start."""
+        self.after_comment |= comment_lines > self.comment_lines
+        self.comment_lines = comment_lines
 
     def number(self, page: int, figures: str) -> bool:
         """Whether the figures are the number of the next ayah. Figures in the translation's own words are
@@ -280,6 +305,9 @@ class Ayahs:
         due = str(self.due[self.next][1]) if self.next < len(self.due) else "none"
         if figures == due:
             self.units[self.due[self.next]] = []
+            if self.after_comment:
+                self.starts.add(self.due[self.next])
+                self.after_comment = False
             self.next += 1
             return True
         if (page, figures) in t06.NOT_AYAHS:
@@ -431,17 +459,26 @@ def read_urdu(path: Path, due: list[Key], words: Words, folder: Path = TABLES) -
     pages = doc.pages()
     book = Ayahs(due)
     drawn_there: set[tuple[int, int]] = set()       # (page, glyph) of every line of the translation
+    comments: dict[int, list[float]] = defaultdict(list)        # the heights of the comments' lines, by page
+    for r in t06.read_csv(folder / "outlined_pages.csv"):
+        if r["kind"] == "comment":
+            comments[int(r["page"])].append(float(r["line"]))
+    above = 0                                       # the comments' lines on the pages before
     for p in range(t06.FIRST, t06.LAST + 1):
         if p in outlined:
             for r in outlined[p]:
+                book.below(above + sum(y > float(r["line"]) for y in comments[p]))
                 book.line(p, t06.table_units(p, float(r["line"]), r["text"]))
             e.counts["lines of the pages that are pictures"] += len(outlined[p])
+            above += len(comments[p])
             continue
         drawn = [Mark(i, g.font, g.text, g.face, round(g.x, 2), round(g.y, 2), round(g.size, 2), round(g.width, 3))
                  for i, g in enumerate(doc.glyphs(pages[p - 1], upright=True))]
         by = {m.n: m for m in drawn}
         rows, margin = page_rows(drawn)
         lines = [(r.y, r.marks) for r in rows if r.kind == "translation" and (p, round(r.y)) not in t06.READ_AS_COMMENT]
+        comments[p] = [r.y for r in rows if (r.kind == "comment" or (p, round(r.y)) in t06.READ_AS_COMMENT)
+                       and (p != t06.OPENING[0] or r.y <= t06.OPENING[1])]
         if p == t06.OPENING[0]:
             opening = [(r.y, [m for m in r.marks if margin - m.right >= t06.OPENING[2] and m.font.startswith("DEHL")])
                        for r in rows if r.y > t06.OPENING[1] and r.kind in ("translation", "comment")]
@@ -460,7 +497,9 @@ def read_urdu(path: Path, due: list[Key], words: Words, folder: Path = TABLES) -
                 book.left_out += units
                 e.counts["foot lines that name a juz"] += 1
             elif units:
+                book.below(above + sum(c > y for c in comments[p]))
                 book.line(p, units)
+        above += len(comments[p])
     if placed:
         e.errors.append(f"translation_placed.csv has lines the print does not: {sorted(placed)[:5]}")
     e.errors += [f"translation_letters.csv: other uses than it says: {x}" for x in letters.wrong_uses()]
@@ -489,6 +528,7 @@ def read_urdu(path: Path, due: list[Key], words: Words, folder: Path = TABLES) -
                      "by": f"{lead:.2f}"} for i, lead in doubts]
     if corrected:
         e.errors.append(f"translation_spaces.csv has ayahs the print does not: {sorted(corrected)[:5]}")
+    e.starts = book.starts
     e.counts += book.counts
     e.counts["glyphs"] = len(drawn_there)
     e.counts["basmala lines above a surah"] = len(book.basmala)
@@ -584,6 +624,9 @@ def run(db: Path, reports: Path, root: Path, table: Path = common.OVERRIDES_DIR 
     listed = t06.read_csv(TABLES / "translation_words.csv")
     words = Vocabulary([t for _, t in t06.read_qul(t06.QUL)], listed)
     editions = {ENGLISH: read_english(FILES[ENGLISH][0]), URDU: read_urdu(FILES[URDU][0], due, words)}
+    groups = {i: translation_groups.from_starts(e.starts, due) for i, e in editions.items()}
+    for i, e in editions.items():
+        e.counts["groups of verses that flow together"] = len(groups[i])
     errors = [f"{i}: {x}" for i, e in editions.items() for x in check(e, due)]
     if errors:
         return fail(errors)
@@ -621,6 +664,7 @@ def run(db: Path, reports: Path, root: Path, table: Path = common.OVERRIDES_DIR 
     if init:
         for i, e in editions.items():
             print(f"  written to {root.name}/{translation_pages.FOLDER}/{i}.csv: {translation_pages.write_new(root, i, e.pages)}")
+            print(f"  written to {root.name}/{translation_groups.FOLDER}/{i}.csv: {translation_groups.write_new(root, i, groups[i])}")
     if replace:
         print(f"  {replace}: {write_edition(root / 'quran' / replace, editions[replace].texts)} files written again")
 

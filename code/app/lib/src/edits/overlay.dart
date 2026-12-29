@@ -12,6 +12,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../notes/editions.dart';
 import '../notes/print_pages.dart';
+import '../notes/verse_groups.dart';
 import 'hadith_text.dart';
 import 'store.dart';
 
@@ -23,6 +24,10 @@ const String tafsirKind = 'tafsir';
 /// The page of the print on which a verse's translation or a commentary's passage starts, corrected: its text is
 /// the page ('305', or '3:5' with a volume). No part of the text, so a verification stays.
 const String pageKind = 'page';
+
+/// Whether a verse starts a group of verses that the translation's print sets as one text, or goes on with the verse
+/// before it: corrected, its text is one of these two. No part of the text either.
+const String groupKind = 'group', groupFirst = 'first', groupJoined = 'joined';
 
 /// A hadith's Arabic; the edition is its print's name, the place its key ('bukhari:12').
 const String hadithTextKind = 'hadith_text';
@@ -275,6 +280,10 @@ class Edits extends ChangeNotifier {
       final has = await printPages(db, 'edition_id = ? AND surah_no = ? AND ayah_no = ?', [e.editionId, at[0], at[1]]);
       return '${has[(e.editionId, at[0]!, at[1]!)]}' == e.text;
     }
+    if (e.kind == groupKind) {
+      final has = (await verseGroups(db, at[0]!))[e.editionId];
+      return has != null && has.starts.contains(at[1]) == (e.text == groupFirst);
+    }
     if (e.verified && !_hasVerification(e)) return false; // first: it needs no look at the texts
     final rows = e.kind == translationKind
         ? await db.rawQuery(
@@ -454,6 +463,31 @@ class Edits extends ChangeNotifier {
     final s = _store;
     if (s == null) return;
     await s.save(pageKind, editionId, place, base: base, text: page);
+    await _changed();
+  }
+
+  /// The groups of verses to show: the app's [app], with the reader's corrections.
+  SurahGroups groupsOf(String editionId, SurahGroups app) {
+    final starts = {...app.starts};
+    for (final e in _waiting.values) {
+      final [s, a, ...] = [...e.place.split(':').map(int.tryParse), null, null];
+      if (e.kind != groupKind || e.editionId != editionId || s != app.surah || a == null) continue;
+      e.text == groupFirst ? starts.add(a) : starts.remove(a);
+    }
+    return SurahGroups(app.surah, app.ayahs, starts);
+  }
+
+  /// Makes [first]..[last] one group: each verse whose place in the groups changes is a correction. [app]: the app's own
+  /// groups; a verse that is again as it is there takes its correction back.
+  Future<void> saveGroup(String editionId, SurahGroups app, int first, int last) async {
+    final s = _store;
+    if (s == null) return;
+    String at(SurahGroups g, int ayah) => g.starts.contains(ayah) ? groupFirst : groupJoined;
+    final now = groupsOf(editionId, app), next = now.withGroup(first, last);
+    for (var a = 2; a <= app.ayahs; a++) {
+      if (at(now, a) == at(next, a)) continue;
+      await s.save(groupKind, editionId, '${app.surah}:$a', base: at(app, a), text: at(next, a));
+    }
     await _changed();
   }
 

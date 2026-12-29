@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../notes/editions.dart' show noteMarker;
+import '../notes/verse_groups.dart';
 import '../settings.dart';
 import '../words/match_screen.dart';
 import '../words/word_tags.dart';
@@ -145,6 +146,7 @@ class Passage {
     this._place,
     this.print = '',
     this.page,
+    this.groups,
   });
   final String kind, editionId, text, title, part;
   final int surah, ayah;
@@ -163,6 +165,9 @@ class Passage {
   /// own, without the reader's waiting correction.
   final String? page;
 
+  /// The surah's verses that the translation's print sets together, checked with the passage too; the app's own.
+  final SurahGroups? groups;
+
   /// Whether verifying it covers notes: a translation with note markers.
   bool get withNotes => kind == translationKind && noteMarker.hasMatch(text);
   String get covers => withNotes
@@ -177,11 +182,11 @@ class Passage {
   final String arabicFont;
 }
 
-/// The header line of a passage: its label, its badge, and its menu.
+/// The header line of a passage: its label, its page and group of verses in the print, its badges, and its menu.
 class PassageHeader extends StatelessWidget {
-  const PassageHeader({super.key, required this.passage, required this.label, this.others = const []});
+  const PassageHeader({super.key, required this.passage, this.label, this.others = const []});
   final Passage passage;
-  final Widget label;
+  final Widget? label;
 
   /// The other translations of the same ayah on the screen, to match words in all at once.
   final List<Passage> others;
@@ -198,28 +203,36 @@ class PassageHeader extends StatelessWidget {
             ? edits.stateAt(p.kind, p.editionId, p.place, p.part)
             : edits.noteState(p.editionId, p.place, p.part, verse);
         final mine = edits.waitingAt(p.kind, p.editionId, p.place, p.part)?.shown?.contains('<') ?? false;
+        final style = Theme.of(context).textTheme.labelMedium;
+        // A commentary's pages stand under its name.
+        final page = p.kind == tafsirKind ? null : edits.pageAt(p.editionId, p.place, p.page);
+        final groups = p.groups == null ? null : edits.groupsOf(p.editionId, p.groups!);
         // The menu sits beside the label's first line; its dots line up with the text's right edge.
         return Row(
           textDirection: TextDirection.ltr,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Row(
+              // Each in the middle of its line: the badges are set smaller, with an icon.
+              child: Wrap(
                 textDirection: TextDirection.ltr,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
                 children: [
-                  Flexible(child: label),
-                  const SizedBox(width: 6),
-                  // A commentary's pages stand under its name.
-                  if (edits.pageAt(p.editionId, p.place, p.page) case final page? when p.kind != tafsirKind)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: Text(
-                        page.contains(':') ? 'vol. ${page.replaceFirst(':', ', p. ')}' : 'p. $page',
-                        key: ValueKey('print_page_${p.editionId}_${p.place}'),
-                        textDirection: TextDirection.ltr,
-                        style: Theme.of(context).textTheme.labelMedium,
-                      ),
+                  ?label,
+                  if (page != null)
+                    Text(
+                      page.contains(':') ? 'vol. ${page.replaceFirst(':', ', p. ')}' : 'p. $page',
+                      key: ValueKey('print_page_${p.editionId}_${p.place}'),
+                      textDirection: TextDirection.ltr,
+                      style: style,
+                    ),
+                  if (groups?.of(p.ayah) case (final first, final last))
+                    Text(
+                      first == last ? 'verse $first' : 'verses $first\u2013$last',
+                      key: ValueKey('verse_group_${p.editionId}_${p.place}'),
+                      textDirection: TextDirection.ltr,
+                      style: style,
                     ),
                   PassageBadge(state, covers: p.covers),
                   WordsBadge(p, waiting: mine),
@@ -273,6 +286,10 @@ class PassageMenu extends StatelessWidget {
               final shown = edits.pageAt(p.editionId, p.place, p.page)!;
               final page = await askPage(context, shown, of: p.title);
               if (page != null) await edits.savePage(p.editionId, p.place, base: p.page!, page: page);
+            case 'group':
+              final shown = edits.groupsOf(p.editionId, p.groups!);
+              final group = await askGroup(context, shown, p.ayah, of: p.title);
+              if (group != null) await edits.saveGroup(p.editionId, p.groups!, group.$1, group.$2);
             case 'verify':
               await verifyPassages(context, [p]);
             case 'verify_all':
@@ -298,6 +315,7 @@ class PassageMenu extends StatelessWidget {
           if (p.kind == translationKind && p.arabic != null && others.isNotEmpty)
             PopupMenuItem(value: 'match_all', child: menuItem('Match words in all translations')),
           if (p.page != null) PopupMenuItem(value: 'page', child: menuItem('Correct the page number')),
+          if (p.groups != null) PopupMenuItem(value: 'group', child: menuItem('Correct the group of verses')),
           if (canVerify && !(waiting?.verified ?? false))
             PopupMenuItem(value: 'verify', child: menuItem(verifyLabel(p))),
           if (canVerify && others.any(open))
@@ -401,6 +419,8 @@ Future<void> verifyPassages(BuildContext context, List<Passage> passages, {bool 
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text(said, textDirection: TextDirection.ltr),
+      persist: false, // with a button it would stay until it is tapped
+      duration: Duration(seconds: undo ? 6 : 4),
       action: undo ? SnackBarAction(label: 'Undo', onPressed: () => edits.unverifyAll(checked)) : null,
     ),
   );
@@ -486,6 +506,85 @@ class _PageDialogState extends State<_PageDialog> {
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
         FilledButton(
           key: const ValueKey('page_save'),
+          onPressed: _value == null ? null : _done,
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Asks which verses the print sets as one text with verse [ayah]; now those of [shown]. Null: left as it was.
+Future<(int, int)?> askGroup(BuildContext context, SurahGroups shown, int ayah, {String of = ''}) =>
+    showDialog<(int, int)>(context: context, builder: (context) => _GroupDialog(shown, ayah, of));
+
+class _GroupDialog extends StatefulWidget {
+  const _GroupDialog(this.shown, this.ayah, this.of);
+  final SurahGroups shown;
+  final int ayah;
+  final String of;
+
+  @override
+  State<_GroupDialog> createState() => _GroupDialogState();
+}
+
+class _GroupDialogState extends State<_GroupDialog> {
+  late final _now = widget.shown.of(widget.ayah);
+  late final _first = TextEditingController(text: '${_now.$1}'), _last = TextEditingController(text: '${_now.$2}');
+
+  @override
+  void dispose() {
+    _first.dispose();
+    _last.dispose();
+    super.dispose();
+  }
+
+  /// The group; null while it is not one of the surah's that holds the verse.
+  (int, int)? get _value {
+    final first = int.tryParse(_first.text.trim()), last = int.tryParse(_last.text.trim());
+    if (first == null || last == null || first < 1 || last > widget.shown.ayahs) return null;
+    return first <= widget.ayah && widget.ayah <= last ? (first, last) : null;
+  }
+
+  void _done() {
+    if (_value case final v?) Navigator.of(context).pop(v == _now ? null : v);
+  }
+
+  Widget _field(String key, String label, TextEditingController text) => Expanded(
+    child: TextField(
+      key: ValueKey(key),
+      controller: text,
+      keyboardType: TextInputType.number,
+      decoration: InputDecoration(labelText: label),
+      onChanged: (_) => setState(() {}),
+      onSubmitted: (_) => _done(),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: AlertDialog(
+      title: const Text('Verses set together'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.of),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _field('group_first', 'First verse', _first),
+              const SizedBox(width: 16),
+              _field('group_last', 'Last verse', _last),
+            ],
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        FilledButton(
+          key: const ValueKey('group_save'),
           onPressed: _value == null ? null : _done,
           child: const Text('Save'),
         ),
