@@ -27,7 +27,8 @@ The headings, from the start page on (before it: the editors' introduction, not 
 - Ahmad only (PLAIN): the print's headings Shamela left as plain lines (most of vols 2-23): a line of at most
   PLAIN_WORDS words whose first word is musnad, hadith, baqiyya, tatimma or tamam (a bracket before it
   allowed), or "wa-min" with musnad or hadith after it, and whose next line (page lines and blank lines aside)
-  starts a hadith or is a heading; in a volume's front matter (its title pages and the editors' list of
+  starts a hadith or is a heading, or which comes right after a title tag (vol 35: Ubayy ibn Ka'b's heading
+  under the title of Musnad al-Ansar, followed by the editors' text on Badr; the user, 2026-12-29); in a volume's front matter (its title pages and the editors' list of
   manuscripts and signs, before its first hadith) such a line of two words or more that is not the work's
   title ("musnad al-imam ...") is the heading of what follows.
 
@@ -61,7 +62,7 @@ import hadith_shamela as hs  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 SCRIPT = "hadith_shamela_tags.py"
-VERSION = "0.1"
+VERSION = "0.2"
 REPORT = ht.HADITH_DIR.parents[2] / "output" / "reports" / "hadith_shamela_tags.md"
 # collection -> the page the work starts on (hadith_shamela's start page), Ahmad's divisions, plain headings
 COLLECTIONS = {
@@ -166,6 +167,7 @@ def find_headings(coll: str, text: hs.Text, got: list[hs.Number], toc: list[dict
             continue
         i += 1
     # Ahmad: the print's headings Shamela left as plain lines
+    title_ends = {h.last for h in out.values()}
     if cfg["plain"]:
         for a, b in file_bounds(text):
             first = min([x for x in hadith_lines if a <= x < b] + [h.first for h in out.values() if a <= h.first < b])
@@ -187,7 +189,12 @@ def find_headings(coll: str, text: hs.Text, got: list[hs.Number], toc: list[dict
                     j += 1
                 nxt = text.lines[j] if j < b else ""
                 nw = letters(nxt)
-                if j in hadith_lines or SPAN.search(nxt) or heading_like([nw[0].lstrip("["), *nw[1:]] if nw else nw):
+                k = i - 1                             # the line before (page lines and blank lines aside)
+                while k > a and (not text.lines[k].strip() or text.lines[k].startswith("<page")):
+                    k -= 1
+                after_title = k in title_ends
+                if j in hadith_lines or SPAN.search(nxt) or heading_like([nw[0].lstrip("["), *nw[1:]] if nw else nw) \
+                        or after_title:
                     out[i] = Heading(i, i, hs.page_at(text, i), None, "plain")
                     st["headings: plain lines in the text"] += 1
     tagged = {h.toc for h in out.values()}

@@ -102,6 +102,7 @@ class Book:
     toc: str | None = None          # a book with no heading: toc.csv's row
     chapter_no: int | None = None   # its heading heads this chapter too
     pieces: list[str] = field(default_factory=list)
+    notes: list[tuple[str, str]] = field(default_factory=list)   # Ahmad: the footnote marks its title cites
 
 
 def number_refs(coll: str, place: str, line: str) -> tuple[str, list[tuple[str, str, str | None]]]:
@@ -289,7 +290,7 @@ def _place(what, piece: str, vol: int | None, page: int | None, footnotes: bool)
         return
     if isinstance(what, (Unit, Chapter)) and what.vol is None:
         what.vol, what.page = vol, page
-    if footnotes and isinstance(what, (Unit, Chapter)):
+    if footnotes and isinstance(what, (Unit, Chapter, Book)):
         for m in MARK.finditer(re.sub(r"<[^<>]*>", " ", piece)):
             mark = m.group(1).translate(hs.DIGITS)
             what.notes.append((f"{vol}:{page}", mark))

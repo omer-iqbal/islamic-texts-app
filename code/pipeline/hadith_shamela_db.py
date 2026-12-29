@@ -17,6 +17,10 @@ order it cites them, each once:
   row; hadith_shamela_db's report lists them.
 - al-Darimi: Husayn Asad's grading line (no page, no mark); the app says the copy gives only the grading.
 
+hadith_heading_note (new; app_bundle copies it too): the footnotes Ahmad's book and chapter headings cite,
+printed raised after the heading with the note at the page's foot (issue 127). The app leaves their marks out of
+the contents lists and shows them as footnotes on the hadith page (the user, 2026-12-29).
+
 Checks: the files beside each copy list its books, chapters and hadith, in order, and only those; every isnad
 run and reference names a hadith and words it has.
 """
@@ -35,6 +39,7 @@ import common  # noqa: E402
 import hadith_text as ht  # noqa: E402
 
 TABLE = "hadith_editor_note"
+HEADING_TABLE = "hadith_heading_note"   # the footnotes Ahmad's book and chapter headings cite (issue 127)
 SCHEMA = """
 DROP TABLE IF EXISTS hadith_editor_note;
 CREATE TABLE hadith_editor_note (hadith_key TEXT NOT NULL, seq INTEGER NOT NULL,   -- the order the hadith cites them
@@ -42,6 +47,15 @@ CREATE TABLE hadith_editor_note (hadith_key TEXT NOT NULL, seq INTEGER NOT NULL,
     mark TEXT NOT NULL,             -- Ahmad: the footnote's mark ("1", "*"); al-Darimi: ""
     text TEXT NOT NULL,             -- Ahmad: the footnote as the copy has it; al-Darimi: the grading line
     PRIMARY KEY (hadith_key, seq)) WITHOUT ROWID;
+DROP TABLE IF EXISTS hadith_heading_note;
+CREATE TABLE hadith_heading_note (collection TEXT NOT NULL,
+    kind TEXT NOT NULL,             -- 'book' or 'chapter': whose heading cites the footnote
+    number INTEGER NOT NULL,        -- its book_no or chapter_no
+    seq INTEGER NOT NULL,           -- the order the heading cites them
+    page TEXT NOT NULL,             -- the page "V:P" the footnote starts on
+    mark TEXT NOT NULL,             -- the footnote's mark as the heading cites it ("1")
+    text TEXT NOT NULL,             -- the footnote as the copy has it
+    PRIMARY KEY (collection, kind, number, seq)) WITHOUT ROWID;
 """
 COLLECTIONS = {
     "musnad-ahmad": {
@@ -64,7 +78,7 @@ COLLECTIONS = {
 }
 REPORT = common.REPORTS_DIR / "hadith_shamela_db.md"
 TABLES = ("hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
-          "hadith_narrator", TABLE)
+          "hadith_narrator", TABLE, HEADING_TABLE)
 
 
 class DataError(SystemExit):
@@ -154,9 +168,24 @@ def rows(h01, root: Path = ht.HADITH_DIR, st: dict[str, Counter] | None = None,
         for k, c in enumerate(chapters, 1):
             out["hadith_chapter"].append((coll, c.chapter_no, c.book_no, c.number, c.title, " ".join(c.intro),
                                           c.vol, c.page, None, k))
-        cited = {(p, m) for x in (*units, *chapters) for p, m in x.notes if p}
+        for kind, cites in [("book", (b.book_no, b.notes)) for b in books] + \
+                [("chapter", (c.chapter_no, c.notes)) for c in chapters]:
+            no, seq, done = cites[0], 0, set()
+            for page, mark in cites[1]:
+                if (page, mark) in done:
+                    continue
+                done.add((page, mark))
+                text_ = notes.get((page, mark))
+                if text_ is None:
+                    s["footnote marks in headings with no footnote on their page (no row)"] += 1
+                    if missing is not None:
+                        missing.append((f"{coll}:{kind}:{no}", page, mark))
+                    continue
+                seq += 1
+                out[HEADING_TABLE].append((coll, kind, no, seq, page, mark, text_))
+                s[f"editor's notes of {kind} headings"] += 1
+        cited = {(p, m) for x in (*units, *chapters, *books) for p, m in x.notes if p}
         s["footnotes no hadith or heading cites"] = sum(1 for k in notes if k not in cited)
-        s["footnotes a chapter heading cites (not in the tables yet)"] = sum(1 for c in chapters for _ in c.notes)
     return out
 
 

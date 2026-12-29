@@ -94,6 +94,12 @@ class Read(unittest.TestCase):
         self.assertEqual(st["rows of dots inside a hadith (not shown)"], 1)
         self.assertGreater(st["characters of front and back matter (not shown)"], 0)
 
+    def test_a_book_title_cites_its_footnote(self):
+        f = copy_files()
+        f["vol-01.md"] = f["vol-01.md"].replace(f"id=toc-1>{UMAR}</span>", f"id=toc-1>{UMAR}</span> ({TWO})")
+        books, _, _ = rd.read("musnad-ahmad", f, {}, Counter())
+        self.assertEqual(books[0].notes, [("1:1", "2")])
+
     def test_tags_out_of_order_stop(self):
         f = copy_files()
         f["vol-02.md"] = f["vol-02.md"].replace("</hadith>", "</chapter>")
@@ -135,6 +141,8 @@ class Rows(unittest.TestCase):
             self.assertEqual(out["hadith"][0][9], 6)                     # words
             self.assertEqual(out[hsd.TABLE], [("musnad-ahmad:1", 1, "1:1", "1", f"({ONE}) {QAL}")])
             self.assertEqual(missing, [("musnad-ahmad:1", "1:2", "1")])  # page 1:2 has no footnotes
+            # the chapter's heading cites the footnote of its page too
+            self.assertEqual(out[hsd.HEADING_TABLE], [("musnad-ahmad", "chapter", 1, 1, "1:1", "1", f"({ONE}) {QAL}")])
             # the report lists it, with the counts, and no text
             rep = Path(t) / "report.md"
             hsd.report(st, missing, [("1:9", "1 1 3")], rep)
@@ -156,6 +164,13 @@ class Rows(unittest.TestCase):
 
 
 class Scans(unittest.TestCase):
+    def test_a_label_read_without_its_first_digit_agrees(self):
+        self.assertTrue(sc.label_agrees(251, 251))
+        self.assertTrue(sc.label_agrees(251, 51))      # leaf 250 of a volume, its page read as 51
+        self.assertFalse(sc.label_agrees(251, 1))      # one digit: too likely by chance
+        self.assertFalse(sc.label_agrees(51, 1))
+        self.assertFalse(sc.label_agrees(251, 201))
+
     def test_a_volume_gets_a_row_on_its_page_labels(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t) / "hadith"

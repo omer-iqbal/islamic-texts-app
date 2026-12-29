@@ -66,6 +66,18 @@ class Tags(unittest.TestCase):
         self.assertEqual((st["books"], st["chapters"], st["hadith"]), (2, 3, 4))
         self.assertEqual([h.how for h in heads], ["tag", "tag", "plain", "tag", "plain"])
 
+    def test_a_plain_heading_right_after_a_title_tag_with_text_after_it(self):
+        # vol 35: Ubayy ibn Ka'b's heading under the division's title, followed by the editors' text, not a hadith
+        toc = [{"id": "1", "parent": "", "page": "1:1", "title": ""}]
+        tg.COLLECTIONS["made-up"] = {"start": "1:1", "plain": True, "divisions": ("1:1",)}
+        f = {"vol-01.md": "\n".join(['<page n="1:1"/>', span(1, f"{MUSNAD} {UMAR}"), "", f"{MUSNAD} {NAFI}",
+                                     f"{QAL} {AN} {UMAR}", f"1 - {AN} {NAFI}"]) + "\n"}
+        out, heads = tg.tag("made-up", f, toc, Counter())
+        v = out["vol-01.md"].split("\n")
+        self.assertEqual(v[1:9], ['<book n="1">', span(1, f"{MUSNAD} {UMAR}"), "</book>", "", '<chapter n="1">',
+                                  f"{MUSNAD} {NAFI}", "</chapter>", f"{QAL} {AN} {UMAR}"])
+        self.assertEqual([h.how for h in heads], ["tag", "plain"])
+
     def test_a_book_with_no_heading_and_a_heading_found_by_its_toc_row(self):
         tg.COLLECTIONS["made-up"] = {"start": "1:1", "plain": False, "divisions": None}
         toc = [{"id": "1", "parent": "", "page": "1:1", "title": UMAR},

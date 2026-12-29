@@ -93,7 +93,7 @@ CREATE TABLE hadith_text_verification (edition_id TEXT NOT NULL, hadith_key TEXT
 REVIEW_TABLES = ["hadith_reviewed", "hadith_word_base", "hadith_text_verification"]
 TABLES = ["hadith_collection", "hadith_book", "hadith_chapter", "hadith", "hadith_ref", "hadith_word",
           "hadith_narrator", "hadith_translation", "hadith_translation_text", "hadith_translation_place",
-          "hadith_paragraph", hsd.TABLE, *REVIEW_TABLES]
+          "hadith_paragraph", hsd.TABLE, hsd.HEADING_TABLE, *REVIEW_TABLES]
 PARAGRAPHS = "paragraphs.csv"   # beside the copy: where the print starts a new line in a hadith (issue 78)
 PARAGRAPH_COLUMNS = ["key", "position", "why"]
 MARGINS = "margins.csv"

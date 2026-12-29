@@ -9,10 +9,10 @@ numbered on from one volume to the next. In both, scan page n (counted from 0) i
 A volume gets a row only on evidence:
 - Ahmad: the item's page labels (data/raw/hadith/scans/musnadahmed/ahmd_VV_page_numbers.json, archive.org's
   page numbers read off each leaf by machine: how 'page_data'): pages tested = the leaves holding the copy's
-  pages that have a label, agreeing = those whose label is leaf + 1. The labels are noisy (a 3-digit page
-  read as its last digits, an index's own numbers), so a row is written where at least MIN_AGREE labels agree
-  and no other gap labels more leaves. The volumes with no labels on disk, or not so, get no row (their hadith
-  no scan link) until better evidence (the user's yes to download the labels).
+  pages that have a label, agreeing = those whose label is leaf + 1, or its last two digits or more (a 3-digit
+  page read without its first digit: label_agrees). The labels are noisy (also an index's own numbers), so a
+  row is written where at least MIN_AGREE labels agree and no other gap labels more leaves. The user said yes
+  to downloading every volume's labels (2026-12-29); a volume whose labels show no gap (vol 8) gets no row.
 - al-Darimi: the pages hadith_shamela.PRINT_CHECK pinned, each read on the scan at leaf page - 1 (P2,
   2026-12-24; how 'anchors'), per volume.
 first_page and last_page are the copy's first and last page of the volume.
@@ -57,6 +57,13 @@ def copy_pages(coll: str, root: Path = ht.HADITH_DIR) -> dict[int, tuple[int, in
     return out
 
 
+def label_agrees(page: int, label: int) -> bool:
+    """A leaf's label agrees with the printed page the gap gives it: the page itself, or, for a page of 100 or more,
+    its last two digits or more (the machine reading drops a three-digit page's first digit: leaf 250 of a
+    volume, printed page 251, is labelled 51)."""
+    return label == page or (page >= 100 and label >= 10 and str(page).endswith(str(label)))
+
+
 def ahmad_rows(root: Path = ht.HADITH_DIR, raw: Path = RAW) -> tuple[list[list], list[int]]:
     rows, missing = [], []
     for v, (first, last) in sorted(copy_pages("musnad-ahmad", root).items()):
@@ -67,7 +74,7 @@ def ahmad_rows(root: Path = ht.HADITH_DIR, raw: Path = RAW) -> tuple[list[list],
         leaves = json.loads(f.read_text(encoding="utf-8"))["pages"]
         tested = [(x["leafNum"], int(x["pageNumber"])) for x in leaves
                   if re.fullmatch(r"\d+", x["pageNumber"] or "") and first + GAP <= x["leafNum"] <= last + GAP]
-        agree = [p for leaf, p in tested if leaf == p + GAP]
+        agree = [leaf - GAP for leaf, p in tested if label_agrees(leaf - GAP, p)]
         offsets = Counter(p - leaf for leaf, p in tested)
         if len(agree) < MIN_AGREE or offsets.most_common(1)[0][0] != -GAP or len(leaves) <= last + GAP:
             missing.append(v)
@@ -98,7 +105,7 @@ def main() -> int:
         path = SCANS / coll / "scans.csv"
         path.parent.mkdir(parents=True, exist_ok=True)
         print(f"{coll}: {len(rows)} volumes: scans.csv {ht.write_once(path, ht.csv_text(FIELDS, rows), a.replace)}")
-    print(f"musnad-ahmad: volumes with no page labels on disk (no row): {missing}")
+    print(f"musnad-ahmad: volumes with no row (no labels on disk, or labels that show no gap): {missing}")
     return 0
 
 
