@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import 'daily_progress.dart';
 import 'ids.dart';
 import 'intervals.dart';
 import 'layout.dart';
@@ -572,6 +573,24 @@ class StudyStore {
     }
     return out;
   }
+
+  /// Every rating of a plan, in the order given, each on the reader's own (local) day.
+  Future<List<RatedPassage>> ratingLog(String planId) async => [
+    for (final r in await db.query(
+      'review_log',
+      where: 'plan_id = ?',
+      whereArgs: [planId],
+      orderBy: 'reviewed_at, rowid',
+    ))
+      if ((r['target_key'] as String).split('-') case [final first, final last])
+        if (DateTime.parse(r['reviewed_at'] as String).toLocal() case final at)
+          (
+            first: first,
+            last: last,
+            rating: Rating.values.byName(r['rating'] as String),
+            day: DateTime(at.year, at.month, at.day),
+          ),
+  ];
 
   /// Whether [s]'s rating can still be changed: it was rated once and has
   /// not come back as a review since.

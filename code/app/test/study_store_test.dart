@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mushaf_study/src/study/daily_progress.dart';
 import 'package:mushaf_study/src/study/intervals.dart';
 import 'package:mushaf_study/src/study/layout.dart';
+import 'package:mushaf_study/src/study/plan_day.dart';
 import 'package:mushaf_study/src/study/quran_sections.dart';
 import 'package:mushaf_study/src/study/plan_settings.dart';
 import 'package:mushaf_study/src/study/store.dart';
@@ -25,6 +27,65 @@ void main() {
   tearDown(() async {
     await store.close();
     await dir.delete(recursive: true);
+  });
+
+  group('daily progress', () {
+    RatedPassage rated(String day, String first, String last, Rating r) =>
+        (first: first, last: last, rating: r, day: DateTime.parse(day));
+    List<(int, int, int, int, int)> numbers(List<DayProgress> days) => [
+      for (final d in days) (d.day.day, d.total, d.done, d.easy, d.hard),
+    ];
+
+    test('an ayah counts once, under its latest rating', () {
+      final days = dailyProgress([
+        rated('2026-12-01', '1:1', '1:10', Rating.easy),
+        rated('2026-12-01', '1:11', '1:15', Rating.hard),
+        rated('2026-12-03', '1:1', '1:5', Rating.done), // part of the first passage
+        rated('2026-12-03', '1:11', '1:15', Rating.hard),
+        rated('2026-12-05', '1:6', '1:15', Rating.done),
+      ], layout);
+      expect(numbers(days), [(1, 30, 0, 20, 10), (3, 30, 10, 10, 10), (5, 30, 30, 0, 0)]);
+      expect(numbers(everyDay(days, DateTime(2026, 12, 6))), [
+        (1, 30, 0, 20, 10),
+        (2, 30, 0, 20, 10),
+        (3, 30, 10, 10, 10),
+        (4, 30, 10, 10, 10),
+        (5, 30, 30, 0, 0),
+        (6, 30, 30, 0, 0),
+      ]);
+      expect(numbers(everyDay(days.take(1).toList(), DateTime(2026, 11, 1))), [(1, 30, 0, 20, 10)]);
+    });
+
+    test('the parts always add up to the total', () {
+      for (var a = 0; a < 32; a++) {
+        for (var b = 0; b < 32; b++) {
+          for (var c = 0; c < 32; c += 3) {
+            final t = pageTenths([a, b, c]);
+            expect(t.fold(0, (x, y) => x + y), ((a + b + c) * 10 / 15).round());
+            for (final (i, lines) in [a, b, c].indexed) {
+              expect((t[i] - lines * 10 / 15).abs(), lessThan(1), reason: '$a $b $c');
+            }
+          }
+        }
+      }
+    });
+
+    test('the log follows a corrected rating and a reading taken back', () async {
+      final pl = await store.createQuranPlan(layout, name: 'Quran', days: 20, startDate: day1);
+      Future<List<PlanSection>> sections() async => (await store.snapshot(pl.id, layout, day1))!.sections;
+      await store.rateSection(pl.id, (await sections())[0], Rating.easy, layout, day1);
+      await store.rateSection(pl.id, (await sections())[1], Rating.hard, layout, day1);
+      Future<List<(int, int, int)>> now() async => [
+        for (final d in dailyProgress(await store.ratingLog(pl.id), layout)) (d.done, d.easy, d.hard),
+      ];
+      expect(await now(), [(0, 10, 10)]);
+      await store.correctRating(pl.id, (await sections())[0], Rating.done, layout);
+      expect(await now(), [(10, 0, 10)]);
+      await store.markUnread(pl.id, (await sections())[1], layout);
+      expect(await now(), [(10, 0, 0)]);
+      final n = DateTime.now();
+      expect((await store.ratingLog(pl.id)).single.day, DateTime(n.year, n.month, n.day));
+    });
   });
 
   group('migrations', () {

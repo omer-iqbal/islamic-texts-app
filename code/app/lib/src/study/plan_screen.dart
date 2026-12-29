@@ -8,6 +8,7 @@ import 'plan_day.dart';
 import 'quran_sections.dart';
 import 'reading_bar.dart';
 import 'reading_settings.dart';
+import 'report_screen.dart';
 import 'schedule_screen.dart';
 import 'store.dart';
 import 'study.dart';
@@ -254,6 +255,13 @@ class _PlanScreenState extends State<PlanScreen> {
           subtitle: const Text('Check each day\'s pages and ayahs, or read any day now.'),
           onTap: () =>
               Navigator.of(context).push(SlideFromRight((_) => ScheduleScreen(env: env, planId: widget.planId))),
+        ),
+        ListTile(
+          key: const ValueKey('plan_report'),
+          leading: Icon(Icons.bar_chart, color: pal.accent),
+          title: const Text('Daily progress'),
+          subtitle: const Text('The pages reviewed by each day: done, easy and difficult.'),
+          onTap: () => Navigator.of(context).push(SlideFromRight((_) => ReportScreen(env: env, planId: widget.planId))),
         ),
         ListTile(
           key: const ValueKey('plan_reading'),

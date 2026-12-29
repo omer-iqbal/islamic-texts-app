@@ -294,6 +294,54 @@ void main() {
     expect(find.descendant(of: day1, matching: find.textContaining('today')), findsOneWidget);
   });
 
+  testWidgets('daily progress: a chart and a table of the pages reviewed by each day', (tester) async {
+    await createPlan(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('plan_report')));
+    expect(find.textContaining('Nothing is rated yet'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+    final plan = (await store.plans()).single.id;
+    // Two days, one without a rating between them: a page easy, one hard; then the easy one is done.
+    for (final (i, (at, key, rating)) in [
+      ('2026-12-09', '1:1-1:5', 'easy'),
+      ('2026-12-09', '1:6-1:10', 'hard'),
+      ('2026-12-11', '1:1-1:5', 'done'),
+    ].indexed) {
+      await store.db.insert('review_log', {
+        'id': '$i',
+        'plan_id': plan,
+        'target_key': key,
+        'reviewed_at': DateTime.parse('$at 10:0$i').toUtc().toIso8601String(),
+        'rating': rating,
+        'interval_days': 1,
+        'device_id': 'd',
+      });
+    }
+    await tapAndSettle(tester, find.byKey(const ValueKey('plan_report')));
+    List<String> row(String day) => [
+      for (final t in tester.widgetList<Text>(
+        find.descendant(of: find.byKey(ValueKey('report_$day')), matching: find.byType(Text)),
+      ))
+        t.data!,
+    ];
+    expect(row('2026-12-09'), ['2026-12-09', '2.0', '0.0', '1.0', '1.0']);
+    expect(row('2026-12-11'), ['2026-12-11', '2.0', '1.0', '0.0', '1.0']);
+    expect(find.byKey(const ValueKey('report_2026-12-10')), findsNothing, reason: 'nothing was rated');
+    expect(find.text('2026-12-11: 2.0 pages reviewed'), findsOneWidget);
+    // The chart has every day up to today; a tap shows a day's numbers.
+    for (final d in ['09', '10', '11', '12']) {
+      expect(find.byKey(ValueKey('report_bar_2026-12-$d')), findsOneWidget);
+    }
+    double height(String day, String part) =>
+        tester.getSize(find.byKey(ValueKey('report_part_2026-12-${day}_$part'))).height;
+    expect(height('09', 'easy'), closeTo(height('09', 'hard'), 0.1), reason: 'a page each, the gap counted in');
+    expect(height('10', 'easy'), height('09', 'easy'));
+    expect(find.byKey(const ValueKey('report_part_2026-12-11_easy')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('report_bar_2026-12-10')));
+    expect(find.text('2026-12-10: 2.0 pages reviewed'), findsOneWidget);
+    expect(find.text('Easy 1.0'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Home: one tile for each plan with work today; + makes a new plan', (tester) async {
     var plansOpened = 0;
     await pumpApp(
