@@ -112,6 +112,22 @@ void main() {
     expect(listTitle(''), '');
   });
 
+  // the user, 2026-12-29: Musnad Ahmad's headings cite the editors' footnotes, "(1)" printed raised; the lists
+  // leave out the marks a heading cites (and then a heading bracketed whole loses its brackets: book 12)
+  test("the lists' titles leave out the footnote marks the heading cites, and only those", () {
+    const kitab = '\u0643\u062A\u0627\u0628', one = '\u0661';
+    expect(listTitle('[$qal $naam] ($one)', marks: ['1']), '$qal $naam');
+    expect(listTitle('$kitab $qal ($one)', marks: ['1']), '$kitab $qal');
+    expect(listTitle('$kitab ( $one ) $qal ($n2)', marks: ['1', '2']), '$kitab $qal');
+    expect(listTitle('$kitab $qal (1)', marks: ['1']), '$kitab $qal'); // Western digits too
+    expect(listTitle('$kitab $qal ($n2)', marks: ['1']), '$kitab $qal ($n2)'); // a mark it does not cite stays
+    expect(listTitle('[$qal $naam] ($one)'), '[$qal $naam] ($one)'); // no marks: as before
+    final pieces = headingPieces('$kitab ($one) $qal', ['1']);
+    expect(pieces, [(kitab, false), (' ($one)', true), (' $qal', false)]);
+    expect(pieces.map((p) => p.$1).join(), '$kitab ($one) $qal'); // the title whole
+    expect(westernDigits('\u0661\u0662\u06F3'), '123');
+  });
+
   testWidgets('the isnad is fainter than the text, and less faint on dark paper (the user, 2026-12-27)', (
     tester,
   ) async {

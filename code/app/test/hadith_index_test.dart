@@ -103,7 +103,39 @@ void main() {
     await db.insert('hadith_ref', {'hadith_key': 'muslim:2', 'scheme': 'abd_al_baqi_fawaz', 'value': '12'});
     await db.insert('hadith_ref', {'hadith_key': 'muslim:2', 'scheme': 'abd_al_baqi_fawaz', 'value': '12.1'});
 
-    final chapters = await HadithChapter.query(db, 'abd_al_baqi', 'muslim', 5);
+    var chapters = await HadithChapter.query(db, 'abd_al_baqi', 'muslim', 5);
+    expect([for (final c in chapters) c.marks], everyElement(isEmpty)); // a build without hadith_heading_note
+    // the footnote marks a heading cites (Musnad Ahmad's; issue 127)
+    await db.execute(
+      'CREATE TABLE hadith_heading_note (collection TEXT, kind TEXT, number INT, seq INT, page TEXT, mark TEXT, '
+      'text TEXT)',
+    );
+    for (final (kind, number, seq, mark) in [('chapter', 3, 1, '1'), ('chapter', 3, 2, '2'), ('book', 5, 1, '1')]) {
+      await db.insert('hadith_heading_note', {
+        'collection': 'muslim',
+        'kind': kind,
+        'number': number,
+        'seq': seq,
+        'page': '1:1',
+        'mark': mark,
+        'text': 'n',
+      });
+    }
+    chapters = await HadithChapter.query(db, 'abd_al_baqi', 'muslim', 5);
+    expect(
+      [for (final c in chapters) c.marks],
+      [
+        [],
+        [],
+        [],
+        ['1', '2'],
+        [],
+      ],
+    );
+    expect(await headingMarks(db, 'muslim', 'book'), {
+      5: ['1'],
+    });
+    expect(await headingMarks(db, 'muslim', 'chapter', number: 4), isEmpty);
     expect(
       [for (final c in chapters) (c.chapterNo, c.index, c.count, c.first, c.last, c.hasText)],
       [
@@ -120,6 +152,37 @@ void main() {
     expect([for (final c in chapters) c.marginAr], ['', 'b', '', '', '']);
     expect((await HadithChapterText.query(db, 'muslim', 2))?.marginAr, 'b');
     expect(await HadithChapterText.query(db, 'muslim', 9), isNull);
+  });
+
+  // the user, 2026-12-29: Musnad Ahmad's book 12, "[continuation of Musnad al-Ansar] (1)", lists with neither
+  testWidgets('the lists leave out the footnote marks a heading cites, and a whole bracket with them', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await Settings.load();
+    const one = '\u0661';
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeFor(Palette.light, Brightness.light),
+        home: SettingsScope(
+          settings: settings,
+          child: Scaffold(
+            body: BookIndex(
+              books: const [
+                HadithBook(12, null, '[$_bab a] ($one)', null, 3, '1', '3', marks: ['1']),
+              ],
+              chapters: (b) async => const [
+                HadithChapter(5, null, '$_bab b ($one)', 0, 3, '1', '3', marks: ['1']),
+              ],
+              onOpen: (_, _) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    String shown(String key) => tester.widget<Text>(find.byKey(ValueKey(key))).textSpan!.toPlainText();
+    expect(shown('book_title_12'), '$_bab a');
+    await tester.tap(find.byKey(const ValueKey('chapters_12')));
+    await tester.pumpAndSettle();
+    expect(shown('chapter_title_5'), '$_bab b');
   });
 
   testWidgets('a book opens at its start; its arrow lists the chapters, which open at theirs', (tester) async {

@@ -160,9 +160,38 @@ class HadithCollection {
   final String id, nameAr, nameEn;
 }
 
+/// The footnote marks the headings of [collection]'s books or chapters ([kind] 'book' or 'chapter') cite
+/// (hadith_heading_note, Musnad Ahmad's; issue 127): book_no or chapter_no -> its marks in the order it cites
+/// them; only [number]'s where given; none in a build without the table.
+Future<Map<int, List<String>>> headingMarks(DatabaseExecutor h, String collection, String kind, {int? number}) async {
+  final has = await h.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'hadith_heading_note'");
+  if (has.isEmpty) return const {};
+  final out = <int, List<String>>{};
+  for (final r in await h.rawQuery(
+    'SELECT number, mark FROM hadith_heading_note WHERE collection = ? AND kind = ? '
+    '${number == null ? '' : 'AND number = ? '}ORDER BY number, seq',
+    [collection, kind, ?number],
+  )) {
+    out.putIfAbsent(r['number'] as int, () => []).add(r['mark'] as String);
+  }
+  return out;
+}
+
 class HadithBook {
-  const HadithBook(this.bookNo, this.number, this.titleAr, this.titleEn, this.count, this.first, this.last);
+  const HadithBook(
+    this.bookNo,
+    this.number,
+    this.titleAr,
+    this.titleEn,
+    this.count,
+    this.first,
+    this.last, {
+    this.marks = const [],
+  });
   final int bookNo, count;
+
+  /// The footnote marks its heading cites ([headingMarks]): the list leaves them out.
+  final List<String> marks;
   final String? number, titleEn, first, last; // first, last: the book's first and last hadith numbers
   final String titleAr;
 }
@@ -235,8 +264,12 @@ class HadithData {
     required this.english,
     this.chapterMargin = '',
     this.numberNote = '',
+    this.chapterMarks = const [],
   });
   final String key, collection, number, chapterTitle, chapterIntro;
+
+  /// The footnote marks [chapterTitle] cites ([headingMarks]): drawn raised, their notes in the editors' notes.
+  final List<String> chapterMarks;
 
   /// Where [number] was corrected, what the copy has there ([hadithNumberNote]; issue 97).
   final String numberNote;
@@ -833,6 +866,7 @@ class Content {
       final v = (r['v'] as String).split('.').first;
       range[book] = (range[book]?.$1 ?? v, v);
     }
+    final marks = await headingMarks(h, collection, 'book');
     return [
       for (final r in await h.rawQuery(
         'SELECT b.book_no, b.number, b.title_ar, b.title_en, count(x.key) n FROM hadith_book b '
@@ -848,6 +882,7 @@ class Content {
           r['n'] as int,
           range[r['book_no']]?.$1,
           range[r['book_no']]?.$2,
+          marks: marks[r['book_no']] ?? const [],
         ),
     ];
   }
@@ -901,6 +936,9 @@ class Content {
       chapterIntro: hidePrintMarks((x['intro_ar'] as String?) ?? ''),
       chapterMargin: hidePrintMarks((x['margin_ar'] as String?) ?? ''),
       firstInChapter: x['first'] == x['seq'],
+      chapterMarks: x['chapter_no'] == null
+          ? const []
+          : (await headingMarks(h, collection, 'chapter', number: x['chapter_no'] as int))[x['chapter_no']] ?? const [],
       words: await _wordsOf(key),
       refs: refs,
       english: [

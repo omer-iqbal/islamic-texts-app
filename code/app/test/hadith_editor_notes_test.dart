@@ -29,7 +29,38 @@ Future<Database> notesDb() async {
     'mark': '',
     'text': sahih,
   });
+  await addHeadings(db);
   return db;
+}
+
+const two = '\u0662', kitab = '\u0643\u062a\u0627\u0628', bab = '\u0628\u0627\u0628';
+
+/// The headings' notes: book 1's heading cites note 1 of 3:4, chapter 7's heading note 2; hadith 5 is the first
+/// under both, hadith 6 the second.
+Future<void> addHeadings(Database db) async {
+  await db.execute('CREATE TABLE hadith (key TEXT, collection TEXT, book_no INT, chapter_no INT, seq INT)');
+  await db.execute('CREATE TABLE hadith_book (collection TEXT, book_no INT, title_ar TEXT)');
+  await db.execute('CREATE TABLE hadith_chapter (collection TEXT, chapter_no INT, title_ar TEXT)');
+  await db.execute(
+    'CREATE TABLE hadith_heading_note (collection TEXT, kind TEXT, number INT, seq INT, page TEXT, mark TEXT, '
+    'text TEXT)',
+  );
+  for (final (key, seq) in [('musnad-ahmad:5', 5), ('musnad-ahmad:6', 6)]) {
+    await db.insert('hadith', {'key': key, 'collection': 'musnad-ahmad', 'book_no': 1, 'chapter_no': 7, 'seq': seq});
+  }
+  await db.insert('hadith_book', {'collection': 'musnad-ahmad', 'book_no': 1, 'title_ar': '$kitab ($one)'});
+  await db.insert('hadith_chapter', {'collection': 'musnad-ahmad', 'chapter_no': 7, 'title_ar': '$bab ($two)'});
+  for (final (kind, number, mark, text) in [('book', 1, '1', '($one) $qal'), ('chapter', 7, '2', '($two) $an')]) {
+    await db.insert('hadith_heading_note', {
+      'collection': 'musnad-ahmad',
+      'kind': kind,
+      'number': number,
+      'seq': 1,
+      'page': '3:4',
+      'mark': mark,
+      'text': text,
+    });
+  }
 }
 
 void main() {
@@ -82,6 +113,56 @@ void main() {
     expect(find.text("The editor's grading (Husayn Asad)"), findsOneWidget);
     expect(find.textContaining(sahih, findRichText: true), findsOneWidget);
     expect(find.byKey(const ValueKey('editor_note_label_0')), findsNothing);
+  });
+
+  test("the notes of the headings a hadith is the first under: the book's, then the chapter's", () async {
+    final notes = await headingNotesOf(db, 'musnad-ahmad:5');
+    expect(
+      [for (final n in notes) (n.kind, n.heading, n.note.page, n.note.mark)],
+      [('book', '$kitab ($one)', '3:4', '1'), ('chapter', '$bab ($two)', '3:4', '2')],
+    );
+    expect(await headingNotesOf(db, 'musnad-ahmad:6'), isEmpty); // not the first under them
+    expect(await headingNotesOf(db, 'musnad-ahmad:1'), isEmpty); // under no heading with a note
+  });
+
+  testWidgets("the first hadith under a heading shows its notes, the book's with the book's heading", (tester) async {
+    await tester.pumpWidget(
+      SettingsScope(
+        settings: settings,
+        child: MaterialApp(
+          theme: themeFor(Palette.light, Brightness.light),
+          home: Scaffold(
+            body: EditorNotesSection(db: Future.value(db), hadithKey: 'musnad-ahmad:5', collection: 'musnad-ahmad'),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text("Vol. 3, p. 4, note 1, on the book's heading"), findsOneWidget);
+    expect(find.text("Vol. 3, p. 4, note 2, on the chapter's heading"), findsOneWidget);
+    // the book's heading, its mark raised; the chapter's heading is at the top of the hadith page already
+    expect(find.byKey(const ValueKey('heading_note_heading_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('heading_note_heading_1')), findsNothing);
+    expect(find.byKey(const ValueKey('heading_mark_($one)')), findsOneWidget);
+    expect(find.textContaining(qal, findRichText: true), findsWidgets);
+  });
+
+  testWidgets('a heading draws the marks it cites raised in the system font, and no other', (tester) async {
+    const style = TextStyle(fontSize: 20);
+    final span = headingSpan('$bab ($one) $qal ($two)', ['1'], style);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: Text.rich(span, textDirection: TextDirection.rtl)),
+      ),
+    );
+    final mark = tester.widget<Text>(find.byKey(const ValueKey('heading_mark_($one)')));
+    expect(mark.style?.fontFamily, isNull); // not Hafs, which draws the digit as an ayah ornament
+    expect(mark.style!.fontSize, lessThan(20));
+    expect(find.byKey(const ValueKey('heading_mark_($two)')), findsNothing); // not cited: left as text
+    expect(headingSpan('$bab ($one)', const [], style).toPlainText(), '$bab ($one)');
   });
 
   testWidgets('a hadith with no note shows nothing', (tester) async {

@@ -378,8 +378,10 @@ class _HadithBodyState extends State<_HadithBody> {
         children: [
           if (d.chapterTitle.isNotEmpty)
             Text.rich(
-              hafsSpan(
+              // the footnote marks it cites drawn raised, their notes in the editors' notes (issue 127)
+              headingSpan(
                 _shown(d.chapterTitle),
+                d.chapterMarks,
                 TextStyle(fontSize: size.arabicSize * 0.75, height: 1.6, color: pal.accent),
               ),
               key: const ValueKey('chapter_title'),

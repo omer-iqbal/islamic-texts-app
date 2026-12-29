@@ -19,8 +19,12 @@ class HadithChapter {
     this.last, {
     this.hasText = false,
     this.marginAr = '',
+    this.marks = const [],
   });
   final int chapterNo, count;
+
+  /// The footnote marks its heading cites ([headingMarks]: Musnad Ahmad's): the list leaves them out.
+  final List<String> marks;
 
   /// A heading the print gives only in its notes, not its text (the OpenITI copy's words; issue 98).
   final String marginAr;
@@ -44,6 +48,7 @@ class HadithChapter {
     List<(int, String?)> hadith, {
     Set<int> withText = const {},
     Map<int, String> margins = const {},
+    Map<int, List<String>> marks = const {},
   }) {
     final index = <int, int>{}, count = <int, int>{};
     final range = <int, (String, String)>{};
@@ -65,6 +70,7 @@ class HadithChapter {
           range[c]?.$2,
           hasText: withText.contains(c),
           marginAr: margins[c] ?? '',
+          marks: marks[c] ?? const [],
         ),
     ];
   }
@@ -99,7 +105,13 @@ class HadithChapter {
       if (r['has_text'] == 1) withText.add(c);
       if (r['margin_ar'] case final String m when m.isNotEmpty) margins[c] = hidePrintMarks(m);
     }
-    return place(chapters, hadithRows, withText: withText, margins: margins);
+    return place(
+      chapters,
+      hadithRows,
+      withText: withText,
+      margins: margins,
+      marks: await headingMarks(h, collection, 'chapter'),
+    );
   }
 }
 
@@ -227,7 +239,7 @@ class _BookIndexState extends State<BookIndex> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (listTitle(b.titleAr) case final t when t.isNotEmpty)
+                  if (listTitle(b.titleAr, marks: b.marks) case final t when t.isNotEmpty)
                     Text.rich(
                       hafsSpan(t, TextStyle(fontSize: 22 * ar, height: 1.6)),
                       key: ValueKey('book_title_${b.bookNo}'),
@@ -257,7 +269,7 @@ class _BookIndexState extends State<BookIndex> {
     final openText = widget.onOpenChapter;
     final textOnly = index == null && ch.hasText && openText != null;
     final faint = index == null && !textOnly ? Theme.of(context).disabledColor : null;
-    final title = listTitle(ch.titleAr), margin = listTitle(ch.marginAr);
+    final title = listTitle(ch.titleAr, marks: ch.marks), margin = listTitle(ch.marginAr, marks: ch.marks);
     return InkWell(
       key: ValueKey('chapter_${ch.chapterNo}'),
       onTap: index != null

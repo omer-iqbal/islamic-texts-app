@@ -77,10 +77,6 @@ final _headingNumber = RegExp('^\\s*(?:\\[$_d+\\]|\\($_d+\\)|$_d+\\s*-)\\s*');
 // A heading the editor bracketed whole: "(kitab al-hayd)", "[iftitah al-kitab ...]".
 final _wrapped = RegExp(r'^\(([^()]*)\)$|^\[([^\[\]]*)\]$');
 
-/// A book's or chapter's title as the lists of books and chapters show it (the user, 2026-12-27): without
-/// the Bismillah the print sets over a book's heading, the book's number the print sets before it (the list
-/// shows its own) and the brackets of a heading the editor bracketed whole. The hadith page and the stored
-/// title keep them.
 /// Where the print starts a new line inside a hadith (hadith_paragraph: al-Tirmidhi's gradings, issue 78):
 /// the positions of the words that start one; none in a build without the table.
 Future<Set<int>> hadithParagraphStarts(DatabaseExecutor h, String key) async {
@@ -110,11 +106,47 @@ String keyNote(String key) {
   return 'The print numbers this hadith ${m[1]}, as it does the one before it; here it is ${m[1]}-${m[2]}.';
 }
 
-String listTitle(String title) {
+/// A book's or chapter's title as the lists of books and chapters show it (the user, 2026-12-27): without
+/// the Bismillah the print sets over a book's heading, the book's number the print sets before it (the list
+/// shows its own) and the brackets of a heading the editor bracketed whole. The hadith page and the stored
+/// title keep them. [marks]: the footnote marks the heading cites (hadith_heading_note: Musnad Ahmad's), left
+/// out too, so that a heading bracketed whole with a mark after it loses its brackets (Ahmad's book 12; the
+/// user, 2026-12-29); the hadith page shows them as footnotes. A mark the heading does not cite stays.
+String listTitle(String title, {Iterable<String> marks = const []}) {
   var t = hidePrintMarks(title).trim();
+  if (marks.isNotEmpty) t = headingPieces(t, marks).where((p) => !p.$2).map((p) => p.$1).join().trim();
   t = t.replaceFirst(_bismillah, '').replaceFirst(_headingNumber, '').trim();
   final m = _wrapped.firstMatch(t);
   return m == null ? t : (m[1] ?? m[2]!).trim();
+}
+
+// A footnote mark in a heading: "(1)", "( 2 )", "(*)", in any of the three sets of digits.
+final _headingMark = RegExp('\\(\\s*($_d{1,3}|\\*)\\s*\\)');
+
+/// A mark's digits as Western digits ("\u0661" -> "1"), as hadith_heading_note stores them.
+String westernDigits(String s) => s.replaceAllMapped(
+  RegExp('[\u0660-\u0669\u06F0-\u06F9]'),
+  (m) => '${m[0]!.codeUnitAt(0) - (m[0]!.codeUnitAt(0) >= 0x6F0 ? 0x6F0 : 0x660)}',
+);
+
+/// [title] cut into its text and the footnote marks of [marks] it cites (the mark as typed, true), in order;
+/// the space before a mark goes with the mark. Joined, the pieces are [title].
+List<(String, bool)> headingPieces(String title, Iterable<String> marks) {
+  final want = marks.toSet();
+  final out = <(String, bool)>[];
+  var at = 0;
+  for (final m in _headingMark.allMatches(title)) {
+    if (!want.contains(westernDigits(m[1]!))) continue;
+    var start = m.start;
+    while (start > at && title[start - 1] == ' ') {
+      start--;
+    }
+    if (start > at) out.add((title.substring(at, start), false));
+    out.add((title.substring(start, m.end), true));
+    at = m.end;
+  }
+  if (at < title.length) out.add((title.substring(at), false));
+  return out;
 }
 
 /// The colour of a hadith's chain of narrators (isnad): the text's colour, faded so that the hadith's own text
