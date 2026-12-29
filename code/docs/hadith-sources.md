@@ -1099,7 +1099,8 @@ Scripts (`code/pipeline/`), in the order they ran:
 - **`hadith_shamela_tags.py`** added the `<hadith n="KEY">`, `<chapter n="C">` and `<book n="B">` lines to
   the copies (bd579e4): only whole lines added, the copy's text unchanged (`hadith_copy.strip_copy` gives
   it back). The Musnad starts at 1:177 (Ahmad), the Sunan at 1:153 (al-Darimi); the title tags and toc rows
-  make the books and chapters, and 33 plain lines of Ahmad's that the copy gives no tag are headings too.
+  make the books and chapters, and 34 plain lines of Ahmad's that the copy gives no tag are headings too
+  (33 at first; the 34th, from 2026-12-29, below).
   A hadith ends at an istidrak (the editors' addendum, 3 in Ahmad), which stays outside every tag.
 - **`hadith_shamela_read.py`** reads a tagged copy: each hadith's text with its printed number taken out
   into refs, its volume and page (the page its first word is on), the editors' notes it cites; text
@@ -1118,7 +1119,7 @@ Scripts (`code/pipeline/`), in the order they ran:
   -1). Ahmad: the 9 volumes whose archive.org page labels are on disk (6, 15, 21, 24, 27, 31, 37, 39, 42;
   how `page_data`; the labels are machine-read and noisy, so a volume is accepted where gap -1 is the gap
   most labels give). Al-Darimi: vols 1-3 from the pages P2 read on the scan (how `anchors`); vol 4 has no
-  read page. The other 36 volumes of Ahmad and al-Darimi's vol 4 have no scan link until there is evidence.
+  read page. Since 2026-12-29 (below), 44 of Ahmad's 45 volumes.
   The copies mark every page, so there is no `pages.csv`: the app takes the hadith's own page (print_scan.dart).
 
 **Counts against the print:** Musnad Ahmad 27,814 hadith = the print's 27,723 numbers + 91 parts of 24009,
@@ -1136,8 +1137,7 @@ number. `print_vol_page` every hadith; `sanadset` where a record was placed.
 **The editors' notes** (table `hadith_editor_note`; hadith_editor_notes.dart shows them under the hadith):
 - Ahmad: the footnotes each hadith cites, whole, with the page and mark (43,161). A footnote that runs on
   to the next page is joined and shown as one (the "=" signs stay stored). Not matched: 109 marks in the
-  text with no footnote on their page; 510 footnotes no hadith cites; 795 footnotes the chapter headings
-  cite (not shown yet); 80 pages whose marks do not run 1, 2, 3 ... (a mark typed twice or skipped: likely
+  text with no footnote on their page; 506 footnotes no hadith or heading cites; 80 pages whose marks do not run 1, 2, 3 ... (a mark typed twice or skipped: likely
   misprints of the copy, listed in `output/reports/hadith_shamela_db.md`, which `hadith_db.py` writes).
 - Al-Darimi: Husayn Asad's grading line (3,422 hadith). The app's note on the digital text says the copy
   gives only his grading, not the print's footnotes.
@@ -1147,9 +1147,28 @@ Maymaniyya print (volume/page) are not in Shamela's copy: they would need the sc
 copy that gives both. Shakir's numbers appear only inside the editors' footnotes, not as a numbering of the
 hadith. Al-Darimi's copy gives no other numbering.
 
-**Still open** (the tracker): the vol 35 heading (issue 125), the volumes with no scan link (issue 126), the
-footnote marks in Ahmad's titles and the headings' footnotes (issue 127), the commentary section where no
-commentary covers the collection (issue 128). Facts kept here: 11 Ahmad numbers have no text in the copy (2331,
+**Fixed on 2026-12-29** (the user's list of that day; 509090c, 04233cd):
+- **Vol 35's heading (issue 125):** a plain line right after a title tag is a heading too (hadith_shamela_tags
+  0.2): Ubayy ibn Ka'b's heading under the title of Musnad al-Ansar, followed by the editors' text, not a
+  hadith. Book 11 no longer heads chapter 925; chapter 925's title is Ubayy's heading. Re-tagged with
+  `--replace` (the user's yes); only vol-35.md's tag lines changed.
+- **Scan links (issue 126):** every volume's page labels downloaded (the user's yes; 36 more files). A label
+  that is a three-digit page without its first digit agrees too (two digits or more), so the evidence reaches
+  past page 99. 44 volumes have a row; vol 8 has none (its 26 labels show no gap). 27,327 of 27,814 hadith
+  have a scan page.
+- **The headings' footnotes (issue 127):** the "(1)" after a book's or chapter's heading is the editors'
+  footnote mark, printed raised with the note at the page's foot. Table `hadith_heading_note` (797: 3 book
+  headings, 794 chapter headings; 2 marks with no footnote on their page get no row). The lists of books and
+  chapters leave the marks out (listTitle's `marks`), so book 12, "[continuation of Musnad al-Ansar] (1)",
+  lists with neither the mark nor the brackets; the hadith page draws a heading's marks small and raised in
+  the system font, and the first hadith under the heading shows its notes in the editors' notes (a book's
+  with the book's heading, which the hadith page does not otherwise show). The stored titles are unchanged.
+- **Al-Darimi's chapter numbers:** the user asked for the abwab to be numbered like the books if the copy
+  numbers them. It does not: all 1,373 chapter headings start with words (4 have a digit later in the
+  heading, none at its start), while the book headings start "N - kitab". Nothing changed.
+
+**Still open:** the commentary section where no commentary covers the collection (issue 128: won't fix, the
+user's reason). Facts kept here: 11 Ahmad numbers have no text in the copy (2331,
 3770, 4040, 4202, 6116, 7047, 13808, 16420, 18560, 19235, 26615), and the app says the print gives none;
 hadith.sqlite grew from 195 MB to 348 MB (issue 27). Phone-checked 2026-12-28: the collection, book and chapter
 lists, the editors' notes, the grading, the corrected numbers and the scan links.
