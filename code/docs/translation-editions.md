@@ -277,6 +277,10 @@ Wahiduddin Khan translated sets of verses so that they flow together, not the sa
 
 ## Phone check
 
+Passed on 2026-12-30 at `33baef1`: the ruku view by groups (6:42-45; 2:58-60 and 6:10-11 over a ruku's end; the group's
+menu and its Verified badge), the first tap after a search, curly quote marks and the pages on the Verse screen, a plan's
+daily progress. Verifying a group or a ruku was checked by the tests only: it would mark the user's texts.
+
 Passed again on 2026-12-25 at `a45c7c4` (issue 77), for Wahiduddin Khan's texts and the Verified
 marks: the list has 17, a choice saved with the old English copy shows the printed edition, and
 2:1, 2:36, 2:43, 2:282, 10:1 and 30:54 read as they should. Marking and undoing were checked by the
