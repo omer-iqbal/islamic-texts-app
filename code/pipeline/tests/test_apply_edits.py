@@ -210,6 +210,16 @@ class Apply(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.text().passages[("en.a", 1, 1, "1")], "A *note*, ii. 4.\nMore.")
 
+    def test_an_edit_begun_before_the_curly_quote_marks_gets_them_too(self):
+        with unittest.mock.patch.object(ae.print_quotes, "EDITION", "en.a"):
+            root = self.root / "quran" / "en.a" / "001.md"
+            root.write_bytes(root.read_bytes().replace(b"Two.", "\u201cTwo.\u201d".encode()))
+            code, out = self.run_on(self.edits([dict(edition_id="en.a", place="1:2", base_text='"Two."',
+                                                     text='"Two: \'Three.\'"', verified=1)]))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.text().passages[("en.a", 1, 2, "")], "\u201cTwo: \u2018Three.\u2019\u201d")
+        self.assertIn(("en.a", 1, 2, ""), self.text().verified)
+
     def test_a_correction_ends_earlier_verifications(self):
         self.assertEqual(self.run_on(self.edits(
             [{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "verified": 1}], "e1.sqlite"))[0], 0)

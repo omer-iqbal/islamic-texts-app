@@ -189,6 +189,24 @@ void main() {
       expect(await waits(now, 'note of 1:2, cf. xlii. 15 and iv. 1', now), isTrue, reason: 'the reader\'s own numeral');
     });
 
+    test('an edit begun before the verses got curly quote marks has arrived with them', () async {
+      Future<bool> waits(String base, String text, String app) async {
+        await store.save(translationKind, 'en.a1', '1:2', base: base, text: text);
+        await db.update('quran_translation_text', {
+          'text': app,
+        }, where: "edition_id = 'en.a1' AND surah_no = 1 AND ayah_no = 2");
+        await Edits.open(db, store);
+        final out = (await store.waiting()).isNotEmpty;
+        await store.db.delete('edit');
+        return out;
+      }
+
+      const old = 'Say: "The King\'s"', now = 'Say: \u201CThe King\u2019s\u201D';
+      expect(await waits(old, 'Then say: "The King\'s"', 'Then say: \u201CThe King\u2019s\u201D'), isFalse);
+      expect(await waits(old, 'Then say: "The King\'s"', now), isTrue, reason: 'the build has the marks, not the edit');
+      expect(await waits(now, old, now), isTrue, reason: 'the reader wants the straight marks');
+    });
+
     test('a verification has arrived only when the build has the same notes', () async {
       final e = await Edits.open(db, store);
       await e.verify([verse('en.a1', '1:2', 'three[^1]'), verse('en.a1', '2:1', 'four[^1]')]);

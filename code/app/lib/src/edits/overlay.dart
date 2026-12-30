@@ -300,9 +300,24 @@ class Edits extends ChangeNotifier {
     if (rows.isEmpty) return false;
     final now = rows.first['text'] as String;
     final shown = e.shown;
-    if (now != shown && (shown == null || now == e.baseText || now != romanAsIn(now, shown))) return false;
+    if (now != shown) {
+      if (shown == null || now == e.baseText) return false;
+      if (now != romanAsIn(now, shown) && !sameButForQuoteMarks(now, shown)) return false;
+    }
     final notes = e.verified ? e.notes : null;
     if (notes != null && !listEquals(notes, await _notesOf(db, e.editionId, at[0]!, at[1]!, e.shown!))) return false;
+    return true;
+  }
+
+  /// Whether [app] is [text] with curly quote marks where it has straight ones. An edit begun before the verses of
+  /// Yusuf Ali got the print's marks comes back with them (print_quotes.py): it has arrived all the same.
+  static bool sameButForQuoteMarks(String app, String text) {
+    if (app.length != text.length) return false;
+    const straight = {0x201C: 0x22, 0x201D: 0x22, 0x2018: 0x27, 0x2019: 0x27};
+    for (var i = 0; i < app.length; i++) {
+      final a = app.codeUnitAt(i), b = text.codeUnitAt(i);
+      if (a != b && straight[a] != b) return false;
+    }
     return true;
   }
 

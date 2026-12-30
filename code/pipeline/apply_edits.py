@@ -66,6 +66,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import hadith_reviewed as hv  # noqa: E402
+import print_quotes  # noqa: E402
 import roman_refs  # noqa: E402
 import t02_tafsir_db as t02  # noqa: E402
 import translation_groups  # noqa: E402
@@ -74,7 +75,7 @@ import translation_pages  # noqa: E402
 t14 = common.load_script("14_text.py")
 
 SCRIPT = "apply_edits.py"
-VERSION = "1.8"
+VERSION = "1.9"
 # PRAGMA user_version of an edits.sqlite this script reads; 2 adds verifier, 3 the notes verified with a verse
 SCHEMA_VERSIONS = (1, 2, 3)
 EDIT_COLUMNS = {"id", "kind", "edition_id", "place", "part", "base_text", "text", "draft", "verified", "status",
@@ -469,6 +470,10 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
         note = refs.get((e.place, e.part), {}) if e.edition_id == roman_refs.EDITION else {}
         if note and current != e.base_text and current == roman_refs.restyle(e.base_text or "", note):
             e.base_text, e.text = current, None if e.text is None else roman_refs.restyle(e.text, note)
+        # begun before the verses got the print's curly quote marks (print_quotes.py): so does the edit
+        if (e.edition_id == print_quotes.EDITION and not e.part and e.base_text and current != e.base_text
+                and current == print_quotes.curl(e.place, e.base_text)[0]):
+            e.base_text, e.text = current, None if e.text is None else print_quotes.curl(e.place, e.text)[0]
         new = current
         if own and e.text == "":                 # removed: a note whose marker went, or the whole translation
             if current is not None and current != e.base_text:
