@@ -317,6 +317,14 @@ void main() {
       });
     }
     await tapAndSettle(tester, find.byKey(const ValueKey('plan_report')));
+    // The headings stand apart: on the phone "Pages done" and "Pages easy" touched.
+    final heads = [
+      for (final h in ['Date', 'Total pages reviewed', 'Pages done', 'Pages easy', 'Pages difficult'])
+        tester.getRect(find.text(h)),
+    ];
+    for (var h = 1; h < heads.length; h++) {
+      expect(heads[h].left - heads[h - 1].right, greaterThanOrEqualTo(8));
+    }
     List<String> row(String day) => [
       for (final t in tester.widgetList<Text>(
         find.descendant(of: find.byKey(ValueKey('report_$day')), matching: find.byType(Text)),

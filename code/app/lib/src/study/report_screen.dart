@@ -143,7 +143,10 @@ class _ReportScreenState extends State<ReportScreen> {
         for (final (i, c) in cells.indexed)
           Expanded(
             flex: i == 0 ? 5 : 4,
-            child: Text(c, style: style, textAlign: i == 0 ? TextAlign.left : TextAlign.right),
+            child: Padding(
+              padding: EdgeInsets.only(left: i == 0 ? 0 : 10), // headings side by side stay apart
+              child: Text(c, style: style, textAlign: i == 0 ? TextAlign.left : TextAlign.right),
+            ),
           ),
       ],
     ),
