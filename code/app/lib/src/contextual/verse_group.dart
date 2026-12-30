@@ -10,6 +10,7 @@ import '../settings.dart';
 import '../urdu.dart';
 import '../words/word_tags.dart';
 import 'ayah_texts.dart';
+import 'commentary.dart';
 import 'divisions.dart';
 
 /// How much of its colour the text of a verse keeps that belongs to the ruku before or after.
@@ -52,6 +53,8 @@ class GroupTile extends StatefulWidget {
     required this.isOutside,
     required this.isMarked,
     required this.onTap,
+    this.commentary,
+    this.comments,
   });
   final List<ContextAyah> verses;
   final String by;
@@ -69,6 +72,12 @@ class GroupTile extends StatefulWidget {
   final bool Function(ContextAyah) isOutside;
   final bool Function(ContextAyah) isMarked;
   final void Function(ContextAyah) onTap;
+
+  /// Where the translations' commentaries are; null: no links to them.
+  final CommentarySource? commentary;
+
+  /// The unit's comments; null while they are read.
+  final Comments? comments;
 
   @override
   State<GroupTile> createState() => GroupTileState();
@@ -189,8 +198,10 @@ class GroupTileState extends State<GroupTile> {
             else
               GroupHeader(passages, label: name),
           _translation(context, look),
+          ?_comments(w.by),
           if (others.isNotEmpty)
             for (final v in w.verses) _others(context, v, others),
+          for (final id in others) ?_comments(id),
         ],
       ),
     );
@@ -218,6 +229,24 @@ class GroupTileState extends State<GroupTile> {
         : 'Verses ${vs.first.ayah}\u2013${vs.last.ayah} belong to the $which ${widget.unitName}';
     final said = [if (before.isNotEmpty) say(before, 'previous'), if (after.isNotEmpty) say(after, 'next')];
     return said.isEmpty ? null : said.join(' \u00B7 ');
+  }
+
+  /// The links to the comments on the group in translation [id]'s commentary; null when it has none.
+  Widget? _comments(String id) {
+    final w = widget;
+    final source = w.commentary;
+    if (source == null || !source.editions.containsKey(id)) return null;
+    final several = w.ids.where(source.editions.containsKey).length > 1;
+    return CommentLinks(
+      verses: w.verses,
+      comments: w.comments == null ? null : w.comments![id] ?? const [],
+      language: !several
+          ? ''
+          : w.translations[id]?.language == 'ur'
+          ? 'Urdu'
+          : 'English',
+      onOpen: (p) => source.open(context, p),
+    );
   }
 
   /// The group's translation as one paragraph, a small raised number before each verse, as printed.
@@ -266,26 +295,8 @@ class GroupTileState extends State<GroupTile> {
         ..add(_number(v, style.fontSize!, of(pal.accent)))
         // Keeps the number on the line of its verse's first word.
         ..add(const TextSpan(text: '\u2060'));
-      final t = TaggedText.parse(text);
-      var at = 0;
-      void put(int to, {bool italic = false}) {
-        if (to > at) {
-          spans.add(
-            TextSpan(
-              text: t.plain.substring(at, to),
-              style: of(pal.ink).copyWith(fontStyle: italic ? FontStyle.italic : null),
-              recognizer: tap,
-            ),
-          );
-        }
-        at = to;
-      }
-
-      for (final (a, b) in t.italics) {
-        put(a);
-        put(b, italic: true);
-      }
-      put(t.plain.length);
+      final t = TaggedText.parse(text).shown;
+      spans.addAll(t.looks(0, t.plain.length, style: of(pal.ink), onTap: tap));
     }
     return Text.rich(
       TextSpan(children: spans),

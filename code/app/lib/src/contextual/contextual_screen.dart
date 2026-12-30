@@ -14,6 +14,7 @@ import '../surah_art.dart';
 import '../surah_intro.dart';
 import '../verse.dart';
 import 'ayah_texts.dart';
+import 'commentary.dart';
 import 'divisions.dart';
 import 'unit_band.dart';
 import 'verse_group.dart';
@@ -96,6 +97,12 @@ ContextualScreen contextualScreen(
   bar: bar,
   openVerse: verseOpener(content, edition),
   openSurah: (context, s) => openSurahIntro(context, content, s, edition: edition),
+  commentary: CommentarySource(
+    content.tafsir,
+    onAyah: (context, s, a) =>
+        Navigator.of(context)
+            .push(SlideFromRight((_) => VerseScreen(content: content, surah: s, ayah: a, edition: edition))),
+  ),
   onUnit: (u) {
     saveLastUnit(content, u);
     onUnit?.call(u);
@@ -193,6 +200,7 @@ class ContextualScreen extends StatefulWidget {
     this.translations,
     this.edition,
     this.openSurah,
+    this.commentary,
   });
   final ContextSource source;
   final Division division;
@@ -206,6 +214,9 @@ class ContextualScreen extends StatefulWidget {
   /// Opens a surah's page (surah_intro.dart): a tap on the title (the unit's first surah) or on the
   /// name over a surah's first ayah. Null: neither is a button.
   final void Function(BuildContext context, int surah)? openSurah;
+
+  /// The commentaries printed with some translations: each group of verses has a link to its comments.
+  final CommentarySource? commentary;
 
   /// Translation ids to show instead of the app's Settings ([] = Arabic only).
   final List<String>? translations;
@@ -341,6 +352,7 @@ class _ContextualScreenState extends State<ContextualScreen> {
               onTap: _openVerse,
               onGo: _go,
               onSurah: widget.openSurah == null ? null : (s) => widget.openSurah!(context, s),
+              commentary: widget.commentary,
             ),
           ),
         ),
@@ -363,6 +375,7 @@ class _UnitPage extends StatefulWidget {
     required this.onTap,
     required this.onGo,
     this.onSurah,
+    this.commentary,
   });
   final ContextSource source;
   final DivisionUnit unit;
@@ -373,6 +386,7 @@ class _UnitPage extends StatefulWidget {
   final void Function(ContextAyah) onTap;
   final void Function(int seq) onGo;
   final void Function(int surah)? onSurah; // a tap on the name over a surah's first ayah
+  final CommentarySource? commentary;
 
   @override
   State<_UnitPage> createState() => _UnitPageState();
@@ -385,6 +399,7 @@ class _UnitPageState extends State<_UnitPage> {
   List<ContextAyah> _before = const [], _after = const [];
   final Map<int, GlobalKey<GroupTileState>> _groupKeys = {}; // by the group's first ayah
   final Map<int, GlobalKey<GroupTileState>> _groupOf = {}; // by each ayah
+  Comments? _comments; // on these verses; null until they are read, after the verses are shown
   ContextAyah? _basmala; // loaded when a surah begins in this unit
   List<String>? _loadedFor;
   MushafEdition? _loadedEdition;
@@ -434,6 +449,8 @@ class _UnitPageState extends State<_UnitPage> {
       });
       Perf.afterFrame('ruku_shown_${widget.edition.name}', sw);
     }
+    final comments = await widget.commentary?.on([...before, ...ayahs, ...after], ids);
+    if (comments != null && mounted && identical(_loadedFor, ids)) setState(() => _comments = comments);
   }
 
   /// The unit's first and last ayah, or those of the groups of verses they are in.
@@ -504,6 +521,8 @@ class _UnitPageState extends State<_UnitPage> {
         isOutside: (a) => at(a) < u.first || at(a) > u.last,
         isMarked: (a) => widget.marked == at(a),
         onTap: widget.onTap,
+        commentary: widget.commentary,
+        comments: _comments,
       );
     }
 

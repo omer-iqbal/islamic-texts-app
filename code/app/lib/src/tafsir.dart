@@ -111,6 +111,34 @@ class TafsirPassage {
     final (vb, pb) = _volPage(b);
     return va == vb ? '${_vol(va)}pp. $pa\u2013$pb' : '${_vol(va)}p. $pa \u2013 ${_vol(vb)}p. $pb';
   }
+
+  /// This passage of [e] for its Verified mark: the whole of it, as stored.
+  Passage passageOf(TafsirEdition e) => Passage(
+    kind: tafsirKind,
+    editionId: e.id,
+    surah: surah,
+    ayah: firstAyah,
+    place: place,
+    text: text,
+    title: '${e.title} \u00B7 $ayahs',
+    print: e.printKnown ? e.print : '',
+    page: storedPage,
+  );
+
+  /// Its text, of an edition in English or Urdu.
+  QulParagraphs html(BuildContext context, TafsirEdition e, {AyahOpener? onAyah}) {
+    final pal = Palette.of(context), scale = Settings.of(context).englishScale, urdu = e.language == 'ur';
+    return QulParagraphs(
+      key: ValueKey('qul_text_$place'),
+      text: text,
+      style: urdu
+          ? urduStyle(scale: scale, color: pal.ink)
+          : TextStyle(fontSize: 17 * scale, height: 1.6, color: pal.ink),
+      accent: pal.accent,
+      direction: urdu ? TextDirection.rtl : TextDirection.ltr,
+      onQuote: onAyah == null ? null : (s, a) => onAyah(context, s, a),
+    );
+  }
 }
 
 /// 'vol. 3, '; nothing for a print in one volume; 'introduction, ' for the pages a print numbers apart
@@ -209,6 +237,16 @@ Future<Map<String, List<TafsirPassage>>> tafsirFor(Database db, int surah, int a
   }
   return out;
 }
+
+/// The passages of one work on ayahs [first]..[last] of [surah], in its order.
+Future<List<TafsirPassage>> tafsirOnAyahs(Database db, String editionId, int surah, int first, int last) async => [
+  for (final r in await db.rawQuery(
+    'SELECT $_passageColumns FROM tafsir_passage p WHERE p.edition_id = ?1 AND p.place IN (SELECT place FROM '
+    "tafsir_ayah WHERE edition_id = ?1 AND surah = ?2 AND ayah BETWEEN ?3 AND ?4 AND how = 'passage') ORDER BY p.seq",
+    [editionId, surah, first, last],
+  ))
+    _passage(r),
+];
 
 /// Each work's introduction to [surah] (its passage 'S:intro', what it says before the first ayah), by
 /// work; a work without one is left out.
@@ -528,18 +566,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
     final note = text.copyWith(fontSize: size.arabicSize * 0.55);
     final small = Theme.of(context).textTheme.bodySmall;
     final label = Theme.of(context).textTheme.labelMedium?.copyWith(color: pal.accent);
-    // For its Verified mark: the whole passage, as stored.
-    final passage = Passage(
-      kind: tafsirKind,
-      editionId: e.id,
-      surah: p.surah,
-      ayah: p.firstAyah,
-      place: p.place,
-      text: p.text,
-      title: '${e.title} \u00B7 ${p.ayahs}',
-      print: e.printKnown ? e.print : '',
-      page: p.storedPage,
-    );
+    final passage = p.passageOf(e);
     return PinchTextSize(
       child: Scaffold(
         appBar: PageBar(title: Text(e.author, textDirection: TextDirection.ltr)),
@@ -592,16 +619,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
                 ),
               ),
               if (e.language != 'ar')
-                QulParagraphs(
-                  key: ValueKey('qul_text_${p.place}'),
-                  text: p.text,
-                  style: e.language == 'ur'
-                      ? urduStyle(scale: size.englishScale, color: pal.ink)
-                      : TextStyle(fontSize: 17 * size.englishScale, height: 1.6, color: pal.ink),
-                  accent: pal.accent,
-                  direction: e.language == 'ur' ? TextDirection.rtl : TextDirection.ltr,
-                  onQuote: widget.onAyah == null ? null : (s, a) => widget.onAyah!(context, s, a),
-                )
+                p.html(context, e, onAyah: widget.onAyah)
               // The editors' footnotes were not imported (edition.json, left_out): their markers lead nowhere.
               else
                 ShamelaParagraphs(

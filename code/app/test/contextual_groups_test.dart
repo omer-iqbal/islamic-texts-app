@@ -2,11 +2,13 @@
 /// text stand together, their translation as one paragraph under them.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mushaf_study/src/contextual/commentary.dart';
 import 'package:mushaf_study/src/contextual/contextual_screen.dart';
 import 'package:mushaf_study/src/contextual/divisions.dart';
 import 'package:mushaf_study/src/edits/overlay.dart';
@@ -17,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'contextual_test.dart' as base;
+import 'tafsir_test.dart' show tafsirDb;
 
 void main() {
   late Directory dir;
@@ -66,7 +69,13 @@ void main() {
     }
   }
 
-  Future<void> pump(WidgetTester tester, {int unit = 2, int? ayah, double height = 1800}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    int unit = 2,
+    int? ayah,
+    double height = 1800,
+    CommentarySource? commentary,
+  }) async {
     await tester.runAsync(() async => Edits.current = await Edits.open(db, store));
     tester.view.physicalSize = Size(500, height);
     tester.view.devicePixelRatio = 1;
@@ -84,6 +93,7 @@ void main() {
             division: division,
             unit: unit,
             ayah: ayah,
+            commentary: commentary,
             openVerse: (context, s, a, d) async {
               opened.add((s, a));
               return null;
@@ -253,6 +263,138 @@ void main() {
     expect(key('cx_ayah_2:3'), findsOneWidget);
     expect(text('3. pick 2:3'), findsOneWidget);
     expect(text('w2.6 (6)'), findsNothing);
+  });
+
+  group('the commentary printed with a translation', () {
+    late Database tafsir;
+    late CommentarySource commentary;
+    late List<(int, int)> quoted;
+
+    // c, in English: 2:1-4, two comments on 2:5-7, 2:8-10. u, in Urdu: one on all.
+    setUp(() async {
+      tafsir = await tafsirDb();
+      for (final (id, language, passages) in [
+        (
+          'c',
+          'en',
+          [(1, 4, '1-4', '3', '5'), (5, 6, '5-6', '6', '6'), (7, 7, '7', '6', '7'), (8, 10, '8-10', '8', '8')],
+        ),
+        ('u', 'ur', [(1, 10, '1-10', '30', '31')]),
+      ]) {
+        await tafsir.insert('tafsir_edition', {
+          'edition_id': id,
+          'work': 'w',
+          'title': 'Work $id',
+          'author': 'Author C',
+          'print': 'C 2016',
+          'source': 's',
+          'shamela_id': '',
+          'ayahs_by': '',
+          'left_out': '',
+          'about': jsonEncode({'language': language}),
+        });
+        for (final (i, (a, b, ayahs, p1, p2)) in passages.indexed) {
+          await tafsir.insert('tafsir_passage', {
+            'edition_id': id,
+            'place': '2:$ayahs',
+            'seq': i + 1,
+            'surah': 2,
+            'first_ayah': a,
+            'last_ayah': b,
+            'first_page': p1,
+            'last_page': p2,
+            'text': '<p>$id on $ayahs, <quran ref="/1/2">quoted</quran></p><p>More of it.</p>',
+            'kind': 'ayahs',
+          });
+          for (var n = a; n <= b; n++) {
+            await tafsir.insert('tafsir_ayah', {
+              'edition_id': id,
+              'surah': 2,
+              'ayah': n,
+              'place': '2:$ayahs',
+              'how': 'passage',
+            });
+          }
+        }
+      }
+      quoted = [];
+      commentary = CommentarySource(
+        () async => tafsir,
+        editions: const {'en.sahih': 'c', 'ur.x': 'u'},
+        onAyah: (context, s, a) => quoted.add((s, a)),
+      );
+    });
+    tearDown(() => tafsir.close());
+
+    testWidgets('has a link under each group for each comment on it, with its verses and pages', (tester) async {
+      await pump(tester, commentary: commentary);
+      double top(Finder f) => tester.getTopLeft(f).dy;
+      final wide = find.text('Commentary on verses 1\u20134 \u00B7 pp. 3\u20135');
+      expect(wide, findsNWidgets(2), reason: 'the comment is on two groups: 2:1 and 2:2-4');
+      final tops = [
+        top(text('${verse}sahih 2:1')),
+        top(wide.first),
+        top(text('${verse}sahih two 2:2 ${verse}sahih 2:3 ${verse}sahih 2:4')),
+        top(wide.last),
+        top(text('${verse}sahih 2:5 ${verse}sahih 2:6 ${verse}sahih 2:7')),
+        top(find.text('Commentary on verses 5\u20136 \u00B7 p. 6')),
+        top(find.text('Commentary on verse 7 \u00B7 pp. 6\u20137')),
+      ];
+      expect(tops, [...tops]..sort());
+      expect(key('cx_comment_c_2:8-10'), findsNothing, reason: 'on the next ruku');
+    });
+
+    testWidgets('opens in a window, with its own page and its own mark', (tester) async {
+      await tester.runAsync(() => store.setPrint('c', 'C 2016'));
+      await pump(tester, commentary: commentary);
+      await tester.tap(key('cx_comment_c_2:5-6'));
+      await settle(tester);
+      expect(opened, isEmpty, reason: 'the verse does not open');
+      final sheet = key('comment_sheet');
+      expect(sheet, findsOneWidget);
+      expect(find.text('Commentary  \u00B7  Surah 2, ayahs 5\u20136'), findsOneWidget);
+      expect(find.textContaining('c on 5-6', findRichText: true), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.text('p. 6')), findsOneWidget);
+      await tester.tap(key('qul_quote_0_1_2'));
+      expect(quoted, [(1, 2)]);
+
+      await tester.tap(key('passage_menu_${tafsirKind}_c_2:5-6_'));
+      await settle(tester);
+      await tester.tap(find.text('Correct the page number'));
+      await settle(tester);
+      await tester.enterText(key('page_field'), '5');
+      await settle(tester);
+      await tester.tap(key('page_save'));
+      await settle(tester);
+      expect(find.descendant(of: sheet, matching: find.text('pp. 5\u20136')), findsOneWidget);
+
+      await tester.tap(key('verify_at_end'));
+      await settle(tester);
+      expect(find.textContaining('Verified by A Tester').hitTestable(), findsOneWidget, reason: 'over the window');
+      expect(
+        [for (final e in (await tester.runAsync(store.waiting))!) (e.kind, e.editionId, e.place, e.verified)],
+        [(pageKind, 'c', '2:5-6', false), (tafsirKind, 'c', '2:5-6', true)],
+        reason: 'no verse is marked with it',
+      );
+      Navigator.of(tester.element(sheet)).pop();
+      await settle(tester);
+      expect(find.text('Commentary on verses 5\u20136 \u00B7 pp. 5\u20136'), findsOneWidget);
+      expect(
+        find.descendant(of: key('cx_comment_c_2:5-6'), matching: find.byIcon(Icons.verified_outlined)),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.verified_outlined), findsNWidgets(2), reason: 'that link and the button of the ruku');
+    });
+
+    testWidgets('in two languages each is named; a translation without one has no link', (tester) async {
+      settings.contextTranslations = const ['en.sahih', 'ur.x', 'en.arberry'];
+      await pump(tester, commentary: commentary);
+      expect(find.text('English commentary on verses 1\u20134 \u00B7 pp. 3\u20135'), findsNWidgets(2));
+      expect(find.text('Urdu commentary on verses 1\u201310 \u00B7 pp. 30\u201331'), findsNWidgets(3));
+      // A build without commentaries.
+      await pump(tester, commentary: CommentarySource(() async => null, editions: const {'en.sahih': 'c'}));
+      expect(find.textContaining('ommentary on'), findsNothing);
+    });
   });
 
   testWidgets('a verse with a note keeps its marker: its group is set verse by verse', (tester) async {

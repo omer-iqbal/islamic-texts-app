@@ -239,6 +239,19 @@ p. 455 (36:74-83).
 words, not the numbers. The print's number less ours: 1:3-7 (-1), 4:174-176 (+1), 6:74-165 (+1), 10:2-108 (+1), 18:19-108
 (+1), 36:36-83 (-1), 38:2-88 (+1).
 
+**The pages of Yusuf Ali's notes** (2026-12-30): `data/text/quran-note-pages/en.yusuf-ali-commentary-1938.csv`, the page each
+of the 6,292 notes starts on (14 to 1810), which 14 copies into `quran_note_page`. A long verse's notes run on: 712 notes start
+on the page after their verse, two (5776, 5777, on 73:20) two pages after it.
+
+- **From** the scan of the 1938 print, by `18_yusuf_ali_note_pages.py`: the machine's reading of the scan has no page breaks, so
+  the pages are placed on it by the numbers at their tops and by each page's verses in the typed 1934 copy; then a note is where
+  its first words stand together. That settles 6,193 notes; 41 stand between two notes of one page; 58 were read by eye on the
+  scan, or in its page headings, and stand in the script (`SETTLED`). Ten others, drawn at random, were checked on the scan: all right. The page of the
+  scan is the printed page and 61.
+- **In the app** the note's window says "p. 15", and its menu corrects it. It is checked with the verse, as the note's text is. A
+  note that the user adds has no page until it is set from the same menu ("Set the page number"). `apply_edits.py` writes both
+  into the file; one out of order with the notes beside it is held.
+
 ## Verses set together (2026-12-30)
 
 Wahiduddin Khan translated sets of verses so that they flow together, not the same sets in English and in Urdu. They are in
@@ -262,6 +275,11 @@ Wahiduddin Khan translated sets of verses so that they flow together, not the sa
   follow verse by verse under each group. With both of his translations chosen, the first in the list sets the groups. The
   group's menu verifies all its verses in one go or corrects the group; a tap on a verse opens it, where it has its own menu
   (`lib/src/contextual/verse_group.dart`).
+- **The commentary of a group** (the user, 2026-12-30) opens from a link under its translation, in a window like a note's
+  (`lib/src/contextual/commentary.dart`): the Tazkirul Quran in the same language. The window has the comment's pages, which its
+  menu corrects, and its own Verified mark, apart from the translation's. In Urdu each group has one comment, on the same verses.
+  In English 1,504 of the 1,952 groups do; 271 are part of a comment on more verses, 166 have two to four comments, 11 are cut
+  otherwise. So every comment on a group has a link, which says the comment's verses: "Commentary on verses 1-5, pp. 3-4".
 
 ## In the app
 
