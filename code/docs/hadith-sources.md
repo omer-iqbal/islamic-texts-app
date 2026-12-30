@@ -1147,7 +1147,11 @@ Maymaniyya print (volume/page) are not in Shamela's copy: they would need the sc
 copy that gives both. Shakir's numbers appear only inside the editors' footnotes, not as a numbering of the
 hadith. Al-Darimi's copy gives no other numbering.
 
-**Fixed on 2026-12-29** (the user's list of that day; 509090c, 04233cd):
+**Fixed on 2026-12-29** (the user's list of that day; 509090c, 04233cd, and a72f5f8: a short Arabic line in the
+editors' notes starts at the right). Phone-checked 2026-12-30 (pushed a72f5f8): books 6, 12 and 14 in the list,
+book 1's chapters, the raised marks and the headings' notes on hadith 1, 15300 and 21084, vol 35's heading, and
+the new scan links (vol 1 p. 177, vol 35 p. 10). Left: Ahmad vol 8 and al-Darimi vol 4 have no scan link (issue
+126).
 - **Vol 35's heading (issue 125):** a plain line right after a title tag is a heading too (hadith_shamela_tags
   0.2): Ubayy ibn Ka'b's heading under the title of Musnad al-Ansar, followed by the editors' text, not a
   hadith. Book 11 no longer heads chapter 925; chapter 925's title is Ubayy's heading. Re-tagged with
