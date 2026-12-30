@@ -191,6 +191,13 @@ The text has:
     clears it when it comes back with it (`overlay.dart`, `romanAsIn`).
 - **Surah 26:** the print's verse 49 is two verses and its 73 is ayahs 72 and 73, so its numbers in between are one more
   than the ayahs'. Each verse stands under the ayah it translates.
+- **Curly quote marks in the 1938 edition's verses** (the user, 2026-12-30), as in its print; the typed copy has straight
+  ones, and the 1934 edition keeps them. The notes had curly marks already. Each of the 4,252 marks (2,141 verses) became an
+  opening or a closing one, one for one, by what stands beside it (`print_quotes.py`); the 139 verses where that could be
+  doubted were read. No mark was added, dropped or moved, so a mark that the typist left out, typed twice, or put on the
+  wrong side of a space is still so: it is corrected in the app, with the verse. All 55 verses verified by then stay verified.
+  - An edit begun on the phone before this gets the marks when it is applied, and the app clears it when it comes back.
+    A quote mark typed in the app later stays as it is typed.
 - **125 slips of the typist** in 124 ayahs of the 1938 edition were corrected to the scan with the user's yes ("fcr" for
   "for"; many were the print's ornate T read as W, or a note's number read as letters). `corrections.csv` lists the ayahs;
   the import and the 1934 edition keep the typed form.

@@ -127,6 +127,7 @@ The marked-up text below is the user's idea, worked out here for review.
 | 15 | Spaces of Wahiduddin Khan's Urdu translation, which its PDF does not store and we had worked out wrongly: `translation_spaces.csv` (approved by omer-Iqbal 2026-12-25) | 122 places in 120 ayahs |
 | 16 | The surahs' numbers in the notes of Yusuf Ali's 1938 edition in Roman numerals, as the print has them ("ii. 255", typed "2:255"): `yusuf_ali_1938_references.csv` (asked for by omer-Iqbal 2026-12-27; `translation-editions.md`) | 2,445 references in 1,791 notes |
 | 16 | The same edition's references to the Bible as printed ("Matt. v. 17"), and those to surah 5, which the print numbers otherwise, with both numbers: `[v. 85](quran:5:82)` (omer-Iqbal, 2026-12-27) | 246 and 51 references |
+| 16 | The straight quote marks in the verses of Yusuf Ali's 1938 edition curly, as the print has them, one for one (`print_quotes.py`; approved by omer-Iqbal 2026-12-30; `translation-editions.md`). The verified verses stay verified | 4,252 marks in 2,141 verses |
 
 Script 08 (Tanzil) changes nothing. The six repairs in row five are shown to the
 user one by one.

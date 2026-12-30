@@ -154,11 +154,11 @@ class Files(unittest.TestCase):
             root = Path(d)
             t14.write_csv(root / "books.csv", t14.BOOKS_FIELDS, [])
             (root / "quran").mkdir()
-            self.assertEqual(y16.write_new(root, m, y16.EDITION, m.notes), "1 files")
+            self.assertEqual(y16.write_new(root, m.texts, y16.EDITION, m.notes), "1 files")
             self.assertEqual((root / "quran" / y16.EDITION / "001.md").read_text(encoding="utf-8"),
                              "## 1:1\n\nOne[^7]\n\nTwo\n\n[^7]: A note\n\n    More\n")
-            self.assertEqual(y16.write_new(root, m, y16.EDITION, m.notes), "nothing, it is there")
-            self.assertEqual(y16.write_new(root, m, y16.TYPED, m.notes), "1 files")
+            self.assertEqual(y16.write_new(root, m.texts, y16.EDITION, m.notes), "nothing, it is there")
+            self.assertEqual(y16.write_new(root, m.texts, y16.TYPED, m.notes), "1 files")
             books, _ = t14.read_csv(root / "books.csv", t14.BOOKS_FIELDS)
             self.assertEqual([b["edition_id"] for b in books], [y16.TYPED, y16.EDITION])
 
@@ -217,6 +217,19 @@ class Run(unittest.TestCase):
                                  [("A first line\nOf <i>zeal</i>[^7] \u2014 and more,",)])
                 self.assertEqual(self.q(f"SELECT first_word_id, last_word_id, note_no, text FROM quran_commentary WHERE edition_id = '{i}'"),
                                  [(1, 2, "7", "A note")])
+
+    def test_curly_quote_marks_in_the_1938_edition_only(self):
+        page, numbers = self.out / "raw" / y16.VERSES / "yaq001.htm", self.out / "raw" / y16.NUMBERS
+        for f in (page, numbers):
+            f.write_text(f.read_text(encoding="utf-8").replace("A first line", "A 'first' line's"), encoding="utf-8")
+        code, out = self.run16()
+        self.assertEqual(code, 0, out)
+        rows = self.q("SELECT edition_id, substr(text, 1, 16) FROM quran_translation_text WHERE ayah_no = 1 ORDER BY 1")
+        self.assertEqual(rows, [(y16.TYPED, "A 'first' line's"), (y16.EDITION, "A \u2018first\u2019 line\u2019s")])
+        page.write_text(page.read_text(encoding="utf-8").replace("line's", "line''s"), encoding="utf-8")
+        code, out = self.run16()
+        self.assertEqual(code, 1)
+        self.assertIn("1:1: a quote mark that neither opens nor closes", out)
 
     def test_references_in_roman_numerals_in_the_1938_edition_only(self):
         site = self.out / "raw" / y16.NOTES / "001.json"
