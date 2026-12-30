@@ -295,6 +295,11 @@ Wahiduddin Khan translated sets of verses so that they flow together, not the sa
 
 ## Phone check
 
+Passed on 2026-12-31 at `903ed61`: a note's page and its menu (6:63, notes 886 and 887), letters underlined in the same
+notes, the page of Yusuf Ali's 20:57-58 (801), and the commentary links of ruku 109 with their windows and menus, in
+English and Urdu. The links were looked at in a temporary test build, which passes the two translations to the ruku view
+itself, so the reader's settings stayed as they were. Verifying a comment was checked by the tests only.
+
 Passed on 2026-12-30 at `33baef1`: the ruku view by groups (6:42-45; 2:58-60 and 6:10-11 over a ruku's end; the group's
 menu and its Verified badge), the first tap after a search, curly quote marks and the pages on the Verse screen, a plan's
 daily progress. Verifying a group or a ruku was checked by the tests only: it would mark the user's texts.
