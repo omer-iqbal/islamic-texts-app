@@ -473,6 +473,33 @@ class Apply(unittest.TestCase):
         self.assertEqual((len(t.verified), len(t.corrections)), (1, 0))
         self.assertIn("en.a: page already in the text: 2", self.run_on(f)[1])
 
+    def note_pages(self) -> dict:
+        return t14.translation_pages.read_notes(self.root / "quran-note-pages" / "en.a.csv")[0]
+
+    def test_the_page_of_a_note(self):
+        page = self.pages()
+        note = {"kind": "quran_note", "edition_id": "en.a", "part": "1-A", "base_text": None, "text": "New."}
+        marked = {"edition_id": "en.a", "place": "1:1", "base_text": "One[^1] line.", "text": "One[^1] line.[^1-A]"}
+        # no edition has pages of its notes yet
+        self.assertIn("held: en.a 1:1 note 1: not a page of a note", self.run_on(self.edits([page("1:1", "", "4", part="1")], "a"))[1])
+        t14.translation_pages.write_notes(self.root, "en.a", {(1, 1, "1"): 4})
+        # a corrected one, and the first page of a note that the same file adds
+        f = self.edits([page("1:1", "4", "5", part="1"), page("1:1", "", "6", part="1-A"), marked, {**note, "place": "1:1"}], "b")
+        self.assertIn("en.a: page of a note corrected: 2", self.run_on(f, dry_run=True)[1])
+        self.assertEqual(self.note_pages(), {(1, 1, "1"): 4})
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.note_pages(), {(1, 1, "1"): 5, (1, 1, "1-A"): 6})
+        self.assertEqual(self.text().pages["en.a"][(1, 1)], 4)      # the verse's own page is another
+        self.assertIn("en.a: page already in the text: 2", self.run_on(f)[1])
+        # what does not fit
+        code, out = self.run_on(self.edits([page("1:1", "4", "3", part="1"), page("1:1", "6", "2", part="1-A"),
+                                            page("1:2", "", "6", part="9")], "c"))
+        for why in ("en.a 1:1 note 1: the page is no longer the one", "en.a 1:1 note 1-A: the page is out of order",
+                    "en.a 1:2 note 9: not a page of a note"):
+            self.assertIn(f"held: {why}", out)
+        self.assertEqual(self.note_pages(), {(1, 1, "1"): 5, (1, 1, "1-A"): 6})
+
     def test_a_page_that_does_not_fit_is_held(self):
         page = self.pages()
         code, out = self.run_on(self.edits([
@@ -481,7 +508,7 @@ class Apply(unittest.TestCase):
         self.assertEqual(code, 0, out)
         for why in ("en.a 1:2: the page is no longer the one", "en.a 2:1: the page is out of order",
                     "en.a 1:1: the page is out of order", "en.a 1:3: not a page of a passage",
-                    "en.a 1:1 note 1: not a page of a passage", "en.b 1:1: not a page of a passage"):
+                    "en.a 1:1 note 1: not a page of a note", "en.b 1:1: not a page of a passage"):
             self.assertIn(f"held: {why}", out)
         self.assertEqual(self.text().pages["en.a"], {(1, 1): 4, (1, 2): 6, (2, 1): 6})
 

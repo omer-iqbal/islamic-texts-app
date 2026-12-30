@@ -25,12 +25,13 @@ Files
                                                 complete), date: the state of each own passage
     data/text/quran-pages/<edition_id>.csv      at, page: the page of the print on which each ayah starts
                                                 (translation_pages.py)
+    data/text/quran-note-pages/<edition_id>.csv at, note, page: the same for the edition's notes
     data/text/quran-groups/<edition_id>.csv     first, last: the verses that the print sets as one flowing text
                                                 (translation_groups.py)
 
 Tables written: quran_translation_text and quran_commentary (notes) of these editions, verification
 (one row per verification in verified.csv: the app's "Verified" badge, its printed copy, who and when)
-and person (people.csv), quran_translation_page (the prints' pages), quran_translation_group (their groups of verses).
+and person (people.csv), quran_translation_page and quran_note_page (the prints' pages), quran_translation_group (their groups of verses).
 Own editions also get their edition and edition_name rows (source 'own'), their hadith
 translations go into hadith_translation(_text) as <edition>.<collection>, their hadith notes
 into hadith_translation_note, and status.csv into text_status.
@@ -327,6 +328,7 @@ class Text:
     people: dict[str, str] = field(default_factory=dict)              # person_id -> name
     notes_of: dict[str, str] = field(default_factory=dict)            # edition -> the edition whose notes it uses
     pages: dict[str, translation_pages.Pages] = field(default_factory=dict)    # edition -> its print's pages
+    note_pages: dict[str, translation_pages.NotePages] = field(default_factory=dict)    # edition -> its notes' pages
     groups: dict[str, translation_groups.Groups] = field(default_factory=dict)  # edition -> its verses' groups
 
 
@@ -492,9 +494,10 @@ def read_text(root: Path) -> Text:
     ayahs_of = {e: {(k[1], k[2]) for k in order.get(e, []) if not k[3]} for e in books}
     pages, e7 = translation_pages.read_all(root, ayahs_of)
     groups, e8 = translation_groups.read_all(root, ayahs_of)
-    errors += e7 + e8
+    note_pages, e9 = translation_pages.read_all_notes(root, {e: {k[1:] for k in order.get(e, []) if k[3]} for e in books})
+    errors += e7 + e8 + e9
     return Text(books, passages, dict(order), corrections, dict(verified), files, errors,
-                own, hadith, dict(hadith_order), status, people, notes_of, pages, groups)
+                own, hadith, dict(hadith_order), status, people, notes_of, pages, note_pages, groups)
 
 
 def write_text(root: Path, imp: dict[Key, str], editions: list[str]) -> int:
@@ -767,6 +770,9 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
         con.execute("DROP TABLE IF EXISTS quran_translation_page")
         con.execute(translation_pages.TABLE)
         con.executemany("INSERT INTO quran_translation_page VALUES (?,?,?,?)", page_rows(text))
+        con.execute("DROP TABLE IF EXISTS quran_note_page")
+        con.execute(translation_pages.NOTE_TABLE)
+        con.executemany("INSERT INTO quran_note_page VALUES (?,?,?,?,?)", note_page_rows(text))
         con.execute("DROP TABLE IF EXISTS quran_translation_group")
         con.execute(translation_groups.TABLE)
         con.executemany("INSERT INTO quran_translation_group VALUES (?,?,?,?)", group_rows(text))
@@ -774,10 +780,12 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
                 "SELECT count(*) FROM sqlite_master WHERE name = 'provenance'").fetchone()[0]:
             common.record_provenance(con, ["text.quran_translation_text", "text.quran_commentary", "verification",
                                            "person", "word_match", "text_status", "text.hadith_translation",
-                                           "hadith_translation_note", "quran_translation_page", "quran_translation_group"],
+                                           "hadith_translation_note", "quran_translation_page", "quran_note_page",
+                                           "quran_translation_group"],
                                      [f for f in (root / "books.csv", root / "corrections.csv", root / "verified.csv",
                                                   root / "people.csv", root / "own.csv", root / "status.csv",
                                                   *(root / translation_pages.FOLDER / f"{e}.csv" for e in text.pages),
+                                                  *(root / translation_pages.NOTE_FOLDER / f"{e}.csv" for e in text.note_pages),
                                                   *(root / translation_groups.FOLDER / f"{e}.csv" for e in text.groups))
                                       if f.exists()],
                                      common.PROJECT_ROOT, SCRIPT, VERSION)
@@ -787,6 +795,10 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
 
 def page_rows(text: Text) -> list[tuple[str, int, int, int]]:
     return sorted((e, s, a, p) for e, pages in text.pages.items() for (s, a), p in pages.items())
+
+
+def note_page_rows(text: Text) -> list[tuple[str, int, int, str, int]]:
+    return sorted((e, *k, p) for e, pages in text.note_pages.items() for k, p in pages.items())
 
 
 def group_rows(text: Text) -> list[tuple[str, int, int, int]]:
@@ -808,6 +820,8 @@ def prove(con: sqlite3.Connection, text: Text) -> list[str]:
         return ["read back from the database, text_status differs from status.csv"]
     if sorted(con.execute("SELECT * FROM quran_translation_page")) != page_rows(text):
         return ["read back from the database, quran_translation_page differs from data/text/"]
+    if sorted(con.execute("SELECT * FROM quran_note_page")) != note_page_rows(text):
+        return ["read back from the database, quran_note_page differs from data/text/"]
     if sorted(con.execute("SELECT * FROM quran_translation_group")) != group_rows(text):
         return ["read back from the database, quran_translation_group differs from data/text/"]
     if has_table(con, "hadith_translation_note"):

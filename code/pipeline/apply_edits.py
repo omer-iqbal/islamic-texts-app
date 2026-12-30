@@ -26,7 +26,8 @@ and t02_tafsir_db.py copies it into the database (run it before app_bundle.py).
 The page of the print on which a verse or a commentary's passage starts (kind page, base_text and text the
 old and the new page: "306", or "3:5" with a volume) goes into data/text/quran-pages/<edition>.csv, or into
 pages.csv beside the commentary's text. It is no correction of the text, and the verifications stay. A page that
-would stand before the page of the passage before it, or after that of the next one, is held.
+would stand before the page of the passage before it, or after that of the next one, is held. The page of a note (part:
+its number; base_text empty for a note that had none yet) goes into data/text/quran-note-pages/<edition>.csv in the same way.
 
 The groups of verses that a translation's print sets as one flowing text (kind group, base_text and text "first" or
 "joined": whether a group starts at the verse, or goes on with the verse before it) go into
@@ -75,7 +76,7 @@ import translation_pages  # noqa: E402
 t14 = common.load_script("14_text.py")
 
 SCRIPT = "apply_edits.py"
-VERSION = "1.9"
+VERSION = "2.0"
 # PRAGMA user_version of an edits.sqlite this script reads; 2 adds verifier, 3 the notes verified with a verse
 SCHEMA_VERSIONS = (1, 2, 3)
 EDIT_COLUMNS = {"id", "kind", "edition_id", "place", "part", "base_text", "text", "draft", "verified", "status",
@@ -178,12 +179,15 @@ def address(e: Edit) -> str:
     return f"{e.edition_id} {e.place}" + (f" note {e.part}" if e.part else "")
 
 
+def note_order(no: str) -> tuple[int, str]:
+    """Where a note's number puts it: 839-A after 839 and before 840."""
+    m = re.fullmatch(r"(\d+)-?([A-Za-z]?)", no)
+    return (int(m[1]), m[2].lower()) if m else (-1, "")
+
+
 def place_note(notes: list[tuple[str, str]], number: str, text: str) -> list[tuple[str, str]]:
-    """An ayah's [notes] with a new one where its number puts it: 839-A after 839 and before 840."""
-    def order(no: str) -> tuple[int, str]:
-        m = re.fullmatch(r"(\d+)-?([A-Za-z]?)", no)
-        return (int(m[1]), m[2].lower()) if m else (-1, "")
-    at = max((i + 1 for i, (no, _) in enumerate(notes) if order(no) <= order(number)), default=0)
+    """An ayah's [notes] with a new one where its number puts it."""
+    at = max((i + 1 for i, (no, _) in enumerate(notes) if note_order(no) <= note_order(number)), default=0)
     return [*notes[:at], (number, text), *notes[at:]]
 
 
@@ -243,7 +247,7 @@ def apply_pages(edits: list[Edit], root: Path, res: Result, dry_run: bool) -> No
         old = dict(pages)
         changed: dict[str, Edit] = {}
         for e in mine:
-            if e.part or e.place not in pages or not t02.PAGE.fullmatch(e.text or ""):
+            if e.place not in pages or not t02.PAGE.fullmatch(e.text or ""):
                 res.held.append((address(e), "not a page of a passage of data/text/"))
             elif pages[e.place] == e.text:
                 res.applied[(eid, "page already in the text")] += 1
@@ -266,6 +270,35 @@ def apply_pages(edits: list[Edit], root: Path, res: Result, dry_run: bool) -> No
                           [{"place": at, "page": starts[at]} for at in pages if at in starts])
         else:
             translation_pages.write(root, eid, {tuple(map(int, at.split(":"))): int(p) for at, p in pages.items()})
+
+
+def apply_note_pages(edits: list[Edit], root: Path, passages: dict, res: Result, dry_run: bool) -> None:
+    """The corrected pages of notes, once the notes themselves are in [passages]: one can be new."""
+    for eid in sorted({e.edition_id for e in edits}):
+        file = root / translation_pages.NOTE_FOLDER / f"{eid}.csv"
+        now = translation_pages.read_notes(file)[0] if file.exists() else None
+        order = sorted((k[1:] for k in passages if k[0] == eid and k[3]), key=lambda k: (k[0], k[1], note_order(k[2])))
+        known = {(f"{s}:{a}", no): (s, a, no) for s, a, no in order}
+        pages = {k: str(now[k]) if now and k in now else None for k in order}
+        old, changed = dict(pages), {}
+        for e in (e for e in edits if e.edition_id == eid):
+            k = known.get((e.place, e.part))
+            if now is None or k is None or not re.fullmatch(r"[1-9]\d*", e.text or ""):
+                res.held.append((address(e), "not a page of a note of data/text/"))
+            elif pages[k] == e.text:
+                res.applied[(eid, "page already in the text")] += 1
+            elif (pages[k] or "") != (e.base_text or ""):
+                res.held.append((address(e), "the page is no longer the one the correction started from"))
+            else:
+                pages[k], changed[k] = e.text, e
+        while bad := out_of_order([k for k in order if pages[k]], pages, set(changed)):
+            for k in bad:
+                pages[k] = old[k]
+                res.held.append((address(changed.pop(k)), "the page is out of order with the notes beside it"))
+        if changed:
+            res.applied[(eid, "page of a note corrected")] += len(changed)
+            if not dry_run:
+                translation_pages.write_notes(root, eid, {k: int(p) for k, p in pages.items() if p})
 
 
 def apply_hadith(edits: list[Edit], root: Path, res: Result, verified_rows: list[dict], verifier_problem, record):
@@ -356,7 +389,8 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
         return res
     hadith_edits = [e for e in edits if e.kind == hv.KIND or e.kind == PAGE_KIND and e.edition_id in hv.COLLECTION]
     edits = [e for e in edits if e not in hadith_edits]
-    apply_pages([e for e in edits if e.kind == PAGE_KIND], root, res, dry_run)
+    note_pages = [e for e in edits if e.kind == PAGE_KIND and e.part]
+    apply_pages([e for e in edits if e.kind == PAGE_KIND and not e.part], root, res, dry_run)
     apply_groups([e for e in edits if e.kind == GROUP_KIND], root, res, dry_run)
     edits = [e for e in edits if e.kind not in (PAGE_KIND, GROUP_KIND)]
     corrections = {k: dict(r) for k, r in text.corrections.items()}
@@ -555,6 +589,7 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
         if verse:
             record(e, t14.verse_seal(passages, text.notes_of, *key[:3]))
 
+    apply_note_pages(note_pages, root, text.passages, res, dry_run)
     if not dry_run:
         write_hadith()
         for f, items in files.items():

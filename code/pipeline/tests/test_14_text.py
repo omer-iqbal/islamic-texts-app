@@ -185,6 +185,34 @@ class Run(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn(said, out)
 
+    def test_the_pages_of_the_notes(self):
+        self.init()
+        notes = [k[1:] for k in t14.read_text(self.root).passages if k[0] == "en.a" and k[3]]
+        self.assertGreater(len(notes), 1)
+        pages = {k: 7 + i for i, k in enumerate(sorted(notes))}
+        write = t14.translation_pages.write_new_notes
+        self.assertEqual(write(self.root, "en.a", pages), f"{len(pages)} pages")
+        self.assertEqual(write(self.root, "en.a", pages), "nothing, it is there")
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 0, out)
+        con = sqlite3.connect(self.db)
+        self.assertEqual(con.execute("SELECT * FROM quran_note_page ORDER BY page").fetchall(),
+                         [("en.a", *k, p) for k, p in pages.items()])
+        con.close()
+        path = self.root / "quran-note-pages" / "en.a.csv"
+        good = path.read_text(encoding="utf-8")
+        self.assertIn("NOTHING", write(self.root, "en.a", {(1, 1, "9"): 99}))
+        self.assertEqual(path.read_text(encoding="utf-8"), good)
+        lines = good.splitlines()
+        # a note without a page is no error: the user may have added it just now
+        for bad, said in ((lines[:-1], None), ([*lines, "114:6,777,99"], "1 notes are not the edition's, first 114:6 note 777"),
+                          ([lines[0], *lines[:0:-1]], "is out of order"), ([*lines[:-1], "1:1,,3"], "needs an ayah, a note and a page"),
+                          (["at,page"], "the columns must be")):
+            path.write_text("\n".join(bad) + "\n", encoding="utf-8")
+            code, out = quiet(t14.run, self.db, self.root, self.reports)
+            self.assertEqual(code, 1 if said else 0, out)
+            self.assertIn(said or "", out)
+
     def test_the_groups_of_verses(self):
         self.init()
         ayahs = sorted(k[1:3] for k in t14.read_text(self.root).passages if k[0] == "en.a" and not k[3])
