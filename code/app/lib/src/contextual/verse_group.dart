@@ -76,18 +76,22 @@ class GroupTile extends StatefulWidget {
 
 class GroupTileState extends State<GroupTile> {
   final _arabic = GlobalKey();
-  final _taps = <TapGestureRecognizer>[];
 
-  void _dropTaps() {
-    for (final t in _taps) {
-      t.dispose();
-    }
-    _taps.clear();
-  }
+  /// The taps, by ayah. They outlive a drawing: the first touch after a search takes the colour away, which draws the
+  /// page again while the finger is still down.
+  final _taps = <int, TapGestureRecognizer>{};
+
+  TapGestureRecognizer _tapOf(int ayah) => _taps[ayah] ??= TapGestureRecognizer()
+    ..onTap = () {
+      final v = widget.verses.where((v) => v.ayah == ayah).firstOrNull;
+      if (v != null) widget.onTap(v);
+    };
 
   @override
   void dispose() {
-    _dropTaps();
+    for (final t in _taps.values) {
+      t.dispose();
+    }
     super.dispose();
   }
 
@@ -119,7 +123,6 @@ class GroupTileState extends State<GroupTile> {
 
   @override
   Widget build(BuildContext context) {
-    _dropTaps();
     final w = widget;
     final pal = Palette.of(context);
     final info = w.translations[w.by];
@@ -133,10 +136,8 @@ class GroupTileState extends State<GroupTile> {
 
     // What a verse's stretches share: its tap, its band when marked, its colour when it is the other ruku's.
     (TapGestureRecognizer?, TextStyle Function(Color)) look(ContextAyah v) {
-      TapGestureRecognizer? tap;
-      if (!_single) _taps.add(tap = TapGestureRecognizer()..onTap = () => w.onTap(v));
       return (
-        tap,
+        _single ? null : _tapOf(v.ayah),
         (c) => TextStyle(
           color: w.isOutside(v) ? c.withValues(alpha: _faint) : c,
           backgroundColor: !_single && w.isMarked(v) ? paper : null,

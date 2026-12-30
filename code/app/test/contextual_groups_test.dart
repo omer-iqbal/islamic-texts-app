@@ -163,6 +163,25 @@ void main() {
     expect(opened, [(2, 3), (2, 7), (2, 1)]);
   });
 
+  testWidgets('the first touch after a search takes the colour away and still opens the verse', (tester) async {
+    for (final (at, down) in [('w2.3', true), ('sahih 2:3', true), ('w2.3', false)]) {
+      opened.clear();
+      await pump(tester, ayah: 9); // 2:3
+      expect(styleOf(tester, 'w2.3').backgroundColor, isNotNull);
+      final all = tester.renderObject<RenderParagraph>(
+        find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().contains(at)),
+      );
+      final i = all.text.toPlainText().indexOf(at) + 2;
+      final box = all.getBoxesForSelection(TextSelection(baseOffset: i, extentOffset: i + 1)).first.toRect();
+      final finger = await tester.startGesture(all.localToGlobal(box.center));
+      // A finger stays down for some frames; the page is drawn again meanwhile.
+      if (down) await tester.pump(const Duration(milliseconds: 80));
+      await finger.up();
+      await settle(tester);
+      expect(opened, [(2, 3)], reason: '$at, held: $down');
+    }
+  });
+
   testWidgets('a verse far down in a long group is scrolled to and has its colour', (tester) async {
     await db.update('mushaf_word', {'text': List.filled(300, 'x').join(' ')}, where: "text = 'w2.9'");
     await pump(tester, unit: 3, ayah: 16, height: 500); // 2:10
