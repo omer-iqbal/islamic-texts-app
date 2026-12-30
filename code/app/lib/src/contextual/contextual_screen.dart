@@ -6,17 +6,17 @@ import '../content.dart';
 import '../edits/label.dart';
 import '../edits/overlay.dart';
 import '../mushaf_choice/edition.dart';
-import '../notes/note_text.dart';
 import '../page_bar.dart';
 import '../perf.dart';
 import '../pinch.dart';
 import '../settings.dart';
 import '../surah_art.dart';
 import '../surah_intro.dart';
-import '../urdu.dart';
 import '../verse.dart';
+import 'ayah_texts.dart';
 import 'divisions.dart';
 import 'unit_band.dart';
+import 'verse_group.dart';
 import 'verify_unit.dart';
 
 /// Builds what a study plan adds at the end of the Contextual view's top bar,
@@ -177,7 +177,8 @@ String? unitJuz(DivisionUnit u, List<int> starts) {
 /// buttons at the end, for the next or previous unit (the next comes from
 /// the left, as mushaf pages do). Tap an ayah for the verse view. Each
 /// translation has the menu it has there (edit, match words, verified), and
-/// the unit's end verifies all of it in one go (verify_unit.dart).
+/// the unit's end verifies all of it in one go (verify_unit.dart). With a translation whose print sets
+/// verses together, it goes group by group (verse_group.dart).
 class ContextualScreen extends StatefulWidget {
   const ContextualScreen({
     super.key,
@@ -379,6 +380,11 @@ class _UnitPage extends StatefulWidget {
 
 class _UnitPageState extends State<_UnitPage> {
   List<ContextAyah>? _ayahs;
+
+  /// The ayahs of the units before and after that are in one group of verses with this one's first and last.
+  List<ContextAyah> _before = const [], _after = const [];
+  final Map<int, GlobalKey<GroupTileState>> _groupKeys = {}; // by the group's first ayah
+  final Map<int, GlobalKey<GroupTileState>> _groupOf = {}; // by each ayah
   ContextAyah? _basmala; // loaded when a surah begins in this unit
   List<String>? _loadedFor;
   MushafEdition? _loadedEdition;
@@ -411,14 +417,31 @@ class _UnitPageState extends State<_UnitPage> {
     final basmala = ayahs.any((a) => a.ayah == 1 && basmalaBefore(a.surah))
         ? await widget.source.basmala(ids, widget.edition)
         : null;
+    final (from, to) = _wholeGroups(ayahs, ids);
+    final before = from < widget.unit.first
+        ? await widget.source.between(from, widget.unit.first - 1, ids, widget.edition)
+        : const <ContextAyah>[];
+    final after = to > widget.unit.last
+        ? await widget.source.between(widget.unit.last + 1, to, ids, widget.edition)
+        : const <ContextAyah>[];
     Perf.log('ruku_query_${widget.edition.name}', sw.elapsedMilliseconds);
     if (mounted && identical(_loadedFor, ids)) {
       setState(() {
         _ayahs = ayahs;
         _basmala = basmala;
+        _before = before;
+        _after = after;
       });
       Perf.afterFrame('ruku_shown_${widget.edition.name}', sw);
     }
+  }
+
+  /// The unit's first and last ayah, or those of the groups of verses they are in.
+  (int, int) _wholeGroups(List<ContextAyah> ayahs, List<String> ids) {
+    final by = groupedBy(ids, ayahs), u = widget.unit;
+    if (by == null) return (u.first, u.last);
+    final index = widget.source.index, a = ayahs.first, b = ayahs.last;
+    return (index.of(a.surah, groupOf(a, by).$1), index.of(b.surah, groupOf(b, by).$2));
   }
 
   @override
@@ -440,6 +463,7 @@ class _UnitPageState extends State<_UnitPage> {
     if (m == null || m == _scrolledTo || m < widget.unit.first || m > widget.unit.last) return;
     _scrolledTo = m;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_groupOf[m]?.currentState case final group?) return group.reveal(widget.source.index.at(m).$2);
       final c = _keys[m]?.currentContext;
       if (c != null && c.mounted) Scrollable.ensureVisible(c);
     });
@@ -458,7 +482,31 @@ class _UnitPageState extends State<_UnitPage> {
     final index = widget.source.index;
     final units = u.division.units;
     final theme = Theme.of(context).textTheme;
-    final verses = {for (final a in ayahs) a: _passages(a, ids, widget.translations)};
+    final by = groupedBy(ids, ayahs);
+    final all = [if (by != null) ..._before, ...ayahs, if (by != null) ..._after];
+    final verses = {for (final a in all) a: _passages(a, ids, widget.translations)};
+    int at(ContextAyah a) => index.of(a.surah, a.ayah);
+    _groupOf.clear();
+    GroupTile group(List<ContextAyah> group) {
+      final key = _groupKeys.putIfAbsent(at(group.first), GlobalKey.new);
+      for (final a in group) {
+        _groupOf[at(a)] = key;
+      }
+      return GroupTile(
+        key: key,
+        verses: group,
+        by: by!,
+        ids: ids,
+        translations: widget.translations,
+        passages: verses,
+        db: widget.source.db,
+        unitName: u.division.unitName.toLowerCase(),
+        isOutside: (a) => at(a) < u.first || at(a) > u.last,
+        isMarked: (a) => widget.marked == at(a),
+        onTap: widget.onTap,
+      );
+    }
+
     return SingleChildScrollView(
       key: const ValueKey('cx_scroll'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -473,42 +521,52 @@ class _UnitPageState extends State<_UnitPage> {
               style: theme.labelMedium?.copyWith(color: pal.accent),
             ),
           ),
-          for (final a in ayahs) ...[
-            if (a != ayahs.first && a.ayah != 1) Divider(height: 1, color: pal.ink.withValues(alpha: 0.08)),
-            if (a.ayah == 1)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Center(
-                  child: widget.onSurah == null
-                      ? SurahName(a.surah, surahs[a.surah - 1].nameAr, size: 40)
-                      : InkWell(
-                          key: ValueKey('cx_surah_${a.surah}'),
-                          onTap: () => widget.onSurah!(a.surah),
-                          child: Semantics(
-                            button: true,
-                            child: SurahName(a.surah, surahs[a.surah - 1].nameAr, size: 40),
+          for (final block
+              in by == null
+                  ? [
+                      for (final a in ayahs) [a],
+                    ]
+                  : cutIntoGroups(all, by)) ...[
+            if (block.first case final a) ...[
+              if (a != all.first && a.ayah != 1) Divider(height: 1, color: pal.ink.withValues(alpha: 0.08)),
+              if (a.ayah == 1 && at(a) >= u.first)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Center(
+                    child: widget.onSurah == null
+                        ? SurahName(a.surah, surahs[a.surah - 1].nameAr, size: 40)
+                        : InkWell(
+                            key: ValueKey('cx_surah_${a.surah}'),
+                            onTap: () => widget.onSurah!(a.surah),
+                            child: Semantics(
+                              button: true,
+                              child: SurahName(a.surah, surahs[a.surah - 1].nameAr, size: 40),
+                            ),
                           ),
-                        ),
+                  ),
                 ),
-              ),
-            if (a.ayah == 1 && basmalaBefore(a.surah) && _basmala != null)
-              _Basmala(
-                key: ValueKey('cx_basmala_${a.surah}'),
-                basmala: _basmala!,
-                ids: ids,
-                translations: widget.translations,
-                db: widget.source.db,
-              ),
-            _AyahTile(
-              key: _keys.putIfAbsent(index.of(a.surah, a.ayah), GlobalKey.new),
-              ayah: a,
-              ids: ids,
-              translations: widget.translations,
-              passages: verses[a]!,
-              db: widget.source.db,
-              marked: widget.marked == index.of(a.surah, a.ayah),
-              onTap: () => widget.onTap(a),
-            ),
+              if (a.ayah == 1 && at(a) >= u.first && basmalaBefore(a.surah) && _basmala != null)
+                _Basmala(
+                  key: ValueKey('cx_basmala_${a.surah}'),
+                  basmala: _basmala!,
+                  ids: ids,
+                  translations: widget.translations,
+                  db: widget.source.db,
+                ),
+              if (by != null)
+                group(block)
+              else
+                _AyahTile(
+                  key: _keys.putIfAbsent(at(a), GlobalKey.new),
+                  ayah: a,
+                  ids: ids,
+                  translations: widget.translations,
+                  passages: verses[a]!,
+                  db: widget.source.db,
+                  marked: widget.marked == at(a),
+                  onTap: () => widget.onTap(a),
+                ),
+            ],
           ],
           VerifyUnit(
             name: u.division.unitName.toLowerCase(),
@@ -618,9 +676,9 @@ class _AyahTile extends StatelessWidget {
                 ),
                 textDirection: TextDirection.rtl,
                 key: ValueKey('cx_arabic_${ayah.key}'),
-                style: _arabicStyle(ayah.edition, s, pal),
+                style: arabicStyle(ayah.edition, s, pal),
               ),
-              ..._translationTexts(
+              ...translationTexts(
                 context,
                 db,
                 ayah,
@@ -636,73 +694,6 @@ class _AyahTile extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The Arabic of the Contextual view in [edition]'s script and font.
-TextStyle _arabicStyle(MushafEdition edition, Settings s, Palette pal) => edition == MushafEdition.indopak
-    // No letter spacing: it turns off the IndoPak font's circles around ayah numbers.
-    ? TextStyle(
-        fontFamily: 'IndoPak',
-        fontSize: s.arabicSize * indoPakScale,
-        height: indoPakLineHeight,
-        color: pal.ink,
-        letterSpacing: 0,
-      )
-    : TextStyle(fontFamily: 'Hafs', fontSize: s.arabicSize, height: 1.8, color: pal.ink);
-
-/// The translations [shown] (id, text) under [ayah], each with its
-/// translator's name when there are several, and with the menu of its passage
-/// when given; English ones start with [number] when given.
-List<Widget> _translationTexts(
-  BuildContext context,
-  DatabaseExecutor db,
-  ContextAyah ayah,
-  List<(String, String)> shown,
-  Map<String, TranslationInfo> translations, {
-  int? number,
-  Map<String, Passage>? passages,
-  required String Function(String id) keyOf,
-  TextAlign? align,
-}) {
-  final pal = Palette.of(context);
-  final s = Settings.of(context);
-  Widget name(String id) => Text(
-    translations[id]?.translator ?? id,
-    textDirection: TextDirection.ltr,
-    textAlign: align,
-    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: pal.accent),
-  );
-  return [
-    for (final (id, text) in shown) ...[
-      const SizedBox(height: 6),
-      if (passages?[id] case final passage?)
-        PassageHeader(
-          passage: passage,
-          others: [
-            for (final p in passages!.values)
-              if (p != passage) p,
-          ],
-          label: shown.length > 1 ? name(id) : null,
-        )
-      else if (shown.length > 1)
-        name(id),
-      if (translations[id]?.language == 'ur')
-        UrduText(text, key: ValueKey(keyOf(id)))
-      else
-        TranslationText(
-          text,
-          key: ValueKey(keyOf(id)),
-          db: db,
-          editionId: id,
-          surah: ayah.surah,
-          ayah: ayah.ayah,
-          prefix: (translations[id]?.rtl ?? false) || number == null ? '' : '$number. ',
-          rtl: translations[id]?.rtl ?? false,
-          align: align,
-          style: TextStyle(fontSize: 16 * s.englishScale, height: 1.5, color: pal.ink),
-        ),
-    ],
-  ];
 }
 
 /// The basmala before a surah's first ayah (not before al-Fatiha or
@@ -730,9 +721,9 @@ class _Basmala extends StatelessWidget {
             basmala.words.join(' '),
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,
-            style: _arabicStyle(basmala.edition, Settings.of(context), Palette.of(context)),
+            style: arabicStyle(basmala.edition, Settings.of(context), Palette.of(context)),
           ),
-          ..._translationTexts(
+          ...translationTexts(
             context,
             db,
             basmala,

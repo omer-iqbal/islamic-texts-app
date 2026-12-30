@@ -124,6 +124,9 @@ abstract class ContextSource {
     MushafEdition edition = MushafEdition.madinah,
   ]);
 
+  /// The ayahs at indices [first]..[last], as [ayahs] gives a unit's.
+  Future<List<ContextAyah>> between(int first, int last, List<String> translationIds, MushafEdition edition);
+
   /// The basmala shown before a surah: al-Fatiha's first ayah (1:1), in
   /// [edition]'s script, with its translations.
   Future<ContextAyah> basmala(List<String> translationIds, [MushafEdition edition = MushafEdition.madinah]);
@@ -218,13 +221,14 @@ class SqlContextSource implements ContextSource {
     DivisionUnit unit,
     List<String> translationIds, [
     MushafEdition edition = MushafEdition.madinah,
-  ]) => _ayahs(unit.first, unit.last, translationIds, edition);
+  ]) => between(unit.first, unit.last, translationIds, edition);
 
   @override
   Future<ContextAyah> basmala(List<String> translationIds, [MushafEdition edition = MushafEdition.madinah]) async =>
-      (await _ayahs(0, 0, translationIds, edition)).single;
+      (await between(0, 0, translationIds, edition)).single;
 
-  Future<List<ContextAyah>> _ayahs(int first, int last, List<String> translationIds, MushafEdition edition) async {
+  @override
+  Future<List<ContextAyah>> between(int first, int last, List<String> translationIds, MushafEdition edition) async {
     final (where, args) = _range(first, last);
     final (s1, a1) = index.at(first);
     final (s2, a2) = index.at(last);

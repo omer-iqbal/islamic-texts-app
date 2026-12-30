@@ -287,9 +287,7 @@ class PassageMenu extends StatelessWidget {
               final page = await askPage(context, shown, of: p.title);
               if (page != null) await edits.savePage(p.editionId, p.place, base: p.page!, page: page);
             case 'group':
-              final shown = edits.groupsOf(p.editionId, p.groups!);
-              final group = await askGroup(context, shown, p.ayah, of: p.title);
-              if (group != null) await edits.saveGroup(p.editionId, p.groups!, group.$1, group.$2);
+              await correctGroup(context, p);
             case 'verify':
               await verifyPassages(context, [p]);
             case 'verify_all':
@@ -512,6 +510,13 @@ class _PageDialogState extends State<_PageDialog> {
       ],
     ),
   );
+}
+
+/// Asks for the group of verses that [p], a verse of a translation with groups, is in, and saves it.
+Future<void> correctGroup(BuildContext context, Passage p) async {
+  final edits = Edits.current;
+  final group = await askGroup(context, edits.groupsOf(p.editionId, p.groups!), p.ayah, of: p.title);
+  if (group != null) await edits.saveGroup(p.editionId, p.groups!, group.$1, group.$2);
 }
 
 /// Asks which verses the print sets as one text with verse [ayah]; now those of [shown]. Null: left as it was.

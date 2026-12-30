@@ -248,6 +248,13 @@ Wahiduddin Khan translated sets of verses so that they flow together, not the sa
   groups beside it end before it or start after it. `apply_edits.py` writes the correction into the file.
 - **Against the rukus:** 76 English and 90 Urdu groups go over the end of a ruku (442 rukus end inside a surah), such as 2:58-60
   and 2:58-61. The two editions have 1,209 groups in common.
+- **The ruku view goes group by group** when a translation with groups is among those chosen (the user's choice of three ways,
+  2026-12-30): the group's Arabic together, then its translation as one paragraph with small raised verse numbers, as printed.
+  A group that goes over the end of a ruku is shown whole in both rukus, the verses of the other ruku faint, with a line that
+  says so: no sentence is cut. "Verify this ruku" still covers the ruku's own verses only. Other translations chosen with it
+  follow verse by verse under each group. With both of his translations chosen, the first in the list sets the groups. The
+  group's menu verifies all its verses in one go or corrects the group; a tap on a verse opens it, where it has its own menu
+  (`lib/src/contextual/verse_group.dart`).
 
 ## In the app
 
