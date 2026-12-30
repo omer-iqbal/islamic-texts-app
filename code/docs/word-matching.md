@@ -81,6 +81,8 @@ Markup in the ayah's own translation record (the file line and `quran_translatio
   Khan's English translation). It may stand inside a tag of the table and holds none, so matching a word can cut an
   italic stretch into parts; 14 joins them again before it compares. The app draws it, and keeps it when a verse
   is corrected or matched.
+- The underscores of an underlined letter (`__z__uhr`, `reviewed-edits.md`) are part of the text, and of their word: it is matched
+  whole.
 - Verification covers words and punctuation, not tags: matching a verified ayah keeps it verified.
 - An ayah's matching is complete when every Arabic word is in a `<w>` tag; counted, not marked.
 - Quran first; hadith translations later with the same tags (`n` = the word's position in the hadith).

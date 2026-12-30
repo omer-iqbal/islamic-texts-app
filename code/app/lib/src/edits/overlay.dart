@@ -276,6 +276,9 @@ class Edits extends ChangeNotifier {
     final at = e.place.split(':').map(int.tryParse).toList();
     if (at.length != 2 || at.contains(null)) return false; // hadith: kept until the hadith screen sees it
     if (isOwn(e.editionId)) return _ownArrived(db, e, at[0]!, at[1]!);
+    if (e.kind == pageKind && e.part.isNotEmpty) {
+      return await notePage(db, e.editionId, at[0]!, at[1]!, e.part) == e.text;
+    }
     if (e.kind == pageKind) {
       final has = await printPages(db, 'edition_id = ? AND surah_no = ? AND ayah_no = ?', [e.editionId, at[0], at[1]]);
       return '${has[(e.editionId, at[0]!, at[1]!)]}' == e.text;
@@ -469,15 +472,22 @@ class Edits extends ChangeNotifier {
   String translation(String editionId, int surah, int ayah, String text) =>
       _waiting[_key(translationKind, editionId, '$surah:$ayah', '')]?.shown ?? text;
 
-  /// The page of the print on which the passage at [place] starts: the reader's correction, or the app's [page].
-  String? pageAt(String editionId, String place, String? page) =>
-      _waiting[_key(pageKind, editionId, place, '')]?.shown ?? page;
+  /// The page of the print on which the passage at [place], or its note [part], starts: the reader's correction, or the
+  /// app's [page].
+  String? pageAt(String editionId, String place, String? page, [String part = '']) =>
+      _waiting[_key(pageKind, editionId, place, part)]?.shown ?? page;
 
   /// Corrects that page; the app's own [base] again takes the correction back.
-  Future<void> savePage(String editionId, String place, {required String base, required String page}) async {
+  Future<void> savePage(
+    String editionId,
+    String place, {
+    String part = '',
+    required String base,
+    required String page,
+  }) async {
     final s = _store;
     if (s == null) return;
-    await s.save(pageKind, editionId, place, base: base, text: page);
+    await s.save(pageKind, editionId, place, part: part, base: base, text: page);
     await _changed();
   }
 

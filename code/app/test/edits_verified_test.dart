@@ -491,6 +491,57 @@ void main() {
       expect([for (final x in await store.waiting()) x.editionId], ['b']);
     });
 
+    testWidgets('of a note is corrected in its window, and set for a note that has none', (tester) async {
+      Future<void> notePages(List<(String, int)> pages) async {
+        await db.execute('DROP TABLE IF EXISTS quran_note_page');
+        await db.execute(
+          'CREATE TABLE quran_note_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, note_no TEXT, page INTEGER)',
+        );
+        for (final (no, page) in pages) {
+          await db.insert('quran_note_page', {
+            'edition_id': 'en.a1',
+            'surah_no': 1,
+            'ayah_no': 1,
+            'note_no': no,
+            'page': page,
+          });
+        }
+      }
+
+      await tester.runAsync(() => notePages([('1', 15)]));
+      await openEdits(tester);
+      settings.verseTranslations = ['en.a1'];
+      for (final (no, choice, to) in [('1', 'Correct the page number', '16'), ('1-A', 'Set the page number', '17')]) {
+        await pump(tester, VerseScreen(content: content, surah: 1, ayah: 1));
+        await tester.tap(find.byKey(ValueKey('note_en.a1_1:1_$no')));
+        await settle(tester);
+        await openMenu(tester, '${noteKind}_en.a1_1:1_$no');
+        await tester.tap(find.text(choice));
+        await settle(tester);
+        await tester.enterText(find.byKey(const ValueKey('page_field')), to);
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('page_save')));
+        await settle(tester);
+        expect(find.text('p. $to'), findsOneWidget);
+        Navigator.of(tester.element(find.byKey(const ValueKey('note_sheet')))).pop();
+        await settle(tester);
+      }
+      expect(
+        [for (final e in await waiting(tester)) (e.kind, e.place, e.part, e.baseText, e.text)],
+        [(pageKind, '1:1', '1', '15', '16'), (pageKind, '1:1', '1-A', '', '17')],
+      );
+      expect(Edits.current.pageAt('en.a1', '1:1', '14'), '14', reason: "the verse's own page is another");
+      // They wait until the build has them.
+      await tester.runAsync(() async {
+        await notePages([('1', 16)]);
+        await Edits.open(db, store);
+        expect([for (final e in await store.waiting()) e.part], ['1-A']);
+        await notePages([('1', 16), ('1-A', 17)]);
+        await Edits.open(db, store);
+        expect(await store.waiting(), isEmpty);
+      });
+    });
+
     testWidgets('stands in one line with the badge', (tester) async {
       await tester.runAsync(() => addPages(306));
       await openEdits(tester, () => Edits.current.verify([verse('en.b', '1:1', 'bee 1:1')]));

@@ -48,7 +48,11 @@ class MatchTarget {
   int get hashCode => Object.hash(kind, Object.hashAll(words));
 }
 
-final RegExp _word = RegExp(r"[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}]+)*", unicode: true);
+/// A word; its underlined letters (`__z__uhr`) are part of it.
+final RegExp _word = RegExp(
+  r"(?:[\p{L}\p{M}\p{N}]|__[\p{L}\p{M}]+__)+(?:['’](?:[\p{L}\p{M}]|__[\p{L}\p{M}]+__)+)*",
+  unicode: true,
+);
 
 /// The matching of one text, apart from the screen: its words, what each is matched to, and the
 /// Arabic words left untranslated.
@@ -143,6 +147,13 @@ class Matching {
     spans.sort((a, b) => a.start - b.start);
     return writeTags(plain, spans, _italics);
   }
+}
+
+Widget _wordText(String word, TextStyle style) {
+  final t = TaggedText(word, const []).shown;
+  return t.underlines.isEmpty
+      ? Text(word, style: style)
+      : Text.rich(TextSpan(children: t.looks(0, t.plain.length)), style: style);
 }
 
 /// Matching translations to the Arabic words of their ayah: one, or several at once ([passages],
@@ -311,7 +322,7 @@ class _MatchScreenState extends State<MatchScreen> {
                 decoration: t != null && t == sel
                     ? BoxDecoration(color: pal.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4))
                     : null,
-                child: Text(m.plain.substring(a, b), style: base.merge(style)),
+                child: _wordText(m.plain.substring(a, b), base.merge(style)),
               ),
             ),
           ),

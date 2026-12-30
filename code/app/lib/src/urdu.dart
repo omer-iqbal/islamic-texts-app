@@ -38,9 +38,14 @@ class UrduText extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-    stripWordTags(text),
-    textDirection: TextDirection.rtl,
-    style: urduStyle(scale: Settings.of(context).englishScale),
-  );
+  Widget build(BuildContext context) {
+    final t = TaggedText.parse(text).shown;
+    final style = urduStyle(scale: Settings.of(context).englishScale);
+    if (t.underlines.isEmpty) return Text(t.plain, textDirection: TextDirection.rtl, style: style);
+    return Text.rich(
+      TextSpan(children: t.looks(0, t.plain.length)),
+      textDirection: TextDirection.rtl,
+      style: style,
+    );
+  }
 }

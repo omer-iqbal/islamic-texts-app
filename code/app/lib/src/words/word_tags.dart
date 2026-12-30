@@ -4,11 +4,14 @@
 ///
 /// The stored text keeps its tags; every screen shows it without them ([stripWordTags]). The same
 /// reading as code/pipeline/word_tags.py. `<i>zakat</i>` is italic in the print: part of the text, not of the
-/// matching. It may stand inside one of the other tags and holds none of them.
+/// matching. It may stand inside one of the other tags and holds none of them. `__z__uhr` has a letter that is
+/// underlined in the print: the two lines on each side are text to the editor and the matching, and no reader sees
+/// them ([TaggedText.shown]).
 library;
 
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 final RegExp _tag = RegExp(r'<(/?)(w|added|grammar|hadhf|i)((?: n="[^"]*")?)(/?)>');
@@ -54,16 +57,70 @@ class WordSpan {
   String toString() => 'WordSpan(${kind.name} $spec $start-$end)';
 }
 
+/// Letters underlined in the print, between two lines on each side (issue 133). Letters only: the web's copy of one
+/// translation has the two lines for a dash.
+final RegExp underlinedLetters = RegExp(r'__([\p{L}\p{M}]+)__', unicode: true);
+
 /// A stretch of a text: from its start to its end.
 typedef Stretch = (int, int);
 
 /// A translation read: its text without tags, its matched stretches and its italic ones, each in order.
 @immutable
 class TaggedText {
-  const TaggedText(this.plain, this.spans, [this.italics = const []]);
+  const TaggedText(this.plain, this.spans, [this.italics = const [], this.underlines = const []]);
   final String plain;
   final List<WordSpan> spans;
   final List<Stretch> italics;
+
+  /// The underlined letters; only [shown] has them.
+  final List<Stretch> underlines;
+
+  /// The text as a reader sees it, its underlined letters without the lines around them.
+  TaggedText get shown {
+    final found = underlinedLetters.allMatches(plain).toList();
+    if (found.isEmpty) return this;
+    final cuts = [
+      for (final m in found) ...[m.start, m.end - 2],
+    ]; // two characters go at each
+    int to(int at) => at - cuts.fold(0, (n, c) => n + (at - c).clamp(0, 2));
+    return TaggedText(
+      plain.replaceAllMapped(underlinedLetters, (m) => m[1]!),
+      [for (final s in spans) s.at(to(s.start), to(s.end))],
+      [for (final (a, b) in italics) (to(a), to(b))],
+      [for (final m in found) (to(m.start), to(m.end))],
+    );
+  }
+
+  /// The characters [from]..[to] in [style], cut where italics or an underline start or end.
+  List<InlineSpan> looks(int from, int to, {TextStyle? style, GestureRecognizer? onTap}) {
+    final out = <InlineSpan>[];
+    final cuts = {
+      from,
+      to,
+      for (final (a, b) in italics.followedBy(underlines)) ...[a, b],
+    }.where((c) => from <= c && c <= to).toList()..sort();
+    bool within(List<Stretch> stretches, int at) => stretches.any((s) => s.$1 <= at && at < s.$2);
+    for (var i = 0; i + 1 < cuts.length; i++) {
+      final a = cuts[i], italic = within(italics, a), line = within(underlines, a);
+      // Two letters underlined apart: a little space keeps their lines apart too.
+      if (line && a > from && underlines.any((s) => s.$2 == a)) {
+        out.add(const TextSpan(text: '\u00A0', style: TextStyle(fontSize: 4)));
+      }
+      out.add(
+        TextSpan(
+          text: plain.substring(a, cuts[i + 1]),
+          style: !italic && !line
+              ? style
+              : (style ?? const TextStyle()).copyWith(
+                  fontStyle: italic ? FontStyle.italic : null,
+                  decoration: line ? TextDecoration.underline : null,
+                ),
+          recognizer: onTap,
+        ),
+      );
+    }
+    return out;
+  }
 
   /// [text] read leniently, as screens need it: a tag it cannot place is dropped, never shown.
   /// (The pipeline refuses such a text, so a built one has none.)

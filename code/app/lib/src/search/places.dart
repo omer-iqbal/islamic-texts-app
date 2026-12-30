@@ -202,7 +202,9 @@ class PlaceFinder {
           if (!w.isEnd) w.text,
       ].join(' '),
       arabicFont: v.edition == MushafEdition.indopak ? 'IndoPak' : 'Hafs',
-      english: chosen.isEmpty ? '' : _oneLine(TaggedText.parse(chosen.first.text).plain.replaceAll(noteMarker, '')),
+      english: chosen.isEmpty
+          ? ''
+          : _oneLine(TaggedText.parse(chosen.first.text).shown.plain.replaceAll(noteMarker, '')),
       open: (context) => openQuran(context, content, page: v.page, surah: surah, ayah: ayah, mark: true),
     );
   }

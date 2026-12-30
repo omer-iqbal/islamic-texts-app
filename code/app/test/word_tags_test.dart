@@ -35,6 +35,40 @@ void main() {
     expect(TaggedText.parse('<w n="0">x</w> <w n="3-2">y</w>').spans, isEmpty);
   });
 
+  group('letters underlined in the print', () {
+    test('are read by the reader without the lines around them, and stay in the text', () {
+      const text = 'Pay <w n="1"><i>__z__uhr</i></w>,[^2] <w n="2">a__dh__an</w> __d____h__.';
+      final t = TaggedText.parse(text), shown = t.shown;
+      expect(t.plain, 'Pay __z__uhr,[^2] a__dh__an __d____h__.');
+      expect(t.underlines, isEmpty);
+      expect(t.tagged, text);
+      expect(shown.plain, 'Pay zuhr,[^2] adhan dh.');
+      expect(shown.underlines, [(4, 5), (15, 17), (20, 21), (21, 22)]);
+      expect(shown.italics, [(4, 8)]);
+      expect([for (final s in shown.spans) (s.start, s.end)], [(4, 8), (14, 19)]);
+      String look(InlineSpan s) => [
+        (s as TextSpan).text,
+        if (s.style?.fontStyle == FontStyle.italic) 'i',
+        if (s.style?.decoration == TextDecoration.underline) 'u',
+      ].join('/');
+      expect([for (final s in shown.looks(0, 9)) look(s)], ['Pay ', 'z/i/u', 'uhr/i', ',']);
+      expect([for (final s in shown.looks(20, 23)) look(s)], ['d/u', '\u00A0', 'h/u', '.'], reason: 'two lines, apart');
+    });
+
+    test('lines that are no underlining stay: a dash, a blank, a line with spaces', () {
+      for (final s in ['and __ so__', 'one__two', '__ a __', '____', '__a b__', '_z_']) {
+        expect(TaggedText.parse(s).shown.plain, s);
+      }
+    });
+
+    test('are part of their word when it is matched', () {
+      final m = Matching('at __z__uhr, a__dh__an', 3)..toggle(1, const MatchTarget(WordKind.match, [2]));
+      expect([for (final (a, b) in m.words) m.plain.substring(a, b)], ['at', '__z__uhr', 'a__dh__an']);
+      expect(m.tagged, 'at <w n="2">__z__uhr</w>, a__dh__an');
+      expect(carryTags('at <w n="2">zuhr</w>, all', 'at __z__uhr, all'), 'at <w n="2">__z__uhr</w>, all');
+    });
+  });
+
   group('italics', () {
     const text = 'Pay <w n="1"><i>one</i></w><i> </i><w n="2"><i>two</i> three</w>, <i>four</i>.';
     test('are read apart from the matching, whole, and written back in parts', () {

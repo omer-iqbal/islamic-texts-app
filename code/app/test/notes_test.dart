@@ -8,6 +8,7 @@ import 'package:mushaf_study/src/contextual/contextual_screen.dart';
 import 'package:mushaf_study/src/contextual/divisions.dart';
 import 'package:mushaf_study/src/notes/editions.dart';
 import 'package:mushaf_study/src/notes/note_text.dart' show TranslationText;
+import 'package:mushaf_study/src/notes/print_pages.dart';
 import 'package:mushaf_study/src/settings.dart';
 import 'package:mushaf_study/src/verse.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -177,6 +178,53 @@ void main() {
       // The ruku view reads them as well.
       final ayah = await tester.runAsync(() => SqlContextSource(db, base.surahs).basmala(['en.a1', 'en.b']));
       expect(ayah!.pages, {'en.a1': 14});
+    });
+
+    testWidgets("letters underlined in the print are, in a verse and in a note, without the marks", (tester) async {
+      await db.update('quran_translation_text', {
+        'text': 'at __z__uhr[^1] pray',
+      }, where: "edition_id = 'en.a1' AND surah_no = 1 AND ayah_no = 1");
+      await db.update('quran_commentary', {'text': 'The *__z__uhr* of a__dh__an'}, where: "note_no = '1' AND seq = 1");
+      List<String?> lined() {
+        final out = <String?>[];
+        for (final p in tester.renderObjectList<RenderParagraph>(find.byType(RichText))) {
+          p.text.visitChildren((s) {
+            if (s is TextSpan && s.style?.decoration == TextDecoration.underline) out.add(s.text);
+            return true;
+          });
+        }
+        return out;
+      }
+
+      settings.verseTranslations = ['en.a1'];
+      await pumpVerse(tester, 1, 1);
+      expect(lined(), ['z']);
+      await tester.tap(marker('en.a1', '1:1', '1'));
+      await tester.pumpAndSettle();
+      expect(find.text('The zuhr of adhan'), findsOneWidget);
+      expect(lined(), ['z', 'z', 'dh']);
+      expect(find.textContaining('__', findRichText: true), findsNothing);
+    });
+
+    testWidgets("a note says its own page of the print", (tester) async {
+      await db.execute(
+        'CREATE TABLE quran_note_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, note_no TEXT, page INTEGER)',
+      );
+      await db.insert('quran_note_page', {
+        'edition_id': 'en.a1',
+        'surah_no': 1,
+        'ayah_no': 1,
+        'note_no': '1',
+        'page': 15,
+      });
+      settings.verseTranslations = ['en.a1'];
+      await pumpVerse(tester, 1, 1);
+      expect(find.text('p. 15'), findsNothing);
+      await tester.tap(marker('en.a1', '1:1', '1'));
+      await tester.pumpAndSettle();
+      expect(find.text('p. 15'), findsOneWidget);
+      expect(await notePage(db, 'en.a1', 1, 1, '1-A'), '', reason: 'a note added since: its page is not known yet');
+      expect(await notePage(db, 'en.b', 1, 1, '1'), isNull, reason: 'an edition whose notes have no pages');
     });
 
     testWidgets('a marker whose note the source lacks says so', (tester) async {

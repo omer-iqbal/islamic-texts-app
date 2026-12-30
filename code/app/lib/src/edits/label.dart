@@ -162,7 +162,7 @@ class Passage {
   final String print;
 
   /// The page of its print on which it starts ('305', or '3:5' with a volume), checked with the passage; the app's
-  /// own, without the reader's waiting correction.
+  /// own, without the reader's waiting correction. '': not known yet, for the reader to say.
   final String? page;
 
   /// The surah's verses that the translation's print sets together, checked with the passage too; the app's own.
@@ -205,7 +205,7 @@ class PassageHeader extends StatelessWidget {
         final mine = edits.waitingAt(p.kind, p.editionId, p.place, p.part)?.shown?.contains('<') ?? false;
         final style = Theme.of(context).textTheme.labelMedium;
         // A commentary's pages stand under its name.
-        final page = p.kind == tafsirKind ? null : edits.pageAt(p.editionId, p.place, p.page);
+        final page = p.kind == tafsirKind ? null : edits.pageAt(p.editionId, p.place, p.page, p.part);
         final groups = p.groups == null ? null : edits.groupsOf(p.editionId, p.groups!);
         // The menu sits beside the label's first line; its dots line up with the text's right edge.
         return Row(
@@ -220,10 +220,10 @@ class PassageHeader extends StatelessWidget {
                 spacing: 8,
                 children: [
                   ?label,
-                  if (page != null)
+                  if (page != null && page.isNotEmpty)
                     Text(
                       page.contains(':') ? 'vol. ${page.replaceFirst(':', ', p. ')}' : 'p. $page',
-                      key: ValueKey('print_page_${p.editionId}_${p.place}'),
+                      key: ValueKey('print_page_${p.editionId}_${p.place}${p.part.isEmpty ? '' : '_${p.part}'}'),
                       textDirection: TextDirection.ltr,
                       style: style,
                     ),
@@ -283,9 +283,9 @@ class PassageMenu extends StatelessWidget {
             case 'match_all':
               await Navigator.of(context).push(SlideFromRight((_) => MatchScreen(passages: [p, ...others])));
             case 'page':
-              final shown = edits.pageAt(p.editionId, p.place, p.page)!;
+              final shown = edits.pageAt(p.editionId, p.place, p.page, p.part)!;
               final page = await askPage(context, shown, of: p.title);
-              if (page != null) await edits.savePage(p.editionId, p.place, base: p.page!, page: page);
+              if (page != null) await edits.savePage(p.editionId, p.place, part: p.part, base: p.page!, page: page);
             case 'group':
               await correctGroup(context, p);
             case 'verify':
@@ -312,7 +312,11 @@ class PassageMenu extends StatelessWidget {
             PopupMenuItem(value: 'match', child: menuItem('Match words')),
           if (p.kind == translationKind && p.arabic != null && others.isNotEmpty)
             PopupMenuItem(value: 'match_all', child: menuItem('Match words in all translations')),
-          if (p.page != null) PopupMenuItem(value: 'page', child: menuItem('Correct the page number')),
+          if (p.page != null)
+            PopupMenuItem(
+              value: 'page',
+              child: menuItem(p.page!.isEmpty ? 'Set the page number' : 'Correct the page number'),
+            ),
           if (p.groups != null) PopupMenuItem(value: 'group', child: menuItem('Correct the group of verses')),
           if (canVerify && !(waiting?.verified ?? false))
             PopupMenuItem(value: 'verify', child: menuItem(verifyLabel(p))),

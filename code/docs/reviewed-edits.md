@@ -172,6 +172,7 @@ rewriting every marked-up passage, so it is fixed.
 ```
 ## 2:255                                        where a passage starts
 *word*  **word**                                italics, bold
+__z__uhr                                        letters underlined in the print
 (blank line)  /  backslash at a line's end      new paragraph  /  line break
 [^45]   and below it   [^45]: The note          note marker and note
 [note 30](note:30)  [3:2](quran:3:2)            references
@@ -200,6 +201,11 @@ rewriting every marked-up passage, so it is fixed.
   hadith, chapter and book with our `<hadith>`, `<chapter>` and `<book>` tags
   (`hadith-sources.md`, "The hadith in data/text"). The app hides the source's markup when it
   shows the text.
+- **Underlined letters** (the user, 2026-12-30, issue 133): the 1938 print of Yusuf Ali underlines the z of zuhr. The user types
+  two underscores on each side of the letters, in a verse or a note, and the text keeps them: `__z__uhr`, `a__dh__an`,
+  `*__z__uhr*` in italics. `__dh__` is one line under both letters, `__d____h__` a line under each. The app underlines the
+  letters and never shows the underscores, except in the editor. Only letters count: the web copy of Ayub Khan has two
+  underscores for a dash (437 of them, none around letters alone), and Markdown would read them as bold.
 - **Tags nest but don't overlap.** For a stretch that must cross a tag, a paired form:
   `<topic start="patience"/>` ... `<topic end="patience"/>`, as wikitext's sections.
 - **Questions and answers** are listed on their Verse or Hadith page and by book.

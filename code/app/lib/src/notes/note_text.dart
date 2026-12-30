@@ -8,12 +8,13 @@ import '../pinch.dart';
 import '../settings.dart';
 import '../words/word_tags.dart';
 import 'editions.dart';
+import 'print_pages.dart';
 import 'references.dart';
 
 export 'editions.dart' show noteMarker;
 
 /// A translation of one ayah. Its note markers are small raised numbers; a
-/// tap on one opens the note in a sheet. What is italic in the print is italic here. Its word-matching
+/// tap on one opens the note in a sheet. What is italic or underlined in the print is so here. Its word-matching
 /// tags are never shown. With
 /// [colourOf], each stretch matched to an Arabic word takes that word's colour; a stretch
 /// matched to a word in [lit] is lit up, a band of its colour behind it; with [onWord], a tap on
@@ -93,7 +94,7 @@ class _TranslationTextState extends State<TranslationText> {
     _dropTaps();
     final w = widget;
     final direction = w.rtl ? TextDirection.rtl : TextDirection.ltr;
-    final tagged = TaggedText.parse(w.text);
+    final tagged = TaggedText.parse(w.text).shown;
     final text = tagged.plain;
     final shown = w.colourOf != null || w.onWord != null || w.lit.isNotEmpty;
     final matched = shown
@@ -103,27 +104,13 @@ class _TranslationTextState extends State<TranslationText> {
           ]
         : const <WordSpan>[];
     final markers = noteMarker.allMatches(text).toList();
-    if (markers.isEmpty && matched.isEmpty && tagged.italics.isEmpty) {
+    if (markers.isEmpty && matched.isEmpty && tagged.italics.isEmpty && tagged.underlines.isEmpty) {
       return Text('${w.prefix}$text', textDirection: direction, textAlign: w.align, style: w.style);
     }
     var spans = <InlineSpan>[if (w.prefix.isNotEmpty) TextSpan(text: w.prefix)];
     final pal = Palette.of(context);
-    // The text from [from] to [to] in one style, cut where italics start or end.
-    void put(int from, int to, [TextStyle? style, GestureRecognizer? onTap]) {
-      void add(int a, int b, TextStyle? s) {
-        if (a < b) spans.add(TextSpan(text: text.substring(a, b), style: s, recognizer: onTap));
-      }
-
-      var at = from;
-      for (final (a, b) in tagged.italics) {
-        if (b <= at || a >= to) continue;
-        final start = a > at ? a : at, end = b < to ? b : to;
-        add(at, start, style);
-        add(start, end, (style ?? const TextStyle()).copyWith(fontStyle: FontStyle.italic));
-        at = end;
-      }
-      add(at, to, style);
-    }
+    void put(int from, int to, [TextStyle? style, GestureRecognizer? onTap]) =>
+        spans.addAll(tagged.looks(from, to, style: style, onTap: onTap));
 
     void open(String number) =>
         w.onNote != null ? w.onNote!(number) : showNote(context, w.db, w.editionId, w.surah, w.ayah, number);
@@ -259,6 +246,7 @@ Future<void> showNote(
   String number,
 ) async {
   final note = await Edits.current.openedNote(db, editionId, surah, ayah, number);
+  final page = note == null ? null : await notePage(db, note.editionId, note.surah, note.ayah, note.number);
   if (!context.mounted) return;
   await showModalBottomSheet<void>(
     context: context,
@@ -274,6 +262,7 @@ Future<void> showNote(
           child: _NoteSheet(
             number: number,
             note: note,
+            page: page,
             verse: (editionId: editionId, surah: surah, ayah: ayah),
             scroll: scroll,
           ),
@@ -284,12 +273,21 @@ Future<void> showNote(
 }
 
 class _NoteSheet extends StatelessWidget {
-  const _NoteSheet({required this.number, required this.note, required this.verse, required this.scroll});
+  const _NoteSheet({
+    required this.number,
+    required this.note,
+    required this.page,
+    required this.verse,
+    required this.scroll,
+  });
   final String number;
 
   /// The verse whose marker opened the note: its verification covers the note.
   final VerseOfNote verse;
   final Note? note;
+
+  /// Its page in the print, as the app has it: '' when the print's other notes have one; null when none has.
+  final String? page;
   final ScrollController scroll;
 
   @override
@@ -328,6 +326,7 @@ class _NoteSheet extends StatelessWidget {
                 ayah: n.ayah,
                 part: n.number,
                 verse: verse,
+                page: page,
                 text: text,
                 title: '${n.surah}:${n.ayah} · Note $number · ${n.author}',
               ),
