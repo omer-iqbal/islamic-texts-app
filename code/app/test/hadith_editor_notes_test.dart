@@ -148,6 +148,13 @@ void main() {
     expect(find.byKey(const ValueKey('heading_note_heading_1')), findsNothing);
     expect(find.byKey(const ValueKey('heading_mark_($one)')), findsOneWidget);
     expect(find.textContaining(qal, findRichText: true), findsWidgets);
+    // a short Arabic line starts at the right edge, as on the phone it did not (2026-12-30): every line is
+    // as wide as the section, the Arabic right to left
+    final section = tester.getRect(find.byKey(const ValueKey('editor_notes')));
+    final heading = find.byKey(const ValueKey('heading_note_heading_0'));
+    expect(tester.getRect(heading).right, section.right);
+    expect(tester.getRect(heading).width, section.width);
+    expect(tester.widget<Text>(heading).textDirection, TextDirection.rtl);
   });
 
   testWidgets('a heading draws the marks it cites raised in the system font, and no other', (tester) async {

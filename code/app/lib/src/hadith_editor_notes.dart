@@ -169,8 +169,9 @@ class _EditorNotesSectionState extends State<EditorNotesSection> {
     return Padding(
       key: const ValueKey('editor_notes'),
       padding: const EdgeInsets.only(bottom: 18),
+      // stretched: a short Arabic line starts at the right, as the long ones do; the English labels at the left
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(title, style: theme.labelMedium?.copyWith(color: pal.accent)),
           // the headings' notes first: the book's (its heading is not on this page, so it is shown), the chapter's
