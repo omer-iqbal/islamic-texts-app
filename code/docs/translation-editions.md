@@ -240,7 +240,7 @@ never changes the page on which one starts, nor a page that the user corrected t
 | `ur.wahiduddin-khan-goodword-2023` | 427 | the publisher's PDF |
 | `en.wahiduddin-khan-goodword-2016` | 1 | the publisher's PDF, whose pages end with a verse |
 
-They are written into the files when the user has said yes. A correction from the app says both pages. The app before 2026-12-31 said only the first: the last one then stays.
+Written into the files with the user's yes (2026-12-31). A correction from the app says both pages. The app before 2026-12-31 said only the first: the last one then stays.
 
 **Pickthall's pages** (`17_pickthall_pages.py`) come from the scan the user named, https://archive.org/details/in.ernet.dli.2015.216140:
 the words a machine read on each page are lined up with our text (98.6% of our words), and an ayah starts where its first
