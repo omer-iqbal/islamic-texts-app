@@ -42,6 +42,29 @@ class Pages(unittest.TestCase):
         self.assertEqual((pages, errors), ({(1, 1): 1, (1, 2): 2, (1, 3): 2, (2, 1): 3, (2, 2): 3}, []))
         self.assertEqual((self.counts["ayahs by their own words"], self.counts["ayahs read by eye"]), (4, 1))
 
+    def test_where_an_ayah_ends(self):
+        ayahs, page = list(self.ayahs), []
+        a = self.ayahs
+
+        def ends(leaves, starts, settled=None):
+            self.counts = Counter()
+            words_ = [w for ws in leaves for w in ws]
+            page[:] = [n for n, ws in enumerate(leaves) for _ in ws]
+            return p17.ends_of(dict(zip(ayahs, starts)), p17.last_words(list(a.values()), words_), page, settled or {}, self.counts)
+
+        head = [["title"], [*a[(1, 1)], "note"]]
+        # 1:2 goes on by one word; 1:3 starts and ends on the last page, with a last word that the machine misread
+        leaves = [*head, [*a[(1, 2)][:-1]], ["head", a[(1, 2)][-1], *a[(1, 3)], *a[(2, 1)], *a[(2, 2)]]]
+        pages, errors = ends(leaves, (1, 2, 3, 3, 3))
+        self.assertEqual((list(pages.values()), errors), ([1, 3, 3, 3, 3], []))
+        self.assertEqual(self.counts["ayahs that go on to a later page"], 1)
+        # its last word is on neither page: it is read by eye
+        leaves[3][1] = "zz"
+        pages, errors = ends(leaves, (1, 2, 3, 3, 3))
+        self.assertEqual((pages.get((1, 2)), errors), (None, ["1:2: where it ends is not settled: 2 to 3"]))
+        self.assertEqual(ends(leaves, (1, 2, 3, 3, 3), {(1, 2): 3})[0][(1, 2)], 3)
+        self.assertIn("1 ayahs that the edition has not", ends(leaves, (1, 2, 3, 3, 3), {(1, 2): 3, (9, 9): 3})[1][0])
+
     def test_what_is_not_settled(self):
         a = self.ayahs
         leaves = [["title"], [*a[(1, 1)], *a[(1, 2)]], [*a[(1, 3)], "xx"], a[(2, 2)]]

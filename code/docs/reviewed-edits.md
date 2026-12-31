@@ -206,6 +206,10 @@ __z__uhr                                        letters underlined in the print
   `*__z__uhr*` in italics. `__dh__` is one line under both letters, `__d____h__` a line under each. The app underlines the
   letters and never shows the underscores, except in the editor. Only letters count: the web copy of Ayub Khan has two
   underscores for a dash (437 of them, none around letters alone), and Markdown would read them as bold.
+- **A paragraph inside a verse** (the user, 2026-12-31, issue 136): a line break in a translation is a line of the print, so an
+  empty line starts a new paragraph (Yusuf Ali, 6:71). The user leaves one empty line in the editor. In the file, where a blank line
+  already parts two lines, a line with only a backslash stands for it. Not at the start or the end, nor two together. In a note
+  one line break is a paragraph already, so an empty line is refused there.
 - **Tags nest but don't overlap.** For a stretch that must cross a tag, a paired form:
   `<topic start="patience"/>` ... `<topic end="patience"/>`, as wikitext's sections.
 - **Questions and answers** are listed on their Verse or Hadith page and by book.
@@ -471,7 +475,7 @@ meta (key PK, value)   -- device_id, the printed copy per edition
 | `quran_translation` | `en.sahih` | `2:255` | empty |
 | `quran_note` | the edition that owns the note (`notes_edition_id` resolved) | `2:255` | `note_no`: `25a`, `2122-A`; corrected, never verified alone |
 | `tafsir` | the commentary's edition | the passage key: `2:1-5`, `2:intro` | empty; verified, never corrected |
-| `page` | a translation, a commentary or a hadith's print | `2:255`, `2:1-5`, `bukhari:12` | empty; the page of the print it starts on: `base_text` and `text` are pages, `306` or `3:5` with a volume (2026-12-28). A commentary's goes into `pages.csv` beside its text, whose page markers stay; a hadith's into `reviewed-pages.csv` beside its copy |
+| `page` | a translation, a commentary or a hadith's print | `2:255`, `2:1-5`, `bukhari:12` | empty; the pages of the print it stands on: `base_text` and `text` are pages, `306`, `306-307` when it goes on to a later page (2026-12-31), or `3:5`, `3:5-7` with a volume (2026-12-28); of a hadith only the one it starts on. A commentary's goes into `pages.csv` beside its text, whose page markers stay; a hadith's into `reviewed-pages.csv` beside its copy |
 | `group` | a translation | `2:6` | empty; whether a group of verses that the print sets together starts at this verse: `base_text` and `text` are `first` or `joined` (2026-12-30). Goes into `data/text/quran-groups/` |
 | `hadith_text` | the print's name, `tawq-al-najat-1422` | the hadith key, `bukhari:12` | empty; a hadith's Arabic, corrected and verified (2026-12-28; "The hadith's Arabic" below) |
 | `hadith_translation` | `en.siddiqui.muslim` | the sunnah.com number | empty |

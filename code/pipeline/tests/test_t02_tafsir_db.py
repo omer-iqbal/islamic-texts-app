@@ -49,12 +49,20 @@ class Passages(unittest.TestCase):
         self.assertEqual(rows[1][8], 'a<page n="1:2"/>b<page n="1:3"/>c')
 
     def test_a_corrected_page_wins_over_the_markers(self):
-        rows = t2.passage_rows("x", self.FILES, {"1:1-2": "1:2", "1:3": "1:4"})
+        # a correction says both pages, the first and the last (the user, 2026-12-31); one number: only that page
+        rows = t2.passage_rows("x", self.FILES, {"1:1-2": "1:2-3", "1:3": "1:4"})
         self.assertEqual([(r[6], r[7]) for r in rows],
                          [("1:1", "1:1"), ("1:2", "1:3"), ("1:4", "1:4"), ("1:4", "1:4")])
+        rows = t2.passage_rows("x", self.FILES, {"1:1-2": "1:2"})
+        self.assertEqual(rows[1][6:8], ("1:2", "1:2"))
         with self.assertRaisesRegex(ValueError, "no such passage: 1:9"):
             t2.passage_rows("x", self.FILES, {"1:9": "1:4"})
 
+
+
+    def test_the_pages_as_the_app_says_them(self):
+        for first, last, said in (("1:2", "1:3", "1:2-3"), ("5", "5", "5"), ("5", None, "5"), (None, None, ""), ("1:9", "2:1", "1:9")):
+            self.assertEqual(t2.pages_text(first, last), said)
 
 
 class Links(unittest.TestCase):

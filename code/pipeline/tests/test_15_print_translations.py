@@ -126,6 +126,16 @@ class Italics(unittest.TestCase):
         self.assertEqual(self.edition.errors, [])
         return self.edition.texts[(2, 1)]
 
+    def test_the_pages_on_which_an_ayah_stands(self):
+        book = p15.English()
+        first = t05.OFFSET + 1
+        for k, lines in (((2, 1), [(first, 600, "one "), (first + 1, 700, "two")]),
+                         ((2, 2), [(first + 1, 700, "three"), (first + 2, 700, " ")])):      # only a space on the next page
+            book.lines[k] = lines
+        with unittest.mock.patch.object(t05, "read_print", lambda path, b: book), \
+                unittest.mock.patch.object(p15, "join_lines", lambda lines, c: "x"):
+            self.assertEqual({k: str(p) for k, p in p15.read_english(Path()).pages.items()}, {(2, 1): "1-2", (2, 2): "2"})
+
     def test_an_italic_word_without_the_spaces_at_its_ends(self):
         self.assertEqual(self.put("pay _alms _duly"), "pay <i>alms</i> duly")
         self.assertEqual(self.put("_One Two_"), "<i>One Two</i>")
@@ -286,7 +296,7 @@ class Run(unittest.TestCase):
             assert t08.run(common.SAMPLES_DIR, self.db, self.out / "r", partial=True) == 0
         self.keys = self.q("SELECT surah_no, ayah_no FROM ayah ORDER BY 1, 2")
         self.texts = {i: {k: f"{i} {k[0]} {k[1]}" for k in self.keys} for i in p15.FILES}
-        self.pages = {k: 3 + i for i, k in enumerate(self.keys)}
+        self.pages = {k: p15.translation_pages.Span(3 + i, 3 + i + i % 2) for i, k in enumerate(self.keys)}
         self.rows(["en.sahih", "tanzil", "", "", "", "x", "recorded", "", "", p15.ENGLISH],
                   [p15.ENGLISH, "print", "N", "Au", "2016", "x", "private_only", "", "", ""],
                   [p15.URDU, "print", "M", "Au", "2023", "x", "private_only", "", "", ""])
@@ -304,7 +314,7 @@ class Run(unittest.TestCase):
         finally:
             con.close()
 
-    def run15(self, init=False, replace=None, **change):
+    def run15(self, init=False, replace=None, ends=False, **change):
         pdf = self.out / "print.pdf"
         pdf.write_bytes(b"made up")
         files = {i: (pdf, change.get("sha", common.sha256_of(pdf)), "url", "2026-12-24", "A print.") for i in p15.FILES}
@@ -315,7 +325,7 @@ class Run(unittest.TestCase):
                 unittest.mock.patch.multiple(p15.t06, QUL=pdf, read_qul=lambda path: [("1:1", A)]), \
                 unittest.mock.patch.object(common, "PROJECT_ROOT", self.out), \
                 unittest.mock.patch.object(p15, "TABLES", self.tables()):
-            code = p15.run(self.db, self.out / "r", self.root, self.out / "t.csv", init, replace)
+            code = p15.run(self.db, self.out / "r", self.root, self.out / "t.csv", init, replace, ends)
         return code, buf.getvalue()
 
     def tables(self) -> Path:
@@ -335,6 +345,18 @@ class Run(unittest.TestCase):
         self.assertEqual(self.q(f"SELECT text FROM quran_translation_text WHERE edition_id = '{p15.ENGLISH}' "
                                 "AND surah_no = 1 AND ayah_no = 2"), [(f"{p15.ENGLISH} 1 2",)])
         self.assertFalse((self.root / "quran").exists())        # without --init
+
+    def test_the_last_pages_are_added_alone(self):
+        self.assertEqual(self.run15(init=True)[0], 0)
+        tp = p15.translation_pages
+        for i in p15.FILES:
+            tp.write(self.root, i, {k: tp.Span(p.first, p.first) for k, p in self.pages.items()})
+        before = self.db.read_bytes()
+        code, out = self.run15(ends=True)
+        self.assertEqual((code, out.count(f"{len(self.keys) // 2:,} last pages added")), (0, 2), out)
+        self.assertEqual(self.db.read_bytes(), before)
+        for i in p15.FILES:
+            self.assertEqual(tp.read(self.root / "quran-pages" / f"{i}.csv"), (self.pages, []))
 
     def test_new_files_are_written_once_and_never_again(self):
         self.assertEqual(self.run15(init=True)[0], 0)

@@ -84,7 +84,7 @@ class _OwnEditorScreenState extends State<OwnEditorScreen> {
       showMarkers(_text.text, [for (final l in labels) number[l]!]).trim(),
     );
     final notes = {for (final l in labels) number[l]!: _notes[l]!.text.trim()};
-    String? problem = text.isEmpty ? null : textProblem(text);
+    String? problem = text.isEmpty ? null : textProblem(text, paragraphs: true);
     for (final MapEntry(key: n, value: t) in notes.entries) {
       problem ??= t.isEmpty
           ? 'Write note $n, or delete its marker.'

@@ -129,6 +129,11 @@ void main() {
       for (final bad in ['', ' ', 'One.\n\nTwo.', 'One. ', ' One.', 'One.\n## 1:2', 'One.\n[^5]: note']) {
         expect(textProblem(bad), isNotNull, reason: bad);
       }
+      // A translation's line break is the print's line: one empty line starts a paragraph (the user, 2026-12-31).
+      expect(textProblem('One,\ntwo.\n\nThree.', paragraphs: true), isNull);
+      for (final bad in ['One.\n\n\nTwo.', '\nOne.', 'One.\n', 'One.\n\n', 'One.\n\\\nTwo.', 'One.\n \nTwo.']) {
+        expect(textProblem(bad, paragraphs: true), isNotNull, reason: bad);
+      }
     });
   });
 
@@ -368,11 +373,27 @@ void main() {
       settings.verseTranslations = ['en.b'];
       await pumpVerse(tester, 1, 1);
       await menu(tester, '${tr}_en.b_1:1_', 'Edit the text');
-      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'bee\n\n1:1');
-      await tester.tap(find.byKey(const ValueKey('editor_save_verified')));
+      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'bee\n\n\n1:1');
+      await tester.tap(find.byKey(const ValueKey('editor_save')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('editor_problem')), findsOneWidget);
+      expect(find.text('Leave only one empty line between two paragraphs.'), findsOneWidget);
       expect(await store.waiting(), isEmpty);
+    });
+
+    testWidgets("an empty line starts a paragraph inside a verse, and keeps the matched words", (tester) async {
+      Edits.current = await Edits.open(db, store);
+      await db.update('quran_translation_text', {
+        'text': '<w n="1">bee</w>\n<w n="2">1:1</w>',
+      }, where: "edition_id = 'en.b' AND surah_no = 1 AND ayah_no = 1");
+      settings.verseTranslations = ['en.b'];
+      await pumpVerse(tester, 1, 1);
+      await menu(tester, '${tr}_en.b_1:1_', 'Edit the text');
+      expect(find.textContaining('an empty line starts a new paragraph'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('editor_piece_0')), 'bee\n\n1:1');
+      await tester.tap(find.byKey(const ValueKey('editor_save')));
+      await tester.pumpAndSettle();
+      expect((await store.waiting()).single.text, '<w n="1">bee</w>\n\n<w n="2">1:1</w>');
+      expect(find.text('bee\n\n1:1'), findsOneWidget);
     });
 
     testWidgets('leaving the editor keeps the typing as a draft, not shown and not sent', (tester) async {

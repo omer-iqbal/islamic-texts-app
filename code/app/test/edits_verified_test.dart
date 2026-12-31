@@ -430,12 +430,19 @@ void main() {
   });
 
   group('the page in the print', () {
-    Future<void> addPages(int page) async {
+    Future<void> addPages(int page, [int? last]) async {
       await db.execute('DROP TABLE IF EXISTS quran_translation_page');
       await db.execute(
-        'CREATE TABLE quran_translation_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, page INTEGER)',
+        'CREATE TABLE quran_translation_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, page INTEGER, '
+        'last_page INTEGER)',
       );
-      await db.insert('quran_translation_page', {'edition_id': 'en.b', 'surah_no': 1, 'ayah_no': 1, 'page': page});
+      await db.insert('quran_translation_page', {
+        'edition_id': 'en.b',
+        'surah_no': 1,
+        'ayah_no': 1,
+        'page': page,
+        'last_page': last ?? page,
+      });
     }
 
     testWidgets('is corrected from the menu, shown at once, and leaves the verification alone', (tester) async {
@@ -474,6 +481,42 @@ void main() {
       expect([for (final x in await waiting(tester)) x.kind], [tr], reason: 'the app\'s own page again: taken back');
     });
 
+    testWidgets('goes on to a later page', (tester) async {
+      await tester.runAsync(() => addPages(890));
+      await openEdits(tester);
+      settings.verseTranslations = ['en.b'];
+      await pump(tester, VerseScreen(content: content, surah: 1, ayah: 1));
+      await openMenu(tester, '${tr}_en.b_1:1_');
+      await tester.tap(find.text('Correct the page number'));
+      await settle(tester);
+      await tester.enterText(find.byKey(const ValueKey('page_last_field')), '891');
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('page_save')));
+      await settle(tester);
+      expect(find.text('pp. 890\u2013891'), findsOneWidget);
+      final e = (await waiting(tester)).single;
+      expect((e.baseText, e.text), ('890', '890-891'));
+      await tester.runAsync(() async {
+        await Edits.open(db, store);
+        expect(await store.waiting(), hasLength(1));
+        await addPages(890, 891);
+        await Edits.open(db, store);
+        expect(await store.waiting(), isEmpty);
+      });
+    });
+
+    test('of a correction made before the app knew the last page: that one stays', () async {
+      await addPages(890, 891);
+      final e = await Edits.open(db, store);
+      await e.savePage('en.b', '1:1', base: '890', page: '889');
+      expect(e.pageAt('en.b', '1:1', '890-891'), '889-891');
+      await Edits.open(db, store);
+      expect(await store.waiting(), hasLength(1));
+      await addPages(889, 891);
+      await Edits.open(db, store);
+      expect(await store.waiting(), isEmpty);
+    });
+
     test('is cleared when the build has it', () async {
       await addPages(306);
       final e = await Edits.open(db, store);
@@ -495,7 +538,8 @@ void main() {
       Future<void> notePages(List<(String, int)> pages) async {
         await db.execute('DROP TABLE IF EXISTS quran_note_page');
         await db.execute(
-          'CREATE TABLE quran_note_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, note_no TEXT, page INTEGER)',
+          'CREATE TABLE quran_note_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, note_no TEXT, page INTEGER, '
+          'last_page INTEGER)',
         );
         for (final (no, page) in pages) {
           await db.insert('quran_note_page', {
@@ -504,6 +548,7 @@ void main() {
             'ayah_no': 1,
             'note_no': no,
             'page': page,
+            'last_page': page,
           });
         }
       }
@@ -559,20 +604,23 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('tafsir_a_1:1-2')));
       await settle(tester);
       expect(find.text('Surah 1, ayahs 1\u20132 \u00B7 vol. 1, pp. 2\u20134'), findsOneWidget);
-      Future<void> correct(String to) async {
+      Future<void> correct(String first, String last) async {
         await openMenu(tester, '${tafsirKind}_a_1:1-2_');
         await tester.tap(find.text('Correct the page number'));
         await settle(tester);
-        await tester.enterText(find.byKey(const ValueKey('page_field')), to);
+        await tester.enterText(find.byKey(const ValueKey('page_field')), first);
+        await tester.enterText(find.byKey(const ValueKey('page_last_field')), last);
         await settle(tester);
         await tester.tap(find.byKey(const ValueKey('page_save')));
         await settle(tester);
       }
 
-      await correct('1');
+      await correct('1', '4');
       expect(find.text('Surah 1, ayahs 1\u20132 \u00B7 vol. 1, pp. 1\u20134'), findsOneWidget);
-      expect((await waiting(tester)).single.text, '1:1');
-      await correct('6');
+      expect(((await waiting(tester)).single.baseText, (await waiting(tester)).single.text), ('1:2-4', '1:1-4'));
+      await correct('1', '3');
+      expect(find.text('Surah 1, ayahs 1\u20132 \u00B7 vol. 1, pp. 1\u20133'), findsOneWidget);
+      await correct('6', '');
       expect(find.text('Surah 1, ayahs 1\u20132 \u00B7 vol. 1, p. 6'), findsOneWidget);
     });
   });

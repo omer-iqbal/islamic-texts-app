@@ -8,7 +8,8 @@ breaks, so two things place a page among them:
 
 The notes stand below the verses, so a note starts on the last page that begins before the note's first words. Where no
 page break is known near enough, or the machine read the note too badly, it is on the page of the notes around it, or in
-SETTLED, read by eye.
+SETTLED, read by eye. Every note ends on the page where it starts (2026-12-31): of the 1,601 that have the next note on a
+later page, the last words of 1,516 stand at the end of their own page, and the other 85 were read, none of them going on.
 
 Reads
     data/raw/archive.org/yusuf-ali-1938/     the scan's words
@@ -182,7 +183,7 @@ def place(notes: dict[str, list[str]], verse_page: dict[str, int], typed: list[t
     return {n: out[n] for n in order if n in out}, errors
 
 
-def check(pages: dict[NoteKey, int], verses: translation_pages.Pages) -> list[str]:
+def check(pages: dict[NoteKey, int], verses: dict[tuple[int, int], int]) -> list[str]:
     """A note is on the page of the note before it or later, and on the page where its verse starts or soon after."""
     errors, last = [], 0
     for (s, a, no), page in pages.items():
@@ -207,7 +208,7 @@ def run(root: Path = common.PROJECT_ROOT / "data" / "text", init: bool = False) 
         return 1
     counts: Counter = Counter()
     typed = typed_pages([p.read_text(encoding="utf-8", errors="replace") for p in sorted(TYPED.glob("*.htm"))])
-    verses = translation_pages.read(root / translation_pages.FOLDER / f"{EDITION}.csv")[0]
+    verses = translation_pages.starts(translation_pages.read(root / translation_pages.FOLDER / f"{EDITION}.csv")[0])
     found, errors = place({k[2]: ws for k, ws in notes.items()}, {k[2]: verses[k[:2]] for k in notes}, typed, SCAN.read_text(encoding="utf-8").split("\n"), SETTLED, counts)
     pages = {numbers[n]: p for n, p in found.items()}
     errors += check(pages, verses)
@@ -220,7 +221,7 @@ def run(root: Path = common.PROJECT_ROOT / "data" / "text", init: bool = False) 
         return 1
     print(f"  {len(pages):,} notes, pages {min(pages.values())} to {max(pages.values())}")
     if init:
-        print(f"  {translation_pages.NOTE_FOLDER}/{EDITION}.csv: {translation_pages.write_new_notes(root, EDITION, pages)}")
+        print(f"  {translation_pages.NOTE_FOLDER}/{EDITION}.csv: {translation_pages.write_new_notes(root, EDITION, {k: translation_pages.Span(p, p) for k, p in pages.items()})}")
     return 0
 
 

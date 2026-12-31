@@ -50,12 +50,12 @@ The proof (nothing is written if it fails): every ayah is there, in order, not e
 a verse is its source's text; without the marks of italics a note is its source's text; every note has one mark.
 
 Usage (from the project root, after 08, 13 and 15, before 14)
-    python code/pipeline/16_yusuf_ali_1934.py [--try | --init]      --try: only the reports, no database
+    python code/pipeline/16_yusuf_ali_1934.py [--try | --init | --ends]     --try: only the reports, no database
 
 Reports
     output/reports/16_yusuf_ali_1934.md     counts and addresses
     output/reports/16_marks.csv             the note marks whose place was not certain
-    output/reports/16_pages.csv             the print's page on which each ayah starts
+    output/reports/16_pages.csv             the print's pages on which each ayah stands
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ TAG = re.compile(r"</?\w+[^>]*>")
 @dataclass
 class Verses:
     texts: dict[int, str] = field(default_factory=dict)
-    pages: dict[int, int] = field(default_factory=dict)     # ayah: the page it starts on
+    pages: dict[int, translation_pages.Span] = field(default_factory=dict)      # ayah: its pages
     counts: Counter = field(default_factory=Counter)
     errors: list[str] = field(default_factory=list)
 
@@ -159,7 +159,7 @@ def read_verses(page: str) -> Verses:
             lines[0] = lines[0][n.end():]
             texts[current] = lines
             if at is not None:
-                v.pages[current] = at
+                v.pages[current] = translation_pages.Span(at, at)
         elif n:
             v.errors.append(f"a verse numbered {n[1]} after {current}")
         elif current == 0:
@@ -168,6 +168,8 @@ def read_verses(page: str) -> Verses:
             v.counts["verses carried over a page or a gap"] += 1
             v.counts["carried on with a small letter"] += lines[0][0].islower()
             texts[current] += lines
+            if current in v.pages:
+                v.pages[current] = v.pages[current]._replace(last=at)
     v.texts = {a: "\n".join(x) for a, x in texts.items()}
     v.counts["lines"] = sum(len(x) for x in texts.values())
     return v
@@ -182,8 +184,11 @@ def by_ayah(v: Verses, joined: int, parted: int, line: str) -> None:
         v.errors.append(f"verse {parted} has no single line that starts the next ayah")
         return
     v.texts[joined] = texts[joined] + "\n" + texts[joined + 1]
+    v.pages[joined] = pages[joined]._replace(last=pages[joined + 1].last)
     for a in range(joined + 1, parted - 1):
         v.texts[a], v.pages[a] = texts[a + 1], pages[a + 1]
+    if pages[parted].first != pages[parted].last:
+        v.errors.append(f"verse {parted}, which is two ayahs, goes on to another page")
     v.texts[parted - 1], v.pages[parted - 1] = "\n".join(lines[:cut[0]]), pages[parted]
     v.texts[parted] = "\n".join(lines[cut[0]:])
     v.counts["verses put under the number of their ayah"] += parted - joined
@@ -419,7 +424,7 @@ def check(m: Made, verses: dict[Key, str], due: list[Key]) -> list[str]:
     return errors
 
 
-def build(raw: Path, ayahs: dict[int, int], surahs: list[int] | None = None) -> tuple[Made, dict[Key, int], Counter, list[str]]:
+def build(raw: Path, ayahs: dict[int, int], surahs: list[int] | None = None) -> tuple[Made, translation_pages.Pages, Counter, list[str]]:
     corpus = common.load_script("13_corpus_editions.py").parse((raw / NUMBERS).read_text(encoding="utf-8"))
     old_notes: dict[Key, dict[str, str]] = {}
     for k, no, t in corpus.notes:
@@ -445,7 +450,7 @@ def build(raw: Path, ayahs: dict[int, int], surahs: list[int] | None = None) -> 
 
 
 def run(raw: Path, db: Path, reports: Path, root: Path, table: Path = common.OVERRIDES_DIR / "translations.csv",
-        init: bool = False, trial: bool = False, surahs: list[int] | None = None, references: Path = roman_refs.TABLE) -> int:
+        init: bool = False, trial: bool = False, ends: bool = False, surahs: list[int] | None = None, references: Path = roman_refs.TABLE) -> int:
     print(f"{SCRIPT} v{VERSION}")
     con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     ayahs = dict(con.execute("SELECT surah_no, count(*) FROM ayah GROUP BY surah_no"))
@@ -481,6 +486,9 @@ def run(raw: Path, db: Path, reports: Path, root: Path, table: Path = common.OVE
     if errors or trial:
         print("Nothing written but the reports.")
         return int(bool(errors))
+    if ends:
+        print(f"  {root.name}/{translation_pages.FOLDER}/{EDITION}.csv: {translation_pages.add_ends(root, EDITION, pages, True)}")
+        return 0
 
     con = common.connect(db)
     try:
@@ -548,7 +556,7 @@ def write_new(root: Path, texts: dict[Key, str], edition: str, notes: list[tuple
     return f"{len(by)} files"
 
 
-def write_reports(reports: Path, m: Made, pages: dict[Key, int], counts: Counter, errors: list[str]) -> None:
+def write_reports(reports: Path, m: Made, pages: translation_pages.Pages, counts: Counter, errors: list[str]) -> None:
     text14 = common.load_script("14_text.py")
     reports.mkdir(parents=True, exist_ok=True)
     at = lambda ks: ", ".join(f"{s}:{a}" for s, a in ks) or "none"  # noqa: E731
@@ -572,9 +580,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--init", action="store_true", help="also write the text to data/text/, if it is new there")
     ap.add_argument("--try", dest="trial", action="store_true", help="only read, check and report")
+    ap.add_argument("--ends", action="store_true",
+                    help="only add the pages on which the ayahs end to the file that is there; the database is left alone")
     ap.add_argument("--surahs", type=int, nargs="*", help="with --try: only these")
     args = ap.parse_args()
-    return run(common.RAW_DIR, common.CONTENT_DB, common.REPORTS_DIR, TEXT_DIR, init=args.init,
+    return run(common.RAW_DIR, common.CONTENT_DB, common.REPORTS_DIR, TEXT_DIR, init=args.init, ends=args.ends,
                trial=args.trial or bool(args.surahs), surahs=args.surahs)
 
 

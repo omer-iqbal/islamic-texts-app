@@ -100,7 +100,7 @@ class ContextAyah {
   final Map<String, String> translations;
 
   /// By translation: the page of its print on which the ayah starts, where that is known.
-  final Map<String, int> pages;
+  final Map<String, String> pages;
 
   /// By translation: the surah's verses that its print sets together, where it does.
   final Map<String, SurahGroups> groups;
@@ -260,7 +260,7 @@ class SqlContextSource implements ContextSource {
         (texts['$s:$a'] ??= {})[e] = Edits.current.translation(e, s, a, r['text'] as String);
       }
     }
-    final pages = translationIds.isEmpty ? const <(String, int, int), int>{} : await printPages(db, where, args);
+    final pages = translationIds.isEmpty ? const <(String, int, int), String>{} : await printPages(db, where, args);
     final groups = {
       if (translationIds.isNotEmpty)
         for (var s = s1; s <= s2; s++) s: await verseGroups(db, s),

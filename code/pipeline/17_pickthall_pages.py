@@ -1,11 +1,12 @@
-"""17 - The pages of Pickthall's print of 1930: on which page each ayah starts (the user, 2026-12-30).
+"""17 - The pages of Pickthall's print of 1930: on which page each ayah starts (the user, 2026-12-30) and ends (2026-12-31).
 
 "The Meaning of the Glorious Koran", Alfred A. Knopf, 1930; the scan that the user named:
 https://archive.org/details/in.ernet.dli.2015.216140. The number printed on a page is the scan's leaf less 14.
 
 The words a machine read from the scan are lined up with the words of our text (data/text/quran/, never changed).
 An ayah starts where its first three words in a row stand. Where a machine read an ayah too badly for that, it is on
-the page of the ayahs around it, or in SETTLED, read by eye.
+the page of the ayahs around it, or in SETTLED, read by eye. It ends on the page where it starts, unless the next one starts
+on a later page: then where its last three words in a row stand, or in SETTLED_ENDS.
 
 The print numbers some ayahs otherwise (1:2-7, 4:174-176, 6:74-165, 10:2-108, 18:19-108, 36:36-83, 38:2-88 stand one
 number away); the words decide, so the page is that of our ayah's words, whatever its number there.
@@ -17,7 +18,8 @@ Writes
     data/text/quran-pages/en.pickthall-meaning-1930.csv     once (translation_pages.py); then 14_text.py
 
 Usage (from the project root)
-    python code/pipeline/17_pickthall_pages.py [--init]     without --init: only the counts
+    python code/pipeline/17_pickthall_pages.py [--init | --ends]    --ends: adds the last pages to the file that is
+                                                                     there; without either: only the counts
 """
 
 from __future__ import annotations
@@ -50,6 +52,8 @@ SETTLED: dict[Key, int] = {
     (42, 1): 496, (42, 2): 496, (43, 1): 502, (44, 1): 509, (45, 1): 513, (46, 1): 517, (55, 1): 556, (69, 1): 604,
     (80, 14): 634, (101, 1): 665, (101, 11): 665,
 }
+# read on the scan: the page after starts with the next ayah
+SETTLED_ENDS: dict[Key, int] = {(3, 1): 66, (6, 155): 154, (7, 133): 170, (22, 76): 346, (44, 59): 512, (55, 13): 556}
 
 
 def letters(text: str) -> list[str]:
@@ -92,14 +96,14 @@ def line_up(a: list[str], b: list[str]) -> dict[int, int]:
 
 
 def pages_of(ayahs: dict[Key, list[str]], leaves: list[list[str]], settled: dict[Key, int],
-             counts: Counter) -> tuple[translation_pages.Pages, list[str]]:
+             counts: Counter) -> tuple[dict[Key, int], list[str]]:
     """The leaf less OFFSET on which each ayah starts, and what is wrong."""
     ours = [w for ws in ayahs.values() for w in ws]
     scan = [w for ws in leaves for w in ws]
     page = [leaf - OFFSET for leaf, ws in enumerate(leaves) for _ in ws]
     at = line_up(ours, scan)
     counts["words of the text"], counts["words found on the scan"] = len(ours), len(at)
-    pages: translation_pages.Pages = {}
+    pages: dict[Key, int] = {}
     first, open_ = 0, []
     for k, ws in ayahs.items():
         runs = (i for i in range(first, first + len(ws) - 2) if i in at and at.get(i + 1) == at[i] + 1 and at.get(i + 2) == at[i] + 2)
@@ -130,13 +134,63 @@ def pages_of(ayahs: dict[Key, list[str]], leaves: list[list[str]], settled: dict
     return pages, errors + [f"{s}:{a}: on a page before that of the ayah before it" for s, a in back]
 
 
+def alike(a: str, b: str) -> bool:
+    """Whether a machine may have read the one word for the other."""
+    return a == b or min(len(a), len(b)) > 2 and SequenceMatcher(None, a, b, autojunk=False).ratio() >= 0.6
+
+
+def last_words(parts: list[list[str]], scan: list[str]) -> list[tuple[int, int] | None]:
+    """Where each part ends among the scan's words: the place of the last word of its last three in a row (all of a
+    shorter part), or of one soon after that is like the part's own; and how many of the part's words come after it.
+    None: not found."""
+    at = line_up([w for ws in parts for w in ws], scan)
+    out, first = [], 0
+    for ws in parts:
+        run, end = min(3, len(ws)), first + len(ws)
+        i = next((i for i in range(end - 1, first + run - 2, -1)
+                  if ws and i in at and all(at.get(i - n) == at[i] - n for n in range(run))), None)
+        if i is not None:
+            place, after = at[i], 0
+            for w in ws[i + 1 - first:]:
+                near = next((x for x in range(place + 1, min(place + after + 4, len(scan))) if alike(w, scan[x])), None)
+                place, after = (place, after + 1) if near is None else (near, 0)
+        out.append(None if i is None else (place, after))
+        first = end
+    return out
+
+
+def ends_of(starts: dict[Key, int], found: list[tuple[int, int] | None], page: list[int], settled: dict[Key, int],
+            counts: Counter) -> tuple[dict[Key, int], list[str]]:
+    """The page on which each ayah of [starts] (in order: the page it starts on) ends, and what is wrong. [found]:
+    last_words. [page]: of each word of the scan. The words after the last found can stand on it or on the next."""
+    out, errors, keys = {}, [], list(starts)
+    for n, k in enumerate(keys):
+        low, high = starts[k], starts[keys[n + 1]] if n + 1 < len(keys) else page[-1]
+        if k in settled:
+            out[k] = settled[k]
+            counts["ayahs whose end was read by eye"] += 1
+            continue
+        if low != high and found[n]:
+            place, after = found[n]
+            low, high = max(low, page[place]), min(high, page[min(place + after, len(page) - 1)])
+            counts["ayahs whose end is by their last words"] += low == high
+        if low == high:
+            out[k] = low
+        else:
+            errors.append(f"{k[0]}:{k[1]}: where it ends is not settled: {low} to {high}")
+    counts["ayahs that go on to a later page"] = sum(p > starts[k] for k, p in out.items())
+    if unknown := set(settled) - set(starts):
+        errors.append(f"SETTLED_ENDS has {len(unknown)} ayahs that the edition has not")
+    return out, errors
+
+
 def read_scan(raw: Path) -> list[list[str]]:
     """The words of each leaf."""
     text = gzip.decompress((raw / WORDS).read_bytes()).decode("utf-8")
     return [letters(text[start:end]) for start, end, *_ in json.loads(gzip.decompress((raw / LEAVES).read_bytes()))]
 
 
-def run(root: Path = common.PROJECT_ROOT / "data" / "text", raw: Path = RAW, init: bool = False) -> int:
+def run(root: Path = common.PROJECT_ROOT / "data" / "text", raw: Path = RAW, init: bool = False, add: bool = False) -> int:
     if wrong := [n for n, want in SHA256.items() if not (raw / n).exists() or common.sha256_of(raw / n) != want]:
         print(f"  FAIL not the files this script was written for: {', '.join(wrong)}")
         return 1
@@ -146,16 +200,24 @@ def run(root: Path = common.PROJECT_ROOT / "data" / "text", raw: Path = RAW, ini
         for a in text14.read_surah(path.read_bytes().decode("utf-8"), int(path.stem))[0]:
             ayahs[(int(path.stem), a.ayah)] = letters(a.text)
     counts: Counter = Counter()
-    pages, errors = pages_of(ayahs, read_scan(raw), SETTLED, counts)
+    leaves = read_scan(raw)
+    pages, errors = pages_of(ayahs, leaves, SETTLED, counts)
+    page = [leaf - OFFSET for leaf, ws in enumerate(leaves) for _ in ws]
+    if not errors:
+        found = last_words(list(ayahs.values()), [w for ws in leaves for w in ws])
+        ends, errors = ends_of(pages, found, page, SETTLED_ENDS, counts)
     for what, n in counts.items():
         print(f"  {n:>7,} {what}")
     for e in errors[:50]:
         print(f"  FAIL {e}")
     if errors:
         return 1
-    print(f"  pages {min(pages.values())} to {max(pages.values())}")
+    print(f"  pages {min(pages.values())} to {max(ends.values())}")
+    pages = {k: translation_pages.Span(p, ends[k]) for k, p in pages.items()}
     if init:
         print(f"  {translation_pages.FOLDER}/{EDITION}.csv: {translation_pages.write_new(root, EDITION, pages)}")
+    elif (root / translation_pages.FOLDER / f"{EDITION}.csv").exists():
+        print(f"  {translation_pages.FOLDER}/{EDITION}.csv: {translation_pages.add_ends(root, EDITION, pages, add)}")
     return 0
 
 
@@ -163,4 +225,6 @@ if __name__ == "__main__":
     common.utf8_console()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--init", action="store_true", help="write the pages, if the edition has none")
-    sys.exit(run(init=parser.parse_args().init))
+    parser.add_argument("--ends", action="store_true", help="add the pages on which the ayahs end to the file that is there")
+    args = parser.parse_args()
+    sys.exit(run(init=args.init, add=args.ends))

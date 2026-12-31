@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'form_dialog.dart';
 import 'overlay.dart';
 import 'store.dart';
 
@@ -59,48 +60,41 @@ class _VerifierDialogState extends State<_VerifierDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: AlertDialog(
-      title: const Text('Who verifies'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Each verification records who checked it.'),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('verifier_name'),
-            controller: _name,
-            autofocus: true,
-            decoration: const InputDecoration(labelText: 'Your name'),
-            onChanged: (v) {
-              if (!_idTouched) _id.text = suggestId(v);
-            },
-          ),
-          TextField(
-            key: const ValueKey('verifier_id'),
-            controller: _id,
-            enabled: widget.current == null, // an id is permanent: earlier verifications point to it
-            decoration: const InputDecoration(labelText: 'Short id (permanent)'),
-            onChanged: (_) => _idTouched = true,
-          ),
-          if (_problem != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                _problem!,
-                key: const ValueKey('verifier_problem'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-        ],
+  Widget build(BuildContext context) => FormDialog(
+    title: 'Who verifies',
+    fields: [
+      const Text('Each verification records who checked it.'),
+      const SizedBox(height: 12),
+      TextField(
+        key: const ValueKey('verifier_name'),
+        controller: _name,
+        autofocus: true,
+        decoration: const InputDecoration(labelText: 'Your name'),
+        onChanged: (v) {
+          if (!_idTouched) _id.text = suggestId(v);
+        },
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        FilledButton(key: const ValueKey('verifier_ok'), onPressed: _ok, child: const Text('OK')),
-      ],
-    ),
+      TextField(
+        key: const ValueKey('verifier_id'),
+        controller: _id,
+        enabled: widget.current == null, // an id is permanent: earlier verifications point to it
+        decoration: const InputDecoration(labelText: 'Short id (permanent)'),
+        onChanged: (_) => _idTouched = true,
+      ),
+      if (_problem != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            _problem!,
+            key: const ValueKey('verifier_problem'),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+    ],
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+      FilledButton(key: const ValueKey('verifier_ok'), onPressed: _ok, child: const Text('OK')),
+    ],
   );
 }
 

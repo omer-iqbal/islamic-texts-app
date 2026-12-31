@@ -166,18 +166,31 @@ void main() {
 
     testWidgets("the page of the print stands beside the translator's name, where it is known", (tester) async {
       await db.execute(
-        'CREATE TABLE quran_translation_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, page INTEGER)',
+        'CREATE TABLE quran_translation_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, page INTEGER, '
+        'last_page INTEGER)',
       );
-      await db.insert('quran_translation_page', {'edition_id': 'en.a1', 'surah_no': 1, 'ayah_no': 1, 'page': 14});
-      await db.insert('quran_translation_page', {'edition_id': 'en.b', 'surah_no': 2, 'ayah_no': 1, 'page': 17});
+      await db.insert('quran_translation_page', {
+        'edition_id': 'en.a1',
+        'surah_no': 1,
+        'ayah_no': 1,
+        'page': 14,
+        'last_page': 15,
+      });
+      await db.insert('quran_translation_page', {
+        'edition_id': 'en.b',
+        'surah_no': 2,
+        'ayah_no': 1,
+        'page': 17,
+        'last_page': 17,
+      });
       settings.verseTranslations = ['en.a1', 'en.b'];
       await pumpVerse(tester, 1, 1);
-      expect(find.text('p. 14'), findsOneWidget);
+      expect(find.text('pp. 14\u201315'), findsOneWidget);
       expect(find.byKey(const ValueKey('print_page_en.a1_1:1')), findsOneWidget);
       expect(find.byKey(const ValueKey('print_page_en.b_1:1')), findsNothing);
       // The ruku view reads them as well.
       final ayah = await tester.runAsync(() => SqlContextSource(db, base.surahs).basmala(['en.a1', 'en.b']));
-      expect(ayah!.pages, {'en.a1': 14});
+      expect(ayah!.pages, {'en.a1': '14-15'});
     });
 
     testWidgets("letters underlined in the print are, in a verse and in a note, without the marks", (tester) async {
@@ -208,7 +221,8 @@ void main() {
 
     testWidgets("a note says its own page of the print", (tester) async {
       await db.execute(
-        'CREATE TABLE quran_note_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, note_no TEXT, page INTEGER)',
+        'CREATE TABLE quran_note_page (edition_id TEXT, surah_no INTEGER, ayah_no INTEGER, note_no TEXT, page INTEGER, '
+        'last_page INTEGER)',
       );
       await db.insert('quran_note_page', {
         'edition_id': 'en.a1',
@@ -216,6 +230,7 @@ void main() {
         'ayah_no': 1,
         'note_no': '1',
         'page': 15,
+        'last_page': 15,
       });
       settings.verseTranslations = ['en.a1'];
       await pumpVerse(tester, 1, 1);

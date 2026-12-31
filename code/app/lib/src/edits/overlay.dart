@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../notes/editions.dart';
+import '../notes/page_span.dart';
 import '../notes/print_pages.dart';
 import '../notes/verse_groups.dart';
 import 'hadith_text.dart';
@@ -216,11 +217,13 @@ class Edits extends ChangeNotifier {
     Future<bool> arrived(TextEdit e) async {
       if (e.kind == tafsirKind) return _hasVerification(e);
       if (e.kind != pageKind) return false;
-      final has = await tafsir.rawQuery('SELECT first_page FROM tafsir_passage WHERE edition_id = ? AND place = ?', [
-        e.editionId,
-        e.place,
-      ]);
-      return has.isNotEmpty && has.first['first_page'] == e.text;
+      final has = await tafsir.rawQuery(
+        'SELECT first_page, last_page FROM tafsir_passage WHERE edition_id = ? AND place = ?',
+        [e.editionId, e.place],
+      );
+      if (has.isEmpty) return false;
+      final now = PageSpan.between(has.first['first_page'] as String?, has.first['last_page'] as String?);
+      return PageSpan.arrived(now, e.baseText ?? '', e.text!);
     }
 
     if (await s.clearArrived(arrived) > 0) changed = true;
@@ -277,11 +280,11 @@ class Edits extends ChangeNotifier {
     if (at.length != 2 || at.contains(null)) return false; // hadith: kept until the hadith screen sees it
     if (isOwn(e.editionId)) return _ownArrived(db, e, at[0]!, at[1]!);
     if (e.kind == pageKind && e.part.isNotEmpty) {
-      return await notePage(db, e.editionId, at[0]!, at[1]!, e.part) == e.text;
+      return PageSpan.arrived(await notePage(db, e.editionId, at[0]!, at[1]!, e.part), e.baseText ?? '', e.text!);
     }
     if (e.kind == pageKind) {
       final has = await printPages(db, 'edition_id = ? AND surah_no = ? AND ayah_no = ?', [e.editionId, at[0], at[1]]);
-      return '${has[(e.editionId, at[0]!, at[1]!)]}' == e.text;
+      return PageSpan.arrived(has[(e.editionId, at[0]!, at[1]!)], e.baseText ?? '', e.text!);
     }
     if (e.kind == groupKind) {
       final has = (await verseGroups(db, at[0]!))[e.editionId];
@@ -472,12 +475,14 @@ class Edits extends ChangeNotifier {
   String translation(String editionId, int surah, int ayah, String text) =>
       _waiting[_key(translationKind, editionId, '$surah:$ayah', '')]?.shown ?? text;
 
-  /// The page of the print on which the passage at [place], or its note [part], starts: the reader's correction, or the
-  /// app's [page].
-  String? pageAt(String editionId, String place, String? page, [String part = '']) =>
-      _waiting[_key(pageKind, editionId, place, part)]?.shown ?? page;
+  /// The pages of the print on which the passage at [place], or its note [part], stands: the app's [page], with the
+  /// reader's correction.
+  String? pageAt(String editionId, String place, String? page, [String part = '']) {
+    final e = _waiting[_key(pageKind, editionId, place, part)], text = e?.shown;
+    return e == null || text == null ? page : PageSpan.corrected(page ?? '', e.baseText ?? '', text) ?? text;
+  }
 
-  /// Corrects that page; the app's own [base] again takes the correction back.
+  /// Corrects those pages; the app's own [base] again takes the correction back.
   Future<void> savePage(
     String editionId,
     String place, {

@@ -164,40 +164,80 @@ class Run(unittest.TestCase):
         self.init()
         ayahs = sorted(k[1:3] for k in t14.read_text(self.root).passages if k[0] == "en.a" and not k[3])
         pages = {k: 7 + i // 2 for i, k in enumerate(ayahs)}
-        write = t14.translation_pages.write_new
+        tp = t14.translation_pages
+
+        def write(root, edition, starts):
+            return tp.write_new(root, edition, {k: tp.Span(p, p) for k, p in starts.items()})
         self.assertEqual(write(self.root, "en.a", pages), f"{len(pages)} pages")
         self.assertEqual(write(self.root, "en.a", pages), "nothing, it is there")
         code, out = quiet(t14.run, self.db, self.root, self.reports)
         self.assertEqual(code, 0, out)
         con = sqlite3.connect(self.db)
         self.assertEqual(con.execute("SELECT * FROM quran_translation_page ORDER BY 2, 3").fetchall(),
-                         [("en.a", *k, p) for k, p in pages.items()])
+                         [("en.a", *k, p, p) for k, p in pages.items()])
         con.close()
         path = self.root / "quran-pages" / "en.a.csv"
         good = path.read_text(encoding="utf-8")
         self.assertIn("NOTHING", write(self.root, "en.a", {ayahs[0]: 99}))
         self.assertEqual(path.read_text(encoding="utf-8"), good)        # what is there is never changed
         lines = good.splitlines()
+        # the first ayah on page 7, the second goes on from 7 to 8
+        path.write_text("\n".join([*lines[:2], lines[2] + "-8", *lines[3:]]) + "\n", encoding="utf-8")
+        code, out = quiet(t14.run, self.db, self.root, self.reports)
+        self.assertEqual(code, 0, out)
+        con = sqlite3.connect(self.db)
+        self.assertEqual(con.execute("SELECT page, last_page FROM quran_translation_page ORDER BY surah_no, ayah_no LIMIT 2").fetchall(),
+                         [(7, 7), (7, 8)])
+        con.close()
+        self.assertIn("NOTHING", write(self.root, "en.a", pages))
         for bad, said in ((lines[:-1], "1 ayahs are not the edition's"), ([lines[0], *lines[:0:-1]], "is out of order"),
-                          ([*lines[:-1], "1:x,3"], "needs an ayah and a page"), (["at,p"], "the columns must be")):
+                          ([*lines[:-1], "1:x,3"], "needs an ayah and a page"), (["at,p"], "the columns must be"),
+                          ([lines[0], lines[1] + "-8", *lines[2:]], "is out of order"),
+                          ([lines[0], lines[1] + "-6", *lines[2:]], "needs an ayah and a page")):
             path.write_text("\n".join(bad) + "\n", encoding="utf-8")
             code, out = quiet(t14.run, self.db, self.root, self.reports)
             self.assertEqual(code, 1)
             self.assertIn(said, out)
+
+    def test_the_last_pages_are_added_to_a_file_that_is_there(self):
+        tp = t14.translation_pages
+        span, ayahs = tp.Span, [(1, 1), (1, 2), (1, 3), (1, 4), (2, 1)]
+        # as stored: 1:2 was corrected to where it ends, 1:3 to a page the print has not for it, 1:4 has its last page
+        stored = dict(zip(ayahs, (span(4, 4), span(6, 6), span(8, 8), span(8, 10), span(10, 10))))
+        tp.write(self.root, "en.a", stored)
+        read = dict(zip(ayahs, (span(4, 5), span(5, 7), span(7, 7), span(8, 9), span(10, 10))))
+        path = self.root / tp.FOLDER / "en.a.csv"
+        before = path.read_bytes()
+        self.assertEqual(tp.add_ends(self.root, "en.a", read, False), "2 last pages could be added (--ends), of 5 ayahs")
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(tp.add_ends(self.root, "en.a", read, True), "2 last pages added, of 5 ayahs")
+        self.assertEqual([str(p) for p in tp.read(path)[0].values()], ["4-5", "6-7", "8", "8-10", "10"])
+
+    def test_an_empty_line_starts_a_paragraph(self):
+        text = "First line,\nsecond line.\n\nA new paragraph,\nits second line."
+        file = t14.write_surah([t14.Ayah(1, 1, text, [("1", "A note.")]), t14.Ayah(1, 2, "Next.")])
+        self.assertIn("\n\nsecond line.\n\n\\\n\nA new paragraph,\n\n", file)
+        ayahs, errors = t14.read_surah(file, 1)
+        self.assertEqual((ayahs[0].text, errors), (text, []))
+        for bad in ("## 1:1\n\n\\\n\nLine.\n", "## 1:1\n\nLine.\n\n\\\n", "## 1:1\n\nOne.\n\n\\\n\n\\\n\nTwo.\n"):
+            self.assertIn("an empty line", " ".join(t14.read_surah(bad, 1)[1]))
 
     def test_the_pages_of_the_notes(self):
         self.init()
         notes = [k[1:] for k in t14.read_text(self.root).passages if k[0] == "en.a" and k[3]]
         self.assertGreater(len(notes), 1)
         pages = {k: 7 + i for i, k in enumerate(sorted(notes))}
-        write = t14.translation_pages.write_new_notes
+        tp = t14.translation_pages
+
+        def write(root, edition, starts):
+            return tp.write_new_notes(root, edition, {k: tp.Span(p, p) for k, p in starts.items()})
         self.assertEqual(write(self.root, "en.a", pages), f"{len(pages)} pages")
         self.assertEqual(write(self.root, "en.a", pages), "nothing, it is there")
         code, out = quiet(t14.run, self.db, self.root, self.reports)
         self.assertEqual(code, 0, out)
         con = sqlite3.connect(self.db)
         self.assertEqual(con.execute("SELECT * FROM quran_note_page ORDER BY page").fetchall(),
-                         [("en.a", *k, p) for k, p in pages.items()])
+                         [("en.a", *k, p, p) for k, p in pages.items()])
         con.close()
         path = self.root / "quran-note-pages" / "en.a.csv"
         good = path.read_text(encoding="utf-8")

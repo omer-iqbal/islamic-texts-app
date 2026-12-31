@@ -69,8 +69,8 @@ class VerseTranslation {
   final String id, translator, language, text;
   final bool rtl;
 
-  /// The page of the edition's print on which it starts, where that is known.
-  final int? page;
+  /// The pages of the edition's print on which it stands, where they are known (PageSpan).
+  final String? page;
 
   /// The surah's verses that the print sets together, where it does.
   final SurahGroups? groups;

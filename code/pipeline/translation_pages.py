@@ -1,7 +1,8 @@
-"""The page of a translation's print on which each ayah starts (the user, 2026-12-27; code/docs/translation-editions.md).
+"""The pages of a translation's print on which each ayah stands (the user, 2026-12-27; code/docs/translation-editions.md).
 
-    data/text/quran-pages/<edition_id>.csv         at ("2:255"), page (the number printed on the page)
-    data/text/quran-note-pages/<edition_id>.csv    at, note ("298"), page: where the translation's note starts
+    data/text/quran-pages/<edition_id>.csv         at ("2:255"), page (the number printed on the page, "890"; or
+                                                   "890-891" for an ayah that goes on to a later page: page_spans.py)
+    data/text/quran-note-pages/<edition_id>.csv    at, note ("298"), page: the same for the translation's notes
 
 Written once, by the script that reads the print (15 to 18, with --init). After that only the user's corrections
 change them: a page is checked with the verse and corrected in the app, and apply_edits.py writes it here. 14_text.py
@@ -17,6 +18,8 @@ import csv
 import re
 from pathlib import Path
 
+from page_spans import Span, parse
+
 FOLDER = "quran-pages"
 FIELDS = ["at", "page"]
 TABLE = """CREATE TABLE quran_translation_page (
@@ -24,6 +27,7 @@ TABLE = """CREATE TABLE quran_translation_page (
     surah_no   INTEGER NOT NULL,
     ayah_no    INTEGER NOT NULL,
     page       INTEGER NOT NULL,       -- of the edition's print, where the ayah's translation starts
+    last_page  INTEGER NOT NULL,       -- where it ends
     PRIMARY KEY (edition_id, surah_no, ayah_no)) WITHOUT ROWID"""
 
 NOTE_FOLDER = "quran-note-pages"
@@ -34,21 +38,38 @@ NOTE_TABLE = """CREATE TABLE quran_note_page (
     ayah_no    INTEGER NOT NULL,
     note_no    TEXT NOT NULL,          -- quran_commentary.note_no
     page       INTEGER NOT NULL,       -- of the edition's print, where the note starts
+    last_page  INTEGER NOT NULL,       -- where it ends
     PRIMARY KEY (edition_id, surah_no, ayah_no, note_no)) WITHOUT ROWID"""
 
-Pages = dict[tuple[int, int], int]      # (surah, ayah): page
+Pages = dict[tuple[int, int], Span]     # (surah, ayah): its pages
 NoteKey = tuple[int, int, str]          # surah, ayah, the note's number
-NotePages = dict[NoteKey, int]
+NotePages = dict[NoteKey, Span]
+
+
+def starts(pages: dict) -> dict:
+    """The page on which each passage starts."""
+    return {k: p.first for k, p in pages.items()}
 
 
 def write_new(root: Path, edition: str, pages: Pages) -> str:
     """The edition's file, if it has none. A file that is there is never changed."""
     path = root / FOLDER / f"{edition}.csv"
     if path.exists():
-        same = read(path)[0] == pages
-        return "nothing, it is there" if same else "NOTHING: the file that is there has other pages"
+        return "nothing, it is there" if read(path)[0] == pages else "NOTHING: the file that is there has other pages"
     write(root, edition, pages)
     return f"{len(pages):,} pages"
+
+
+def add_ends(root: Path, edition: str, pages: Pages, write_them: bool) -> str:
+    """Adds to the edition's file the page on which an ayah ends, read in the print, where it has only the one on which it
+    starts. That one is never changed, and a page that a person corrected to one outside [pages] is left as it is."""
+    now = read(root / FOLDER / f"{edition}.csv")[0]
+    new = {k: p._replace(last=pages[k].last) if p.first == p.last and k in pages and pages[k].first <= p.first <= pages[k].last else p
+           for k, p in now.items()}
+    if write_them:
+        write(root, edition, new)
+    added = sum(p != now[k] for k, p in new.items())
+    return f"{added:,} last pages {'added' if write_them else 'could be added (--ends)'}, of {len(now):,} ayahs"
 
 
 def write(root: Path, edition: str, pages: Pages) -> None:
@@ -64,20 +85,21 @@ def write(root: Path, edition: str, pages: Pages) -> None:
 def read(path: Path) -> tuple[Pages, list[str]]:
     """The pages of one edition, and what is wrong in the file."""
     pages: Pages = {}
-    errors, last = [], 0
+    errors, before = [], 0
     with path.open(encoding="utf-8", newline="") as f:
         rows = csv.DictReader(f)
         if rows.fieldnames != FIELDS:
             return {}, [f"{path.name}: the columns must be {', '.join(FIELDS)}"]
         for i, r in enumerate(rows, 2):
             m = re.fullmatch(r"(\d+):(\d+)", r["at"] or "")
-            if not m or not re.fullmatch(r"[1-9]\d*", r["page"] or ""):
+            page = parse(r["page"])
+            if not m or page is None or page.volume:
                 errors.append(f"{path.name} line {i}: needs an ayah and a page")
                 continue
-            at, page = (int(m[1]), int(m[2])), int(r["page"])
-            if at in pages or (pages and at < next(reversed(pages))) or page < last:
+            at = (int(m[1]), int(m[2]))
+            if at in pages or (pages and at < next(reversed(pages))) or page.first < before:
                 errors.append(f"{path.name} line {i}: {r['at']} is out of order")
-            pages[at], last = page, page
+            pages[at], before = page, page.last
     return pages, errors
 
 
@@ -121,20 +143,21 @@ def write_notes(root: Path, edition: str, pages: NotePages) -> None:
 def read_notes(path: Path) -> tuple[NotePages, list[str]]:
     """The pages of one edition's notes, and what is wrong in the file."""
     pages: NotePages = {}
-    errors, last = [], 0
+    errors, before = [], 0
     with path.open(encoding="utf-8", newline="") as f:
         rows = csv.DictReader(f)
         if rows.fieldnames != NOTE_FIELDS:
             return {}, [f"{path.name}: the columns must be {', '.join(NOTE_FIELDS)}"]
         for i, r in enumerate(rows, 2):
             m = re.fullmatch(r"(\d+):(\d+)", r["at"] or "")
-            if not m or not r["note"] or not re.fullmatch(r"[1-9]\d*", r["page"] or ""):
+            page = parse(r["page"])
+            if not m or not r["note"] or page is None or page.volume:
                 errors.append(f"{path.name} line {i}: needs an ayah, a note and a page")
                 continue
-            key, page = (int(m[1]), int(m[2]), r["note"]), int(r["page"])
-            if key in pages or (pages and key[:2] < next(reversed(pages))[:2]) or page < last:
+            key = (int(m[1]), int(m[2]), r["note"])
+            if key in pages or (pages and key[:2] < next(reversed(pages))[:2]) or page.first < before:
                 errors.append(f"{path.name} line {i}: {r['at']} note {r['note']} is out of order")
-            pages[key], last = page, page
+            pages[key], before = page, page.last
     return pages, errors
 
 

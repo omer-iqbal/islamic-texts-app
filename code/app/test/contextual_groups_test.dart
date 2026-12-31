@@ -363,6 +363,7 @@ void main() {
       await tester.tap(find.text('Correct the page number'));
       await settle(tester);
       await tester.enterText(key('page_field'), '5');
+      await tester.enterText(key('page_last_field'), '6');
       await settle(tester);
       await tester.tap(key('page_save'));
       await settle(tester);

@@ -8,12 +8,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../notes/editions.dart' show noteMarker;
+import '../notes/page_span.dart';
 import '../notes/verse_groups.dart';
 import '../settings.dart';
 import '../words/match_screen.dart';
 import '../words/word_tags.dart';
 import 'edge_taps.dart';
 import 'editor.dart';
+import 'form_dialog.dart';
 import 'overlay.dart';
 import 'verifier.dart';
 
@@ -161,8 +163,8 @@ class Passage {
   /// The edition's own print, when the source names it: suggested as the printed copy.
   final String print;
 
-  /// The page of its print on which it starts ('305', or '3:5' with a volume), checked with the passage; the app's
-  /// own, without the reader's waiting correction. '': not known yet, for the reader to say.
+  /// The pages of its print on which it stands (PageSpan: '305', '305-306', or '3:5' with a volume), checked with the
+  /// passage; the app's own, without the reader's waiting correction. '': not known yet, for the reader to say.
   final String? page;
 
   /// The surah's verses that the translation's print sets together, checked with the passage too; the app's own.
@@ -222,7 +224,7 @@ class PassageHeader extends StatelessWidget {
                   ?label,
                   if (page != null && page.isNotEmpty)
                     Text(
-                      page.contains(':') ? 'vol. ${page.replaceFirst(':', ', p. ')}' : 'p. $page',
+                      PageSpan.label(page),
                       key: ValueKey('print_page_${p.editionId}_${p.place}${p.part.isEmpty ? '' : '_${p.part}'}'),
                       textDirection: TextDirection.ltr,
                       style: style,
@@ -284,7 +286,7 @@ class PassageMenu extends StatelessWidget {
               await Navigator.of(context).push(SlideFromRight((_) => MatchScreen(passages: [p, ...others])));
             case 'page':
               final shown = edits.pageAt(p.editionId, p.place, p.page, p.part)!;
-              final page = await askPage(context, shown, of: p.title);
+              final page = await askPage(context, shown, of: p.title, onePage: p.kind == hadithTextKind);
               if (page != null) await edits.savePage(p.editionId, p.place, part: p.part, base: p.page!, page: page);
             case 'group':
               await correctGroup(context, p);
@@ -428,91 +430,88 @@ Future<void> verifyPassages(BuildContext context, List<Passage> passages, {bool 
   );
 }
 
-/// Asks for the page of the print on which [of] starts, now [current] ('305', or '3:5' with a volume). Null: left as
-/// it was.
-Future<String?> askPage(BuildContext context, String current, {String of = ''}) =>
-    showDialog<String>(context: context, builder: (context) => _PageDialog(current, of));
+/// Asks for the pages of the print on which [of] stands, now [current] (PageSpan). [onePage]: only the one on which it
+/// starts. Null: left as it was.
+Future<String?> askPage(BuildContext context, String current, {String of = '', bool onePage = false}) =>
+    showDialog<String>(context: context, builder: (context) => _PageDialog(current, of, onePage));
 
 class _PageDialog extends StatefulWidget {
-  const _PageDialog(this.current, this.of);
+  const _PageDialog(this.current, this.of, this.onePage);
   final String current, of;
+  final bool onePage;
 
   @override
   State<_PageDialog> createState() => _PageDialogState();
 }
 
 class _PageDialogState extends State<_PageDialog> {
-  late final _split = widget.current.lastIndexOf(':');
-  late final _page = TextEditingController(text: widget.current.substring(_split + 1));
-  late final _volume = TextEditingController(text: _split < 0 ? '' : widget.current.substring(0, _split));
+  late final _now = PageSpan.parse(widget.current);
+  late final _withVolume = _now != null && _now.volume.isNotEmpty;
+  late final _volume = TextEditingController(text: _now?.volume);
+  late final _first = TextEditingController(text: _now == null ? '' : '${_now.first}');
+  late final _last = TextEditingController(text: _now == null || _now.last == _now.first ? '' : '${_now.last}');
 
   @override
   void dispose() {
-    _page.dispose();
     _volume.dispose();
+    _first.dispose();
+    _last.dispose();
     super.dispose();
   }
 
-  /// The page as it is stored; null while a number is missing. A volume may be a word (an introduction's).
+  /// The pages as they are stored; null while a number is missing or they are not in order. '890-891' may be written in
+  /// the first field too. A volume may be a word (an introduction's).
   String? get _value {
-    final page = int.tryParse(_page.text.trim()), volume = _volume.text.trim();
-    if (page == null || page < 1 || (_split >= 0 && (volume.isEmpty || volume.contains(RegExp(r'[:\s]'))))) return null;
-    return _split < 0 ? '$page' : '$volume:$page';
+    final last = _last.text.trim();
+    final v = PageSpan.parse(
+      '${_withVolume ? '${_volume.text.trim()}:' : ''}${_first.text.trim()}${last.isEmpty ? '' : '-$last'}',
+    );
+    if (v == null || _withVolume != v.volume.isNotEmpty || (widget.onePage && v.last != v.first)) return null;
+    return '$v';
   }
 
   void _done() {
     if (_value case final v?) Navigator.of(context).pop(v == widget.current ? null : v);
   }
 
+  Widget _field(String key, String label, TextEditingController text, {String? hint, bool number = true}) => Expanded(
+    child: TextField(
+      key: ValueKey(key),
+      controller: text,
+      autofocus: text == _first,
+      keyboardType: number ? TextInputType.number : null,
+      textInputAction: TextInputAction.done,
+      decoration: InputDecoration(labelText: label, hintText: hint),
+      onChanged: (_) => setState(() {}),
+      onSubmitted: (_) => _done(),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: AlertDialog(
-      title: const Text('Page in the print'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => FormDialog(
+    title: widget.onePage ? 'Page in the print' : 'Pages in the print',
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+      FilledButton(
+        key: const ValueKey('page_save'),
+        onPressed: _value == null ? null : _done,
+        child: const Text('Save'),
+      ),
+    ],
+    fields: [
+      Text(widget.of, maxLines: 1, overflow: TextOverflow.ellipsis),
+      const SizedBox(height: 8),
+      Row(
         children: [
-          Text(widget.of),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              if (_split >= 0) ...[
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('page_volume'),
-                    controller: _volume,
-                    decoration: const InputDecoration(labelText: 'Volume'),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(width: 16),
-              ],
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('page_field'),
-                  controller: _page,
-                  autofocus: true,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(labelText: 'Starting page'),
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => _done(),
-                ),
-              ),
-            ],
-          ),
+          if (_withVolume) ...[_field('page_volume', 'Volume', _volume, number: false), const SizedBox(width: 16)],
+          _field('page_field', widget.onePage ? 'Starting page' : 'First page', _first),
+          if (!widget.onePage) ...[
+            const SizedBox(width: 16),
+            _field('page_last_field', 'Last page', _last, hint: 'if it goes on'),
+          ],
         ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        FilledButton(
-          key: const ValueKey('page_save'),
-          onPressed: _value == null ? null : _done,
-          child: const Text('Save'),
-        ),
-      ],
-    ),
+    ],
   );
 }
 
@@ -571,34 +570,27 @@ class _GroupDialogState extends State<_GroupDialog> {
   );
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: AlertDialog(
-      title: const Text('Verses set together'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => FormDialog(
+    title: 'Verses set together',
+    fields: [
+      Text(widget.of),
+      const SizedBox(height: 8),
+      Row(
         children: [
-          Text(widget.of),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              _field('group_first', 'First verse', _first),
-              const SizedBox(width: 16),
-              _field('group_last', 'Last verse', _last),
-            ],
-          ),
+          _field('group_first', 'First verse', _first),
+          const SizedBox(width: 16),
+          _field('group_last', 'Last verse', _last),
         ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        FilledButton(
-          key: const ValueKey('group_save'),
-          onPressed: _value == null ? null : _done,
-          child: const Text('Save'),
-        ),
-      ],
-    ),
+    ],
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+      FilledButton(
+        key: const ValueKey('group_save'),
+        onPressed: _value == null ? null : _done,
+        child: const Text('Save'),
+      ),
+    ],
   );
 }
 
@@ -607,31 +599,24 @@ Future<String?> askPrint(BuildContext context, String current, {String of = ''})
   final c = TextEditingController(text: current);
   return showDialog<String>(
     context: context,
-    builder: (context) => Directionality(
-      textDirection: TextDirection.ltr,
-      child: AlertDialog(
-        title: const Text('Printed copy'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (of.isNotEmpty) Text(of, key: const ValueKey('print_of')),
-            TextField(
-              key: const ValueKey('print_field'),
-              controller: c,
-              autofocus: true,
-              maxLines: null,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(hintText: 'Publisher and year, or the scan you read'),
-              onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
-            ),
-          ],
+    builder: (context) => FormDialog(
+      title: 'Printed copy',
+      fields: [
+        if (of.isNotEmpty) Text(of, key: const ValueKey('print_of')),
+        TextField(
+          key: const ValueKey('print_field'),
+          controller: c,
+          autofocus: true,
+          maxLines: null,
+          textInputAction: TextInputAction.done,
+          decoration: const InputDecoration(hintText: 'Publisher and year, or the scan you read'),
+          onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(c.text.trim()), child: const Text('OK')),
-        ],
-      ),
+      ],
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.of(context).pop(c.text.trim()), child: const Text('OK')),
+      ],
     ),
   );
 }

@@ -55,7 +55,7 @@ among what is left out; every ayah of the Quran is there, in the print's order, 
 used as often as they say; the stored English equals the print's characters.
 
 Usage (from the project root, after 08 and 13, before 14)
-    python code/pipeline/15_print_translations.py [--init | --replace <edition>]
+    python code/pipeline/15_print_translations.py [--init | --replace <edition> | --ends]
 
 Reports
     output/reports/15_print_translations.md     counts and addresses
@@ -107,7 +107,7 @@ class Edition:
     counts: Counter = field(default_factory=Counter)
     errors: list[str] = field(default_factory=list)
     close: list[dict] = field(default_factory=list)
-    pages: translation_pages.Pages = field(default_factory=dict)       # the printed page on which each ayah starts
+    pages: translation_pages.Pages = field(default_factory=dict)       # the printed pages on which each ayah stands
     starts: set[Key] = field(default_factory=set)       # the ayahs that start a group (translation_groups.py)
 
 
@@ -235,7 +235,8 @@ def read_english(path: Path) -> Edition:
     book = t05.read_print(path, English())
     e = Edition(starts=book.starts)
     for k, lines in book.lines.items():
-        e.pages[k] = lines[0][0] - t05.OFFSET
+        written = [page for page, *_, s in lines if s.strip()]      # a page can start with the space after an ayah
+        e.pages[k] = translation_pages.Span(lines[0][0] - t05.OFFSET, (written or [lines[0][0]])[-1] - t05.OFFSET)
         text = join_lines(lines, e.counts)
         if text != text.strip():        # a no-break space ties the last word to the next ayah's number
             text = text.strip()
@@ -521,7 +522,7 @@ def read_urdu(path: Path, due: list[Key], words: Words, folder: Path = TABLES) -
             else:
                 e.errors.append(f"{k[0]}:{k[1]}: a row of translation_spaces.csv fits no place")
         e.texts[k] = urdu_text(units, gaps)
-        e.pages[k] = units[0].row[0] - t06.OFFSET
+        e.pages[k] = translation_pages.Span(units[0].row[0] - t06.OFFSET, units[-1].row[0] - t06.OFFSET)
         e.close += [{"ayah": f"{k[0]}:{k[1]}", "page": units[i].row[0],
                      "before": urdu_text(units[:i + 1], gaps[:i])[-40:],
                      "after": urdu_text(units[i + 1:], gaps[i + 1:])[:40], "space": "yes" if gaps[i] else "no",
@@ -597,7 +598,7 @@ def write_new(root: Path, texts: dict[str, dict[Key, str]]) -> list[str]:
 
 
 def run(db: Path, reports: Path, root: Path, table: Path = common.OVERRIDES_DIR / "translations.csv",
-        init: bool = False, replace: str | None = None) -> int:
+        init: bool = False, replace: str | None = None, ends: bool = False) -> int:
     print(f"{SCRIPT} v{VERSION}")
     missing = [p for p in (db, *[f[0] for f in FILES.values()], t06.QUL) if not p.exists()]
     if missing:
@@ -630,6 +631,10 @@ def run(db: Path, reports: Path, root: Path, table: Path = common.OVERRIDES_DIR 
     errors = [f"{i}: {x}" for i, e in editions.items() for x in check(e, due)]
     if errors:
         return fail(errors)
+    if ends:
+        for i, e in editions.items():
+            print(f"  {root.name}/{translation_pages.FOLDER}/{i}.csv: {translation_pages.add_ends(root, i, e.pages, True)}")
+        return 0
 
     edition_rows, name_rows = [], []
     for eid in editions:
@@ -708,8 +713,10 @@ def main() -> int:
                     help="also write the texts to data/text/ for an edition that is new there")
     ap.add_argument("--replace", choices=sorted(FILES), metavar="EDITION",
                     help="write this edition's files in data/text/ again (only after the user's yes)")
+    ap.add_argument("--ends", action="store_true",
+                    help="only add the pages on which the ayahs end to the files that are there; the database is left alone")
     args = ap.parse_args()
-    return run(common.CONTENT_DB, common.REPORTS_DIR, TEXT_DIR, init=args.init, replace=args.replace)
+    return run(common.CONTENT_DB, common.REPORTS_DIR, TEXT_DIR, init=args.init, replace=args.replace, ends=args.ends)
 
 
 if __name__ == "__main__":

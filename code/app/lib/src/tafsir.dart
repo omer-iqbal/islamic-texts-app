@@ -15,6 +15,7 @@ import 'package:sqflite/sqflite.dart';
 import 'edits/label.dart';
 import 'edits/overlay.dart';
 import 'lookup.dart';
+import 'notes/page_span.dart';
 import 'page_bar.dart';
 import 'pinch.dart';
 import 'print_scan.dart';
@@ -64,7 +65,7 @@ class TafsirPassage {
     this.surah,
     this.firstAyah,
     this.lastAyah,
-    this.storedPage,
+    this._firstPage,
     this._lastPage,
     this.text,
     this.kind, {
@@ -74,18 +75,18 @@ class TafsirPassage {
   final String editionId, place, kind, text;
   final int seq, surah, firstAyah, lastAyah;
 
-  /// The page it starts on as the app's text has it; [firstPage] is the reader's correction of it, if one waits.
-  final String? storedPage;
-  final String? _lastPage;
-  String? get firstPage => Edits.current.pageAt(editionId, place, storedPage);
+  /// The pages it starts and ends on as the app's text has them; [firstPage] and [lastPage] have the reader's
+  /// correction, if one waits.
+  final String? _firstPage, _lastPage;
 
-  /// The page it ends on; the first one when a correction moved that past it.
+  /// Both as one, to be corrected (PageSpan); the first alone of a passage that ends in another volume.
+  String? get storedPages => PageSpan.between(_firstPage, _lastPage);
+  PageSpan? get _shown => PageSpan.parse(Edits.current.pageAt(editionId, place, storedPages));
+  String? get firstPage => _shown?.start ?? _firstPage;
   String? get lastPage {
-    final a = firstPage, b = _lastPage;
-    if (a == null || b == null || a == storedPage) return b;
-    final (va, pa) = _volPage(a);
-    final (vb, pb) = _volPage(b);
-    return va == vb && int.parse(pa) > int.parse(pb) ? a : b;
+    final a = PageSpan.parse(_firstPage), b = PageSpan.parse(_lastPage), shown = _shown;
+    if (shown == null || a == null || b == null) return _lastPage;
+    return a.volume != b.volume && shown.volume == a.volume ? _lastPage : shown.end;
   }
 
   /// The ayah asked for is in no passage's range: this is the nearest passage in its surah.
@@ -122,7 +123,7 @@ class TafsirPassage {
     text: text,
     title: '${e.title} \u00B7 $ayahs',
     print: e.printKnown ? e.print : '',
-    page: storedPage,
+    page: storedPages,
   );
 
   /// Its text, of an edition in English or Urdu.

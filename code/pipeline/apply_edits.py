@@ -23,10 +23,10 @@ A comment of a tafsir (kind tafsir, place: the passage's key, '2:1-5') can be ve
 corrected so far: its row goes into the same verified.csv, its seal is of the whole stored passage,
 and t02_tafsir_db.py copies it into the database (run it before app_bundle.py).
 
-The page of the print on which a verse or a commentary's passage starts (kind page, base_text and text the
-old and the new page: "306", or "3:5" with a volume) goes into data/text/quran-pages/<edition>.csv, or into
-pages.csv beside the commentary's text. It is no correction of the text, and the verifications stay. A page that
-would stand before the page of the passage before it, or after that of the next one, is held. The page of a note (part:
+The pages of the print on which a verse or a commentary's passage stands (kind page, base_text and text the
+old and the new: "306", "306-307" when it goes on to a later page, or "3:5" with a volume: page_spans.py) go into data/text/quran-pages/<edition>.csv, or into
+pages.csv beside the commentary's text. They are no correction of the text, and the verifications stay. Pages that
+would start before the end of the passage before it, or end after the start of the next one, are held. The page of a note (part:
 its number; base_text empty for a note that had none yet) goes into data/text/quran-note-pages/<edition>.csv in the same way.
 
 The groups of verses that a translation's print sets as one flowing text (kind group, base_text and text "first" or
@@ -71,6 +71,7 @@ import print_quotes  # noqa: E402
 import roman_refs  # noqa: E402
 import t02_tafsir_db as t02  # noqa: E402
 import translation_groups  # noqa: E402
+import page_spans  # noqa: E402
 import translation_pages  # noqa: E402
 
 t14 = common.load_script("14_text.py")
@@ -168,10 +169,12 @@ def read_notes(value: str | None) -> list[tuple[str, str, str, str]] | None:
     return [(n["edition"], n["at"], n["note"], n["text"]) for n in json.loads(value)]
 
 
-def fits(text: str) -> bool:
-    """Whether a surah file can hold this text exactly (see 14_text.py)."""
-    return (text != "" and "\r" not in text and "\n\n" not in text and text == text.strip()
-            and all(line == line.strip() and not line.startswith("## ") and not re.match(r"\[\^[^\]\s]+\]: ", line)
+def fits(text: str, paragraphs: bool = False) -> bool:
+    """Whether a surah file can hold this text exactly (see 14_text.py). [paragraphs]: a translation, where one
+    empty line starts a new paragraph."""
+    return (text != "" and "\r" not in text and ("\n\n\n" if paragraphs else "\n\n") not in text and text == text.strip()
+            and all(line == line.strip() and not line.startswith("## ") and line != t14.PARAGRAPH
+                    and not re.match(r"\[\^[^\]\s]+\]: ", line)
                     for line in text.split("\n")))
 
 
@@ -219,14 +222,15 @@ def apply_groups(edits: list[Edit], root: Path, res: Result, dry_run: bool) -> N
 
 
 def out_of_order(places: list, pages: dict, mine: set) -> list:
-    """The places of [mine] whose page is before that of the place before, or after that of the next, in the same volume."""
+    """The places of [mine] that start on a page before the last one of the place before, or end on a page after the
+    first one of the next, in the same volume."""
     out = []
     for before, at, after in zip([None, *places], places, [*places[1:], None]):
         if at not in mine or pages[at] is None:
             continue
-        volume, number = t02.page_of(pages[at])
-        near = [(x, t02.page_of(pages[x])) for x in (before, after) if x is not None and pages[x] is not None]
-        if any(v == volume and (n > number if x == before else n < number) for x, (v, n) in near):
+        here = page_spans.parse(pages[at])
+        b, a = (page_spans.parse(pages[x]) if x is not None else None for x in (before, after))
+        if (b and b.volume == here.volume and b.last > here.first) or (a and a.volume == here.volume and a.first < here.last):
             out.append(at)
     return out
 
@@ -239,7 +243,7 @@ def apply_pages(edits: list[Edit], root: Path, res: Result, dry_run: bool) -> No
         folder, file = root / "tafsir" / eid, root / translation_pages.FOLDER / f"{eid}.csv"
         if eid in tafsir:
             starts = t02.read_starts(folder)
-            pages = {r[1]: r[6] for r in t02.passage_rows(eid, t02.edition_files(folder)[0], starts)}
+            pages = {r[1]: t02.pages_text(r[6], r[7]) for r in t02.passage_rows(eid, t02.edition_files(folder)[0], starts)}
         elif file.exists():
             pages = {f"{s}:{a}": str(p) for (s, a), p in translation_pages.read(file)[0].items()}
         else:
@@ -247,14 +251,17 @@ def apply_pages(edits: list[Edit], root: Path, res: Result, dry_run: bool) -> No
         old = dict(pages)
         changed: dict[str, Edit] = {}
         for e in mine:
-            if e.place not in pages or not t02.PAGE.fullmatch(e.text or ""):
+            new = page_spans.parse(e.text)
+            if e.place not in pages or new is None or (new.volume and eid not in tafsir):
                 res.held.append((address(e), "not a page of a passage of data/text/"))
-            elif pages[e.place] == e.text:
-                res.applied[(eid, "page already in the text")] += 1
-            elif (pages[e.place] or "") != (e.base_text or ""):
+                continue
+            now = page_spans.corrected(pages[e.place], e.base_text or "", str(new))
+            if now is None:
                 res.held.append((address(e), "the page is no longer the one the correction started from"))
+            elif now == pages[e.place]:
+                res.applied[(eid, "page already in the text")] += 1
             else:
-                pages[e.place], changed[e.place] = e.text, e
+                pages[e.place], changed[e.place] = now, e
         while bad := out_of_order(list(pages), pages, set(changed)):
             for at in bad:
                 pages[at] = old[at]
@@ -269,7 +276,7 @@ def apply_pages(edits: list[Edit], root: Path, res: Result, dry_run: bool) -> No
             t14.write_csv(folder / t02.STARTS, t02.STARTS_FIELDS,
                           [{"place": at, "page": starts[at]} for at in pages if at in starts])
         else:
-            translation_pages.write(root, eid, {tuple(map(int, at.split(":"))): int(p) for at, p in pages.items()})
+            translation_pages.write(root, eid, {tuple(map(int, at.split(":"))): page_spans.parse(p) for at, p in pages.items()})
 
 
 def apply_note_pages(edits: list[Edit], root: Path, passages: dict, res: Result, dry_run: bool) -> None:
@@ -279,18 +286,21 @@ def apply_note_pages(edits: list[Edit], root: Path, passages: dict, res: Result,
         now = translation_pages.read_notes(file)[0] if file.exists() else None
         order = sorted((k[1:] for k in passages if k[0] == eid and k[3]), key=lambda k: (k[0], k[1], note_order(k[2])))
         known = {(f"{s}:{a}", no): (s, a, no) for s, a, no in order}
-        pages = {k: str(now[k]) if now and k in now else None for k in order}
+        pages = {k: str(now[k]) if now and k in now else "" for k in order}
         old, changed = dict(pages), {}
         for e in (e for e in edits if e.edition_id == eid):
             k = known.get((e.place, e.part))
-            if now is None or k is None or not re.fullmatch(r"[1-9]\d*", e.text or ""):
+            new = page_spans.parse(e.text)
+            if now is None or k is None or new is None or new.volume:
                 res.held.append((address(e), "not a page of a note of data/text/"))
-            elif pages[k] == e.text:
-                res.applied[(eid, "page already in the text")] += 1
-            elif (pages[k] or "") != (e.base_text or ""):
+                continue
+            page = page_spans.corrected(pages[k], e.base_text or "", str(new))
+            if page is None:
                 res.held.append((address(e), "the page is no longer the one the correction started from"))
+            elif page == pages[k]:
+                res.applied[(eid, "page already in the text")] += 1
             else:
-                pages[k], changed[k] = e.text, e
+                pages[k], changed[k] = page, e
         while bad := out_of_order([k for k in order if pages[k]], pages, set(changed)):
             for k in bad:
                 pages[k] = old[k]
@@ -298,7 +308,7 @@ def apply_note_pages(edits: list[Edit], root: Path, passages: dict, res: Result,
         if changed:
             res.applied[(eid, "page of a note corrected")] += len(changed)
             if not dry_run:
-                translation_pages.write_notes(root, eid, {k: int(p) for k, p in pages.items() if p})
+                translation_pages.write_notes(root, eid, {k: page_spans.parse(p) for k, p in pages.items() if p})
 
 
 def apply_hadith(edits: list[Edit], root: Path, res: Result, verified_rows: list[dict], verifier_problem, record):
@@ -515,8 +525,8 @@ def apply(edits: list[Edit], root: Path, dry_run: bool = False) -> Result:
                 continue
             new = None
         elif e.text is not None:
-            if not fits(e.text):
-                res.held.append((address(e), "the new text has spaces at its ends or a blank line"))
+            if not fits(e.text, paragraphs=e.part == ""):
+                res.held.append((address(e), "the new text has spaces at its ends, or an empty line too many"))
                 continue
             if current == e.text:
                 res.applied[(e.edition_id, "already in the text")] += 1

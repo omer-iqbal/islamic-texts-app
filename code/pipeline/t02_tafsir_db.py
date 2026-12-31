@@ -56,6 +56,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import page_spans  # noqa: E402
 from common import CONTENT_DB, PROJECT_ROOT, REPORTS_DIR, load_script, record_provenance, utf8_console  # noqa: E402
 from t01_tafsir_import import LINK_FIELDS, PAGE_MARK, parse_place, read_records  # noqa: E402
 from t03_tafsir_quotes import QUOTE_FIELDS  # noqa: E402
@@ -66,7 +67,6 @@ TEXT_DIR = PROJECT_ROOT / "data" / "text" / "tafsir"
 TABLES = ["tafsir_edition", "tafsir_passage", "tafsir_ayah", "tafsir_margin", "tafsir_quote", "tafsir_verification"]
 PAGE_N = re.compile(r'<page n="([^"<>]*)"/>')
 STARTS, STARTS_FIELDS = "pages.csv", ["place", "page"]
-PAGE = re.compile(r"(?:[^:\s]+:)?[1-9]\d*")
 MARGIN = re.compile(r"^margin:([^:]+):(\d+)$")
 
 SCHEMA = """
@@ -108,8 +108,8 @@ def page_of(page: str) -> tuple[str, int]:
 
 
 def read_starts(folder: Path) -> dict[str, str]:
-    """pages.csv: place -> the page its passage starts on, where the user corrected it in the app
-    (apply_edits.py writes it; the markers in the text stay). No file: nothing corrected."""
+    """pages.csv: place -> the pages its passage stands on ('306', '306-307'), where the user corrected them in
+    the app (apply_edits.py writes it; the markers in the text stay). No file: nothing corrected."""
     path = folder / STARTS
     if not path.exists():
         return {}
@@ -117,14 +117,15 @@ def read_starts(folder: Path) -> dict[str, str]:
     if reader.fieldnames != STARTS_FIELDS:
         raise ValueError(f"{STARTS}: the columns are not {STARTS_FIELDS}")
     rows = [(r["place"], r["page"]) for r in reader]
-    if len(dict(rows)) != len(rows) or any(not PAGE.fullmatch(p) for _, p in rows):
+    if len(dict(rows)) != len(rows) or any(page_spans.parse(p) is None for _, p in rows):
         raise ValueError(f"{STARTS}: a place listed twice, or not a page")
     return dict(rows)
 
 
 def passage_rows(edition_id: str, files: list[tuple[str, str]], starts: dict[str, str] | None = None) -> list[tuple]:
     """One row per passage of the surah files (in order): the page it starts on is the last marker
-    before it or its own first marker, or the user's correction (starts, read_starts)."""
+    before it or its own first marker, the page it ends on its last marker; or both are the user's
+    correction (starts, read_starts)."""
     starts = dict(starts or {})
     rows = []
     page = None
@@ -140,14 +141,20 @@ def passage_rows(edition_id: str, files: list[tuple[str, str]], starts: dict[str
             seq += 1
             last_page = page
             if place in starts:
-                first_page = starts.pop(place)
-                if last_page is None or (page_of(first_page)[0] == page_of(last_page)[0]
-                                         and page_of(first_page)[1] > page_of(last_page)[1]):
-                    last_page = first_page
+                span = page_spans.parse(starts.pop(place))
+                first_page, last_page = (str(span._replace(first=n, last=n)) for n in (span.first, span.last))
             rows.append((edition_id, place, seq, surah, first, last, first_page, last_page, text, kind))
     if starts:
         raise ValueError(f"{STARTS}: no such passage: {', '.join(sorted(starts)[:5])}")
     return rows
+
+
+def pages_text(first_page: str | None, last_page: str | None) -> str:
+    """The pages of a passage as the app says and corrects them: '3:5-7'; only the first if it ends in another volume."""
+    if not first_page:
+        return ""
+    (volume, first), (other, last) = page_of(first_page), page_of(last_page or first_page)
+    return str(page_spans.Span(first, last if other == volume else first, volume))
 
 
 def link_rows(edition_id: str, content: str) -> list[tuple]:

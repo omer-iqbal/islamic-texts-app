@@ -51,7 +51,7 @@ class Verses(unittest.TestCase):
         v = y16.read_verses(PAGE)
         self.assertEqual(v.texts, {1: "A first line\nOf <i>zeal</i> \u2014 and more,",
                                    2: "The second verse begins\nAnd ends on a new page."})
-        self.assertEqual(v.pages, {1: 7, 2: 7})
+        self.assertEqual({a: str(p) for a, p in v.pages.items()}, {1: "7", 2: "7-8"})
         self.assertEqual(v.errors, [])
         self.assertEqual(v.counts["lines above the first verse (the basmala)"], 2)
 
@@ -61,10 +61,10 @@ class Verses(unittest.TestCase):
         self.assertEqual(y16.read_verses(page).texts, y16.read_verses(PAGE).texts)
 
     def test_verses_under_the_numbers_of_the_ayahs(self):
-        v = y16.Verses(texts={1: "a", 2: "b1", 3: "b2", 4: "c", 5: "d\nOr e", 6: "f"}, pages={n: n for n in range(1, 7)})
+        v = y16.Verses(texts={1: "a", 2: "b1", 3: "b2", 4: "c", 5: "d\nOr e", 6: "f"}, pages={n: y16.translation_pages.Span(n, n) for n in range(1, 7)})
         y16.by_ayah(v, 2, 5, "Or")
         self.assertEqual(v.texts, {1: "a", 2: "b1\nb2", 3: "c", 4: "d", 5: "Or e", 6: "f"})
-        self.assertEqual(v.pages, {1: 1, 2: 2, 3: 4, 4: 5, 5: 5, 6: 6})
+        self.assertEqual({a: str(p) for a, p in v.pages.items()}, {1: "1", 2: "2-3", 3: "4", 4: "5", 5: "5", 6: "6"})
         y16.by_ayah(v, 2, 5, "Nor")
         self.assertTrue(v.errors)
 

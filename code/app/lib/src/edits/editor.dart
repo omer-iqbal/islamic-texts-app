@@ -17,11 +17,16 @@ import 'verifier.dart';
 
 /// What a file of data/text/ cannot hold, in words for the reader (null: nothing).
 /// The same rules as apply_edits.py's `fits`.
-String? textProblem(String text) {
+///
+/// [paragraphs]: of a translation, whose line breaks are the print's lines, so that one empty line starts a paragraph.
+String? textProblem(String text, {bool paragraphs = false}) {
   if (text.trim().isEmpty) return 'The text is empty.';
   if (stripWordTags(text).contains('<')) return 'Remove the "<": it would start a word-matching tag.';
-  if (text.contains('\n\n')) return 'Remove the empty line: paragraphs are separated by one line break.';
+  if (!paragraphs && text.contains('\n\n')) return 'Remove the empty line: paragraphs are separated by one line break.';
+  if (text.contains('\n\n\n')) return 'Leave only one empty line between two paragraphs.';
+  if (text.startsWith('\n') || text.endsWith('\n')) return 'Remove the empty line at the start or the end.';
   final lines = text.split('\n');
+  if (lines.contains(r'\')) return r'Remove the line that has only "\".';
   if (lines.any((l) => l != l.trim())) return 'Remove the spaces at the start or end of a line.';
   if (lines.any((l) => l.startsWith('## ') || RegExp(r'^\[\^[^\]\s]+\]: ').hasMatch(l))) {
     return 'A line cannot start with "## " or with a note marker and a colon.';
@@ -86,7 +91,7 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<void> _save({required bool verified}) async {
     final text = _text;
-    final problem = textProblem(text);
+    final problem = textProblem(text, paragraphs: p.kind == translationKind);
     if (problem != null) {
       setState(() => _problem = problem);
       return;
@@ -239,6 +244,7 @@ class _EditorScreenState extends State<EditorScreen> {
                                 'correction, mark the verse as verified again from its own menu.'
                           : 'Save keeps your correction. Save as verified also records that the whole '
                                 'passage${p.withNotes ? ', with its notes,' : ''} matches the printed copy.'
+                                '${p.kind == translationKind ? " A line break is a line of the print; an empty line starts a new paragraph." : ''}'
                                 '${p.kind == hadithTextKind ? ' A line break starts a new line, as in the print. The '
                                           'text is whole here: also the numbers and marks that the hadith page can hide.' : ''}',
                       style: Theme.of(context).textTheme.bodySmall,

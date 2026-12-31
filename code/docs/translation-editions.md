@@ -216,9 +216,10 @@ The word matches of 2:2 and 2:3 were carried over from the old copy, whose text 
 
 ## The prints' pages (2026-12-27)
 
-The page on which each ayah starts, for the four editions whose print we have, in `data/text/quran-pages/<edition>.csv`
-(`translation_pages.py`); 14 copies them into `quran_translation_page`. The Verse screen and the ruku view show "p. 14"
-beside the translator's name. **The user checks the page with the verse:** there is no mark of its own for it. A wrong one
+The pages on which each ayah stands, for the four editions whose print we have, in `data/text/quran-pages/<edition>.csv`
+(`translation_pages.py`); 14 copies them into `quran_translation_page`. One page is `890`; an ayah that goes on to a later one
+has both, `890-891` (the user, 2026-12-31: a citation needs both; `page_spans.py`, and `page_span.dart` in the app). The Verse
+screen and the ruku view show "p. 14" or "pp. 890-891" beside the translator's name. **The user checks the page with the verse:** there is no mark of its own for it. A wrong one
 is corrected in the app, from the translation's menu ("Correct the page number", 2026-12-28): `apply_edits.py` writes it
 into the file, and holds one that would be out of order with the ayahs beside it. The verification stays. The links to the scans will use them.
 
@@ -228,6 +229,18 @@ into the file, and holds one that would be out of order with the ayahs beside it
 | `en.pickthall-meaning-1930` | 21 to 678 | the scan of the print (2026-12-30): `17_pickthall_pages.py`, below |
 | `en.wahiduddin-khan-goodword-2016` | 3 to 1750 | the publisher's PDF (its page less 21), each checked against the number on the page |
 | `ur.wahiduddin-khan-goodword-2023` | 17 to 1489 | the publisher's PDF (its page less 1), checked against the number on every page (2026-12-28; before that one too high) |
+
+**The last pages** (2026-12-31). `--ends` of 15, 16 and 17 adds the page on which an ayah ends to the file that is there; it
+never changes the page on which one starts, nor a page that the user corrected to another. Ayahs that go on to a later page:
+
+| Edition | Ayahs | How it is known |
+|---|---|---|
+| `en.yusuf-ali-commentary-1938` | 819 | the typed copy has the page number between the lines of the verse. 20:61 (pp. 801-802) and 73:20 (pp. 1636-1638) were settled with the scan; 23:97, 21:48 and 33:9 were looked at on it: right |
+| `en.pickthall-meaning-1930` | 245 | the last words of the ayah among the scan's; six ends were read by eye (`SETTLED_ENDS`) |
+| `ur.wahiduddin-khan-goodword-2023` | 427 | the publisher's PDF |
+| `en.wahiduddin-khan-goodword-2016` | 1 | the publisher's PDF, whose pages end with a verse |
+
+They are written into the files when the user has said yes. A correction from the app says both pages. The app before 2026-12-31 said only the first: the last one then stays.
 
 **Pickthall's pages** (`17_pickthall_pages.py`) come from the scan the user named, https://archive.org/details/in.ernet.dli.2015.216140:
 the words a machine read on each page are lined up with our text (98.6% of our words), and an ayah starts where its first
@@ -239,8 +252,8 @@ p. 455 (36:74-83).
 words, not the numbers. The print's number less ours: 1:3-7 (-1), 4:174-176 (+1), 6:74-165 (+1), 10:2-108 (+1), 18:19-108
 (+1), 36:36-83 (-1), 38:2-88 (+1).
 
-**The pages of Yusuf Ali's notes** (2026-12-30): `data/text/quran-note-pages/en.yusuf-ali-commentary-1938.csv`, the page each
-of the 6,292 notes starts on (14 to 1810), which 14 copies into `quran_note_page`. A long verse's notes run on: 712 notes start
+**The pages of Yusuf Ali's notes** (2026-12-30): `data/text/quran-note-pages/en.yusuf-ali-commentary-1938.csv`, the page that each
+of the 6,292 notes is on (14 to 1810), which 14 copies into `quran_note_page`. A long verse's notes run on: 712 notes start
 on the page after their verse, two (5776, 5777, on 73:20) two pages after it.
 
 - **From** the scan of the 1938 print, by `18_yusuf_ali_note_pages.py`: the machine's reading of the scan has no page breaks, so
@@ -248,6 +261,9 @@ on the page after their verse, two (5776, 5777, on 73:20) two pages after it.
   its first words stand together. That settles 6,193 notes; 41 stand between two notes of one page; 58 were read by eye on the
   scan, or in its page headings, and stand in the script (`SETTLED`). Ten others, drawn at random, were checked on the scan: all right. The page of the
   scan is the printed page and 61.
+- **No note goes on to the next page** (2026-12-31): of the 1,601 notes that have the next one on a later page, 1,516 have their
+  last words at the end of their own page; the other 85 were read, and end there too. The user found none either. One that does
+  is corrected in the app, `890-891` like a verse.
 - **In the app** the note's window says "p. 15", and its menu corrects it. It is checked with the verse, as the note's text is. A
   note that the user adds has no page until it is set from the same menu ("Set the page number"). `apply_edits.py` writes both
   into the file; one out of order with the notes beside it is held.

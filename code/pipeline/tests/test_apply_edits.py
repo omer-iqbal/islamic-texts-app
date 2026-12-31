@@ -290,7 +290,7 @@ class Apply(unittest.TestCase):
         self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
 
     def test_text_a_file_cannot_hold_is_held(self):
-        for i, bad in enumerate(("Two. ", "Two.\n\nThree.", "Two.\n## 1:3", "Two.\n[^5]: x", "")):
+        for i, bad in enumerate(("Two. ", "Two.\n\n\nThree.", "Two.\n\\\nThree.", "Two.\n## 1:3", "Two.\n[^5]: x", "")):
             with self.subTest(bad=bad):
                 f = self.edits([{"edition_id": "en.a", "place": "1:2", "base_text": "Two.", "text": bad}], f"bad{i}")
                 code, out = self.run_on(f)
@@ -465,16 +465,51 @@ class Apply(unittest.TestCase):
         f = self.edits([page("1:2", "6", "5"), page("1:1", "4", "5")])
         code, out = self.run_on(f, dry_run=True)
         self.assertIn("en.a: page corrected: 2", out)
-        self.assertEqual(self.text().pages["en.a"], {(1, 1): 4, (1, 2): 6, (2, 1): 6})
+        self.assertEqual(self.verse_pages(), {(1, 1): "4", (1, 2): "6", (2, 1): "6"})
         code, out = self.run_on(f)
         self.assertEqual(code, 0, out)
         t = self.text()
-        self.assertEqual(t.pages["en.a"], {(1, 1): 5, (1, 2): 5, (2, 1): 6})
+        self.assertEqual(self.verse_pages(), {(1, 1): "5", (1, 2): "5", (2, 1): "6"})
         self.assertEqual((len(t.verified), len(t.corrections)), (1, 0))
         self.assertIn("en.a: page already in the text: 2", self.run_on(f)[1])
 
+    def verse_pages(self) -> dict:
+        return {k: str(p) for k, p in self.text().pages["en.a"].items()}
+
+    def test_a_verse_that_goes_on_to_a_later_page(self):
+        page = self.pages()
+        f = self.edits([page("1:1", "4", "4-5"), page("1:2", "6", "5-6")], "a")
+        code, out = self.run_on(f)
+        self.assertEqual(code, 0, out)
+        self.assertIn("en.a: page corrected: 2", out)
+        self.assertEqual(self.verse_pages(), {(1, 1): "4-5", (1, 2): "5-6", (2, 1): "6"})
+        self.assertIn("en.a: page already in the text: 2", self.run_on(f)[1])
+        # it ends after the next one starts, or starts before the last one ends; a volume, and pages the wrong way round
+        code, out = self.run_on(self.edits([page("1:1", "4-5", "4-6"), page("2:1", "6", "5-6")], "b"))
+        for at in ("1:1", "2:1"):
+            self.assertIn(f"held: en.a {at}: the page is out of order", out)
+        out = self.run_on(self.edits([page("1:1", "4-5", "1:4"), page("2:1", "6", "7-6")], "c"))[1]
+        for at in ("1:1", "2:1"):
+            self.assertIn(f"held: en.a {at}: not a page of a passage", out)
+        # the app of before 2026-12-31 said only where it starts: where it ends stays
+        self.run_on(self.edits([page("1:1", "4", "3")], "d"))
+        self.assertEqual(self.verse_pages(), {(1, 1): "3-5", (1, 2): "5-6", (2, 1): "6"})
+
+    def test_a_paragraph_inside_a_verse(self):
+        old = "One[^1] line."
+        new = "One[^1]\nline.\n\nA second\nparagraph."
+        edit = {"kind": "quran_translation", "edition_id": "en.a", "place": "1:1", "base_text": old}
+        code, out = self.run_on(self.edits([{**edit, "text": new}], "good"))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.text().passages[("en.a", 1, 1, "")], new)
+        # in a note one line break is a paragraph already
+        note = {"kind": "quran_note", "edition_id": "en.a", "place": "1:1", "part": "1"}
+        note["base_text"] = self.text().passages[("en.a", 1, 1, "1")]
+        self.assertIn("held: en.a 1:1 note 1: the new text has spaces", self.run_on(self.edits([{**note, "text": "A.\n\nB."}], "note"))[1])
+
     def note_pages(self) -> dict:
-        return t14.translation_pages.read_notes(self.root / "quran-note-pages" / "en.a.csv")[0]
+        notes = t14.translation_pages.read_notes(self.root / "quran-note-pages" / "en.a.csv")[0]
+        return {k: str(p) for k, p in notes.items()}
 
     def test_the_page_of_a_note(self):
         page = self.pages()
@@ -482,23 +517,23 @@ class Apply(unittest.TestCase):
         marked = {"edition_id": "en.a", "place": "1:1", "base_text": "One[^1] line.", "text": "One[^1] line.[^1-A]"}
         # no edition has pages of its notes yet
         self.assertIn("held: en.a 1:1 note 1: not a page of a note", self.run_on(self.edits([page("1:1", "", "4", part="1")], "a"))[1])
-        t14.translation_pages.write_notes(self.root, "en.a", {(1, 1, "1"): 4})
+        t14.translation_pages.write_new_notes(self.root, "en.a", {(1, 1, "1"): t14.translation_pages.Span(4, 4)})
         # a corrected one, and the first page of a note that the same file adds
-        f = self.edits([page("1:1", "4", "5", part="1"), page("1:1", "", "6", part="1-A"), marked, {**note, "place": "1:1"}], "b")
+        f = self.edits([page("1:1", "4", "5", part="1"), page("1:1", "", "6-7", part="1-A"), marked, {**note, "place": "1:1"}], "b")
         self.assertIn("en.a: page of a note corrected: 2", self.run_on(f, dry_run=True)[1])
-        self.assertEqual(self.note_pages(), {(1, 1, "1"): 4})
+        self.assertEqual(self.note_pages(), {(1, 1, "1"): "4"})
         code, out = self.run_on(f)
         self.assertEqual(code, 0, out)
-        self.assertEqual(self.note_pages(), {(1, 1, "1"): 5, (1, 1, "1-A"): 6})
-        self.assertEqual(self.text().pages["en.a"][(1, 1)], 4)      # the verse's own page is another
+        self.assertEqual(self.note_pages(), {(1, 1, "1"): "5", (1, 1, "1-A"): "6-7"})
+        self.assertEqual(self.verse_pages()[(1, 1)], "4")       # the verse's own page is another
         self.assertIn("en.a: page already in the text: 2", self.run_on(f)[1])
         # what does not fit
-        code, out = self.run_on(self.edits([page("1:1", "4", "3", part="1"), page("1:1", "6", "2", part="1-A"),
+        code, out = self.run_on(self.edits([page("1:1", "4", "3", part="1"), page("1:1", "6-7", "2", part="1-A"),
                                             page("1:2", "", "6", part="9")], "c"))
         for why in ("en.a 1:1 note 1: the page is no longer the one", "en.a 1:1 note 1-A: the page is out of order",
                     "en.a 1:2 note 9: not a page of a note"):
             self.assertIn(f"held: {why}", out)
-        self.assertEqual(self.note_pages(), {(1, 1, "1"): 5, (1, 1, "1-A"): 6})
+        self.assertEqual(self.note_pages(), {(1, 1, "1"): "5", (1, 1, "1-A"): "6-7"})
 
     def test_a_page_that_does_not_fit_is_held(self):
         page = self.pages()
@@ -510,7 +545,7 @@ class Apply(unittest.TestCase):
                     "en.a 1:1: the page is out of order", "en.a 1:3: not a page of a passage",
                     "en.a 1:1 note 1: not a page of a note", "en.b 1:1: not a page of a passage"):
             self.assertIn(f"held: {why}", out)
-        self.assertEqual(self.text().pages["en.a"], {(1, 1): 4, (1, 2): 6, (2, 1): 6})
+        self.assertEqual(self.verse_pages(), {(1, 1): "4", (1, 2): "6", (2, 1): "6"})
 
     def test_a_group_of_verses_is_corrected(self):
         (self.root / "quran-groups").mkdir()
@@ -544,6 +579,8 @@ class Apply(unittest.TestCase):
         self.assertIn("work-a: page corrected: 2", out)
         self.assertEqual((folder / "001.md").read_bytes(), before)
         self.assertEqual(ae.t02.read_starts(folder), {"1:intro": "2", "1:1-2": "3"})
+        code, out = self.run_on(self.edits([{**row, "base_text": "3", "text": "3-4"}], "on"))
+        self.assertEqual(ae.t02.read_starts(folder), {"1:intro": "2", "1:1-2": "3-4"})
 
 
 if __name__ == "__main__":

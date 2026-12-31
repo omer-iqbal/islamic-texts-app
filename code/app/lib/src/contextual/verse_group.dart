@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import '../edits/label.dart';
 import '../edits/overlay.dart';
 import '../notes/note_text.dart';
+import '../notes/page_span.dart';
 import '../settings.dart';
 import '../urdu.dart';
 import '../words/word_tags.dart';
@@ -388,8 +389,8 @@ class GroupHeader extends StatelessWidget {
         final accent = Palette.of(context).accent;
         final states = [for (final v in verses) edits.stateAt(v.kind, v.editionId, v.place)];
         final done = states.where((s) => s.verified != null).length;
-        final from = edits.pageAt(first.editionId, first.place, first.page);
-        final to = edits.pageAt(last.editionId, last.place, last.page);
+        final from = PageSpan.parse(edits.pageAt(first.editionId, first.place, first.page));
+        final to = PageSpan.parse(edits.pageAt(last.editionId, last.place, last.page));
         return Row(
           textDirection: TextDirection.ltr,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,7 +404,7 @@ class GroupHeader extends StatelessWidget {
                   ?label,
                   if (from != null)
                     Text(
-                      to == null || to == from ? 'p. $from' : 'pp. $from\u2013$to',
+                      PageSpan.label(PageSpan.between(from.start, (to ?? from).end)!),
                       textDirection: TextDirection.ltr,
                       style: theme.labelMedium,
                     ),

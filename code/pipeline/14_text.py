@@ -23,7 +23,7 @@ Files
                                                 is <collection>:<number>)
     data/text/status.csv                        edition_id, at, note, status (draft | needs_look |
                                                 complete), date: the state of each own passage
-    data/text/quran-pages/<edition_id>.csv      at, page: the page of the print on which each ayah starts
+    data/text/quran-pages/<edition_id>.csv      at, page: the pages of the print on which each ayah stands
                                                 (translation_pages.py)
     data/text/quran-note-pages/<edition_id>.csv at, note, page: the same for the edition's notes
     data/text/quran-groups/<edition_id>.csv     first, last: the verses that the print sets as one flowing text
@@ -40,14 +40,17 @@ A surah file (format plain: only the lines below are markup, the text is as stor
 
     ## 2:255                one heading per ayah that has a translation or a note
                             blank line
-    First paragraph.        the translation; a new paragraph after a blank line
+    First line.             the translation; a line break of the text is written as a blank line
+                            blank line
+    \\                       a line with only a backslash: an empty line of the translation, before a new paragraph
                             blank line
     [^25a]: Note text.      a note, in reading order; later paragraphs after a blank line,
                             blank line              indented by four spaces
         Next paragraph.
 
-The file ends with one newline. The text's own newline is a paragraph break, written as a
-blank line. A file must be in exactly this form: reading it and writing it again must give
+The file ends with one newline. The text's own newline is written as a blank line: it ends a printed line
+of Yusuf Ali's, and a paragraph of others. A new paragraph among printed lines is an empty line of the
+text (the user, 2026-12-31, issue 136), only inside a translation, never two together. A file must be in exactly this form: reading it and writing it again must give
 the same bytes, or the script stops.
 
 Seals: a verse is verified as a whole, its translation and its notes (the user, 2026-12-25), so
@@ -152,6 +155,7 @@ WORD_MATCH_INDEX = "CREATE INDEX word_match_word ON word_match (first_word_id, e
 HEADING = re.compile(r"^## (\d+):(\d+)$")
 NOTE = re.compile(r"^\[\^([^\]\s]+)\]: (.*)$")
 INDENT = "    "
+PARAGRAPH = "\\"         # an empty line of a translation
 MARKER = re.compile(r"\[\^(\d+(?:-?[A-Za-z])?)\]")    # a note's marker in a translation, as the app reads it
 
 # A reference's address, '[v. 85](quran:5:82)' (reviewed-edits.md, "The markup"): one ayah or several of a surah
@@ -211,7 +215,7 @@ def write_surah(ayahs: list[Ayah]) -> str:
     for a in ayahs:
         block = [f"## {a.surah}:{a.ayah}"]
         if a.text is not None:
-            block += a.text.split("\n")
+            block += [line or PARAGRAPH for line in a.text.split("\n")]
         for no, t in a.notes:
             first, *rest = t.split("\n")
             block.append(f"[^{no}]: {first}")
@@ -262,9 +266,13 @@ def read_surah(text: str, surah: int) -> tuple[list[Ayah], list[str]]:
                 cur.notes[-1] = (no, t + "\n" + p[len(INDENT):])
         elif in_note:
             errors.append(f"line {at}: translation after a note in {cur.surah}:{cur.ayah}")
+        elif p == PARAGRAPH and (cur.text is None or cur.text.endswith("\n")):
+            errors.append(f"line {at}: an empty line at the start of {cur.surah}:{cur.ayah}, or two together")
         else:
-            cur.text = p if cur.text is None else cur.text + "\n" + p
+            cur.text = "\n".join(([] if cur.text is None else [cur.text]) + ["" if p == PARAGRAPH else p])
     for a in ayahs:
+        if a.text is not None and a.text.endswith("\n"):
+            errors.append(f"{a.surah}:{a.ayah}: an empty line at its end")
         if a.text is None and not a.notes:
             errors.append(f"{a.surah}:{a.ayah}: a heading with nothing under it")
     if not errors and write_surah(ayahs) != text:
@@ -769,10 +777,10 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
         con.executemany("INSERT INTO text_status VALUES (?,?,?,?,?)", s_rows)
         con.execute("DROP TABLE IF EXISTS quran_translation_page")
         con.execute(translation_pages.TABLE)
-        con.executemany("INSERT INTO quran_translation_page VALUES (?,?,?,?)", page_rows(text))
+        con.executemany("INSERT INTO quran_translation_page VALUES (?,?,?,?,?)", page_rows(text))
         con.execute("DROP TABLE IF EXISTS quran_note_page")
         con.execute(translation_pages.NOTE_TABLE)
-        con.executemany("INSERT INTO quran_note_page VALUES (?,?,?,?,?)", note_page_rows(text))
+        con.executemany("INSERT INTO quran_note_page VALUES (?,?,?,?,?,?)", note_page_rows(text))
         con.execute("DROP TABLE IF EXISTS quran_translation_group")
         con.execute(translation_groups.TABLE)
         con.executemany("INSERT INTO quran_translation_group VALUES (?,?,?,?)", group_rows(text))
@@ -793,12 +801,12 @@ def apply(con: sqlite3.Connection, text: Text, root: Path) -> int:
     return len(t_rows) + len(n_rows) + len(v_rows) + len(h_text) + len(h_notes) + len(s_rows) + len(m_rows)
 
 
-def page_rows(text: Text) -> list[tuple[str, int, int, int]]:
-    return sorted((e, s, a, p) for e, pages in text.pages.items() for (s, a), p in pages.items())
+def page_rows(text: Text) -> list[tuple[str, int, int, int, int]]:
+    return sorted((e, s, a, p.first, p.last) for e, pages in text.pages.items() for (s, a), p in pages.items())
 
 
-def note_page_rows(text: Text) -> list[tuple[str, int, int, str, int]]:
-    return sorted((e, *k, p) for e, pages in text.note_pages.items() for k, p in pages.items())
+def note_page_rows(text: Text) -> list[tuple[str, int, int, str, int, int]]:
+    return sorted((e, *k, p.first, p.last) for e, pages in text.note_pages.items() for k, p in pages.items())
 
 
 def group_rows(text: Text) -> list[tuple[str, int, int, int]]:
